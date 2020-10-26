@@ -20,6 +20,11 @@ namespace COIAssessment
             _unsecureConfig = unsecureConfig;
         }
         #endregion
+
+        const string coiEntityName = "av_coiassessment";
+        const string keypersonnelEntityName = "avtex_keypersonnel";
+        const string keypersonnelCOIEntityName = "avtex_keypersonnelcoi";
+
         public void Execute(IServiceProvider serviceProvider)
         {
             ITracingService tracer = (ITracingService)serviceProvider.GetService(typeof(ITracingService));
@@ -378,11 +383,46 @@ namespace COIAssessment
 
                     }
                 }
+
+                // Create Key PersonnelCOI (from Nune)
+                if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create"))
+                {
+                    if (entity.Contains("av_submissionid") && entity["av_submissionid"] != null)
+                    {
+                        Guid submissionId = entity.GetAttributeValue<EntityReference>("av_submissionid").Id;
+                        tracer.Trace("SUBMISSION GUID is " + submissionId.ToString());
+                        QueryExpression query = new QueryExpression(keypersonnelEntityName);
+                        query.NoLock = true;
+                        query.ColumnSet = new ColumnSet("avtex_keypersonnelid", "avtex_name");
+                        query.Criteria.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        query.Criteria.AddCondition("avtex_submission", ConditionOperator.Equal, submissionId);
+                        EntityCollection kpRecords = service.RetrieveMultiple(query);
+                        tracer.Trace("COUNT Key Personnel Records " + kpRecords.Entities.Count.ToString());
+                        foreach (Entity record in kpRecords.Entities)
+                        {
+                            tracer.Trace("CREATE KP COI " + record.ToString());
+                            createKPCOI(record.Id, context.PrimaryEntityId, service);
+                        }
+                    }
+                    else
+                    {
+                        tracer.Trace("SUBMISSIONID IS NULL");
+                    }
+
+                }
             }
             catch (Exception e)
             {
                 throw new InvalidPluginExecutionException(e.Message);
             }
+
+        }
+        private void createKPCOI(Guid KP, Guid COI, IOrganizationService service)
+        {
+            Entity kpCOI = new Entity(keypersonnelCOIEntityName);
+            kpCOI["avtex_coiassessment"] = new EntityReference(coiEntityName, COI);
+            kpCOI["avtex_keypersonnel"] = new EntityReference(keypersonnelEntityName, KP);
+            service.Create(kpCOI);
         }
         #region helpers
 
