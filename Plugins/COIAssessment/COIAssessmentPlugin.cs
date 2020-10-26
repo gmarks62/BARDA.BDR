@@ -1,0 +1,512 @@
+﻿using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
+using Microsoft.Xrm.Sdk.Query;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace COIAssessment
+{
+    public class COIAssessmentPlugin : IPlugin
+    {
+        #region Secure/Unsecure Configuration Setup
+        private string _secureConfig = null;
+        private string _unsecureConfig = null;
+
+        public COIAssessmentPlugin(string unsecureConfig, string secureConfig)
+        {
+            _secureConfig = secureConfig;
+            _unsecureConfig = unsecureConfig;
+        }
+        #endregion
+        public void Execute(IServiceProvider serviceProvider)
+        {
+            ITracingService tracer = (ITracingService)serviceProvider.GetService(typeof(ITracingService));
+            IPluginExecutionContext context = (IPluginExecutionContext)serviceProvider.GetService(typeof(IPluginExecutionContext));
+            IOrganizationServiceFactory factory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
+            IOrganizationService service = factory.CreateOrganizationService(context.UserId);
+
+            try
+            {
+                Entity entity = (Entity)context.InputParameters["Target"];
+
+                List<Entity> SmeList = new List<Entity>();
+                var smeReviewStatus = "";
+                var cofedStatus = "";
+                var overallStatusValue = 0;
+
+                if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
+                {
+                    tracer.Trace("PRE");
+                    // When the change is made by the reviewer
+                    if (entity.Contains("av_status") && entity["av_status"] != null)
+                    {
+                        tracer.Trace("Reviewer status change - STARTED");
+                        smeReviewStatus = GetOptionSetValueLabel("av_coiassessment", "av_status", entity.GetAttributeValue<OptionSetValue>("av_status").Value, service);
+                        // Synch with overall status
+                        switch (smeReviewStatus)
+                        {
+                            case "No COI":
+                                overallStatusValue = GetOptionSetValueValue("av_coiassessment", "avtex_overallstatus", "No Conflict", service);
+                                break;
+                            case "Potential COI":
+                                overallStatusValue = GetOptionSetValueValue("av_coiassessment", "avtex_overallstatus", "Possible Conflict Of Interest", service);
+                                break;
+                                //case "Verified COI":
+                                //    overallStatusValue = GetOptionSetValueValue("av_coiassessment", "avtex_overallstatus", "Verified Conflict Of Interest", service);
+                                //    break;
+                        }
+                        if (overallStatusValue != 0)
+                        {
+                            entity["avtex_overallstatus"] = new OptionSetValue() { Value = overallStatusValue };
+                            tracer.Trace("Reviewer status change - ENDED");
+                        }
+
+                    }
+                    // When he change is made by CO-FED
+                    if (entity.Contains("avtex_coicofedstatus"))
+                    {
+                        tracer.Trace("COFED status change - STARTED");
+                        cofedStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_coicofedstatus", entity.GetAttributeValue<OptionSetValue>("avtex_coicofedstatus").Value, service);
+                        // Synch with overall status
+                        switch (cofedStatus)
+                        {
+                            case "No COI":
+                                overallStatusValue = GetOptionSetValueValue("av_coiassessment", "avtex_overallstatus", "No Conflict", service);
+                                break;
+                            case "Waived COI":
+                                overallStatusValue = GetOptionSetValueValue("av_coiassessment", "avtex_overallstatus", "Override Conflict", service);
+                                break;
+                            case "Verified COI":
+                                overallStatusValue = GetOptionSetValueValue("av_coiassessment", "avtex_overallstatus", "Verified Conflict Of Interest", service);
+                                break;
+                        }
+                        if (overallStatusValue != 0)
+                        {
+                            entity["avtex_overallstatus"] = new OptionSetValue() { Value = overallStatusValue };
+                            tracer.Trace("COFED status change - ENDED");
+                        }
+
+                    }
+                }
+
+                if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
+                {
+                    tracer.Trace("POST");
+                    Entity preimage = new Entity();
+                    var parentSubmission = new EntityReference();
+                    var user = new EntityReference();
+                    if (context.MessageName == "Update")
+                    {
+                        preimage = (from x in context.PreEntityImages
+                                    select x.Value).FirstOrDefault();
+                        //   
+                        if (!entity.Contains("av_submissionid") || entity.GetAttributeValue<EntityReference>("av_submissionid") == null)
+                        {
+                            parentSubmission = preimage.GetAttributeValue<EntityReference>("av_submissionid");
+                        }
+                        else
+                        {
+                            parentSubmission = entity.GetAttributeValue<EntityReference>("av_submissionid");
+                        }
+                        // Verify user access
+                        var relatedSubmission = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "avtex_contractingofficeruserid" }));
+                        EntityReference contractingOfficer = new EntityReference();
+                        if (relatedSubmission.Contains("avtex_contractingofficeruserid") && relatedSubmission.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid") != null)
+                        {
+                            contractingOfficer = relatedSubmission.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid");
+                        }
+                        //
+                        if (entity.Contains("av_userid") && entity["av_userid"] != null)
+                        {
+                            user = (EntityReference)entity["av_userid"];
+                        }
+                        else if (preimage.Contains("av_userid") && preimage["av_userid"] != null)
+                        {
+                            user = (EntityReference)preimage["av_userid"];
+                        }
+                        var isAuthorizedUser = false;
+                        if (user.Id != Guid.Empty && context.UserId == user.Id)
+                        {
+                            isAuthorizedUser = true;
+                        } else if (contractingOfficer.Id != Guid.Empty && context.UserId == contractingOfficer.Id)
+                        {
+                            isAuthorizedUser = true;
+                        }
+                        if (!isAuthorizedUser)
+                        {
+                            throw new Exception("COI Assessment can only be modified by the reviewer or Contracting Officer.");
+                        }
+                    }
+                    else
+                    {
+                        parentSubmission = entity.GetAttributeValue<EntityReference>("av_submissionid");
+                        if (entity.Contains("av_userid") && entity["av_userid"] != null)
+                        {
+                            user = (EntityReference)entity["av_userid"];
+                        }
+                    }
+                    //Task730 - if (entity.Contains("av_status")) 
+                    if (entity.Contains("avtex_overallstatus") && entity["avtex_overallstatus"] != null)
+                    {
+                        tracer.Trace("avtex_overallstatus");
+                        //Task730 - smeReviewStatus = GetOptionSetValueLabel("av_coiassessment", "av_status", entity.GetAttributeValue<OptionSetValue>("av_status").Value, service);
+                        smeReviewStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", entity.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                        tracer.Trace("Overall Status: {0}", smeReviewStatus);
+                        //Task730 - if (smeReviewStatus == "No COI" || smeReviewStatus == "Potential COI")
+                       
+                       
+                        var contact = new EntityReference();
+                        if (entity.Contains("av_contactid") && entity["av_contactid"] != null)
+                        {
+                            contact = (EntityReference)entity["av_contactid"];
+                        }
+                        else if (preimage.Contains("av_contactid") && preimage["av_contactid"] != null)
+                        {
+                            contact = (EntityReference)preimage["av_contactid"];
+                        }
+                        //
+                        if (smeReviewStatus == "No Conflict" || smeReviewStatus == "Possible Conflict Of Interest")
+                        {
+                            tracer.Trace("SME Review Routine");
+                            // Find all SME Reviews
+                            // If assigned to a User
+                            if (user.Id != Guid.Empty)
+                            {
+                                FilterExpression filterByUser = new FilterExpression();
+                                filterByUser.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterByUser.AddCondition("av_userid", ConditionOperator.Equal, user.Id);
+                                filterByUser.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                SmeList = FetchMultipleRecords("av_submissionreview", filterByUser, new ColumnSet(false), service);
+                            }
+                            else if (contact.Id != Guid.Empty)
+                            {
+                                // If assigned to a contact
+                                FilterExpression filterByContact = new FilterExpression();
+                                filterByContact.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterByContact.AddCondition("av_contactid", ConditionOperator.Equal, contact.Id);
+                                filterByContact.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                SmeList = FetchMultipleRecords("av_submissionreview", filterByContact, new ColumnSet(false), service);
+                            }
+                            EntityReference smeStatus = new EntityReference("av_submissionreviewstatus");
+                            FilterExpression filterSmeStatus = new FilterExpression();
+                            filterSmeStatus.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            //Task730 - if (smeReviewStatus == "No COI")
+                            if (smeReviewStatus == "No Conflict")
+                            {
+                                filterSmeStatus.AddCondition("av_name", ConditionOperator.Equal, "In Progress");
+                            }
+                            //Task730 - else if (smeReviewStatus == "Potential COI")
+                            else if (smeReviewStatus == "Possible Conflict Of Interest")
+                            {
+                                filterSmeStatus.AddCondition("av_name", ConditionOperator.Equal, "Pending COI");
+                            }
+                            var newSmeReviewStatus = FetchMultipleRecords("av_submissionreviewstatus", filterSmeStatus, new ColumnSet(false), service).FirstOrDefault();
+                            if (newSmeReviewStatus != null)
+                            {
+                                smeStatus.Id = newSmeReviewStatus.Id;
+                                foreach (var singleSmeReview in SmeList)
+                                {
+                                    Entity changedSmeReview = new Entity("av_submissionreview");
+                                    changedSmeReview.Id = singleSmeReview.Id;
+                                    changedSmeReview["av_submissionreviewstatusid"] = smeStatus;
+                                    service.Update(changedSmeReview);
+                                    tracer.Trace("SME Review Updated");
+                                }
+                            }
+                        }
+                        // Traverse Submission assignments for associated user to current COI Assessment  
+                        if (user.Id != Guid.Empty)
+                        {
+                            if (smeReviewStatus == "No Conflict" || smeReviewStatus == "Override Conflict")
+                            {
+                                tracer.Trace("Cleared COI");
+                                // get Reviewer connectionrole
+                                FilterExpression filterConnectionRole = new FilterExpression();
+                                filterConnectionRole.AddCondition("name", ConditionOperator.Equal, "Reviewer");
+                                var reviewerConnectionRole = FetchMultipleRecords("connectionrole", filterConnectionRole, new ColumnSet(false), service).FirstOrDefault();
+                                // Get "TEP Reviewer" lookup value
+                                FilterExpression filterTepReviewerOnly = new FilterExpression();
+                                filterTepReviewerOnly.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterTepReviewerOnly.AddCondition("av_name", ConditionOperator.Equal, "TEP Reviewer");
+                                var tepReviewerOnly = FetchMultipleRecords("av_assignmenttype", filterTepReviewerOnly, new ColumnSet(false), service).FirstOrDefault();
+
+                                // get all reviewer roles
+                                FilterExpression filterTEPReviewer = new FilterExpression();
+                                filterTEPReviewer.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer", "Sub-Cost Reviewer" });// cost reviewers should have access as per #824
+                                var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
+                                //
+                                if (tepReviewerId.Count() > 0)
+                                {
+                                    tracer.Trace("TEP Reviewer");
+                                    FilterExpression filterAssignment = new FilterExpression();
+                                    filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                                    filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                    Guid[] reviewerIds = new Guid[tepReviewerId.Count()];
+                                    for (var i = 0; i < tepReviewerId.Count(); i++)
+                                    {
+                                        reviewerIds[i] = tepReviewerId[i].Id;
+                                    }
+
+                                    filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, reviewerIds));
+                                    filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    var tepAssignment = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignmenttypeid" }), service).FirstOrDefault();
+                                    if (tepAssignment != null)
+                                    {
+                                        tracer.Trace("TEP eviewer or TEP Chair Submission Assignment found");
+                                        // Create TEP Review record if it doesn't exist already
+                                        FilterExpression filterExisting = new FilterExpression();
+                                        filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                        filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                        filterExisting.AddCondition("ownerid", ConditionOperator.Equal, user.Id);
+                                        var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
+                                        if (existingTEPReview == null && tepAssignment.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id == tepReviewerOnly.Id)
+                                        {
+                                            var submissionName = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
+                                            Entity newTepreview = new Entity("avtex_baatechnicalreview");
+                                            newTepreview["avtex_submissionid"] = parentSubmission;
+                                            newTepreview["ownerid"] = user;
+                                            newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
+                                            service.Create(newTepreview);
+                                        }
+                                        // END TEP REVIEW creation
+                                        // loop thru Technical Proposals to create connection if it doesn't exist
+                                        FilterExpression filterTechProposal = new FilterExpression();
+                                        filterTechProposal.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                        filterTechProposal.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                        var technicalProposals = FetchMultipleRecords("avtex_technicaldocument", filterTechProposal, new ColumnSet(false), service);
+                                        tracer.Trace("About to create TEP Connections");
+                                        foreach (var singleProposal in technicalProposals)
+                                        {
+                                            // first check if the connection already exist
+                                            var alreadyConnected = false;
+                                            FilterExpression filterConnection = new FilterExpression();
+                                            filterConnection.AddCondition("record1id", ConditionOperator.Equal, singleProposal.Id);
+                                            filterConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
+                                            if (reviewerConnectionRole != null)
+                                            {
+                                                filterConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
+                                            }
+                                            var oldConnection = FetchMultipleRecords("connection", filterConnection, new ColumnSet(false), service).FirstOrDefault();
+                                            if (oldConnection != null)
+                                            {
+                                                alreadyConnected = true;
+                                            }
+                                            if (!alreadyConnected)
+                                            //
+                                            {
+                                                Entity newConnection = new Entity("connection");
+                                                newConnection["record1id"] = new EntityReference() { LogicalName = singleProposal.LogicalName, Id = singleProposal.Id };
+                                                newConnection["record2id"] = user;
+                                                if (reviewerConnectionRole != null)
+                                                {
+                                                    newConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
+                                                }
+                                                service.Create(newConnection);
+                                            }
+                                        }
+                                    }
+                                }
+                                // Contracting Officerl Processing
+                                // Get "TEP Chair" lookup value
+                                FilterExpression filterTEPChair = new FilterExpression();
+                                filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer" });
+                                var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
+                                //
+                                if (tepChairId.Count() > 0)
+                                {
+                                    tracer.Trace("Contracting Officer");
+                                    FilterExpression filterAssignment = new FilterExpression();
+                                    filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                                    filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                    Guid[] costReviewerIds = new Guid[tepChairId.Count()];
+                                    for (var i = 0; i < tepChairId.Count(); i++)
+                                    {
+                                        costReviewerIds[i] = tepChairId[i].Id;
+                                    }
+
+                                    filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, costReviewerIds));
+                                    filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    var tepAssignment = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(false), service).FirstOrDefault();
+                                    if (tepAssignment != null)
+                                    {
+                                        tracer.Trace("Contracting Officer/Sub-Cost Reviewer Submission Assignment found");
+                                        // create TEP Review record if it doesn't exist already
+                                        // loop thru Technical Proposals to create connection if it doesn't exist
+                                        FilterExpression filterTechProposal = new FilterExpression();
+                                        filterTechProposal.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                        filterTechProposal.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                        var costProposals = FetchMultipleRecords("avtex_costproposal", filterTechProposal, new ColumnSet(false), service);
+                                        tracer.Trace("About to create Contracting Officer Connections");
+                                        foreach (var singleCostProposal in costProposals)
+                                        {
+                                            // first check if the connection already exist
+                                            var alreadyConnectedChair = false;
+                                            FilterExpression filterChairConnection = new FilterExpression();
+                                            filterChairConnection.AddCondition("record1id", ConditionOperator.Equal, singleCostProposal.Id);
+                                            filterChairConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
+                                            if (reviewerConnectionRole != null)
+                                            {
+                                                filterChairConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
+                                            }
+                                            var oldChairConnection = FetchMultipleRecords("connection", filterChairConnection, new ColumnSet(false), service).FirstOrDefault();
+                                            if (oldChairConnection != null)
+                                            {
+                                                alreadyConnectedChair = true;
+                                            }
+                                            if (!alreadyConnectedChair)
+                                            //
+                                            {
+                                                Entity newChairConnection = new Entity("connection");
+                                                newChairConnection["record1id"] = new EntityReference() { LogicalName = singleCostProposal.LogicalName, Id = singleCostProposal.Id };
+                                                newChairConnection["record2id"] = user;
+                                                if (reviewerConnectionRole != null)
+                                                {
+                                                    newChairConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
+                                                }
+                                                service.Create(newChairConnection);
+                                            }
+                                        }
+                                    }
+                                }
+                                // end Contracting Officer
+                            }
+                        }
+
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                throw new InvalidPluginExecutionException(e.Message);
+            }
+        }
+        #region helpers
+
+        public List<Entity> FetchMultipleRecords(string entityName, FilterExpression filter, ColumnSet columnset, IOrganizationService crmService)
+        {
+            List<Entity> fetchedRecords = new List<Entity>();
+            if (!string.IsNullOrEmpty(entityName))
+            {
+                RetrieveMultipleRequest retrieveRequest = new RetrieveMultipleRequest();
+                QueryExpression query = new QueryExpression();
+                query.EntityName = entityName;
+                query.ColumnSet = columnset;
+                query.Criteria = filter;
+                query.NoLock = true;
+                retrieveRequest.Query = query;
+                RetrieveMultipleResponse retrieveResponse = (RetrieveMultipleResponse)crmService.Execute(retrieveRequest);
+                fetchedRecords = retrieveResponse.EntityCollection.Entities.ToList();
+            }
+            //
+            return fetchedRecords;
+        }
+
+        public static string GetOptionSetValueLabel(string entityName, string attributeName, int optionsetvalue, IOrganizationService crmService)
+        {
+            string fetchedLabel = String.Empty;
+            RetrieveAttributeRequest attributeRequest = new RetrieveAttributeRequest()
+            {
+                EntityLogicalName = entityName,
+                LogicalName = attributeName,
+                RetrieveAsIfPublished = true
+            };
+            RetrieveAttributeResponse response = (RetrieveAttributeResponse)crmService.Execute(attributeRequest);
+            AttributeMetadata metadata = (AttributeMetadata)response.AttributeMetadata;
+            string optionsetType = metadata.GetType().Name.ToLowerInvariant();
+            Microsoft.Xrm.Sdk.Label metadataLabel = null;
+            switch (optionsetType)
+            {
+                case "picklistattributemetadata":
+                    PicklistAttributeMetadata picklistAttributes = (PicklistAttributeMetadata)metadata;
+                    metadataLabel = (from l in picklistAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "statusattributemetadata":
+                    StatusAttributeMetadata statusAttributes = (StatusAttributeMetadata)metadata;
+                    metadataLabel = (from l in statusAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "stateattributemetadata":
+                    StateAttributeMetadata stateAttributes = (StateAttributeMetadata)metadata;
+                    metadataLabel = (from l in stateAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+            }
+            if (metadataLabel != null)
+            {
+                fetchedLabel = metadataLabel.UserLocalizedLabel.Label;
+            }
+
+            return fetchedLabel;
+        }
+
+        public static int GetOptionSetValueValue(string entityName, string attributeName, string optionsetvaluelabel, IOrganizationService crmService)
+        {
+            int fetchedValue = 0;
+            RetrieveAttributeRequest attributeRequest = new RetrieveAttributeRequest()
+            {
+                EntityLogicalName = entityName,
+                LogicalName = attributeName,
+                RetrieveAsIfPublished = true
+            };
+            RetrieveAttributeResponse response = (RetrieveAttributeResponse)crmService.Execute(attributeRequest);
+            AttributeMetadata metadata = (AttributeMetadata)response.AttributeMetadata;
+            string optionsetType = metadata.GetType().Name.ToLowerInvariant();
+            int? metadataValue = 0;
+            switch (optionsetType)
+            {
+                case "picklistattributemetadata":
+
+                    PicklistAttributeMetadata picklistAttributes = (PicklistAttributeMetadata)metadata;
+                    metadataValue = (from l in picklistAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+                case "statusattributemetadata":
+                    StatusAttributeMetadata statusAttributes = (StatusAttributeMetadata)metadata;
+                    metadataValue = (from l in statusAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+                case "stateattributemetadata":
+                    StateAttributeMetadata stateAttributes = (StateAttributeMetadata)metadata;
+                    metadataValue = (from l in stateAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+                case "entitynameattributemetadata":
+                    EntityNameAttributeMetadata entityNameAttributes = (EntityNameAttributeMetadata)metadata;
+                    metadataValue = (from l in entityNameAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+            }
+
+
+            if (metadataValue != null)
+            {
+                fetchedValue = metadataValue.Value;
+            }
+
+            return fetchedValue;
+        }
+
+
+        public enum PluginStages
+        {
+            PreValidation = 10,
+            PreOperation = 20,
+            MainOperation = 30,
+            PostOperation = 40
+        }
+
+        #endregion
+    }
+}
