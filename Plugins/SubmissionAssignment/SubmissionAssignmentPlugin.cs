@@ -1,0 +1,439 @@
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
+using Microsoft.Xrm.Sdk.Query;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SubmissionAssignment
+{
+    public class SubmissionAssignmentPlugin : IPlugin
+    {
+        #region Secure/Unsecure Configuration Setup
+        private string _secureConfig = null;
+        private string _unsecureConfig = null;
+
+        public SubmissionAssignmentPlugin(string unsecureConfig, string secureConfig)
+        {
+            _secureConfig = secureConfig;
+            _unsecureConfig = unsecureConfig;
+        }
+        #endregion
+        public void Execute(IServiceProvider serviceProvider)
+        {
+            ITracingService tracer = (ITracingService)serviceProvider.GetService(typeof(ITracingService));
+            IPluginExecutionContext context = (IPluginExecutionContext)serviceProvider.GetService(typeof(IPluginExecutionContext));
+            IOrganizationServiceFactory factory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
+            IOrganizationService service = factory.CreateOrganizationService(context.UserId);
+
+            try
+            {
+                // For use on entity: SubmissionAssignment
+                Entity entity = (Entity)context.InputParameters["Target"];
+                // FOR DBUGGING
+                foreach (var singleAttribute in entity.Attributes)
+                {
+                    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                }
+                // END DEBUGGING
+                if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Create")
+                {
+                    tracer.Trace("Started on PreOp, depth {0}", context.Depth.ToString());
+                    //tracer.Trace("Parent operation {0}, entity {1}", context.ParentContext.ParentContext.MessageName, context.ParentContext.ParentContext.PrimaryEntityName);
+                    if (entity.Contains("av_submissionid") && entity.Contains("av_assignedtouserid") && entity.GetAttributeValue<EntityReference>("av_assignedtouserid") != null)
+                    {
+                        var assignmentType = service.Retrieve(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName, entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id, new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
+                        // Fetch parent submission
+                        FilterExpression filterSubmission = new FilterExpression();
+                        filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
+
+                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name" }), service).FirstOrDefault();
+                        if (context.Depth == 1)
+                        {
+                            // skip verification if creation triggered by another process - Normally Submission Create
+                            VerifyIfClearedUser(entity.GetAttributeValue<EntityReference>("av_submissionid").Id, context.UserId, service, tracer);
+                        }
+
+                        if (parentSubmission != null)
+                        {
+                            tracer.Trace("Submission found");
+                            // update parent submission av_assigneduserid
+                            Entity updatedSubmission = new Entity("av_submission");
+                            updatedSubmission.Id = parentSubmission.Id;
+
+                            switch (assignmentType)
+                            {
+                                case "TEP Chair":
+                                    updatedSubmission.Attributes.Add("avtex_tepuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
+                                    break;
+                                case "Contracting Officer":
+                                    updatedSubmission.Attributes.Add("avtex_contractingofficeruserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    updatedSubmission.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
+                                    //1107 Since it will also be a Cost Reviewer
+                                    Entity newCostReviewer = new Entity( entity.LogicalName);
+                                    newCostReviewer["av_assignedtouserid"] = entity["av_assignedtouserid"];
+                                    newCostReviewer["av_name"] = "Cost Reviewer";
+                                    newCostReviewer["av_submissionid"] = entity["av_submissionid"];
+                                    FilterExpression filterCostReviewer = new FilterExpression();
+                                    filterCostReviewer.AddCondition("av_name", ConditionOperator.Equal, "Cost Reviewer");
+                                    var costReviewerId = FetchMultipleRecords(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName, filterCostReviewer, new ColumnSet(false), service).FirstOrDefault();
+                                    if (costReviewerId != null)
+                                    {
+                                        newCostReviewer["av_assignmenttypeid"] = costReviewerId.ToEntityReference();
+                                        service.Create(newCostReviewer);
+                                    }
+                                    break;
+                                case "Contracting Branch Chief":
+                                    updatedSubmission.Attributes.Add("avtex_contractingbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    break;
+                                case "Program Branch Chief":
+                                    updatedSubmission.Attributes.Add("avtex_programbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    break;
+                                case "TEP Reviewer":
+                                    // traverse tech proposals and if COI cleared, create connection
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
+                                    CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    break;
+                                case "Sub-Cost Reviewer":
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
+                                    //#824
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
+                                    break;
+                                case "Cost Reviewer":
+                                    updatedSubmission.Attributes.Add("avtex_costreviewer", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
+                                    //#824
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
+                                    break;
+                                case "SSA":
+                                    updatedSubmission.Attributes.Add("avtex_ssa", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    break;
+                                case "SSEB":
+                                    updatedSubmission.Attributes.Add("avtex_sseb", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    break;
+                            }
+                            //
+                            service.Update(updatedSubmission);
+                            tracer.Trace("Submission updated");
+                        }
+                        // Create Submission Review if needed
+                        if (assignmentType == "Sub-assignment")
+                        {
+                            Entity newSubmissionReview = new Entity("av_submissionreview");
+                            newSubmissionReview["av_assigneddate"] = DateTime.Now.ToUniversalTime();
+                            if (entity.Contains("av_contactid"))
+                            {
+                                newSubmissionReview["av_contactid"] = entity.GetAttributeValue<EntityReference>("av_contactid");
+                            }
+                            if (entity.Contains("av_submissionreviewtypeid"))
+                            {
+                                newSubmissionReview["av_submissionreviewtypeid"] = entity.GetAttributeValue<EntityReference>("av_submissionreviewtypeid");
+                            }
+                            newSubmissionReview["av_name"] = string.Format("Submission Review for: {0}", parentSubmission.GetAttributeValue<string>("av_name"));
+                            // 10/31/19
+                            newSubmissionReview["av_submissionid"] = new EntityReference() { LogicalName = parentSubmission.LogicalName, Id = parentSubmission.Id };
+
+                            //
+                            service.Create(newSubmissionReview);
+                            // Create COI for external user (contact) if it doesn't have one
+                            FilterExpression filterCOI = new FilterExpression();
+                            filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                            filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            filterCOI.AddCondition("av_contactid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_contactid").Id);
+                            var coiContact = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(false), service).FirstOrDefault();
+                            if (coiContact == null)
+                            {
+                                // get contact fullname
+                                var contactName = service.Retrieve("contact", entity.GetAttributeValue<EntityReference>("av_contactid").Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
+                                var coiDescription = contactName;// string.Format("COI Assessment for {0} ({1})", contactName, parentSubmission.GetAttributeValue<string>("av_name"));
+                                //
+                                Entity newCoiAssessment = new Entity("av_coiassessment");
+                                newCoiAssessment["av_contactid"] = entity.GetAttributeValue<EntityReference>("av_contactid");
+                                newCoiAssessment["av_submissionid"] = new EntityReference() { LogicalName = parentSubmission.LogicalName, Id = parentSubmission.Id };
+                                newCoiAssessment["av_name"] = coiDescription;
+                                service.Create(newCoiAssessment);
+                            }
+                            else
+                            {
+                                tracer.Trace("Contact already has a COI Assessment");
+                            }
+                        }
+                        else
+                        {
+                            // For any other assignment type, we assume that the recipient is an internal user
+                            // Create COI for user if not available
+                            if (entity.Contains("av_assignedtouserid") && entity.GetAttributeValue<EntityReference>("av_assignedtouserid") != null)
+                            {
+                                FilterExpression filterCOI = new FilterExpression();
+                                filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterCOI.AddCondition("av_userid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
+                                var coiUser = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(false), service).FirstOrDefault();
+                                if (coiUser == null)
+                                {
+                                    // get user fullname
+                                    var userName = service.Retrieve("systemuser", entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
+                                    var coiDescription = userName;// string.Format("COI - {1} - {0}", userName, parentSubmission.GetAttributeValue<string>("av_name"));
+                                    //
+                                    tracer.Trace("About to create COI- {0}", coiDescription);
+                                    Entity newCoiAssessment = new Entity("av_coiassessment");
+                                    newCoiAssessment["av_userid"] = entity.GetAttributeValue<EntityReference>("av_assignedtouserid");
+                                    newCoiAssessment["av_submissionid"] = new EntityReference() { LogicalName = parentSubmission.LogicalName, Id = parentSubmission.Id };
+                                    newCoiAssessment["av_name"] = coiDescription;
+                                    service.Create(newCoiAssessment);
+                                    tracer.Trace("COI created");
+                                }
+                                else
+                                {
+                                    tracer.Trace("User already has a COI Assessment");
+                                }
+                            }
+
+
+                        }
+                        // Update name of current entity
+                        if (assignmentType == "Unassign")
+                        {
+                            entity["av_name"] = string.Format("Submission '{0}' unassigned on {1}", parentSubmission.GetAttributeValue<string>("av_name"), DateTime.Now.ToLongDateString());
+                        }
+                        else
+                        {
+                            entity["av_name"]= assignmentType;
+                        }
+                        tracer.Trace("End of PreOp");
+
+                    }
+                }
+                if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create")
+                {
+                    // Initialize first step
+                    if (entity.Contains("av_submissionid"))
+                    // get parent submission
+                    {
+                        tracer.Trace("Depth {0}", context.Depth);
+                        //tracer.Trace("Parent operation {0}, entity {1}", context.ParentContext.ParentContext.MessageName, context.ParentContext.ParentContext.PrimaryEntityName);
+                        var parentSubmissionId = entity.GetAttributeValue<EntityReference>("av_submissionid").Id;
+                        if (context.Depth == 1)
+                        {
+                            // skip if launched from another plugin
+                            VerifyIfClearedUser(parentSubmissionId, context.UserId, service, tracer);
+
+                            // get 1st workflow step
+                            FilterExpression filterWorkflowStep = new FilterExpression();
+                            filterWorkflowStep.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            filterWorkflowStep.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmissionId);
+                            filterWorkflowStep.AddCondition("av_displayorder", ConditionOperator.Equal, 1);
+                            filterWorkflowStep.AddCondition("av_datestarted", ConditionOperator.Null);
+                            var cleanWorkflowStep = FetchMultipleRecords("av_workflowstep", filterWorkflowStep, new ColumnSet(false), service).FirstOrDefault();
+                            if (cleanWorkflowStep != null)
+                            {
+                                Entity updatedWorkflowStep = new Entity("av_workflowstep");
+                                updatedWorkflowStep.Id = cleanWorkflowStep.Id;
+                                updatedWorkflowStep["av_datestarted"] = DateTime.UtcNow;
+                                updatedWorkflowStep["av_currentlyactive"] = true;
+                                service.Update(updatedWorkflowStep);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                throw new InvalidPluginExecutionException(e.Message);
+            }
+        }
+
+        #region helpers
+
+        public void VerifyIfClearedUser(Guid submissionId, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            // Check if user does have a COI or needs to create one
+            //
+            FilterExpression filterCOI = new FilterExpression();
+            filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+            filterCOI.AddCondition("av_userid", ConditionOperator.Equal, userId);
+            var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
+            if (associatedCOI == null)
+            {
+                throw new InvalidPluginExecutionException("Cannot update disposition until a COI Assessment record is created for current user.");
+            }
+            else
+            {
+                if (associatedCOI.Contains("avtex_overallstatus"))
+                {
+                    var coiStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", associatedCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                    if (coiStatus != "No Conflict" && coiStatus != "Override Conflict")
+                    {
+                        throw new InvalidPluginExecutionException("Cannot update disposition until COI clears.");
+                    }
+                    else
+                    {
+                        tracer.Trace("COI Passed");
+                    }
+                }
+                else
+                {
+                    throw new InvalidPluginExecutionException("Cannot update disposition until COI clears.");
+                }
+            }
+        }
+
+        public void ConnectPrivateDocuments(Guid submissionId, EntityReference user, string typeDocument, IOrganizationService service, ITracingService tracer)
+        {
+            // Verify if COI cleared
+            FilterExpression filterCOI = new FilterExpression();
+            filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+            filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterCOI.AddCondition("av_userid", ConditionOperator.Equal, user.Id);
+            var coiUser = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
+            if (coiUser != null)
+            {
+                var clearedStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", coiUser.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                if (clearedStatus == "No Conflict" || clearedStatus == "Override Conflict")
+                {
+                    // get Reviewer connectionrole
+                    FilterExpression filterConnectionRole = new FilterExpression();
+                    filterConnectionRole.AddCondition("name", ConditionOperator.Equal, "Reviewer");
+                    var reviewerConnectionRole = FetchMultipleRecords("connectionrole", filterConnectionRole, new ColumnSet(false), service).FirstOrDefault();
+
+                    FilterExpression filterPrivateDocument = new FilterExpression();
+                    filterPrivateDocument.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionId);
+                    filterPrivateDocument.AddCondition("statecode", ConditionOperator.Equal, 0);
+                    List<Entity> privateDocuments=new List<Entity>();
+                    if (typeDocument == "TECH")
+                    {
+                        privateDocuments = FetchMultipleRecords("avtex_technicaldocument", filterPrivateDocument, new ColumnSet(false), service);
+                    }
+                    else if (typeDocument=="COST")
+                    {
+                        privateDocuments = FetchMultipleRecords("avtex_costproposal", filterPrivateDocument, new ColumnSet(false), service);
+                    }
+                    tracer.Trace("About to create TEP Connections");
+                    foreach (var singleProposal in privateDocuments)
+                    {
+                        // first check if the connection already exist
+                        var alreadyConnected = false;
+                        FilterExpression filterConnection = new FilterExpression();
+                        filterConnection.AddCondition("record1id", ConditionOperator.Equal, singleProposal.Id);
+                        filterConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
+                        if (reviewerConnectionRole != null)
+                        {
+                            filterConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
+                        }
+                        var oldConnection = FetchMultipleRecords("connection", filterConnection, new ColumnSet(false), service).FirstOrDefault();
+                        if (oldConnection != null)
+                        {
+                            alreadyConnected = true;
+                        }
+                        if (!alreadyConnected)
+                        //
+                        {
+                            Entity newConnection = new Entity("connection");
+                            newConnection["record1id"] = new EntityReference() { LogicalName = singleProposal.LogicalName, Id = singleProposal.Id };
+                            newConnection["record2id"] = user;
+                            if (reviewerConnectionRole != null)
+                            {
+                                newConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
+                            }
+                            service.Create(newConnection);
+                        }
+                    }
+                }
+            }
+        }
+
+        public void CreateBAATechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            // Create BAA Tech Review record if it doesn't exist already
+            FilterExpression filterExisting = new FilterExpression();
+            filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+            filterExisting.AddCondition("ownerid", ConditionOperator.Equal, userId);
+            var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
+            if (existingTEPReview == null)
+            {
+                tracer.Trace("New BAATechReview created");
+                var submissionName = submissionRecord.GetAttributeValue<string>("av_name");
+                Entity newTepreview = new Entity("avtex_baatechnicalreview");
+                newTepreview["avtex_submissionid"] = submissionRecord.ToEntityReference();
+                newTepreview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
+                service.Create(newTepreview);
+            }
+        }
+
+        public List<Entity> FetchMultipleRecords(string entityName, FilterExpression filter, ColumnSet columnset, IOrganizationService crmService)
+        {
+            List<Entity> fetchedRecords = new List<Entity>();
+            if (!string.IsNullOrEmpty(entityName))
+            {
+                RetrieveMultipleRequest retrieveRequest = new RetrieveMultipleRequest();
+                QueryExpression query = new QueryExpression();
+                query.EntityName = entityName;
+                query.ColumnSet = columnset;
+                query.Criteria = filter;
+                query.NoLock = true;
+                retrieveRequest.Query = query;
+                RetrieveMultipleResponse retrieveResponse = (RetrieveMultipleResponse)crmService.Execute(retrieveRequest);
+                fetchedRecords = retrieveResponse.EntityCollection.Entities.ToList();
+            }
+            //
+            return fetchedRecords;
+        }
+
+        public static string GetOptionSetValueLabel(string entityName, string attributeName, int optionsetvalue, IOrganizationService crmService)
+        {
+            string fetchedLabel = String.Empty;
+            RetrieveAttributeRequest attributeRequest = new RetrieveAttributeRequest()
+            {
+                EntityLogicalName = entityName,
+                LogicalName = attributeName,
+                RetrieveAsIfPublished = true
+            };
+            RetrieveAttributeResponse response = (RetrieveAttributeResponse)crmService.Execute(attributeRequest);
+            AttributeMetadata metadata = (AttributeMetadata)response.AttributeMetadata;
+            string optionsetType = metadata.GetType().Name.ToLowerInvariant();
+            Microsoft.Xrm.Sdk.Label metadataLabel = null;
+            switch (optionsetType)
+            {
+                case "picklistattributemetadata":
+                    PicklistAttributeMetadata picklistAttributes = (PicklistAttributeMetadata)metadata;
+                    metadataLabel = (from l in picklistAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "statusattributemetadata":
+                    StatusAttributeMetadata statusAttributes = (StatusAttributeMetadata)metadata;
+                    metadataLabel = (from l in statusAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "stateattributemetadata":
+                    StateAttributeMetadata stateAttributes = (StateAttributeMetadata)metadata;
+                    metadataLabel = (from l in stateAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+            }
+            if (metadataLabel != null)
+            {
+                fetchedLabel = metadataLabel.UserLocalizedLabel.Label;
+            }
+
+            return fetchedLabel;
+        }
+
+        public enum PluginStages
+        {
+            PreValidation = 10,
+            PreOperation = 20,
+            MainOperation = 30,
+            PostOperation = 40
+        }
+        #endregion 
+    }
+}
