@@ -10,7 +10,7 @@ using Microsoft.Xrm.Sdk.Query;
 using Microsoft.Xrm.Sdk.Messages;
 
 
-namespace Avtex.DRIVe.Plugins.ProductLot
+namespace ProductLot
 {
 
     public class AssignPQR : IPlugin
@@ -25,11 +25,11 @@ namespace Avtex.DRIVe.Plugins.ProductLot
 
             if (!context.InputParameters.Contains("Target"))
                 throw new InvalidPluginExecutionException("Request does not contain Target entity.");
-            Entity e = context.InputParameters["Target"] as Entity;
-            if (e == null)
+            Entity productLot = context.InputParameters["Target"] as Entity;
+            if (productLot == null)
                 throw new InvalidPluginExecutionException("Request does not contain Target entity.");
 
-            if (e.LogicalName != productlotEntityName)
+            if (productLot.LogicalName != productlotEntityName)
             {
                 return;
             }
@@ -40,20 +40,9 @@ namespace Avtex.DRIVe.Plugins.ProductLot
 
             try
             {
-                //Get Organization 
-                Entity productLot = service.Retrieve(productlotEntityName, e.Id, new ColumnSet("avtex_organization", "avtex_product", "avtex_co", "avtex_cor", "avtex_rqabackuppoc", "avtex_rqapoc"));
+                //Entity productLot = service.Retrieve(productlotEntityName, e.Id, new ColumnSet("avtex_organization", "avtex_product", "avtex_co", "avtex_cor", "avtex_rqabackuppoc", "avtex_rqapoc"));
                 Guid orgId = Guid.Empty;
                 Guid productId = Guid.Empty;
-
-              /*  if (productLot.Contains("avtex_organization") && productLot["avtex_organization"] != null)
-                {
-                    orgId = productLot.GetAttributeValue<EntityReference>("avtex_organization").Id;
-                    tracingService.Trace("orgId = " + orgId.ToString());
-                }
-                else
-                {
-                    return;
-                }*/
 
                 if (productLot.Contains("avtex_product") && productLot["avtex_product"] != null)
                 {
@@ -75,9 +64,9 @@ namespace Avtex.DRIVe.Plugins.ProductLot
                 {
                     return;
                 }
-                
 
-               string todayDate = String.Format("{0:yyyy-MM-dd}", DateTime.Today);
+
+                string todayDate = String.Format("{0:yyyy-MM-dd}", DateTime.Today);
                 string fetch = @"<fetch version='1.0' output-format='xml-platform' mapping='logical' distinct='true'>
                 <entity name='avtex_pqrteam'>
                 <attribute name='avtex_name' />
@@ -91,7 +80,7 @@ namespace Avtex.DRIVe.Plugins.ProductLot
                 <order attribute='avtex_sortorder' descending='false' />
              <filter type='and'>
                   <filter type='or'>
-                    <condition attribute='avtex_validfrom' operator='on-or-before' value='"+ todayDate + @"' />
+                    <condition attribute='avtex_validfrom' operator='on-or-before' value='" + todayDate + @"' />
                     <condition attribute='avtex_validfrom' operator='null' />
                   </filter>
                   <filter type='or'>
@@ -104,19 +93,19 @@ namespace Avtex.DRIVe.Plugins.ProductLot
                     <condition attribute='accountid' operator='eq' value='" + orgId + @"' />
                   </filter>
                 </link-entity>";
-               /* if (productId != Guid.Empty)
-                {
-                    fetch += @"<link-entity name='avtex_product' from='avtex_pqrteamid' to='avtex_pqrteamid' link-type='inner' alias='ab'>
-                    <filter type='and'>
-                    <condition attribute='avtex_productid' operator='eq' value='" + productId + @"' />
-                    </filter>
-                    </link-entity>";
-                }*/
+                /* if (productId != Guid.Empty)
+                 {
+                     fetch += @"<link-entity name='avtex_product' from='avtex_pqrteamid' to='avtex_pqrteamid' link-type='inner' alias='ab'>
+                     <filter type='and'>
+                     <condition attribute='avtex_productid' operator='eq' value='" + productId + @"' />
+                     </filter>
+                     </link-entity>";
+                 }*/
 
                 fetch += "</entity></fetch>";
                 tracingService.Trace("FETCH = " + fetch);
                 EntityCollection ec = service.RetrieveMultiple(new FetchExpression(fetch));
-            
+
                 if (ec.Entities.Count > 0)
                 {
                     Entity pqr = ec.Entities[0];
@@ -141,7 +130,7 @@ namespace Avtex.DRIVe.Plugins.ProductLot
                         productLot["avtex_rqabackuppoc"] = pqr.GetAttributeValue<EntityReference>("avtex_rqabackuppoc");
                     }
 
-                    service.Update(productLot);
+                    // service.Update(productLot);
                 }
                 else
                 {
@@ -162,7 +151,7 @@ namespace Avtex.DRIVe.Plugins.ProductLot
                 throw;
             }
         }
-        
+
     }
 
 }
