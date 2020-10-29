@@ -286,14 +286,14 @@ namespace ExportLog
                                     switch (attributeType[attributeCount])
                                     {
                                         case "datetime":
-                                            dataArray.Add(((DateTime)currentRecord[singleAttribute]).ToLocalTime().ToString("yyyy/mm/dd"));
+                                            dataArray.Add(((DateTime)currentRecord[singleAttribute]).ToLocalTime().ToString("yyyy/MM/dd"));
                                             break;
                                         case "picklist":
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)currentRecord[singleAttribute]).Value, service);
                                             dataArray.Add(picklistLabel);
                                             break;
                                         default:
-                                            dataArray.Add(currentRecord[singleAttribute].ToString());
+                                            dataArray.Add(EncodeStringForCSV(currentRecord[singleAttribute].ToString()));
                                             break;
                                     }
                                 }
@@ -302,14 +302,14 @@ namespace ExportLog
                                     switch (attributeType[attributeCount])
                                     {
                                         case "datetime":
-                                            dataArray.Add(((DateTime)((AliasedValue)currentRecord[singleAttribute]).Value).ToLocalTime().ToString("yyyy/mm/dd"));
+                                            dataArray.Add(((DateTime)((AliasedValue)currentRecord[singleAttribute]).Value).ToLocalTime().ToString("yyyy/MM/dd"));
                                             break;
                                         case "picklist":
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)((AliasedValue)currentRecord[singleAttribute]).Value).Value, service);
                                             dataArray.Add(picklistLabel);
                                             break;
                                         default:
-                                            dataArray.Add(((AliasedValue)currentRecord[singleAttribute]).Value.ToString());
+                                            dataArray.Add(EncodeStringForCSV(((AliasedValue)currentRecord[singleAttribute]).Value.ToString()));
                                             break;
                                     }
                                 }
@@ -623,6 +623,23 @@ namespace ExportLog
             writer.Close();
 
             return sb.ToString();
+        }
+
+        public string EncodeStringForCSV(string input)
+        {
+            string encoded = "";
+            if (!string.IsNullOrEmpty(input))
+            {
+                encoded = input;
+                encoded = encoded.Replace("\r", "");
+                encoded = encoded.Replace("\n", "");
+                if (encoded.IndexOf(",")!=-1)
+                {
+                    encoded = "\""+encoded+"\"";
+                }
+            }
+
+            return encoded;
         }
 
         public string SimpleAppendAccount(string xml, EntityReference accountId, string ColumnName, ITracingService tracer)
