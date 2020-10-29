@@ -286,7 +286,7 @@ namespace ExportLog
                                     switch (attributeType[attributeCount])
                                     {
                                         case "datetime":
-                                            dataArray.Add(((DateTime)currentRecord[singleAttribute]).ToLocalTime().ToString("yyyy/MM/dd"));
+                                            dataArray.Add(((DateTime)currentRecord[singleAttribute]).ToLocalTime().ToString("yyyy/MM/dd").Substring(0,10));
                                             break;
                                         case "picklist":
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)currentRecord[singleAttribute]).Value, service);
@@ -302,7 +302,7 @@ namespace ExportLog
                                     switch (attributeType[attributeCount])
                                     {
                                         case "datetime":
-                                            dataArray.Add(((DateTime)((AliasedValue)currentRecord[singleAttribute]).Value).ToLocalTime().ToString("yyyy/MM/dd"));
+                                            dataArray.Add(((DateTime)((AliasedValue)currentRecord[singleAttribute]).Value).ToLocalTime().ToString("yyyy/MM/dd").Substring(0, 10));
                                             break;
                                         case "picklist":
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)((AliasedValue)currentRecord[singleAttribute]).Value).Value, service);
