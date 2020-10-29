@@ -14,6 +14,7 @@ namespace ExportLog
 {
     public class ExportLogPlugin : IPlugin
     {
+        public Dictionary<string, RetrieveEntityResponse> foreignEntityMetadata = new Dictionary<string, RetrieveEntityResponse>();
         #region Secure/Unsecure Configuration Setup
         private string _secureConfig = null;
         private string _unsecureConfig = null;
@@ -49,6 +50,7 @@ namespace ExportLog
 
             try
             {
+                
                 tracer.Trace("ExportLog Started {0}", DateTime.Now);
                 Entity entity = (Entity)context.InputParameters["Target"];
                 var viewName = "";
@@ -244,12 +246,14 @@ namespace ExportLog
                             string[] headers = new string[headerList.Count];
                             attributeType = new string[headerList.Count];
                             int headerCount = 0;
+                            string typeName = "";
                             foreach (var singleAttribute in headerList)
                             {
                                 var displayName = "";
                                 if (singleAttribute.IndexOf(".") == -1)
                                 {
                                     displayName = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == singleAttribute).Select(x => x.DisplayName.LocalizedLabels[0].Label).FirstOrDefault();
+                                    typeName = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == singleAttribute).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
                                 }
                                 else
                                 {
@@ -262,11 +266,11 @@ namespace ExportLog
                                     var foreignEntity = GetForeignEntity(correctedFetchXml, alias);
                                     tracer.Trace("Getting foreign column name- Entity {0}, attribute {1}", foreignEntity, foreignAttribute);
                                     displayName = GetSingleAttributeLabel(foreignEntity, foreignAttribute, service, tracer);
+                                    typeName = foreignEntityMetadata[foreignEntity].EntityMetadata.Attributes.Where(x => x.LogicalName == foreignAttribute).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
                                 }
                                 headers[headerCount] = displayName;
-                                tracer.Trace("Label: {0}", displayName);
-                                var typeName = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == singleAttribute).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
                                 attributeType[headerCount] = typeName;
+                                tracer.Trace("Label: {0} Type: {1}", displayName, typeName);
                                 // change to display name
                                 headerCount++;
                             }
@@ -286,7 +290,7 @@ namespace ExportLog
                                     switch (attributeType[attributeCount])
                                     {
                                         case "datetime":
-                                            dataArray.Add(((DateTime)currentRecord[singleAttribute]).ToLocalTime().ToString("yyyy/MM/dd").Substring(0,10));
+                                            dataArray.Add(((DateTime)currentRecord[singleAttribute]).ToString("yyyy/MM/dd").Substring(0,10));
                                             break;
                                         case "picklist":
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)currentRecord[singleAttribute]).Value, service);
@@ -302,7 +306,7 @@ namespace ExportLog
                                     switch (attributeType[attributeCount])
                                     {
                                         case "datetime":
-                                            dataArray.Add(((DateTime)((AliasedValue)currentRecord[singleAttribute]).Value).ToLocalTime().ToString("yyyy/MM/dd").Substring(0, 10));
+                                            dataArray.Add(((DateTime)((AliasedValue)currentRecord[singleAttribute]).Value).ToString("yyyy/MM/dd").Substring(0, 10));
                                             break;
                                         case "picklist":
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)((AliasedValue)currentRecord[singleAttribute]).Value).Value, service);
@@ -321,6 +325,7 @@ namespace ExportLog
                             attributeCount++;
                         }
                         var data = String.Join(",", dataArray);
+                        //tracer.Trace("Content: {0}", data);
                         sbCsv.AppendLine(data);
                         records++;
                         // Save timestamp if available
@@ -758,11 +763,21 @@ namespace ExportLog
         {
             string columnLabel = "";
             // Get metadata for current entity's attributes
-            RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
-            entityRequest.LogicalName = targetEntity;
-            entityRequest.EntityFilters = EntityFilters.Attributes;
-            entityRequest.RetrieveAsIfPublished = false;
-            RetrieveEntityResponse entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
+            RetrieveEntityResponse entityResponse = new RetrieveEntityResponse();
+            if (!foreignEntityMetadata.ContainsKey(targetEntity))
+            {
+                RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
+                entityRequest.LogicalName = targetEntity;
+                entityRequest.EntityFilters = EntityFilters.Attributes;
+                entityRequest.RetrieveAsIfPublished = false;
+                entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
+                foreignEntityMetadata.Add(targetEntity, entityResponse);
+                tracer.Trace("Initialized metadata object for {0}", targetEntity);
+            }
+            else
+            {
+                entityResponse = foreignEntityMetadata[targetEntity];
+            }
             columnLabel = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == attributeName).Select(x => x.DisplayName.LocalizedLabels[0].Label).FirstOrDefault();
             tracer.Trace("Foreign column name: {0}", columnLabel);
             return columnLabel;
