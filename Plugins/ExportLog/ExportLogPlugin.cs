@@ -9,12 +9,15 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Xml;
+using System.Runtime.Serialization.Json;
 
 namespace ExportLog
 {
     public class ExportLogPlugin : IPlugin
     {
-        public Dictionary<string, RetrieveEntityResponse> foreignEntityMetadata = new Dictionary<string, RetrieveEntityResponse>();
+        public Dictionary<string, RetrieveEntityResponse> attributeEntityMetadata = new Dictionary<string, RetrieveEntityResponse>();
+        public Dictionary<string, RetrieveEntityResponse> relationshipEntityMetadata = new Dictionary<string, RetrieveEntityResponse>();
+        public List<AdHocNaming> passedOptionalNaming = new List<AdHocNaming>();
         #region Secure/Unsecure Configuration Setup
         private string _secureConfig = null;
         private string _unsecureConfig = null;
@@ -126,6 +129,20 @@ namespace ExportLog
         {
             string passedFetchXml = "";
             string passedLayoutXml = "";
+            
+            if (entity.Contains("avtex_optionalnaming") && !string.IsNullOrEmpty(entity.GetAttributeValue<string>("avtex_optionalnaming")) )
+            {
+                using (var ms = new MemoryStream(Encoding.Unicode.GetBytes(entity.GetAttributeValue<string>("avtex_optionalnaming"))))
+                {
+                    DataContractJsonSerializer namingJSON = new DataContractJsonSerializer(typeof(List<AdHocNaming>));
+                    List<AdHocNaming> namingList = (List<AdHocNaming>)namingJSON.ReadObject(ms);
+                    foreach (var adHocName in namingList)
+                    {
+                        passedOptionalNaming.Add(adHocName);
+                        tracer.Trace(string.Format("{0} - {1} - {2}", adHocName.EntityName, adHocName.AttributeName, adHocName.AdHocName));
+                    }
+                }
+            }
             ExecuteMultipleRequest timestampRequest = new ExecuteMultipleRequest();
             timestampRequest.Settings = new ExecuteMultipleSettings() { ContinueOnError = true, ReturnResponses = true };
             timestampRequest.Requests = new OrganizationRequestCollection();
@@ -154,12 +171,12 @@ namespace ExportLog
             if (!string.IsNullOrEmpty(passedFetchXml))
             {
                 tracer.Trace("fetchXml has data");
-                // Get metadata for current entity's attributes
-                RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
-                entityRequest.LogicalName = targetEntity;
-                entityRequest.EntityFilters = EntityFilters.Attributes;
-                entityRequest.RetrieveAsIfPublished = false;
-                RetrieveEntityResponse entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
+                //// Get metadata for current entity's attributes
+                //RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
+                //entityRequest.LogicalName = targetEntity;
+                //entityRequest.EntityFilters = EntityFilters.Attributes;
+                //entityRequest.RetrieveAsIfPublished = false;
+                //RetrieveEntityResponse entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
                 // Fetch all records associated to view
 
                 int currentPage = 1;
@@ -252,8 +269,8 @@ namespace ExportLog
                                 var displayName = "";
                                 if (singleAttribute.IndexOf(".") == -1)
                                 {
-                                    displayName = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == singleAttribute).Select(x => x.DisplayName.LocalizedLabels[0].Label).FirstOrDefault();
-                                    typeName = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == singleAttribute).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
+                                    displayName = GetSingleAttributeLabel(targetEntity, singleAttribute, service, tracer);
+                                    typeName = attributeEntityMetadata[targetEntity].EntityMetadata.Attributes.Where(x => x.LogicalName == singleAttribute).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
                                 }
                                 else
                                 {
@@ -266,7 +283,7 @@ namespace ExportLog
                                     var foreignEntity = GetForeignEntity(correctedFetchXml, alias);
                                     tracer.Trace("Getting foreign column name- Entity {0}, attribute {1}", foreignEntity, foreignAttribute);
                                     displayName = GetSingleAttributeLabel(foreignEntity, foreignAttribute, service, tracer);
-                                    typeName = foreignEntityMetadata[foreignEntity].EntityMetadata.Attributes.Where(x => x.LogicalName == foreignAttribute).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
+                                    typeName = attributeEntityMetadata[foreignEntity].EntityMetadata.Attributes.Where(x => x.LogicalName == foreignAttribute).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
                                 }
                                 headers[headerCount] = displayName;
                                 attributeType[headerCount] = typeName;
@@ -750,10 +767,19 @@ namespace ExportLog
             string columnName = "";
             // Get metadata for current entity's attributes
             RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
-            entityRequest.LogicalName = targetEntity;
-            entityRequest.EntityFilters = EntityFilters.Relationships;
-            entityRequest.RetrieveAsIfPublished = false;
-            RetrieveEntityResponse entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
+            RetrieveEntityResponse entityResponse = new RetrieveEntityResponse();
+            if (!relationshipEntityMetadata.ContainsKey(targetEntity))
+            {
+                entityRequest.LogicalName = targetEntity;
+                entityRequest.EntityFilters = EntityFilters.Relationships;
+                entityRequest.RetrieveAsIfPublished = false;
+                entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
+                relationshipEntityMetadata.Add(targetEntity, entityResponse);
+            }
+            else
+            {
+                entityResponse = relationshipEntityMetadata[targetEntity];
+            }
             columnName = entityResponse.EntityMetadata.ManyToOneRelationships.Where(x => x.ReferencedEntity == relatedEntity).Select(x => x.ReferencingAttribute).FirstOrDefault();
             tracer.Trace("Related column name: {0}", columnName);
             return columnName;
@@ -762,23 +788,38 @@ namespace ExportLog
         public string GetSingleAttributeLabel(string targetEntity, string attributeName, IOrganizationService service, ITracingService tracer)
         {
             string columnLabel = "";
+            bool useDefault = true;
+            if (passedOptionalNaming.Count > 0)
+            {
+                AdHocNaming nonDefaultName = passedOptionalNaming.Find(x => x.EntityName == targetEntity && x.AttributeName == attributeName);
+                if (nonDefaultName != null)
+                {
+                    columnLabel = nonDefaultName.AdHocName;
+                    useDefault = false;
+                }
+            }
+
             // Get metadata for current entity's attributes
             RetrieveEntityResponse entityResponse = new RetrieveEntityResponse();
-            if (!foreignEntityMetadata.ContainsKey(targetEntity))
+            if (!attributeEntityMetadata.ContainsKey(targetEntity))
             {
                 RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
                 entityRequest.LogicalName = targetEntity;
                 entityRequest.EntityFilters = EntityFilters.Attributes;
                 entityRequest.RetrieveAsIfPublished = false;
                 entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
-                foreignEntityMetadata.Add(targetEntity, entityResponse);
+                attributeEntityMetadata.Add(targetEntity, entityResponse);
                 tracer.Trace("Initialized metadata object for {0}", targetEntity);
             }
             else
             {
-                entityResponse = foreignEntityMetadata[targetEntity];
+                entityResponse = attributeEntityMetadata[targetEntity];
             }
-            columnLabel = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == attributeName).Select(x => x.DisplayName.LocalizedLabels[0].Label).FirstOrDefault();
+
+            if (useDefault)
+            {
+                columnLabel = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == attributeName).Select(x => x.DisplayName.LocalizedLabels[0].Label).FirstOrDefault();
+            }
             tracer.Trace("Foreign column name: {0}", columnLabel);
             return columnLabel;
         }
@@ -831,6 +872,13 @@ namespace ExportLog
             PreOperation = 20,
             MainOperation = 30,
             PostOperation = 40
+        }
+
+        public class AdHocNaming
+        {
+            public string EntityName { get; set; }
+            public string AttributeName { get; set; }
+            public string AdHocName { get; set; }
         }
 
         #endregion
