@@ -6,6 +6,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 
 namespace Avtex.DRIVe
@@ -129,7 +131,7 @@ namespace Avtex.DRIVe
                                 Conditions =
                                 {
                                     new ConditionExpression("av_submissionid", ConditionOperator.Equal, parentSubmission.Id),
-                                    new ConditionExpression("av_userid", ConditionOperator.Equal, callingUserId),
+                                    new ConditionExpression("av_userid", ConditionOperator.Equal, callingUserId)
                                 }
                             }
                         }
@@ -155,39 +157,62 @@ namespace Avtex.DRIVe
                 tracingService.Trace($"COIStatus {COIStatus}");
 
                 //av_coiassessment.avtex_overallstatus
-                //no conflict = 857220001
-                //override conflict = 857220002
+
                 //Status must be no conflict or override conflict to proceed
-                if (COIStatus.Value != 857220001 && COIStatus.Value != 857220002)
+                var coiStatusLabel = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", COIStatus.Value, service);
+                if (coiStatusLabel != "No Conflict" && coiStatusLabel != "Override Conflict")
                 {
                     tracingService.Trace($"COI Asssessment has the wrong overall status");
                     throw new InvalidPluginExecutionException("Error: The Conflict Of Interest Assessment must be completed and indicate no conflict before proceeding.");
                 }
-
-
+                // Create exception list for all Tecnical Review Observers
+                Guid[] excludedReviewers = new Guid[0];
+                FilterExpression filterSubmissionAssignmentType = new FilterExpression();
+                filterSubmissionAssignmentType.AddCondition("av_name", ConditionOperator.Equal, "Technical Review Observer");
+                var observerType = FetchMultipleRecords("av_assignmenttype", filterSubmissionAssignmentType, new ColumnSet(false), service).FirstOrDefault();
+                if (observerType != null)
+                {
+                    tracingService.Trace("Assignmenty type found: Technical Review Observer");
+                    FilterExpression filterSubmissionAssignments = new FilterExpression();
+                    filterSubmissionAssignments.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                    filterSubmissionAssignments.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, observerType.Id);
+                    excludedReviewers = FetchMultipleRecords("av_workflowstepassignment", filterSubmissionAssignments, new ColumnSet(new string[] { "av_assignedtouserid" }), service).Select(x => x.GetAttributeValue<EntityReference>("av_assignedtouserid").Id).ToArray();
+                }
                 //Query all BAA technical review records related to the same parent submission
                 //In this case we do want the entire columnset as we're going to be processing nearly all of the data points on these line items
-                var technicalReviewsQuery = new QueryExpression
-                {
-                    EntityName = "avtex_baatechnicalreview",
-                    NoLock = true,
-                    ColumnSet = new ColumnSet(true),
-                    Criteria =
-                    {
-                        Filters =
-                        {
-                            new FilterExpression
-                            {
-                                FilterOperator = LogicalOperator.And,
-                                Conditions =
-                                {
-                                    new ConditionExpression("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id)
-                                }
-                            }
-                        }
+                //var technicalReviewsQuery = new QueryExpression
+                //{
+                //    EntityName = "avtex_baatechnicalreview",
+                //    NoLock = true,
+                //    ColumnSet = new ColumnSet(true),
+                //    Criteria =
+                //    {
+                //        Filters =
+                //        {
+                //            new FilterExpression
+                //            {
+                //                FilterOperator = LogicalOperator.And,
+                //                Conditions =
+                //                {
+                //                    new ConditionExpression("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id),
+                //                    new ConditionExpression("ownerid", ConditionOperator.NotIn, excludedReviewers)
+                //                }
+                //            }
+                //        }
 
+                //    }
+                //};
+                FilterExpression filterBAA = new FilterExpression();
+                filterBAA.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                if (excludedReviewers.Count() > 0)
+                {
+                    filterBAA.AddCondition(new ConditionExpression("ownerid", ConditionOperator.NotIn, excludedReviewers));
+                    foreach (var singleUser in excludedReviewers)
+                    {
+                        tracingService.Trace("Excluded user id: {0}", singleUser);
                     }
-                };
+                }
+
 
                 //Technical Review Score (Global Optionset):
                 //Poor = 1
@@ -233,9 +258,10 @@ namespace Avtex.DRIVe
                 averageFields.Add(new ScoreSummary { LogicalName = "avtex_postmeritscore" });
                 averageFields.Add(new ScoreSummary { LogicalName = "avtex_postcapabilityscore" });
 
-                var technicalReviewsResults = service.RetrieveMultiple(technicalReviewsQuery)?.Entities;
+                //var technicalReviewsResults = service.RetrieveMultiple(technicalReviewsQuery)?.Entities;
+                var technicalReviewsResults = FetchMultipleRecords("avtex_baatechnicalreview", filterBAA, new ColumnSet(true), service);
 
-                if(technicalReviewsResults == null || technicalReviewsResults.Count == 0)
+                if (technicalReviewsResults == null || technicalReviewsResults.Count == 0)
                 {
                     tracingService.Trace($"no results found for technical reviews");
                     throw new InvalidPluginExecutionException("Error: Cannot create the final review: No existing reviews found.");
@@ -244,6 +270,7 @@ namespace Avtex.DRIVe
 
                 foreach(var review in technicalReviewsResults)
                 {
+                    tracingService.Trace("Processing {0}", review.Id);
                     var owner = (EntityReference)review["owninguser"];
                     var ownerRecord = service.Retrieve("systemuser", owner.Id, new ColumnSet(new string[] { "fullname", "internalemailaddress" }));
                     var ownerFullName = ownerRecord["fullname"];
@@ -317,5 +344,69 @@ namespace Avtex.DRIVe
 
             }
         }
+
+        #region helpers
+        public List<Entity> FetchMultipleRecords(string entityName, FilterExpression filter, ColumnSet columnset, IOrganizationService crmService)
+        {
+            List<Entity> fetchedRecords = new List<Entity>();
+            if (!string.IsNullOrEmpty(entityName))
+            {
+                RetrieveMultipleRequest retrieveRequest = new RetrieveMultipleRequest();
+                QueryExpression query = new QueryExpression();
+                query.EntityName = entityName;
+                query.ColumnSet = columnset;
+                query.Criteria = filter;
+                query.NoLock = true;
+                retrieveRequest.Query = query;
+                RetrieveMultipleResponse retrieveResponse = (RetrieveMultipleResponse)crmService.Execute(retrieveRequest);
+                fetchedRecords = retrieveResponse.EntityCollection.Entities.ToList();
+            }
+            //
+            return fetchedRecords;
+        }
+
+        public static string GetOptionSetValueLabel(string entityName, string attributeName, int optionsetvalue, IOrganizationService crmService)
+        {
+            string fetchedLabel = String.Empty;
+            RetrieveAttributeRequest attributeRequest = new RetrieveAttributeRequest()
+            {
+                EntityLogicalName = entityName,
+                LogicalName = attributeName,
+                RetrieveAsIfPublished = true
+            };
+            RetrieveAttributeResponse response = (RetrieveAttributeResponse)crmService.Execute(attributeRequest);
+            AttributeMetadata metadata = (AttributeMetadata)response.AttributeMetadata;
+            string optionsetType = metadata.GetType().Name.ToLowerInvariant();
+            Microsoft.Xrm.Sdk.Label metadataLabel = null;
+            switch (optionsetType)
+            {
+                case "picklistattributemetadata":
+                    PicklistAttributeMetadata picklistAttributes = (PicklistAttributeMetadata)metadata;
+                    metadataLabel = (from l in picklistAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "statusattributemetadata":
+                    StatusAttributeMetadata statusAttributes = (StatusAttributeMetadata)metadata;
+                    metadataLabel = (from l in statusAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "stateattributemetadata":
+                    StateAttributeMetadata stateAttributes = (StateAttributeMetadata)metadata;
+                    metadataLabel = (from l in stateAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+            }
+            if (metadataLabel != null)
+            {
+                fetchedLabel = metadataLabel.UserLocalizedLabel.Label;
+            }
+
+            return fetchedLabel;
+        }
+
+        #endregion
     }
 }
