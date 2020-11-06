@@ -36,27 +36,45 @@ namespace ReplenishmentLine
                         // Verify whether it's a depot that was not generated dynamically
                         FilterExpression filterDepot = new FilterExpression();
                         filterDepot.AddCondition("avtex_depotid", ConditionOperator.Equal, entity.GetAttributeValue<string>("avtex_depotid"));
-                        var associatedDepot = FetchMultipleRecords("customeraddress", filterDepot, new ColumnSet(new string[] { "line1", "line2", "postalcode" }), service).FirstOrDefault();
+                        var associatedDepot = FetchMultipleRecords("customeraddress", filterDepot, new ColumnSet(new string[] { "line1", "line2", "postalcode", "city", "stateorprovince", "name" }), service).FirstOrDefault();
                         if (associatedDepot != null)
                         {
                             string composite = "";
+                            string concatenatedAddress = "";
+                            if (associatedDepot.Contains("name"))
+                            {
+                                concatenatedAddress += string.Format("{0}", associatedDepot.GetAttributeValue<string>("name"));
+                            }
                             if (associatedDepot.Contains("line1"))
                             {
                                 composite += associatedDepot.GetAttributeValue<string>("line1");
+                                concatenatedAddress += string.Format("{0} {1}", concatenatedAddress.Length > 0 ? "," : "", associatedDepot.GetAttributeValue<string>("line1"));
                             }
                             if (associatedDepot.Contains("line2"))
                             {
                                 composite += associatedDepot.GetAttributeValue<string>("line2");
+                                concatenatedAddress += string.Format(", {0}", associatedDepot.GetAttributeValue<string>("line2"));
+                            }
+                            if (associatedDepot.Contains("city"))
+                            {
+                                concatenatedAddress += string.Format(", {0}", associatedDepot.GetAttributeValue<string>("city"));
+                            }
+                            if (associatedDepot.Contains("stateorprovince"))
+                            {
+                                concatenatedAddress += string.Format(", {0}", associatedDepot.GetAttributeValue<string>("stateorprovince"));
                             }
                             if (associatedDepot.Contains("postalcode"))
                             {
                                 composite += associatedDepot.GetAttributeValue<string>("postalcode");
+                                concatenatedAddress += string.Format(", {0}", associatedDepot.GetAttributeValue<string>("postalcode"));
                             }
                             if (entity.GetAttributeValue<string>("avtex_depotid") != composite)
                             {
                                 // Clone only the ones NOT generated dynamically
                                 entity["avtex_depotidforexport"] = entity.GetAttributeValue<string>("avtex_depotid");
                             }
+                            // Populate composite address
+                            entity["avtex_internal"] = concatenatedAddress;
                         }
                     }
 
