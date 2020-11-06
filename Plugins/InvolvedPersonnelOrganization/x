@@ -1,0 +1,70 @@
+using System.Text;
+using System.ServiceModel;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Metadata;
+using Microsoft.Xrm.Sdk.Query;
+using Microsoft.Xrm.Sdk.Messages;
+using System;
+
+namespace InvolvedPersonnelOrganization
+{
+    public class CreateKeyPersonnelCOI : IPlugin
+    {
+        const string coiEntityName = "av_coiassessment";
+        const string keypersonnelEntityName = "avtex_keypersonnel";
+        const string keypersonnelCOIEntityName = "avtex_keypersonnelcoi";
+        const string submissionEntityName = "av_submission";
+        public void Execute(IServiceProvider serviceProvider)
+        {
+            // Obtain the execution context from the service provider.
+            IPluginExecutionContext context = (IPluginExecutionContext)serviceProvider.GetService(typeof(IPluginExecutionContext));
+
+            if (!context.InputParameters.Contains("Target"))
+                throw new InvalidPluginExecutionException("Request does not contain Target entity.");
+            Entity e = context.InputParameters["Target"] as Entity;
+            if (e == null)
+                throw new InvalidPluginExecutionException("Request does not contain Target entity.");
+
+            if (e.LogicalName != keypersonnelEntityName || e.GetAttributeValue<EntityReference>("avtex_submission") == null)
+            {
+                return;
+            }
+            //Create organization service
+            IOrganizationServiceFactory serviceFactory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
+            IOrganizationService service = serviceFactory.CreateOrganizationService(context.UserId);
+            ITracingService tracingService = (ITracingService)serviceProvider.GetService(typeof(ITracingService));
+            tracingService.Trace("START CreateKeyPersonnelCOI");
+            try
+            {
+
+                Guid submissionId = e.GetAttributeValue<EntityReference>("avtex_submission").Id;
+                tracingService.Trace("SUBMISSION GUID is " + submissionId.ToString());
+                QueryExpression query = new QueryExpression(coiEntityName);
+                query.NoLock = true;
+                query.ColumnSet = new ColumnSet("av_coiassessmentid");
+                query.Criteria.AddCondition("statecode", ConditionOperator.Equal, 0);
+                query.Criteria.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+                EntityCollection coiRecord = service.RetrieveMultiple(query);
+                tracingService.Trace("COUNT COI Records " + coiRecord.Entities.Count.ToString());
+                foreach (Entity record in coiRecord.Entities)
+                {
+                    tracingService.Trace("CREATE KP COI " + record.ToString());
+                    createKPCOI(record.Id, e.Id, service);
+                }
+            }
+            catch (Exception ex)
+            {
+                tracingService.Trace("CreateKeyPersonnelCOI: {0}", ex.ToString());
+                throw;
+            }
+        }
+
+        private void createKPCOI(Guid COI, Guid KP, IOrganizationService service)
+        {
+            Entity kpCOI = new Entity(keypersonnelCOIEntityName);
+            kpCOI["avtex_coiassessment"] = new EntityReference(coiEntityName, COI);
+            kpCOI["avtex_keypersonnel"] = new EntityReference(keypersonnelEntityName, KP);
+            service.Create(kpCOI);
+        }
+    }
+}
