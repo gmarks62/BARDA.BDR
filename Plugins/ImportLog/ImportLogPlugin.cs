@@ -36,9 +36,9 @@ namespace ImportLog
             {
                 Entity entity = (Entity)context.InputParameters["Target"];
                 StringBuilder executionLog = new StringBuilder();
-                if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create"))
+                if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
-                    if (entity.Contains("avtex_body") && entity.Contains("avtex_filename"))
+                    if (entity.Contains("avtex_body") && entity["avtex_body"] != null)
                     {
                         // Parse header
                         string header = entity.GetAttributeValue<string>("avtex_body").Split(new[] { '\r', '\n' }).FirstOrDefault();
@@ -67,9 +67,10 @@ namespace ImportLog
                             executionLog.AppendLine("Header NOT found");
                         }
                         entity["avtex_executionlog"] = executionLog.ToString();
-
                     }
                 }
+
+
             }
             catch (Exception e)
             {
@@ -183,7 +184,8 @@ namespace ImportLog
                             }
                             if (IsOkToCreateOrUpdate)
                             {
-                                var oldRecord = FetchMultipleRecords(retrievedHeader.GetAttributeValue<string>("avtex_entityname"), filterUniqueId, new ColumnSet(false), service).FirstOrDefault();
+                                string[] mappedFields = upsertedFromImportLog.Attributes.Select(x => x.Key).ToArray(); // get existing attributes to see if an update is really needed
+                                var oldRecord = FetchMultipleRecords(retrievedHeader.GetAttributeValue<string>("avtex_entityname"), filterUniqueId, new ColumnSet(mappedFields), service).FirstOrDefault();
                                 if (oldRecord == null)
                                 {
                                     // Insert
@@ -213,15 +215,31 @@ namespace ImportLog
                                     }
                                     //
                                     var newId = service.Create(upsertedFromImportLog);
-                                    executionLog.AppendLine(string.Format("Record with id {0} created. Source '{1}'", newId, parsedCSV[i].Substring(0,50) + "..."));
-                                    tracer.Trace("Record with id {0} created. Source '{1}'", newId, parsedCSV[i].Substring(0, 50) + "...");
+                                    executionLog.AppendLine(string.Format("{2} with id {0} created. Source '{1}'", newId, parsedCSV[i].Substring(0,50) + "...", upsertedFromImportLog.LogicalName));
+                                    tracer.Trace("{2} with id {0} created. Source '{1}'", newId, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName);
                                 }
                                 else
                                 {
-                                    upsertedFromImportLog.Id = oldRecord.Id;
-                                    service.Update(upsertedFromImportLog);
-                                    executionLog.AppendLine(string.Format("Record with id {0} updated. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "..."));
-                                    tracer.Trace("Record with id {0} updated. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "...");
+                                    bool verifiedUpdateNeeded = false;
+                                    foreach(var updateAttribute in upsertedFromImportLog.Attributes)
+                                    {
+                                        if (!updateAttribute.Value.Equals(oldRecord[updateAttribute.Key]))
+                                        {
+                                            verifiedUpdateNeeded = true;
+                                            break;
+                                        }
+                                    }
+                                    if (verifiedUpdateNeeded)
+                                    {
+                                        upsertedFromImportLog.Id = oldRecord.Id;
+                                        service.Update(upsertedFromImportLog);
+                                        executionLog.AppendLine(string.Format("{2} with id {0} updated. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName));
+                                        tracer.Trace("{2} with id {0} updated. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName);
+                                    }
+                                    else
+                                    {
+                                        tracer.Trace("{2} with id {0} untouched. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName);
+                                    }
                                 }
                             }
                         }
@@ -255,7 +273,7 @@ namespace ImportLog
                 {
                     if (!string.IsNullOrEmpty(singleColumn.Value))
                     {
-                        tracer.Trace("received value not null");
+                        tracer.Trace("received value not null: {0} Type: {1}", singleColumn.Value, targetColumnType);
                         switch (targetColumnType)
                         {
                             case "":
@@ -398,7 +416,7 @@ namespace ImportLog
                         // Populate uniqueId Filter
                         if (uniqueIdField.Length > 0 && !string.IsNullOrEmpty(singleColumn.Key))
                         {
-                            tracer.Trace("Populating uniqueId filter");
+                            tracer.Trace("Populating uniqueId filter - Key: {0} Value: {1}", singleColumn.Key, singleColumn.Value);
                             if (Array.IndexOf(uniqueIdField, singleColumn.Key) >= 0)
                             {
                                 if (upsertedImportLog.Contains(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")))
