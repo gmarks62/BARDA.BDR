@@ -223,7 +223,7 @@ namespace ImportLog
                                     bool verifiedUpdateNeeded = false;
                                     foreach(var updateAttribute in upsertedFromImportLog.Attributes)
                                     {
-                                        if (!updateAttribute.Value.Equals(oldRecord[updateAttribute.Key]))
+                                        if (!oldRecord.Contains(updateAttribute.Key) || oldRecord[updateAttribute.Key] == null || !updateAttribute.Value.Equals(oldRecord[updateAttribute.Key]))
                                         {
                                             verifiedUpdateNeeded = true;
                                             break;
