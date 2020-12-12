@@ -117,7 +117,7 @@ namespace ImportLog
                     else
                     {
                         Entity upsertedFromImportLog = new Entity(retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
-                        tracer.Trace("About to start mapping");
+                        tracer.Trace("About to start mapping {0} record", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
                         foreach (var singleColumn in parsedLine)
                         {
                             //executionLog.AppendLine(string.Format("{0}: {1}", singleColumn.Key, singleColumn.Value));
@@ -155,10 +155,13 @@ namespace ImportLog
                             {
                                 if (requiredColumn.Contains("avtex_targetcolumn"))
                                 {
-                                    if (!upsertedFromImportLog.Contains(requiredColumn.GetAttributeValue<string>("avtex_targetcolumn")) || upsertedFromImportLog[requiredColumn.GetAttributeValue<string>("avtex_targetcolumn")] == null || Convert.ToString(upsertedFromImportLog[requiredColumn.GetAttributeValue<string>("avtex_targetcolumn")]) == string.Empty)
+                                    if (!upsertedFromImportLog.Contains(requiredColumn.GetAttributeValue<string>("avtex_targetcolumn")) 
+                                        || upsertedFromImportLog[requiredColumn.GetAttributeValue<string>("avtex_targetcolumn")] == null 
+                                        || Convert.ToString(upsertedFromImportLog[requiredColumn.GetAttributeValue<string>("avtex_targetcolumn")]) == string.Empty)
                                     {
                                         IsOkToCreateOrUpdate = false;
-                                        tracer.Trace("ERROR: Line missing required '{0}' - '{1}'", requiredColumn.GetAttributeValue<string>("avtex_targetcolumn"), parsedCSV[i].Substring(0,50) + "...");
+                                        executionLog.AppendLine(string.Format("Warning: Line missing required '{0}' - '{1}'", requiredColumn.GetAttributeValue<string>("avtex_targetcolumn"), parsedCSV[i].Substring(0, 50) + "..."));
+                                        tracer.Trace("Warning: Line missing required '{0}' - '{1}'", requiredColumn.GetAttributeValue<string>("avtex_targetcolumn"), parsedCSV[i].Substring(0,50) + "...");
                                         break;
                                     }
 
@@ -172,10 +175,13 @@ namespace ImportLog
                                         {
                                             DataContractJsonSerializer linkerRecord = new DataContractJsonSerializer(typeof(Linker));
                                             Linker linkerObject = (Linker)linkerRecord.ReadObject(ms);
-                                            if (!upsertedFromImportLog.Contains(linkerObject.SourceSyncColumn) || upsertedFromImportLog[linkerObject.SourceSyncColumn] == null || Convert.ToString(upsertedFromImportLog[linkerObject.SourceSyncColumn]) == string.Empty)
+                                            if (!upsertedFromImportLog.Contains(linkerObject.SourceSyncColumn) 
+                                                || upsertedFromImportLog[linkerObject.SourceSyncColumn] == null 
+                                                || Convert.ToString(upsertedFromImportLog[linkerObject.SourceSyncColumn]) == string.Empty)
                                             {
                                                 IsOkToCreateOrUpdate = false;
-                                                tracer.Trace("ERROR in UPDATE: Line missing required '{0}' - '{1}'", linkerObject.SourceSyncColumn, parsedCSV[i].Substring(0, 50)+"...");
+                                                executionLog.AppendLine(string.Format("Update Warning: Line missing required '{0}' - '{1}'", linkerObject.SourceSyncColumn, parsedCSV[i].Substring(0, 50) + "..."));
+                                                tracer.Trace("Update Warning: Line missing required '{0}' - '{1}'", linkerObject.SourceSyncColumn, parsedCSV[i].Substring(0, 50)+"...");
                                                 break;
                                             }
                                         }
@@ -184,11 +190,13 @@ namespace ImportLog
                             }
                             if (IsOkToCreateOrUpdate)
                             {
+                                tracer.Trace("Begin create/update record routine");
                                 string[] mappedFields = upsertedFromImportLog.Attributes.Select(x => x.Key).ToArray(); // get existing attributes to see if an update is really needed
                                 var oldRecord = FetchMultipleRecords(retrievedHeader.GetAttributeValue<string>("avtex_entityname"), filterUniqueId, new ColumnSet(mappedFields), service).FirstOrDefault();
                                 if (oldRecord == null)
                                 {
                                     // Insert
+                                    tracer.Trace("CREATE");
                                     // Special cases
                                     switch (retrievedHeader.GetAttributeValue<string>("avtex_entityname"))
                                     {
@@ -221,10 +229,27 @@ namespace ImportLog
                                 else
                                 {
                                     bool verifiedUpdateNeeded = false;
-                                    foreach(var updateAttribute in upsertedFromImportLog.Attributes)
+                                    string oldData = "";
+                                    foreach(var singleOldData in oldRecord.Attributes)
                                     {
-                                        if (!oldRecord.Contains(updateAttribute.Key) || oldRecord[updateAttribute.Key] == null || !updateAttribute.Value.Equals(oldRecord[updateAttribute.Key]))
+                                        oldData += string.Format("{0}:{1}|", singleOldData.Key, singleOldData.Value);
+                                    }
+                                    tracer.Trace("OLD: {0}", oldData);
+                                    string updatedData = "";
+                                    foreach (var singleNewData in upsertedFromImportLog.Attributes)
+                                    {
+                                        updatedData += string.Format("{0}:{1}|", singleNewData.Key, singleNewData.Value);
+                                    }
+                                    tracer.Trace("NEW: {0}", updatedData);
+
+                                    foreach (var updateAttribute in upsertedFromImportLog.Attributes)
+                                    {
+                                        if ((!oldRecord.Contains(updateAttribute.Key)  && updateAttribute.Value != null)
+                                            || (oldRecord.Contains(updateAttribute.Key)  && oldRecord[updateAttribute.Key] == null )
+                                            || ( updateAttribute.Value == null && oldRecord.Contains(updateAttribute.Key) && oldRecord[updateAttribute.Key] != null) 
+                                            || (oldRecord.Contains(updateAttribute.Key) && !updateAttribute.Value.Equals(oldRecord[updateAttribute.Key])))
                                         {
+                                            tracer.Trace("Trigger field {0}", updateAttribute.Key);
                                             verifiedUpdateNeeded = true;
                                             break;
                                         }
@@ -266,7 +291,7 @@ namespace ImportLog
                     }
                     else
                     {
-                        tracer.Trace("No primary mapping for {0}", singleColumn.Key);
+                        tracer.Trace("No primary mapping for {0} proceeding to lookup mapping.", singleColumn.Key);
                     }
                 }
                 if (singleMapping)
@@ -331,7 +356,7 @@ namespace ImportLog
 
                         if (targetColumnRecord.Contains("avtex_targetlookupcolumn") && targetColumnRecord.GetAttributeValue<string>("avtex_targetlookupcolumn") != "")
                         {
-                            tracer.Trace("Additional Single Mapping");
+                            tracer.Trace("Additional Single (lookup) Mapping");
                             using (var ms = new MemoryStream(Encoding.Unicode.GetBytes(targetColumnRecord.GetAttributeValue<string>("avtex_targetlookupcolumn"))))
                             {
                                 DataContractJsonSerializer linkerRecord = new DataContractJsonSerializer(typeof(Linker));
@@ -411,6 +436,10 @@ namespace ImportLog
                                         }
                                     }
                                 }
+                                else
+                                {
+                                    tracer.Trace("Related entity didn't find any matches for {0}", singleColumn.Value);
+                                }
                             }
                         }
                         // Populate uniqueId Filter
@@ -430,13 +459,20 @@ namespace ImportLog
 
                     }
 
-                    //else
-                    //{
-                    //    // Assumption: That CSV files provide incremental content.
-                    //    tracer.Trace("Clearing column");
-                    //    if (targetColumnRecord.Contains("avtex_targetcolumn") && targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn") != "")
-                    //        upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")] = null;
-                    //}
+                    else
+                    {
+                        // Assumption: That CSV files provide incremental content.
+
+                        if (targetColumnRecord.Contains("avtex_targetcolumn") && targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn") != "")
+                        {
+                            // Exclude DepotId since there's no valid case where it would ever be deleted
+                            if (targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn") != "avtex_depotid")
+                            {
+                                tracer.Trace("Clearing column {0}", targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn"));
+                                upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")] = null;
+                            }
+                        }
+                    }
                 }
                 else
                 {
