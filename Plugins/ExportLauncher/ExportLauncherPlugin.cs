@@ -50,6 +50,10 @@ namespace ExportLauncher
                                 string passedViewName = "";
                                 string passedFetchXml = "";
                                 string passedLayoutXml = "";
+                                string passedOptionaNaming = "";
+                                string passedOptionalSubfolder = "";
+                                string baseFolder = "";
+                                string exportFolder = "";
                                 bool containsTimestamp = false;
                                 if (preimage.Contains("avtex_viewname"))
                                 {
@@ -62,6 +66,14 @@ namespace ExportLauncher
                                 if (preimage.Contains("avtex_layoutxml"))
                                 {
                                     passedLayoutXml = preimage.GetAttributeValue<string>("avtex_layoutxml");
+                                }
+                                if (preimage.Contains("avtex_optionalnaming"))
+                                {
+                                    passedOptionaNaming = preimage.GetAttributeValue<string>("avtex_optionalnaming");
+                                }
+                                if (preimage.Contains("avtex_optionalexportpath"))
+                                {
+                                    passedOptionalSubfolder = preimage.GetAttributeValue<string>("avtex_optionalexportpath");
                                 }
                                 if (preimage.Contains("avtex_exporttimestampfield"))
                                 {
@@ -76,6 +88,7 @@ namespace ExportLauncher
                                     newExportLog["avtex_viewname"] = passedViewName;
                                     newExportLog["avtex_fetchxml"] = passedFetchXml;
                                     newExportLog["avtex_layoutxml"] = passedLayoutXml;
+                                    newExportLog["avtex_optionalnaming"] = passedOptionaNaming;
                                     newExportLog["avtex_filename"] = string.Format("{0}_Individual_{1}.csv", preimage.GetAttributeValue<string>("avtex_name"), DateTime.Now.ToString("yyyyMMddHHmmss"));
                                     if (containsTimestamp)
                                     {
@@ -88,10 +101,26 @@ namespace ExportLauncher
                                 {
                                     Entity newExportLog = new Entity("avtex_exportlog");
                                     newExportLog["avtex_parentorganizationid"] = preimage.GetAttributeValue<EntityReference>("avtex_accountid");
+                                    baseFolder = GetBaseFolder(preimage.GetAttributeValue<EntityReference>("avtex_accountid").Id, service);
+                                    exportFolder = "";
+                                    if (!string.IsNullOrEmpty(baseFolder))
+                                    {
+                                        exportFolder += baseFolder;
+                                    }
+                                    if(!string.IsNullOrEmpty(passedOptionalSubfolder))
+                                    {
+                                        exportFolder += passedOptionalSubfolder;
+                                    }
+                                    if (!string.IsNullOrEmpty(exportFolder))
+                                    {
+                                        newExportLog["avtex_fullexportpath"] = exportFolder;
+                                        tracer.Trace("Parent organization target export folder set for {0}", exportFolder);
+                                    }
                                     newExportLog["avtex_entityname"] = preimage.GetAttributeValue<string>("avtex_entityname");
                                     newExportLog["avtex_viewname"] = passedViewName;
                                     newExportLog["avtex_fetchxml"] = passedFetchXml;
                                     newExportLog["avtex_layoutxml"] = passedLayoutXml;
+                                    newExportLog["avtex_optionalnaming"] = passedOptionaNaming;
                                     newExportLog["avtex_filename"] = string.Format("{0}_BB_{1}.csv", preimage.GetAttributeValue<string>("avtex_name"), DateTime.Now.ToString("yyyyMMddHHmmss"));
                                     if (containsTimestamp)
                                     {
@@ -108,11 +137,27 @@ namespace ExportLauncher
                                     if (singleAccount.GetAttributeValue<EntityReference>("record2id").LogicalName == "account")
                                     {
                                         Entity newExportLog = new Entity("avtex_exportlog");
+                                        baseFolder = GetBaseFolder(singleAccount.GetAttributeValue<EntityReference>("record2id").Id, service);
+                                        exportFolder = "";
+                                        if (!string.IsNullOrEmpty(baseFolder))
+                                        {
+                                            exportFolder += baseFolder;
+                                        }
+                                        if (!string.IsNullOrEmpty(passedOptionalSubfolder))
+                                        {
+                                            exportFolder += passedOptionalSubfolder;
+                                        }
+                                        if (!string.IsNullOrEmpty(exportFolder))
+                                        {
+                                            newExportLog["avtex_fullexportpath"] = exportFolder;
+                                            tracer.Trace("Manufacturer target export folder set for {0}", exportFolder);
+                                        }
                                         newExportLog["avtex_accountid"] = singleAccount.GetAttributeValue<EntityReference>("record2id");
                                         newExportLog["avtex_entityname"] = preimage.GetAttributeValue<string>("avtex_entityname");
                                         newExportLog["avtex_viewname"] = passedViewName;
                                         newExportLog["avtex_fetchxml"] = passedFetchXml;
                                         newExportLog["avtex_layoutxml"] = passedLayoutXml;
+                                        newExportLog["avtex_optionalnaming"] = passedOptionaNaming;
                                         Entity accountRecord = service.Retrieve(singleAccount.GetAttributeValue<EntityReference>("record2id").LogicalName, singleAccount.GetAttributeValue<EntityReference>("record2id").Id, new ColumnSet(new string[] { "name" }));
                                         newExportLog["avtex_filename"] = string.Format("{0}_{1}_{2}.csv", preimage.GetAttributeValue<string>("avtex_name"), DateTime.Now.ToString("yyyyMMddHHmmss"), accountRecord.GetAttributeValue<string>("name"));
                                         if (!string.IsNullOrEmpty(individualFilter))
@@ -136,6 +181,26 @@ namespace ExportLauncher
                 throw new InvalidPluginExecutionException(e.Message);
             }
         }
+
+        private string GetBaseFolder(Guid accountId, IOrganizationService service)
+        {
+            string baseFolder = "";
+            Entity accountEntity = service.Retrieve("account", accountId, new ColumnSet(new string[] { "avtex_baseexportpath" }));
+            if (accountEntity.Contains("avtex_baseexportpath") && !string.IsNullOrEmpty( accountEntity.GetAttributeValue<string>("avtex_baseexportpath")))
+            {
+                if (accountEntity.GetAttributeValue<string>("avtex_baseexportpath").Substring(accountEntity.GetAttributeValue<string>("avtex_baseexportpath").Length-1, 1) == "/")
+                {
+                    // removed ending slash
+                    baseFolder = accountEntity.GetAttributeValue<string>("avtex_baseexportpath").Substring(0, accountEntity.GetAttributeValue<string>("avtex_baseexportpath").Length - 1);
+                }
+                else
+                {
+                    baseFolder = accountEntity.GetAttributeValue<string>("avtex_baseexportpath");
+                }
+            }
+            return baseFolder;
+        }
+
 
         #region helpers
         public List<Entity> FetchMultipleRecords(string entityName, FilterExpression filter, ColumnSet columnset, IOrganizationService crmService)
