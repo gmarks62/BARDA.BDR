@@ -31,10 +31,10 @@ namespace ImportLog
             IPluginExecutionContext context = (IPluginExecutionContext)serviceProvider.GetService(typeof(IPluginExecutionContext));
             IOrganizationServiceFactory factory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
             IOrganizationService service = factory.CreateOrganizationService(context.UserId);
-
+            Entity entity = (Entity)context.InputParameters["Target"];
             try
             {
-                Entity entity = (Entity)context.InputParameters["Target"];
+                
                 StringBuilder executionLog = new StringBuilder();
                 if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
@@ -74,7 +74,25 @@ namespace ImportLog
             }
             catch (Exception e)
             {
-                throw new InvalidPluginExecutionException(e.Message);
+                // Generate event log
+                FilterExpression filterType = new FilterExpression();
+                filterType.AddCondition("avtex_name", ConditionOperator.Equal, "System Health");
+                var systemHealthId = FetchMultipleRecords("avtex_eventlogtype", filterType, new ColumnSet(false), service).FirstOrDefault();
+                if (systemHealthId != null)
+                {
+                    tracer.Trace("===== Writing Event Log =====");
+                    Entity newEventLog = new Entity("avtex_eventlog");
+                    newEventLog.Attributes.Add("avtex_eventlogtypeid", new EntityReference() { Id = systemHealthId.Id, LogicalName = systemHealthId.LogicalName });
+                    string messageIntro = "This is an automated message from the BARDA Dynamics 365 system to alert you that an import log record has failed. <br><br><span style='font-weight:bold;'>Dynamics Trace Log Message:</span>";
+                    string failedFile = string.Format("File Name: {0} -", entity.GetAttributeValue<string>("avtex_filename"));
+                    newEventLog.Attributes.Add("avtex_message", string.Format("{0}{1}{2}", messageIntro, failedFile, e.Message));
+                    newEventLog.Attributes.Add("avtex_name", string.Format("Import data Failed: {0}", DateTime.UtcNow));
+                    newEventLog.Attributes.Add("avtex_filename", entity.GetAttributeValue<string>("avtex_filename"));
+                    var newLogId = service.Create(newEventLog);
+                    tracer.Trace("New event log {0}", newLogId);
+
+                }
+
             }
         }
 
