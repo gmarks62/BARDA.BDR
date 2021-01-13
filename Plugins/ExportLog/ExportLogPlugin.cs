@@ -50,12 +50,12 @@ namespace ExportLog
             IPluginExecutionContext context = (IPluginExecutionContext)serviceProvider.GetService(typeof(IPluginExecutionContext));
             IOrganizationServiceFactory factory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
             IOrganizationService service = factory.CreateOrganizationService(context.UserId);
-
+            Entity entity = (Entity)context.InputParameters["Target"];
             try
             {
                 
                 tracer.Trace("ExportLog Started {0}", DateTime.Now);
-                Entity entity = (Entity)context.InputParameters["Target"];
+                
                 var viewName = "";
                 if (entity.Contains("avtex_viewname") && entity.GetAttributeValue<string>("avtex_viewname") != "")
                 {
@@ -120,7 +120,24 @@ namespace ExportLog
             }
             catch (Exception e)
             {
-                throw new InvalidPluginExecutionException(e.Message);
+                // Generate event log
+                FilterExpression filterType = new FilterExpression();
+                filterType.AddCondition("avtex_name", ConditionOperator.Equal, "System Health");
+                var systemHealthId = FetchMultipleRecords("avtex_eventlogtype", filterType, new ColumnSet(false), service).FirstOrDefault();
+                if (systemHealthId != null)
+                {
+                    tracer.Trace("===== Writing Event Log =====");
+                    Entity newEventLog = new Entity("avtex_eventlog");
+                    newEventLog.Attributes.Add("avtex_eventlogtypeid", new EntityReference() { Id = systemHealthId.Id, LogicalName = systemHealthId.LogicalName });
+                    string messageIntro = "This is an automated message from the BARDA Dynamics 365 system to alert you that an export log record has failed. <br><br><span style='font-weight:bold;'>Dynamics Trace Log Message:</span>";
+                    string failedFile = string.Format(" File Name: {0} -", entity.GetAttributeValue<string>("avtex_filename"));
+                    newEventLog.Attributes.Add("avtex_message", string.Format("{0}{1}{2}", messageIntro, failedFile, e.Message));
+                    newEventLog.Attributes.Add("avtex_name", string.Format("Export data Failed: {0}", DateTime.UtcNow));
+                    newEventLog.Attributes.Add("avtex_filename", entity.GetAttributeValue<string>("avtex_filename"));
+                    var newLogId = service.Create(newEventLog);
+                    tracer.Trace("New event log {0}", newLogId);
+
+                }
             }
         }
 
@@ -143,9 +160,10 @@ namespace ExportLog
                     }
                 }
             }
-            ExecuteMultipleRequest timestampRequest = new ExecuteMultipleRequest();
-            timestampRequest.Settings = new ExecuteMultipleSettings() { ContinueOnError = true, ReturnResponses = true };
-            timestampRequest.Requests = new OrganizationRequestCollection();
+            // - ExecuteMultipleRequest not recommended
+            //ExecuteMultipleRequest timestampRequest = new ExecuteMultipleRequest();
+            //timestampRequest.Settings = new ExecuteMultipleSettings() { ContinueOnError = true, ReturnResponses = true };
+            //timestampRequest.Requests = new OrganizationRequestCollection();
             if (!string.IsNullOrEmpty(viewName))
             {
                 // Fetch View
@@ -313,6 +331,9 @@ namespace ExportLog
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)currentRecord[singleAttribute]).Value, service);
                                             dataArray.Add(picklistLabel);
                                             break;
+                                        case "lookup":
+                                            dataArray.Add(currentRecord.GetAttributeValue<EntityReference>(singleAttribute).Id.ToString());
+                                            break;
                                         default:
                                             dataArray.Add(EncodeStringForCSV(currentRecord[singleAttribute].ToString()));
                                             break;
@@ -328,6 +349,9 @@ namespace ExportLog
                                         case "picklist":
                                             var picklistLabel = GetOptionSetValueLabel(targetEntity, singleAttribute, ((OptionSetValue)((AliasedValue)currentRecord[singleAttribute]).Value).Value, service);
                                             dataArray.Add(picklistLabel);
+                                            break;
+                                        case "lookup":
+                                            dataArray.Add(((EntityReference)((AliasedValue)currentRecord[singleAttribute]).Value).Id.ToString());
                                             break;
                                         default:
                                             dataArray.Add(EncodeStringForCSV(((AliasedValue)currentRecord[singleAttribute]).Value.ToString()));
@@ -353,7 +377,8 @@ namespace ExportLog
                             updatedExportSource.Id = currentRecord.Id;
                             UpdateRequest exportSourceRequest = new UpdateRequest();
                             exportSourceRequest.Target = updatedExportSource;
-                            timestampRequest.Requests.Add(exportSourceRequest);
+                            //timestampRequest.Requests.Add(exportSourceRequest); - ExecuteMultipleRequest not recommended
+                            service.Execute(exportSourceRequest);
                         }
                         //
                     }
@@ -404,11 +429,7 @@ namespace ExportLog
                 {
                     DeleteEmptyRecord(entity, service);
                 }
-                else
-                {
-                    // Save timestamp
-                    service.Execute(timestampRequest);
-                }
+                
             }
         }
 
