@@ -298,6 +298,35 @@ namespace WorkflowStep
                             stepId = entity.GetAttributeValue<EntityReference>("av_processstageid");
                             updatedsubmission["processid"] = workflowId.Id; // synch BPF - REMEMBER to use GUIDs for these
                             updatedsubmission["stageid"] = stepId.Id;// synch BPF - REMEMBER to use GUIDs for these
+                            // 1264 - Ensure that we can execute the associated workflows on 'activation' on the very 1st step
+                            if (entity.GetAttributeValue<int>("av_displayorder") == 1)
+                            {
+                                // First get parent template
+                                var templateId = entity.GetAttributeValue<EntityReference>("av_workflowtemplateid").Id;
+                                FilterExpression filterworkflowsOwnStep = new FilterExpression();
+                                filterworkflowsOwnStep.AddCondition("av_workflowtemplateid", ConditionOperator.Equal, templateId);
+                                //filterworkflowsOwnStep.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterworkflowsOwnStep.AddCondition("av_runonactivation", ConditionOperator.Equal, true);
+                                var nextStepExtensionList = FetchMultipleRecords("av_workflowstepextension", filterworkflowsOwnStep, new ColumnSet(new string[] { "av_workflowid" }), service);
+                                foreach (var singleWorkflow in nextStepExtensionList)
+                                {
+                                    if (singleWorkflow.Contains("av_workflowid"))
+                                    {
+                                        string targetEntityName = FetchWorkflowTarget(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id, service);
+                                        switch (targetEntityName)
+                                        {
+                                            case "av_submission":
+                                                LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), entity.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), service);
+                                                break;
+                                            case "av_workflowstep":
+                                                LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), context.PrimaryEntityId.ToString(), service);
+                                                break;
+                                        }
+
+                                    }
+                                }
+                            }
+                            // end 1264
                         }
                         else
                         {
@@ -527,7 +556,17 @@ namespace WorkflowStep
                 {
                     if (singleWorkflow.Contains("av_workflowid"))
                     {
-                        transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), false, service));
+                        string targetEntityName = FetchWorkflowTarget(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id, service);
+                        switch (targetEntityName)
+                        {
+                            case "av_submission":
+                                transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), false, service));
+                                break;
+                            case "av_workflowstep":
+                                transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.Id.ToString(), false, service));
+                                break;
+                        }
+                        
                     }
                 }
             }
@@ -589,12 +628,36 @@ namespace WorkflowStep
             {
                 if (singleWorkflow.Contains("av_workflowid"))
                 {
-                    transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), false, service));
+                    string targetEntityName = FetchWorkflowTarget(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id, service);
+                    switch (targetEntityName)
+                    {
+                        case "av_submission":
+                            transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), false, service));
+                            break;
+                        case "av_workflowstep":
+                            transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.Id.ToString(), false, service));
+                            break;
+                    }
+                    
                 }
             }
             //
             ExecuteTransactionResponse transactionResponse = (ExecuteTransactionResponse)service.Execute(transactionRequest);
             tracer.Trace("Done with updates");
+        }
+
+        private string FetchWorkflowTarget(Guid id, IOrganizationService service)
+        {
+            string workflowTarget = "";
+            var workflowRecord = service.Retrieve("workflow", id, new ColumnSet(new string[] { "primaryentity" }));
+            if (workflowRecord != null && workflowRecord.Id != Guid.Empty)
+            {
+                if (workflowRecord.Contains("primaryentity"))
+                {
+                    workflowTarget = workflowRecord.GetAttributeValue<string>("primaryentity");
+                }
+            }
+            return workflowTarget;
         }
 
 
