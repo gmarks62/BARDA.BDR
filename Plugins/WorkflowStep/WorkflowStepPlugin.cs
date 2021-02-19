@@ -560,10 +560,15 @@ namespace WorkflowStep
                         switch (targetEntityName)
                         {
                             case "av_submission":
+                                tracer.Trace("Activation Submission, added to request");
                                 transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), false, service));
                                 break;
                             case "av_workflowstep":
-                                transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.Id.ToString(), false, service));
+                                tracer.Trace("Activation workflowstep, added to request");
+                                transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), nextStepRecord.Id.ToString(), false, service));
+                                break;
+                            default:
+                                tracer.Trace("Crash & Burn: {0}", targetEntityName);
                                 break;
                         }
                         
@@ -632,10 +637,15 @@ namespace WorkflowStep
                     switch (targetEntityName)
                     {
                         case "av_submission":
+                            tracer.Trace("Completion Submission, added to request");
                             transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), false, service));
                             break;
                         case "av_workflowstep":
+                            tracer.Trace("Completion Workflowstep, added to request");
                             transactionRequest.Requests.Add(LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), preimage.Id.ToString(), false, service));
+                            break;
+                        default:
+                            tracer.Trace("Crash & Burn: {0}", targetEntityName);
                             break;
                     }
                     
