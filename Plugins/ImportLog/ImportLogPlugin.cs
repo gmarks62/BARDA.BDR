@@ -92,7 +92,7 @@ namespace ImportLog
                     tracer.Trace("New event log {0}", newLogId);
 
                 }
-
+                return;
             }
         }
 
@@ -150,7 +150,32 @@ namespace ImportLog
                             var compositeValue = "";
                             foreach(var field4Composite in fieldsForComposite)
                             {
-                                var single4Composite = parsedLine.Where(x => x.Key == field4Composite).Select(x => x.Value).FirstOrDefault();
+                                Linker linkComposite = new Linker();
+                                string single4Composite = "";
+                                // 1611 First verify in fetchedmappings if targetlookup is not populated
+                                var associatedLookup = fetchedMappings.Where(x => x.GetAttributeValue<string>("avtex_sourcecolumn").Equals(field4Composite) && x.GetAttributeValue<string>("avtex_targetlookupcolumn").Length > 0).Select(x => x.GetAttributeValue<string>("avtex_targetlookupcolumn")).ToList();
+                                if (associatedLookup != null && associatedLookup.Count > 0)
+                                {
+									tracer.Trace("lookup column found");
+                                    using (var ms = new MemoryStream(Encoding.Unicode.GetBytes(associatedLookup[0])))
+                                    {
+                                        DataContractJsonSerializer linkerRecord = new DataContractJsonSerializer(typeof(Linker));
+                                        linkComposite = (Linker)linkerRecord.ReadObject(ms);
+                                        FilterExpression filterLinker = new FilterExpression();
+                                        filterLinker.AddCondition(linkComposite.LookupLinkColumn, ConditionOperator.Equal, parsedLine.Where(x => x.Key == field4Composite).Select(x => x.Value).FirstOrDefault());
+                                        var linkedLookupRecord = FetchMultipleRecords(linkComposite.LookupEntity, filterLinker, new ColumnSet(new string[] { linkComposite.LookupFetchColumn }), service).FirstOrDefault();
+                                        if (linkedLookupRecord != null)
+                                        {
+                                            single4Composite = linkedLookupRecord.Id.ToString();
+											tracer.Trace("Guid prefix:{0}",single4Composite);
+                                        }
+                                    }
+                                    //
+                                }
+                                else
+                                {
+                                    single4Composite = parsedLine.Where(x => x.Key == field4Composite).Select(x => x.Value).FirstOrDefault();
+                                }
                                 if (single4Composite != null)
                                 {
                                     compositeValue += single4Composite;
@@ -222,6 +247,12 @@ namespace ImportLog
                                             if (!upsertedFromImportLog.Contains("avtex_depotid") || string.IsNullOrEmpty(upsertedFromImportLog.GetAttributeValue<string>("avtex_depotid")))
                                             {
                                                 string newDepotId = "";
+                                                // 1611
+                                                if (upsertedFromImportLog.Contains("parentid") && upsertedFromImportLog.GetAttributeValue<EntityReference>("parentid").LogicalName == "account")
+                                                {
+                                                    newDepotId += upsertedFromImportLog.GetAttributeValue<EntityReference>("parentid").Id.ToString();
+                                                }
+                                                //
                                                 if (upsertedFromImportLog.Contains("line1"))
                                                 {
                                                     newDepotId += upsertedFromImportLog.GetAttributeValue<string>("line1");
@@ -363,6 +394,9 @@ namespace ImportLog
                                 var optionsetValue = GetOptionSetValueValue(dynamicHeader.GetAttributeValue<string>("avtex_entityname"), targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn"), singleColumn.Value, service);
                                 upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")] = new OptionSetValue() { Value = optionsetValue };
                                 break;
+                            case "lookup":
+                                tracer.Trace("Crash & Burn: We're not supposed to receive lookup fields in import");
+                                break;
                             case "string":
                             case "memo":
                                 upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")] = singleColumn.Value;
@@ -371,19 +405,21 @@ namespace ImportLog
 
 
                         // Additional mapping
-
+                        Linker linkerObject = new Linker();
+                        Entity linkedRecord = new Entity();
                         if (targetColumnRecord.Contains("avtex_targetlookupcolumn") && targetColumnRecord.GetAttributeValue<string>("avtex_targetlookupcolumn") != "")
                         {
                             tracer.Trace("Additional Single (lookup) Mapping");
                             using (var ms = new MemoryStream(Encoding.Unicode.GetBytes(targetColumnRecord.GetAttributeValue<string>("avtex_targetlookupcolumn"))))
                             {
                                 DataContractJsonSerializer linkerRecord = new DataContractJsonSerializer(typeof(Linker));
-                                Linker linkerObject = (Linker)linkerRecord.ReadObject(ms);
+                                linkerObject = (Linker)linkerRecord.ReadObject(ms);
                                 tracer.Trace("deserialized single mapping OK");
                                 FilterExpression filterLinker = new FilterExpression();
                                 //NOT All entities have this-->   filterLinker.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 if (targetColumnType != "")
                                 {
+                                    tracer.Trace("Just confirming type : {0}", targetColumnType);
                                     if (upsertedImportLog.Contains(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")))
                                     {
                                         filterLinker.AddCondition(linkerObject.LookupLinkColumn, ConditionOperator.Equal, upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")]);
@@ -402,7 +438,6 @@ namespace ImportLog
                                     tracer.Trace("Special mapping. Adding to filter {0} : {1}", linkerObject.LookupLinkColumn, singleColumn.Value);
                                     filterLinker.AddCondition(linkerObject.LookupLinkColumn, ConditionOperator.Equal, singleColumn.Value);
                                 }
-                                Entity linkedRecord = new Entity();
                                 string[] columns = new string[0];
                                 bool oneColumn = true;
                                 if (linkerObject.LookupFetchColumn.IndexOf(",") == -1)
@@ -423,6 +458,7 @@ namespace ImportLog
                                     {
                                         tracer.Trace("additional mapping found");
                                         var synchedColumnType = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == linkerObject.SourceSyncColumn).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
+                                        tracer.Trace("additional mapping type: {0}", synchedColumnType);
                                         if (synchedColumnType != "lookup")
                                         {
                                             upsertedImportLog[linkerObject.SourceSyncColumn] = linkedRecord[linkerObject.LookupFetchColumn];
@@ -443,10 +479,12 @@ namespace ImportLog
                                             {
                                                 if (linkedRecord.Contains(singleValue))
                                                 {
+                                                    tracer.Trace("special mapping, currently processing: {0}", singleValue);
                                                     compositeValue = compositeValue + linkedRecord[singleValue].ToString() + " ";
                                                 }
                                             }
                                             upsertedImportLog[linkerObject.SourceSyncColumn] = compositeValue;
+                                            tracer.Trace("Final composite value: {0}", compositeValue);
                                         }
                                         else
                                         {
@@ -464,19 +502,30 @@ namespace ImportLog
                         if (uniqueIdField.Length > 0 && !string.IsNullOrEmpty(singleColumn.Key))
                         {
                             tracer.Trace("Populating uniqueId filter - Key: {0} Value: {1}", singleColumn.Key, singleColumn.Value);
+                            tracer.Trace("uniqueIdField={0}", uniqueIdField);
                             if (Array.IndexOf(uniqueIdField, singleColumn.Key) >= 0)
                             {
-                                if (upsertedImportLog.Contains(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")))
+                                if (targetColumnRecord.Contains("avtex_targetcolumn") && !string.IsNullOrEmpty(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")) && upsertedImportLog.Contains(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")))
                                 {
-                                    filterUniqueId.AddCondition(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn"), ConditionOperator.Equal, upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")]);
                                     tracer.Trace("Added to filter: {0}:{1}", targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn"), singleColumn.Value);
+                                    filterUniqueId.AddCondition(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn"), ConditionOperator.Equal, upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")]);
+                                }
+                                else
+                                {
+                                    // #1611
+                                    // Mapping without target column and a linker object means that a lookup field has been mapped
+                                    // Therefore, we need to add the condition to the filter
+                                    if (!string.IsNullOrEmpty(linkerObject.LookupEntity))
+                                    {
+                                        tracer.Trace("lookup filter added to condition: {0} - {1}", linkerObject.SourceSyncColumn,((EntityReference)upsertedImportLog[linkerObject.SourceSyncColumn]).Id);
+                                        filterUniqueId.AddCondition(linkerObject.SourceSyncColumn, ConditionOperator.Equal, ((EntityReference)upsertedImportLog[linkerObject.SourceSyncColumn]).Id);
+										
+                                    }
+                                    
                                 }
                             }
                         }
-
-
                     }
-
                     else
                     {
                         // Assumption: That CSV files provide incremental content.
@@ -527,7 +576,7 @@ namespace ImportLog
                                     var linkedRecord = FetchMultipleRecords(linkerObject.LookupEntity, filterLinker, new ColumnSet(false), service).FirstOrDefault();
                                     if (linkedRecord != null)
                                     {
-                                        tracer.Trace("Ready for composite mapping");
+                                        tracer.Trace("Ready for composite mapping: {0}", searchCompositeValue);
                                         upsertedImportLog[linkerObject.SourceSyncColumn] = searchCompositeValue;
                                     }
                                 }
