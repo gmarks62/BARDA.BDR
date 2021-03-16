@@ -48,9 +48,14 @@ namespace IGCEDocument
                     }
                     if (parentSubmission != null)
                     {
-                        if (!COIVerified(context.UserId, parentSubmission.Id, service, tracer) && context.Depth == 1)
+                        // First check if current user is excluded from COI
+                        bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId }, parentSubmission.Id, tracer, service);
+                        if (!isExcluded)
                         {
-                            throw new InvalidPluginExecutionException("Cannot continue until COI clears.");
+                            if (!COIVerified(context.UserId, parentSubmission.Id, service, tracer) && context.Depth == 1)
+                            {
+                                throw new InvalidPluginExecutionException("Cannot continue until COI clears.");
+                            }
                         }
                     }
 
@@ -146,6 +151,81 @@ namespace IGCEDocument
             }
 
             return fetchedLabel;
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
+        {
+            // 1624
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+            return CheckIfExcluded(entityReference, entity, tracer);
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        {
+            // 1624
+            bool isExcluded = false;
+            List<Guid> shouldExclude = new List<Guid>();
+            List<Guid> shouldInclude = new List<Guid>();
+            Guid contractingBranchChief = new Guid();
+            if (entity.Contains("avtex_contractingbranchchiefuserid"))
+            {
+                contractingBranchChief = entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+                shouldExclude.Add(contractingBranchChief);
+            }
+            Guid programBranchChief = new Guid();
+            if (entity.Contains("avtex_programbranchchiefuserid"))
+            {
+                programBranchChief = entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+                shouldInclude.Add(programBranchChief);
+            }
+            Guid contractingOfficer = new Guid();
+            if (entity.Contains("avtex_contractingofficeruserid"))
+            {
+                contractingOfficer = entity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+                shouldExclude.Add(contractingOfficer);
+            }
+            Guid costReviewer = new Guid();
+            if (entity.Contains("avtex_costreviewer"))
+            {
+                costReviewer = entity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+                shouldExclude.Add(costReviewer);
+            }
+            Guid seeb = new Guid();
+            if (entity.Contains("avtex_sseb"))
+            {
+                seeb = entity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+                shouldInclude.Add(seeb);
+            }
+            Guid saa = new Guid();
+            if (entity.Contains("avtex_ssa"))
+            {
+                saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+                shouldInclude.Add(saa);
+            }
+            Guid tepChair = new Guid();
+            if (entity.Contains("avtex_tepuserid"))
+            {
+                tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+                shouldInclude.Add(tepChair);
+            }
+            IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToExcluded.Count() > 0)
+            {
+                isExcluded = true;
+                tracer.Trace("Should be excluded");
+            }
+            IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToIncluded.Count() > 0)
+            {
+                isExcluded = false;
+                tracer.Trace("Should NOT be excluded");
+            }
+
+            return isExcluded;
         }
 
         public enum PluginStages
