@@ -80,7 +80,12 @@ namespace Submission
                     if (entity.Contains("avtex_contractingbranchchiefuserid"))
                     {
                         tracer.Trace("Creating CBO COI on CREATE");
-                        CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        // 1624
+                        if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer))
+                        {
+                            tracer.Trace("avtex_contractingbranchchiefuserid not excluded - post create");
+                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
                         CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, "Contracting Branch Chief", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                     }
 
@@ -94,7 +99,12 @@ namespace Submission
                     if (entity.Contains("avtex_costreviewer"))
                     {
                         tracer.Trace("Creating Cost Reviewer on CREATE");
-                        CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        // 1624
+                        if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer))
+                        {
+                            tracer.Trace("avtex_costreviewer not excluded - post create");
+                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
                         CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, "Cost Reviewer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                     }
                     // 882 - 886
@@ -185,6 +195,11 @@ namespace Submission
                     {
                         doValidate = false;
                     }
+                    // US 1624
+                    if (CheckIfExcluded(new EntityReference() { LogicalName="systemuser", Id=context.UserId}, preimage, tracer))
+                    {
+                        doValidate = false;
+                    }
 
                     // Check if user does have a COI or needs to create one
                     if (doValidate)
@@ -221,7 +236,12 @@ namespace Submission
                         if (entity.Contains("avtex_contractingbranchchiefuserid"))
                         {
                             tracer.Trace("Creating CBO COI on UPDATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                            // 1624
+                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer))
+                            {
+                                tracer.Trace("avtex_contractingbranchchiefuserid not excluded - post update - depth 1");
+                                CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                            }
                             CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, "Contracting Branch Chief", context.PrimaryEntityId, submissionName);
                         }
 
@@ -244,7 +264,12 @@ namespace Submission
                         if (entity.Contains("avtex_costreviewer"))
                         {
                             tracer.Trace("Creating Cost Reviewer on UPDATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                            // 1624
+                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer))
+                            {
+                                tracer.Trace("avtex_costreviewer not excluded - post update - depth 1");
+                                CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                            }
                             CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, "Cost Reviewer", context.PrimaryEntityId, submissionName);
                         }
                         // 882 - 886
@@ -308,6 +333,74 @@ namespace Submission
             {
                 throw new InvalidPluginExecutionException(e.Message);
             }
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        {
+            // 1624
+            bool isExcluded = false;
+            List<Guid> shouldExclude = new List<Guid>();
+            List<Guid> shouldInclude = new List<Guid>();
+            Guid contractingBranchChief = new Guid();
+            if (entity.Contains("avtex_contractingbranchchiefuserid"))
+            {
+                contractingBranchChief = entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+                shouldExclude.Add(contractingBranchChief);
+            }
+            Guid programBranchChief = new Guid();
+            if (entity.Contains("avtex_programbranchchiefuserid"))
+            {
+                programBranchChief = entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+                shouldInclude.Add(programBranchChief);
+            }
+            Guid contractingOfficer = new Guid();
+            if (entity.Contains("avtex_contractingofficeruserid"))
+            {
+                contractingOfficer = entity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+                shouldExclude.Add(contractingOfficer);
+            }
+            Guid costReviewer = new Guid();
+            if (entity.Contains("avtex_costreviewer"))
+            {
+                costReviewer = entity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+                shouldExclude.Add(costReviewer);
+            }
+            Guid seeb = new Guid();
+            if (entity.Contains("avtex_sseb"))
+            {
+                seeb = entity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+                shouldInclude.Add(seeb);
+            }
+            Guid saa = new Guid();
+            if(entity.Contains("avtex_ssa"))
+            {
+                saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+                shouldInclude.Add(saa);
+            }
+            Guid tepChair = new Guid();
+            if(entity.Contains("avtex_tepuserid"))
+            {
+                tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+                shouldInclude.Add(tepChair);
+            }
+            IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
+                                    where x.Equals(entityReference.Id)
+                                    select x;
+            if (belongsToExcluded.Count() > 0)
+            {
+                isExcluded = true;
+                tracer.Trace("Should be excluded");
+            }
+            IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if(belongsToIncluded.Count()>0)
+            {
+                isExcluded = false;
+                tracer.Trace("Should NOT be excluded");
+            }
+
+            return isExcluded;
         }
 
         private void CreateCOI(EntityReference userEntityReference, ITracingService tracer, IOrganizationService service, string operation, Guid submissionId, string submissionName)
