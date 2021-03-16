@@ -62,7 +62,7 @@ namespace Question
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Update"))
                 {
                     preimage = (from x in context.PreEntityImages
-                                    select x.Value).FirstOrDefault();
+                                select x.Value).FirstOrDefault();
                     EntityReference parentWorkflowTemplate = new EntityReference();
                     // Address deletions of lookup references //
                     // When parent question template is deleted
@@ -99,31 +99,50 @@ namespace Question
                         //    throw new Exception("Please update questions for a disposition that is currently active.");
                         //}
                         //
-                        var parentSubmission = service.Retrieve(parentWorkflowTemplate.LogicalName, parentWorkflowTemplate.Id, new ColumnSet(new string[] { "av_submissionid" })).GetAttributeValue<EntityReference>("av_submissionid");
-                        // Check if user does have a COI or needs to create one
-                        //
-                        FilterExpression filterCOI = new FilterExpression();
-                        filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
-                        filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                        filterCOI.AddCondition("av_userid", ConditionOperator.Equal, context.UserId);
-                        var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
-                        if (associatedCOI == null)
+                        // 1624
+                        // Find parent workflow step
+                        if (preimage.Contains("av_workflowstepid"))
                         {
-                            throw new InvalidPluginExecutionException("Cannot update question until a COI Assessment record is created for current user.");
-                        }
-                        else
-                        {
-                            if (associatedCOI.Contains("avtex_overallstatus"))
+                            var parentWorkflowStep = service.Retrieve("av_workflowstep", preimage.GetAttributeValue<EntityReference>("av_workflowstepid").Id, new ColumnSet(new string[] { "av_submissionid" }));
+                            // Find parent submission
+                            if (parentWorkflowStep.Contains("av_submissionid"))
                             {
-                                var coiStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", associatedCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
-                                if (coiStatus != "No Conflict" && coiStatus != "Override Conflict")
+
+
+
+
+                                var parentSubmission = parentWorkflowStep.GetAttributeValue<EntityReference>("av_submissionid");
+                                var parentSubmissionRecord = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_submissionid", "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+
+                                if (!CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId }, parentSubmissionRecord, tracer))
                                 {
-                                    throw new InvalidPluginExecutionException("Cannot update question until COI is cleared.");
+                                    // Check if user does have a COI or needs to create one
+                                    //
+                                    FilterExpression filterCOI = new FilterExpression();
+                                    filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                    filterCOI.AddCondition("av_userid", ConditionOperator.Equal, context.UserId);
+                                    var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
+                                    if (associatedCOI == null)
+                                    {
+                                        throw new InvalidPluginExecutionException("Cannot update question until a COI Assessment record is created for current user.");
+                                    }
+                                    else
+                                    {
+                                        if (associatedCOI.Contains("avtex_overallstatus"))
+                                        {
+                                            var coiStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", associatedCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                                            if (coiStatus != "No Conflict" && coiStatus != "Override Conflict")
+                                            {
+                                                throw new InvalidPluginExecutionException("Cannot update question until COI is cleared.");
+                                            }
+                                        }
+                                        else
+                                        {
+                                            throw new InvalidPluginExecutionException("Cannot update question until COI is cleared.");
+                                        }
+                                    }
                                 }
-                            }
-                            else
-                            {
-                                throw new InvalidPluginExecutionException("Cannot update question until COI is cleared.");
                             }
                         }
                     }
@@ -498,6 +517,74 @@ namespace Question
             }
 
             return fetchedValue;
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        {
+            // 1624
+            bool isExcluded = false;
+            List<Guid> shouldExclude = new List<Guid>();
+            List<Guid> shouldInclude = new List<Guid>();
+            Guid contractingBranchChief = new Guid();
+            if (entity.Contains("avtex_contractingbranchchiefuserid"))
+            {
+                contractingBranchChief = entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+                shouldExclude.Add(contractingBranchChief);
+            }
+            Guid programBranchChief = new Guid();
+            if (entity.Contains("avtex_programbranchchiefuserid"))
+            {
+                programBranchChief = entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+                shouldInclude.Add(programBranchChief);
+            }
+            Guid contractingOfficer = new Guid();
+            if (entity.Contains("avtex_contractingofficeruserid"))
+            {
+                contractingOfficer = entity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+                shouldExclude.Add(contractingOfficer);
+            }
+            Guid costReviewer = new Guid();
+            if (entity.Contains("avtex_costreviewer"))
+            {
+                costReviewer = entity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+                shouldExclude.Add(costReviewer);
+            }
+            Guid seeb = new Guid();
+            if (entity.Contains("avtex_sseb"))
+            {
+                seeb = entity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+                shouldInclude.Add(seeb);
+            }
+            Guid saa = new Guid();
+            if (entity.Contains("avtex_ssa"))
+            {
+                saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+                shouldInclude.Add(saa);
+            }
+            Guid tepChair = new Guid();
+            if (entity.Contains("avtex_tepuserid"))
+            {
+                tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+                shouldInclude.Add(tepChair);
+            }
+            IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToExcluded.Count() > 0)
+            {
+                isExcluded = true;
+                tracer.Trace("Should be excluded");
+            }
+            IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToIncluded.Count() > 0)
+            {
+                isExcluded = false;
+                tracer.Trace("Should NOT be excluded");
+            }
+
+            return isExcluded;
         }
 
 
