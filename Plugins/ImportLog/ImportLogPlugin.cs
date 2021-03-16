@@ -15,6 +15,7 @@ namespace ImportLog
 {
     public class ImportLogPlugin : IPlugin
     {
+        public string OrganizationId { get; set; }
         #region Secure/Unsecure Configuration Setup
         private string _secureConfig = null;
         private string _unsecureConfig = null;
@@ -74,25 +75,25 @@ namespace ImportLog
             }
             catch (Exception e)
             {
-                // Generate event log
-                FilterExpression filterType = new FilterExpression();
-                filterType.AddCondition("avtex_name", ConditionOperator.Equal, "System Health");
-                var systemHealthId = FetchMultipleRecords("avtex_eventlogtype", filterType, new ColumnSet(false), service).FirstOrDefault();
-                if (systemHealthId != null)
-                {
-                    tracer.Trace("===== Writing Event Log =====");
-                    Entity newEventLog = new Entity("avtex_eventlog");
-                    newEventLog.Attributes.Add("avtex_eventlogtypeid", new EntityReference() { Id = systemHealthId.Id, LogicalName = systemHealthId.LogicalName });
-                    string messageIntro = "This is an automated message from the BARDA Dynamics 365 system to alert you that an import log record has failed. <br><br><span style='font-weight:bold;'>Dynamics Trace Log Message:</span>";
-                    string failedFile = string.Format("File Name: {0} -", entity.GetAttributeValue<string>("avtex_filename"));
-                    newEventLog.Attributes.Add("avtex_message", string.Format("{0}{1}{2}", messageIntro, failedFile, e.Message));
-                    newEventLog.Attributes.Add("avtex_name", string.Format("Import data Failed: {0}", DateTime.UtcNow));
-                    newEventLog.Attributes.Add("avtex_filename", entity.GetAttributeValue<string>("avtex_filename"));
-                    var newLogId = service.Create(newEventLog);
-                    tracer.Trace("New event log {0}", newLogId);
+                //// Generate event log
+                //FilterExpression filterType = new FilterExpression();
+                //filterType.AddCondition("avtex_name", ConditionOperator.Equal, "System Health");
+                //var systemHealthId = FetchMultipleRecords("avtex_eventlogtype", filterType, new ColumnSet(false), service).FirstOrDefault();
+                //if (systemHealthId != null)
+                //{
+                //    tracer.Trace("===== Writing Event Log =====");
+                //    Entity newEventLog = new Entity("avtex_eventlog");
+                //    newEventLog.Attributes.Add("avtex_eventlogtypeid", new EntityReference() { Id = systemHealthId.Id, LogicalName = systemHealthId.LogicalName });
+                //    string messageIntro = "This is an automated message from the BARDA Dynamics 365 system to alert you that an import log record has failed. <br><br><span style='font-weight:bold;'>Dynamics Trace Log Message:</span>";
+                //    string failedFile = string.Format("File Name: {0} -", entity.GetAttributeValue<string>("avtex_filename"));
+                //    newEventLog.Attributes.Add("avtex_message", string.Format("{0}{1}{2}", messageIntro, failedFile, e.Message));
+                //    newEventLog.Attributes.Add("avtex_name", string.Format("Import data Failed: {0}", DateTime.UtcNow));
+                //    newEventLog.Attributes.Add("avtex_filename", entity.GetAttributeValue<string>("avtex_filename"));
+                //    var newLogId = service.Create(newEventLog);
+                //    tracer.Trace("New event log {0}", newLogId);
 
-                }
-                return;
+                //}
+                throw new Exception(e.Message);
             }
         }
 
@@ -135,58 +136,56 @@ namespace ImportLog
                     else
                     {
                         Entity upsertedFromImportLog = new Entity(retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
-                        tracer.Trace("About to start mapping {0} record", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
-                        foreach (var singleColumn in parsedLine)
-                        {
-                            //executionLog.AppendLine(string.Format("{0}: {1}", singleColumn.Key, singleColumn.Value));
-                            MapColumn(upsertedFromImportLog, singleColumn, retrievedHeader, fetchedMappings, entityResponse, tracer, uniqueIdFields, filterUniqueId, service);
-                        }
                         // Mapping composite fields
                         var compositeFieldList = fetchedMappings.Where(x => x.GetAttributeValue<string>("avtex_sourcecolumn").IndexOf("+") != -1).Select(x => x);
-                        foreach(var singleComposite in compositeFieldList)
+                        foreach (var singleComposite in compositeFieldList)
                         {
                             //Parse Values from CSV line
                             var fieldsForComposite = singleComposite.GetAttributeValue<string>("avtex_sourcecolumn").Split('+');
                             var compositeValue = "";
-                            foreach(var field4Composite in fieldsForComposite)
+                            foreach (var field4Composite in fieldsForComposite)
                             {
-                                Linker linkComposite = new Linker();
-                                string single4Composite = "";
-                                // 1611 First verify in fetchedmappings if targetlookup is not populated
-                                var associatedLookup = fetchedMappings.Where(x => x.GetAttributeValue<string>("avtex_sourcecolumn").Equals(field4Composite) && x.GetAttributeValue<string>("avtex_targetlookupcolumn").Length > 0).Select(x => x.GetAttributeValue<string>("avtex_targetlookupcolumn")).ToList();
-                                if (associatedLookup != null && associatedLookup.Count > 0)
+                                tracer.Trace("Compositing: {0}", field4Composite);
+                                var single4Composite = parsedLine.Where(x => x.Key == field4Composite).Select(x => x.Value).FirstOrDefault();
+
+                                if (single4Composite != null && retrievedHeader.GetAttributeValue<string>("avtex_entityname") == "avtex_replenishmentline" && field4Composite == "Awardee")
                                 {
-									tracer.Trace("lookup column found");
-                                    using (var ms = new MemoryStream(Encoding.Unicode.GetBytes(associatedLookup[0])))
+                                    // 1611 - Adding uniqueness using GUID of account
+                                    // Assumption: No duplicate names in Account (Organization)
+                                    FilterExpression filterAwardee = new FilterExpression();
+                                    filterAwardee.AddCondition("name", ConditionOperator.Equal, single4Composite);
+                                    var accountAwarded = FetchMultipleRecords("account", filterAwardee, new ColumnSet(false), service).FirstOrDefault();
+                                    if (accountAwarded != null)
                                     {
-                                        DataContractJsonSerializer linkerRecord = new DataContractJsonSerializer(typeof(Linker));
-                                        linkComposite = (Linker)linkerRecord.ReadObject(ms);
-                                        FilterExpression filterLinker = new FilterExpression();
-                                        filterLinker.AddCondition(linkComposite.LookupLinkColumn, ConditionOperator.Equal, parsedLine.Where(x => x.Key == field4Composite).Select(x => x.Value).FirstOrDefault());
-                                        var linkedLookupRecord = FetchMultipleRecords(linkComposite.LookupEntity, filterLinker, new ColumnSet(new string[] { linkComposite.LookupFetchColumn }), service).FirstOrDefault();
-                                        if (linkedLookupRecord != null)
-                                        {
-                                            single4Composite = linkedLookupRecord.Id.ToString();
-											tracer.Trace("Guid prefix:{0}",single4Composite);
-                                        }
+                                        single4Composite = accountAwarded.Id.ToString();
                                     }
-                                    //
+
                                 }
-                                else
-                                {
-                                    single4Composite = parsedLine.Where(x => x.Key == field4Composite).Select(x => x.Value).FirstOrDefault();
-                                }
+
                                 if (single4Composite != null)
                                 {
                                     compositeValue += single4Composite;
                                 }
+
                             }
 
-                            Dictionary<string,string> compositeColumn = new Dictionary<string, string>();
+                            Dictionary<string, string> compositeColumn = new Dictionary<string, string>();
                             compositeColumn.Add(singleComposite.GetAttributeValue<string>("avtex_sourcecolumn"), compositeValue);
-                            tracer.Trace("Composite Value to pass: {0}", compositeValue);
+                            tracer.Trace("Composite Value to pass: {0} to {1}", compositeValue, compositeColumn.First().Key);
                             MapColumn(upsertedFromImportLog, compositeColumn.First(), retrievedHeader, fetchedMappings, entityResponse, tracer, uniqueIdFields, filterUniqueId, service);
                         }
+                        // Simple Mapping
+                        tracer.Trace("About to start mapping {0} record", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
+                        foreach (var singleColumn in parsedLine)
+                        {
+                            if (singleColumn.Key == "Organization Import ID")
+                            {
+                                OrganizationId = singleColumn.Key;
+                            }
+                            //executionLog.AppendLine(string.Format("{0}: {1}", singleColumn.Key, singleColumn.Value));
+                            MapColumn(upsertedFromImportLog, singleColumn, retrievedHeader, fetchedMappings, entityResponse, tracer, uniqueIdFields, filterUniqueId, service);
+                        }
+                       
 
                         // Verify if UPDATE
                         if (!string.IsNullOrEmpty(retrievedHeader.GetAttributeValue<string>("avtex_uniqueid")))
@@ -235,17 +234,46 @@ namespace ImportLog
                             {
                                 tracer.Trace("Begin create/update record routine");
                                 string[] mappedFields = upsertedFromImportLog.Attributes.Select(x => x.Key).ToArray(); // get existing attributes to see if an update is really needed
+                                
+                                //
+                                // Special case Composite keys
+                                // Depots (since Awardee is part of the key but doesn't map directly to any columns, we need to use parentid
+                                if (retrievedHeader.GetAttributeValue<string>("avtex_entityname") == "customeraddress")
+                                {
+                                    if (!upsertedFromImportLog.Contains("parentid"))
+                                    {
+                                        tracer.Trace("Adding parentid to mappings for '{0}'", OrganizationId);
+                                        // Populate parentid
+                                        FilterExpression filterAddressWithDepot = new FilterExpression();
+                                        filterAddressWithDepot.AddCondition("avtex_organizationimportid", ConditionOperator.Equal, OrganizationId);
+                                        var associatedDepot = FetchMultipleRecords("account", filterAddressWithDepot, new ColumnSet(false), service).FirstOrDefault();
+                                        if (associatedDepot != null)
+                                        {
+                                            upsertedFromImportLog["parentid"] = new EntityReference() { LogicalName = "account", Id = associatedDepot.Id };
+                                        }
+                                    }
+                                    filterUniqueId.AddCondition("parentid", ConditionOperator.Equal, upsertedFromImportLog.GetAttributeValue<EntityReference>("parentid").Id);
+                                }
+                                // Decomposing filter
+                                tracer.Trace("Components of search filter next ...");
+                                foreach (var component in filterUniqueId.Conditions)
+                                {
+                                    tracer.Trace(component.AttributeName);
+                                }
+                                //
+
                                 var oldRecord = FetchMultipleRecords(retrievedHeader.GetAttributeValue<string>("avtex_entityname"), filterUniqueId, new ColumnSet(mappedFields), service).FirstOrDefault();
                                 if (oldRecord == null)
                                 {
                                     // Insert
-                                    tracer.Trace("CREATE");
+                                    tracer.Trace("CREATING {0}", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
                                     // Special cases
                                     switch (retrievedHeader.GetAttributeValue<string>("avtex_entityname"))
                                     {
                                         case "customeraddress":
                                             if (!upsertedFromImportLog.Contains("avtex_depotid") || string.IsNullOrEmpty(upsertedFromImportLog.GetAttributeValue<string>("avtex_depotid")))
                                             {
+                                                tracer.Trace("Composite key needed");
                                                 string newDepotId = "";
                                                 // 1611
                                                 if (upsertedFromImportLog.Contains("parentid") && upsertedFromImportLog.GetAttributeValue<EntityReference>("parentid").LogicalName == "account")
@@ -268,10 +296,17 @@ namespace ImportLog
                                                 upsertedFromImportLog["avtex_depotid"] = newDepotId;
                                                 tracer.Trace("Depot Id mapped: {0}", newDepotId);
                                             }
+                                            else
+                                            {
+                                                tracer.Trace("Composite key NOT needed");
+                                                
+                                            }
                                             break;
                                     }
-                                    //
+                                  
+                                    tracer.Trace("About to create new {0}", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
                                     var newId = service.Create(upsertedFromImportLog);
+                                    tracer.Trace("Successfully created {0}", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
                                     executionLog.AppendLine(string.Format("{2} with id {0} created. Source '{1}'", newId, parsedCSV[i].Substring(0,50) + "...", upsertedFromImportLog.LogicalName));
                                     tracer.Trace("{2} with id {0} created. Source '{1}'", newId, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName);
                                 }
@@ -571,14 +606,14 @@ namespace ImportLog
 
                                 if (!string.IsNullOrEmpty(searchCompositeValue))
                                 {
-                                    FilterExpression filterLinker = new FilterExpression();
-                                    filterLinker.AddCondition(linkerObject.LookupLinkColumn, ConditionOperator.Equal, searchCompositeValue);
-                                    var linkedRecord = FetchMultipleRecords(linkerObject.LookupEntity, filterLinker, new ColumnSet(false), service).FirstOrDefault();
-                                    if (linkedRecord != null)
-                                    {
+                                    //FilterExpression filterLinker = new FilterExpression();
+                                    //filterLinker.AddCondition(linkerObject.LookupLinkColumn, ConditionOperator.Equal, searchCompositeValue);
+                                    //var linkedRecord = FetchMultipleRecords(linkerObject.LookupEntity, filterLinker, new ColumnSet(false), service).FirstOrDefault();
+                                    //if (linkedRecord != null)
+                                    //{
                                         tracer.Trace("Ready for composite mapping: {0}", searchCompositeValue);
                                         upsertedImportLog[linkerObject.SourceSyncColumn] = searchCompositeValue;
-                                    }
+                                    //}
                                 }
                             }
                         }
