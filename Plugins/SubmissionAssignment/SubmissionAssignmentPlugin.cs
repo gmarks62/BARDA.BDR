@@ -1,3 +1,4 @@
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
@@ -5,6 +6,7 @@ using Microsoft.Xrm.Sdk.Query;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace SubmissionAssignment
 {
@@ -91,9 +93,12 @@ namespace SubmissionAssignment
                                     break;
                                 case "Program Branch Chief":
                                     updatedSubmission.Attributes.Add("avtex_programbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);// #1614
                                     break;
                                 case "TEP Reviewer":
+                                case "Technical Review Observer":
                                     // traverse tech proposals and if COI cleared, create connection
+                                    // Technical Review Observer added for 1161
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
                                     CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
@@ -110,9 +115,11 @@ namespace SubmissionAssignment
                                     break;
                                 case "SSA":
                                     updatedSubmission.Attributes.Add("avtex_ssa", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);// #1614
                                     break;
                                 case "SSEB":
                                     updatedSubmission.Attributes.Add("avtex_sseb", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);// #1614
                                     break;
                             }
                             //
@@ -250,6 +257,12 @@ namespace SubmissionAssignment
 
         public void VerifyIfClearedUser(Guid submissionId, Guid userId, IOrganizationService service, ITracingService tracer)
         {
+            // First check if current user is excluded from COI
+            bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = userId }, submissionId, tracer, service);
+            if (isExcluded)
+            {
+                return;
+            }
             // Check if user does have a COI or needs to create one
             //
             FilterExpression filterCOI = new FilterExpression();
@@ -280,6 +293,81 @@ namespace SubmissionAssignment
                     throw new InvalidPluginExecutionException("Cannot update disposition until COI clears.");
                 }
             }
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
+        {
+            // 1624
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+            return CheckIfExcluded(entityReference, entity, tracer);
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        {
+            // 1624
+            bool isExcluded = false;
+            List<Guid> shouldExclude = new List<Guid>();
+            List<Guid> shouldInclude = new List<Guid>();
+            Guid contractingBranchChief = new Guid();
+            if (entity.Contains("avtex_contractingbranchchiefuserid"))
+            {
+                contractingBranchChief = entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+                shouldExclude.Add(contractingBranchChief);
+            }
+            Guid programBranchChief = new Guid();
+            if (entity.Contains("avtex_programbranchchiefuserid"))
+            {
+                programBranchChief = entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+                shouldInclude.Add(programBranchChief);
+            }
+            Guid contractingOfficer = new Guid();
+            if (entity.Contains("avtex_contractingofficeruserid"))
+            {
+                contractingOfficer = entity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+                shouldExclude.Add(contractingOfficer);
+            }
+            Guid costReviewer = new Guid();
+            if (entity.Contains("avtex_costreviewer"))
+            {
+                costReviewer = entity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+                shouldExclude.Add(costReviewer);
+            }
+            Guid seeb = new Guid();
+            if (entity.Contains("avtex_sseb"))
+            {
+                seeb = entity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+                shouldInclude.Add(seeb);
+            }
+            Guid saa = new Guid();
+            if (entity.Contains("avtex_ssa"))
+            {
+                saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+                shouldInclude.Add(saa);
+            }
+            Guid tepChair = new Guid();
+            if (entity.Contains("avtex_tepuserid"))
+            {
+                tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+                shouldInclude.Add(tepChair);
+            }
+            IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToExcluded.Count() > 0)
+            {
+                isExcluded = true;
+                tracer.Trace("Should be excluded");
+            }
+            IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToIncluded.Count() > 0)
+            {
+                isExcluded = false;
+                tracer.Trace("Should NOT be excluded");
+            }
+
+            return isExcluded;
         }
 
         public void ConnectPrivateDocuments(Guid submissionId, EntityReference user, string typeDocument, IOrganizationService service, ITracingService tracer)
@@ -356,13 +444,14 @@ namespace SubmissionAssignment
             var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
             if (existingTEPReview == null)
             {
-                tracer.Trace("New BAATechReview created");
+                tracer.Trace("New BAATechReview needed");
                 var submissionName = submissionRecord.GetAttributeValue<string>("av_name");
                 Entity newTepreview = new Entity("avtex_baatechnicalreview");
                 newTepreview["avtex_submissionid"] = submissionRecord.ToEntityReference();
-                newTepreview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
                 newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
-                service.Create(newTepreview);
+                newTepreview["avtex_prospectiveownerid"]= new EntityReference() { LogicalName = "systemuser", Id = userId };
+                Guid newBaaReviewId = service.Create(newTepreview);
+                tracer.Trace("New BAATechReview created ({0})", newBaaReviewId);
             }
         }
 
