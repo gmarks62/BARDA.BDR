@@ -33,6 +33,7 @@ namespace ReplenishmentLine
                 {
                     if (entity.Contains("avtex_depotid"))
                     {
+                        tracer.Trace("contains depot id : {0}", entity.GetAttributeValue<string>("avtex_depotid"));
                         // Verify whether it's a depot that was not generated dynamically
                         FilterExpression filterDepot = new FilterExpression();
                         filterDepot.AddCondition("avtex_depotid", ConditionOperator.Equal, entity.GetAttributeValue<string>("avtex_depotid"));
@@ -68,16 +69,33 @@ namespace ReplenishmentLine
                                 composite += associatedDepot.GetAttributeValue<string>("postalcode");
                                 concatenatedAddress += string.Format(", {0}", associatedDepot.GetAttributeValue<string>("postalcode"));
                             }
-                            if (entity.GetAttributeValue<string>("avtex_depotid") != composite)
+                            if (entity.GetAttributeValue<string>("avtex_depotid").Length < 36)
                             {
+                                tracer.Trace("safe cloning");
                                 // Clone only the ones NOT generated dynamically
                                 entity["avtex_depotidforexport"] = entity.GetAttributeValue<string>("avtex_depotid");
                             }
+                            else
+                            {
+                                string validateGuid = entity.GetAttributeValue<string>("avtex_depotid").Substring(0, 36);
+                                tracer.Trace("Validating {0}", validateGuid);
+                                Guid testGuid;
+                                if(!Guid.TryParse(validateGuid, out testGuid))
+                                {
+                                    tracer.Trace("Not a valid guid");
+                                    entity["avtex_depotidforexport"] = entity.GetAttributeValue<string>("avtex_depotid");
+                                }
+                                else
+                                {
+                                    tracer.Trace("Valid guid");
+                                    entity["avtex_depotidforexport"] = "";
+                                }
+                            }
+
                             // Populate composite address
                             entity["avtex_internal"] = concatenatedAddress;
                         }
                     }
-
                 }
             }
             catch (Exception e)
