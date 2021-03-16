@@ -116,12 +116,19 @@ namespace Avtex.DRIVe
                     throw new InvalidPluginExecutionException("You must be the TEP Chair to create the final Technical Review.");
                 }
 
-                var callingUserCOIQuery = new QueryExpression
+                // COI Validation
+                // 
+                // First check if current user is excluded from COI
+                bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId }, 
+                    parentSubmission.Id, tracingService, service);
+                if (!isExcluded)
                 {
-                    EntityName = "av_coiassessment",
-                    NoLock = true,
-                    ColumnSet = new ColumnSet(new string[] { "avtex_overallstatus" }),
-                    Criteria =
+                    var callingUserCOIQuery = new QueryExpression
+                    {
+                        EntityName = "av_coiassessment",
+                        NoLock = true,
+                        ColumnSet = new ColumnSet(new string[] { "avtex_overallstatus" }),
+                        Criteria =
                     {
                         Filters =
                         {
@@ -137,33 +144,34 @@ namespace Avtex.DRIVe
                         }
 
                     }
-                };
-                var COIResults = service.RetrieveMultiple(callingUserCOIQuery)?.Entities;
+                    };
+                    var COIResults = service.RetrieveMultiple(callingUserCOIQuery)?.Entities;
 
-                if (COIResults == null || COIResults.Count != 1)
-                {
-                    tracingService.Trace($"no matching COI record for caller");
-                    throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
-                }
+                    if (COIResults == null || COIResults.Count != 1)
+                    {
+                        tracingService.Trace($"no matching COI record for caller");
+                        throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
+                    }
 
-                var COIResult = COIResults[0];
-                if(!COIResult.Contains("avtex_overallstatus"))
-                {
-                    tracingService.Trace($"no overall status on COI Asssessment");
-                    throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
-                }
+                    var COIResult = COIResults[0];
+                    if (!COIResult.Contains("avtex_overallstatus"))
+                    {
+                        tracingService.Trace($"no overall status on COI Asssessment");
+                        throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
+                    }
 
-                var COIStatus = (OptionSetValue)COIResult["avtex_overallstatus"];
-                tracingService.Trace($"COIStatus {COIStatus}");
+                    var COIStatus = (OptionSetValue)COIResult["avtex_overallstatus"];
+                    tracingService.Trace($"COIStatus {COIStatus}");
 
-                //av_coiassessment.avtex_overallstatus
+                    //av_coiassessment.avtex_overallstatus
 
-                //Status must be no conflict or override conflict to proceed
-                var coiStatusLabel = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", COIStatus.Value, service);
-                if (coiStatusLabel != "No Conflict" && coiStatusLabel != "Override Conflict")
-                {
-                    tracingService.Trace($"COI Asssessment has the wrong overall status");
-                    throw new InvalidPluginExecutionException("Error: The Conflict Of Interest Assessment must be completed and indicate no conflict before proceeding.");
+                    //Status must be no conflict or override conflict to proceed
+                    var coiStatusLabel = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", COIStatus.Value, service);
+                    if (coiStatusLabel != "No Conflict" && coiStatusLabel != "Override Conflict")
+                    {
+                        tracingService.Trace($"COI Asssessment has the wrong overall status");
+                        throw new InvalidPluginExecutionException("Error: The Conflict Of Interest Assessment must be completed and indicate no conflict before proceeding.");
+                    }
                 }
                 // Create exception list for all Tecnical Review Observers
                 Guid[] excludedReviewers = new Guid[0];
@@ -406,6 +414,82 @@ namespace Avtex.DRIVe
 
             return fetchedLabel;
         }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
+        {
+            // 1624
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+            return CheckIfExcluded(entityReference, entity, tracer);
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        {
+            // 1624
+            bool isExcluded = false;
+            List<Guid> shouldExclude = new List<Guid>();
+            List<Guid> shouldInclude = new List<Guid>();
+            Guid contractingBranchChief = new Guid();
+            if (entity.Contains("avtex_contractingbranchchiefuserid"))
+            {
+                contractingBranchChief = entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+                shouldExclude.Add(contractingBranchChief);
+            }
+            Guid programBranchChief = new Guid();
+            if (entity.Contains("avtex_programbranchchiefuserid"))
+            {
+                programBranchChief = entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+                shouldInclude.Add(programBranchChief);
+            }
+            Guid contractingOfficer = new Guid();
+            if (entity.Contains("avtex_contractingofficeruserid"))
+            {
+                contractingOfficer = entity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+                shouldExclude.Add(contractingOfficer);
+            }
+            Guid costReviewer = new Guid();
+            if (entity.Contains("avtex_costreviewer"))
+            {
+                costReviewer = entity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+                shouldExclude.Add(costReviewer);
+            }
+            Guid seeb = new Guid();
+            if (entity.Contains("avtex_sseb"))
+            {
+                seeb = entity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+                shouldInclude.Add(seeb);
+            }
+            Guid saa = new Guid();
+            if (entity.Contains("avtex_ssa"))
+            {
+                saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+                shouldInclude.Add(saa);
+            }
+            Guid tepChair = new Guid();
+            if (entity.Contains("avtex_tepuserid"))
+            {
+                tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+                shouldInclude.Add(tepChair);
+            }
+            IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToExcluded.Count() > 0)
+            {
+                isExcluded = true;
+                tracer.Trace("Should be excluded");
+            }
+            IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
+            if (belongsToIncluded.Count() > 0)
+            {
+                isExcluded = false;
+                tracer.Trace("Should NOT be excluded");
+            }
+
+            return isExcluded;
+        }
+
 
         #endregion
     }
