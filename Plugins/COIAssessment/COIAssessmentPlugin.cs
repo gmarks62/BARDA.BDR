@@ -240,7 +240,8 @@ namespace COIAssessment
                                 // get all reviewer roles
                                 FilterExpression filterTEPReviewer = new FilterExpression();
                                 filterTEPReviewer.AddCondition("statecode", ConditionOperator.Equal, 0);
-                                filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer", "Sub-Cost Reviewer" });// cost reviewers should have access as per #824
+                                filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
+                                    "Sub-Cost Reviewer", "Program Branch Chief", "SSEB", "SSA" });// cost reviewers should have access as per #824, pbc,sseb, ssa #1614
                                 var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
                                 //
                                 if (tepReviewerId.Count() > 0)
@@ -272,7 +273,7 @@ namespace COIAssessment
                                             var submissionName = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
                                             Entity newTepreview = new Entity("avtex_baatechnicalreview");
                                             newTepreview["avtex_submissionid"] = parentSubmission;
-                                            newTepreview["ownerid"] = user;
+                                            newTepreview["avtex_prospectiveownerid"] = user;
                                             newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
                                             service.Create(newTepreview);
                                         }
