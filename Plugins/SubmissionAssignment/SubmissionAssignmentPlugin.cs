@@ -75,7 +75,7 @@ namespace SubmissionAssignment
                                     updatedSubmission.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
                                     //1107 Since it will also be a Cost Reviewer
-                                    Entity newCostReviewer = new Entity( entity.LogicalName);
+                                    Entity newCostReviewer = new Entity(entity.LogicalName);
                                     newCostReviewer["av_assignedtouserid"] = entity["av_assignedtouserid"];
                                     newCostReviewer["av_name"] = "Cost Reviewer";
                                     newCostReviewer["av_submissionid"] = entity["av_submissionid"];
@@ -120,6 +120,9 @@ namespace SubmissionAssignment
                                 case "SSEB":
                                     updatedSubmission.Attributes.Add("avtex_sseb", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);// #1614
+                                    break;
+                                case "Program Officer":
+                                    updatedSubmission.Attributes.Add("avtex_programofficerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });//1770
                                     break;
                             }
                             //
@@ -208,7 +211,7 @@ namespace SubmissionAssignment
                         }
                         else
                         {
-                            entity["av_name"]= assignmentType;
+                            entity["av_name"] = assignmentType;
                         }
                         tracer.Trace("End of PreOp");
 
@@ -391,12 +394,12 @@ namespace SubmissionAssignment
                     FilterExpression filterPrivateDocument = new FilterExpression();
                     filterPrivateDocument.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionId);
                     filterPrivateDocument.AddCondition("statecode", ConditionOperator.Equal, 0);
-                    List<Entity> privateDocuments=new List<Entity>();
+                    List<Entity> privateDocuments = new List<Entity>();
                     if (typeDocument == "TECH")
                     {
                         privateDocuments = FetchMultipleRecords("avtex_technicaldocument", filterPrivateDocument, new ColumnSet(false), service);
                     }
-                    else if (typeDocument=="COST")
+                    else if (typeDocument == "COST")
                     {
                         privateDocuments = FetchMultipleRecords("avtex_costproposal", filterPrivateDocument, new ColumnSet(false), service);
                     }
@@ -449,7 +452,7 @@ namespace SubmissionAssignment
                 Entity newTepreview = new Entity("avtex_baatechnicalreview");
                 newTepreview["avtex_submissionid"] = submissionRecord.ToEntityReference();
                 newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
-                newTepreview["avtex_prospectiveownerid"]= new EntityReference() { LogicalName = "systemuser", Id = userId };
+                newTepreview["avtex_prospectiveownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
                 Guid newBaaReviewId = service.Create(newTepreview);
                 tracer.Trace("New BAATechReview created ({0})", newBaaReviewId);
             }
