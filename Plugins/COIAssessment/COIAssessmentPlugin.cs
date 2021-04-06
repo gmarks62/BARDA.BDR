@@ -1,4 +1,5 @@
-﻿using Microsoft.Xrm.Sdk;
+﻿using Microsoft.Crm.Sdk.Messages;
+using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
@@ -135,13 +136,36 @@ namespace COIAssessment
                         if (user.Id != Guid.Empty && context.UserId == user.Id)
                         {
                             isAuthorizedUser = true;
-                        } else if (contractingOfficer.Id != Guid.Empty && context.UserId == contractingOfficer.Id)
+                        }
+                        else if (contractingOfficer.Id != Guid.Empty && context.UserId == contractingOfficer.Id)
                         {
                             isAuthorizedUser = true;
                         }
+                        // 1661 - Since we need to share a BAA Technical Review with a user who has no read privileges on them, we need to open the door
+                        // to a sys admin user - See registration for Update/Post step in this plugin
                         if (!isAuthorizedUser)
                         {
-                            throw new Exception("COI Assessment can only be modified by the reviewer or Contracting Officer.");
+                            // get system Administrator role
+                            FilterExpression filterSysAdmin = new FilterExpression();
+                            filterSysAdmin.AddCondition("name", ConditionOperator.Equal, "System Administrator");
+                            var roleName = FetchMultipleRecords("role", filterSysAdmin, new ColumnSet(false), service).FirstOrDefault();
+                            if (roleName != null)
+                            {
+                                FilterExpression filterImpersonator = new FilterExpression();
+                                filterImpersonator.AddCondition("roleid", ConditionOperator.Equal, roleName.Id);
+                                filterImpersonator.AddCondition("systemuserid", ConditionOperator.Equal, context.UserId);
+                                var hasSysAdmin = FetchMultipleRecords("systemuserroles", filterImpersonator, new ColumnSet(false), service).FirstOrDefault();
+                                if (hasSysAdmin != null)
+                                {
+                                    isAuthorizedUser = true;
+                                }
+                            }
+                        }
+
+                        // end 1661
+                        if (!isAuthorizedUser)
+                        {
+                            throw new Exception("COI Assessment can only be modified by the reviewer / Contracting Officer or a system administrator.");
                         }
                     }
                     else
@@ -160,8 +184,8 @@ namespace COIAssessment
                         smeReviewStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", entity.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
                         tracer.Trace("Overall Status: {0}", smeReviewStatus);
                         //Task730 - if (smeReviewStatus == "No COI" || smeReviewStatus == "Potential COI")
-                       
-                       
+
+
                         var contact = new EntityReference();
                         if (entity.Contains("av_contactid") && entity["av_contactid"] != null)
                         {
@@ -241,12 +265,12 @@ namespace COIAssessment
                                 FilterExpression filterTEPReviewer = new FilterExpression();
                                 filterTEPReviewer.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
-                                    "Sub-Cost Reviewer", "Program Branch Chief", "SSEB", "SSA" });// cost reviewers should have access as per #824, pbc,sseb, ssa #1614
+                                    "Sub-Cost Reviewer", "Program Branch Chief", "SSEB", "SSA", "Technical Review Observer" });// cost reviewers should have access as per #824, pbc,sseb, ssa #1614//  "Technical Review Observer" for #1702
                                 var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
                                 //
                                 if (tepReviewerId.Count() > 0)
                                 {
-                                    tracer.Trace("TEP Reviewer");
+                                    //tracer.Trace("TEP Reviewer");
                                     FilterExpression filterAssignment = new FilterExpression();
                                     filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
                                     filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
@@ -261,7 +285,7 @@ namespace COIAssessment
                                     var tepAssignment = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignmenttypeid" }), service).FirstOrDefault();
                                     if (tepAssignment != null)
                                     {
-                                        tracer.Trace("TEP eviewer or TEP Chair Submission Assignment found");
+                                        tracer.Trace("TEP Reviewer or TEP Chair Submission Assignment found or Technical Review Observer");
                                         // Create TEP Review record if it doesn't exist already
                                         FilterExpression filterExisting = new FilterExpression();
                                         filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -381,6 +405,42 @@ namespace COIAssessment
                                 // end Contracting Officer
                             }
                         }
+                        // 1661
+                        if (user.Id != Guid.Empty && context.MessageName=="Update")
+                        {
+                            if (smeReviewStatus == "No Conflict" || smeReviewStatus == "Override Conflict")
+                            {
+                                // check assignment type
+                                // get all reviewer roles
+                                FilterExpression filterNonTech = new FilterExpression();
+                                filterNonTech.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterNonTech.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief", "SSEB", "SSA", "Technical Review Observer", "TEP Reviewer" });//Technical Review Observer 1702
+                                var nonTechReviewers = FetchMultipleRecords("av_assignmenttype", filterNonTech, new ColumnSet(false), service);
+                                // match existing submission assignments
+                                if (nonTechReviewers.Count() > 0)
+                                {
+                                    tracer.Trace("Non technical Reviewer");
+                                    FilterExpression filterAssignment = new FilterExpression();
+                                    filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                                    filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                    Guid[] nonTechAssignmentTypes = new Guid[nonTechReviewers.Count()];
+                                    for (var i = 0; i < nonTechReviewers.Count(); i++)
+                                    {
+                                        nonTechAssignmentTypes[i] = nonTechReviewers[i].Id;
+                                    }
+
+                                    filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, nonTechAssignmentTypes));
+                                    filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    var nonTechAssignment = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignmenttypeid" }), service).FirstOrDefault();
+                                    if (nonTechAssignment != null)
+                                    {
+                                        // traverse existing BAATechnical Reviews & share
+                                        tracer.Trace("About to share BAA tech reviews");
+                                        ShareBAATechnicalReviews(parentSubmission.Id, new EntityReference() { LogicalName="systemuser", Id= user.Id }, service, tracer);// 1661
+                                    }
+                                }
+                                }
+                            }
 
                     }
                 }
@@ -539,6 +599,25 @@ namespace COIAssessment
             return fetchedValue;
         }
 
+        private void ShareBAATechnicalReviews(Guid submissionId, EntityReference userReference, IOrganizationService service, ITracingService tracer)
+        {
+            // Fetch all associated BAATechnicalReviews
+            FilterExpression filterBAA = new FilterExpression();
+            filterBAA.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionId);
+            var associatedBAAs = FetchMultipleRecords("avtex_baatechnicalreview", filterBAA, new ColumnSet(false), service);
+            foreach (var singleBAA in associatedBAAs)
+            {
+                tracer.Trace("About to share with {0}", userReference.Id);
+                PrincipalAccess userAccess = new PrincipalAccess();
+                userAccess.Principal = userReference;
+                userAccess.AccessMask = AccessRights.ReadAccess;
+                GrantAccessRequest accessRequest = new GrantAccessRequest();
+                accessRequest.PrincipalAccess = userAccess;
+                accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = singleBAA.Id };
+                service.Execute(accessRequest);
+                tracer.Trace("Share successful");
+            }
+        }
 
         public enum PluginStages
         {
