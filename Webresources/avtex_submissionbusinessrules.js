@@ -1,0 +1,155 @@
+// 9.0 conversion
+var parentXrmPage = null;
+var parentXrmPageContext = null;
+var userId = null;
+var entitySetName = "";
+var entityName = "";
+var entityId = "";
+
+function submissionBusinessRules(formContext) {
+    LoadFormContext(formContext);
+    debugger;
+    // Filter solicitations by validity range
+    var today = new Date();
+    today = today.getFullYear().toString() + "-" + (today.getMonth()+1).toString() + "-" + today.getDate().toString();
+    var fetchXml = "";
+    fetchXml += "<filter type='and'>";
+    fetchXml += "<filter type='or'>";
+    fetchXml += "<filter type='and'>";
+    fetchXml += "<condition attribute='avtex_opendate' operator='null' />";
+    fetchXml += "<condition attribute='avtex_closedate' operator='null' />";
+    fetchXml += "</filter>";
+    fetchXml += "<filter type='and'>";
+    fetchXml += "<condition attribute='avtex_opendate' operator='on-or-before' value='" + today + "' />";
+    fetchXml += "<condition attribute='avtex_closedate' operator='on-or-after' value='" + today + "' />";
+    fetchXml += "</filter>";
+    fetchXml += "<filter type='and'>";
+    fetchXml += "<condition attribute='avtex_opendate' operator='on-or-before' value='" + today + "' />";
+    fetchXml += "<condition attribute='avtex_closedate' operator='null' />";
+    fetchXml += "</filter>";
+    fetchXml += "<filter type='and'>";
+    fetchXml += "<condition attribute='avtex_opendate' operator='null' />";
+    fetchXml += "<condition attribute='avtex_closedate' operator='on-or-after' value='" + today + "' />";
+    fetchXml += "</filter>";
+    fetchXml += "</filter>";
+    fetchXml += "</filter>";
+
+    // 
+    parentXrmPage.getControl("avtex_submissionsolicitationid").addPreSearch(function () { parentXrmPage.getControl("avtex_submissionsolicitationid").addCustomFilter(fetchXml); });
+}
+
+
+function UpdateSubmissionTypeOptionset(formContext) {
+    LoadFormContext(formContext);
+    debugger;
+    var solicitation = parentXrmPage.getAttribute("avtex_submissionsolicitationid").getValue();
+    if (solicitation != null) {
+        var solicitationRecord = FetchRecord("avtex_solicitation", removeCurlyBrackets(solicitation[0].id), ["avtex_solicitationtype"]);
+        if (solicitationRecord["avtex_solicitationtype"] != null) {
+            var solicitationTypeLabel = solicitationRecord["avtex_solicitationtype@OData.Community.Display.V1.FormattedValue"];
+            var submissionTypes = parentXrmPage.getAttribute("avtex_solicitationtype").getOptions();
+            for (var i = 0; i < submissionTypes.length; i++) {
+                if (submissionTypes[i].text == solicitationTypeLabel) {
+                    parentXrmPage.getAttribute("avtex_solicitationtype").setValue(submissionTypes[i].value);
+                    parentXrmPage.getAttribute("avtex_solicitationtype").fireOnChange();
+                    break;
+                }
+            }
+        }
+    }
+}
+
+function FetchRecord(entityName, entityId, fieldArray) {
+    var selectFilter = "";
+    if (fieldArray != null && fieldArray.length > 0) {
+        for (var i = 0; i < fieldArray.length; i++) {
+            selectFilter += fieldArray[i] + ",";
+        }
+        selectFilter = "?$select=" + selectFilter.substring(0, selectFilter.length - 1);
+    }
+    var fetchedRecord = null;
+    var req = new XMLHttpRequest();
+    req.open("GET", getClientUrl() + "/api/data/v9.1/" + FetchEntitySetName(entityName) + "(" + removeCurlyBrackets(entityId) + ")" + selectFilter, false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                fetchedRecord = JSON.parse(this.response);
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+    return fetchedRecord;
+}
+
+function FetchEntitySetName(entityName) {
+    var req = new XMLHttpRequest();
+    req.open("GET", getClientUrl() + "/api/data/v9.1/EntityDefinitions(LogicalName='" + entityName + "')?$select=EntitySetName", false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                var result = JSON.parse(this.response);
+                entitySetName = result["EntitySetName"];
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+    return entitySetName;
+}
+
+
+function removeCurlyBrackets(stringToClean) {
+    if (stringToClean != null && stringToClean != "") {
+        return stringToClean.replace("{", "").replace("}", "");
+    }
+}
+
+function getClientUrl() {
+    //Get the organization URL
+    return parentXrmPageContext.getClientUrl();
+}
+
+function LoadFormContext(formContext) {
+    if (parentXrmPage == null) {
+        // For 9.0 and webresources
+        if (typeof formContext != "undefined") {
+            if (typeof formContext.getFormContext != "undefined") {
+                parentXrmPage = formContext.getFormContext();
+            } else {
+                parentXrmPage = formContext;
+            }
+        } else if (typeof parent.Xrm != "undefined") {
+            parentXrmPage = parent.Xrm.Page;
+        } else {
+            parentXrmPage = window.top.opener.Xrm.Page;
+        }
+        if (typeof parent.Xrm != "undefined" &&
+            typeof parent.Xrm.Utility != "undefined" &&
+            typeof parent.Xrm.Utility.getGlobalContext != "undefined") {
+            // 9.0 +
+            parentXrmPageContext = parent.Xrm.Utility.getGlobalContext();
+            userId = parentXrmPageContext.userSettings.userId;
+        } else if (parentXrmPage.context) {
+            //pre 9.0
+            parentXrmPageContext = parentXrmPage.context;
+            userId = parentXrmPageContext.getUserId();
+        }
+    }
+}
