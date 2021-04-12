@@ -620,7 +620,7 @@ function CheckOptionalFilter(dispositionId, submissionId){
         }
     }
     //
-    if (typeof optionalFilter != "undefined" || optionalFilter != null) {
+    if (optionalFilter != null) {
         var roleToCheckEntity = FetchRecord("avtex_dispositionoptionalfilter", optionalFilter, ["avtex_logicalname", "avtex_name"]);
         var roleToCheck = "_" + roleToCheckEntity["avtex_logicalname"] + "_value";
         // Assumption: that this optional filter is always a lookup to systemuser.
