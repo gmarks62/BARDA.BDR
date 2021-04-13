@@ -75,6 +75,26 @@ namespace Submission
                     {
                         tracer.Trace("SubmissionTypeId found");
                         CloneWorkflowSteps(entity, service, tracer, context);
+                        // 1581 If abstract, then create Abstract Assignment record for members of Compliance Team
+                        // get Abstract submission ID
+                        var associatedType = service.Retrieve("av_submissiontype", entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, 
+                            new ColumnSet(new string[] { "av_name" }));
+                        if (associatedType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)")
+                        {
+                            // get team id
+                            FilterExpression filterTeam = new FilterExpression();
+                            filterTeam.AddCondition("name", ConditionOperator.Equal, "Compliance Team");
+                            var complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+                            if (complianceTeam != null)
+                            {
+                                Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
+                                newAbstractAssignment["ownerid"] = new EntityReference() { LogicalName = "team", Id = complianceTeam.Id };
+                                newAbstractAssignment["subject"] = string.Format("Pending Abstract Submission Assignment: '{0}'", entity.GetAttributeValue<string>("av_name"));
+                                newAbstractAssignment["regardingobjectid"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
+                                service.Create(newAbstractAssignment);
+                            }
+                        }
+                        // end 1581
                     }
                     // Contact lookups
                     if (entity.Contains("avtex_contractingbranchchiefuserid"))
