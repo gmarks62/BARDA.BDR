@@ -192,7 +192,10 @@ async function ActualSave(){
                 var missingRequiredQuestion = VerifyRequiredQuestionsAnswered(operationTracker[i][1]);
                 var optionalFilterQuestion = CheckOptionalFilter(operationTracker[i][1], entityId);
                 if (missingRequiredQuestion == "" && optionalFilterQuestion == "") {
-                    UpdateRecordById("av_workflowstep", operationTracker[i][1], fieldName, fieldValue);
+                    var confirmSave = confirm("Select OK to confirm this Disposition Response.");// requested dialog before disposition save
+                    if (confirmSave) {
+                        UpdateRecordById("av_workflowstep", operationTracker[i][1], fieldName, fieldValue);
+                    }
                 } else {
                     //compose alert message
                     var compositeMessage = missingRequiredQuestion + " " + optionalFilterQuestion;
@@ -524,7 +527,23 @@ function UpdateRecordById(entityName, entityId, attributeName, attributeValue) {
                 console.log("Successful update");
             }
             else {
-                console.log(this.statusText);
+                var responseError = JSON.parse(this.response);
+                if (typeof responseError.error != "undefined") {
+                    //
+                    var compositeMessage = responseError.error["message"];
+                    var alertStrings = { text: compositeMessage, title: "Error" };
+                    var alertOptions = { height: 120, width: 260 };
+                    parent.Xrm.Navigation.openAlertDialog(alertStrings, alertOptions).then(
+                        function (success) {
+                            console.log("Error Alert dialog closed");
+                        },
+                        function (error) {
+                            console.log(error.message);
+                        }
+                    );
+                    //
+                    console.log(responseError.error["message"]);
+                }
             }
         }
     };
