@@ -33,12 +33,12 @@ namespace SubmissionAssignment
             {
                 // For use on entity: SubmissionAssignment
                 Entity entity = (Entity)context.InputParameters["Target"];
-                // FOR DBUGGING
-                foreach (var singleAttribute in entity.Attributes)
-                {
-                    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
-                }
-                // END DEBUGGING
+                //// FOR DBUGGING
+                //foreach (var singleAttribute in entity.Attributes)
+                //{
+                //    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                //}
+                //// END DEBUGGING
                 if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Create")
                 {
                     tracer.Trace("Started on PreOp, depth {0}", context.Depth.ToString());
@@ -51,7 +51,7 @@ namespace SubmissionAssignment
                         filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
 
                         var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name" }), service).FirstOrDefault();
-                        if (context.Depth == 1)
+                        if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
                             // skip verification if creation triggered by another process - Normally Submission Create
                             VerifyIfClearedUser(entity.GetAttributeValue<EntityReference>("av_submissionid").Id, context.UserId, service, tracer);
@@ -223,14 +223,13 @@ namespace SubmissionAssignment
                     if (entity.Contains("av_submissionid"))
                     // get parent submission
                     {
-                        tracer.Trace("Depth {0}", context.Depth);
+                        tracer.Trace("Create POST - Depth {0}", context.Depth);
                         //tracer.Trace("Parent operation {0}, entity {1}", context.ParentContext.ParentContext.MessageName, context.ParentContext.ParentContext.PrimaryEntityName);
                         var parentSubmissionId = entity.GetAttributeValue<EntityReference>("av_submissionid").Id;
-                        if (context.Depth == 1)
+                        if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
-                            // skip if launched from another plugin
+                            // skip if launched from another plugin or workflow
                             VerifyIfClearedUser(parentSubmissionId, context.UserId, service, tracer);
-
                             // get 1st workflow step
                             FilterExpression filterWorkflowStep = new FilterExpression();
                             filterWorkflowStep.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -246,6 +245,20 @@ namespace SubmissionAssignment
                                 updatedWorkflowStep["av_currentlyactive"] = true;
                                 service.Update(updatedWorkflowStep);
                             }
+                        }
+                        // Side effect of 1581- Since the role 'BARDA CRM User' now can only access their own submissions, we need to share all non-abstract submissions
+                        if (entity.Contains("av_assignedtouserid"))
+                        {
+                            // Share record
+                            PrincipalAccess userAccess = new PrincipalAccess();
+                            userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                            userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
+                            GrantAccessRequest accessRequest = new GrantAccessRequest();
+                            accessRequest.PrincipalAccess = userAccess;
+                            accessRequest.Target =
+                                new EntityReference() { LogicalName = "av_submission", Id = entity.GetAttributeValue<EntityReference>("av_submissionid").Id };
+                            service.Execute(accessRequest);
+                            tracer.Trace("Submission was shared.");
                         }
                     }
                 }
