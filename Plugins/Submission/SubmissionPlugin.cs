@@ -75,7 +75,8 @@ namespace Submission
                     {
                         tracer.Trace("SubmissionTypeId found");
                         CloneWorkflowSteps(entity, service, tracer, context);
-                        // 1581 If abstract, then create Abstract Assignment record for members of Compliance Team
+                        // 1581 If abstract, then create Abstract Assignment record for members of Contracting Group
+                        // 1562 Changed team
                         // get Abstract submission ID
                         var associatedType = service.Retrieve("av_submissiontype", entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, 
                             new ColumnSet(new string[] { "av_name" }));
@@ -83,7 +84,7 @@ namespace Submission
                         {
                             // get team id
                             FilterExpression filterTeam = new FilterExpression();
-                            filterTeam.AddCondition("name", ConditionOperator.Equal, "Compliance Team");
+                            filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
                             var complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
                             if (complianceTeam != null)
                             {
