@@ -315,59 +315,59 @@ namespace SubmissionAssignment
         {
             // 1624
             Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
-            return CheckIfExcluded(entityReference, entity, tracer);
+            return CheckIfExcluded(entityReference, entity, tracer, service);
         }
 
-        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        private bool CheckIfExcluded(EntityReference userReference, Entity submissionEntity, ITracingService tracer, IOrganizationService service)
         {
             // 1624
             bool isExcluded = false;
             List<Guid> shouldExclude = new List<Guid>();
             List<Guid> shouldInclude = new List<Guid>();
             Guid contractingBranchChief = new Guid();
-            if (entity.Contains("avtex_contractingbranchchiefuserid"))
+            if (submissionEntity.Contains("avtex_contractingbranchchiefuserid"))
             {
-                contractingBranchChief = entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+                contractingBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
                 shouldExclude.Add(contractingBranchChief);
             }
             Guid programBranchChief = new Guid();
-            if (entity.Contains("avtex_programbranchchiefuserid"))
+            if (submissionEntity.Contains("avtex_programbranchchiefuserid"))
             {
-                programBranchChief = entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+                programBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
                 shouldInclude.Add(programBranchChief);
             }
             Guid contractingOfficer = new Guid();
-            if (entity.Contains("avtex_contractingofficeruserid"))
+            if (submissionEntity.Contains("avtex_contractingofficeruserid"))
             {
-                contractingOfficer = entity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+                contractingOfficer = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
                 shouldExclude.Add(contractingOfficer);
             }
             Guid costReviewer = new Guid();
-            if (entity.Contains("avtex_costreviewer"))
+            if (submissionEntity.Contains("avtex_costreviewer"))
             {
-                costReviewer = entity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+                costReviewer = submissionEntity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
                 shouldExclude.Add(costReviewer);
             }
             Guid seeb = new Guid();
-            if (entity.Contains("avtex_sseb"))
+            if (submissionEntity.Contains("avtex_sseb"))
             {
-                seeb = entity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+                seeb = submissionEntity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
                 shouldInclude.Add(seeb);
             }
             Guid saa = new Guid();
-            if (entity.Contains("avtex_ssa"))
+            if (submissionEntity.Contains("avtex_ssa"))
             {
-                saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+                saa = submissionEntity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
                 shouldInclude.Add(saa);
             }
             Guid tepChair = new Guid();
-            if (entity.Contains("avtex_tepuserid"))
+            if (submissionEntity.Contains("avtex_tepuserid"))
             {
-                tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+                tepChair = submissionEntity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
                 shouldInclude.Add(tepChair);
             }
             IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
-                                                  where x.Equals(entityReference.Id)
+                                                  where x.Equals(userReference.Id)
                                                   select x;
             if (belongsToExcluded.Count() > 0)
             {
@@ -375,19 +375,52 @@ namespace SubmissionAssignment
                 tracer.Trace("Should be excluded");
             }
             IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
-                                                  where x.Equals(entityReference.Id)
+                                                  where x.Equals(userReference.Id)
                                                   select x;
             if (belongsToIncluded.Count() > 0)
             {
                 isExcluded = false;
                 tracer.Trace("Should NOT be excluded");
             }
+            // 1562 verify membership to "Contracting Group"
+            if (VerifyMembershipContractingGroupTeam(userReference, service))
+            {
+                isExcluded = true;
+            }
+            //
 
             return isExcluded;
         }
 
+        public bool VerifyMembershipContractingGroupTeam(EntityReference userReference, IOrganizationService service)
+        {
+            bool isMember = false;
+            FilterExpression filterTeam = new FilterExpression();
+            filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
+            var teamRecord = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+            if (teamRecord != null)
+            {
+                FilterExpression filterMembership = new FilterExpression();
+                filterMembership.AddCondition("teamid", ConditionOperator.Equal, teamRecord.Id);
+                filterMembership.AddCondition("systemuserid", ConditionOperator.Equal, userReference.Id);
+                var membershipRecord = FetchMultipleRecords("teammembership", filterMembership, new ColumnSet(false), service).FirstOrDefault();
+                if (membershipRecord != null)
+                {
+                    isMember = true;
+                }
+            }
+            else
+            {
+                throw new InvalidPluginExecutionException("'Contracting Group' team has not been configured. Please consult with your System Administrator.");
+            }
+
+            return isMember;
+        }
+
         public void ConnectPrivateDocuments(Guid submissionId, EntityReference user, string typeDocument, IOrganizationService service, ITracingService tracer)
         {
+            // First verify if user is exempted from COI
+            var exemptedFromCOI = CheckIfExcluded(user, new Entity("av_submission") { Id = submissionId }, tracer, service);
             // Verify if COI cleared
             FilterExpression filterCOI = new FilterExpression();
             filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
@@ -399,53 +432,63 @@ namespace SubmissionAssignment
                 var clearedStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", coiUser.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
                 if (clearedStatus == "No Conflict" || clearedStatus == "Override Conflict")
                 {
-                    // get Reviewer connectionrole
-                    FilterExpression filterConnectionRole = new FilterExpression();
-                    filterConnectionRole.AddCondition("name", ConditionOperator.Equal, "Reviewer");
-                    var reviewerConnectionRole = FetchMultipleRecords("connectionrole", filterConnectionRole, new ColumnSet(false), service).FirstOrDefault();
+                    tracer.Trace("COI Passed: Private Access setup");
+                    CreatePrivateDocumentConnection(typeDocument, submissionId, user.Id, tracer, service);
+                }
+            } else if (exemptedFromCOI)
+            {
+                tracer.Trace("Exempted: Private Access setup");
+                CreatePrivateDocumentConnection(typeDocument, submissionId, user.Id, tracer, service);
+            }
+        }
 
-                    FilterExpression filterPrivateDocument = new FilterExpression();
-                    filterPrivateDocument.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionId);
-                    filterPrivateDocument.AddCondition("statecode", ConditionOperator.Equal, 0);
-                    List<Entity> privateDocuments = new List<Entity>();
-                    if (typeDocument == "TECH")
+        public void CreatePrivateDocumentConnection(string typeDocument, Guid submissionId, Guid userId, ITracingService tracer, IOrganizationService service)
+        {
+            // get Reviewer connectionrole
+            FilterExpression filterConnectionRole = new FilterExpression();
+            filterConnectionRole.AddCondition("name", ConditionOperator.Equal, "Reviewer");
+            var reviewerConnectionRole = FetchMultipleRecords("connectionrole", filterConnectionRole, new ColumnSet(false), service).FirstOrDefault();
+
+            FilterExpression filterPrivateDocument = new FilterExpression();
+            filterPrivateDocument.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionId);
+            filterPrivateDocument.AddCondition("statecode", ConditionOperator.Equal, 0);
+            List<Entity> privateDocuments = new List<Entity>();
+            if (typeDocument == "TECH")
+            {
+                privateDocuments = FetchMultipleRecords("avtex_technicaldocument", filterPrivateDocument, new ColumnSet(false), service);
+            }
+            else if (typeDocument == "COST")
+            {
+                privateDocuments = FetchMultipleRecords("avtex_costproposal", filterPrivateDocument, new ColumnSet(false), service);
+            }
+            tracer.Trace("About to create TEP Connections");
+            foreach (var singleProposal in privateDocuments)
+            {
+                // first check if the connection already exist
+                var alreadyConnected = false;
+                FilterExpression filterConnection = new FilterExpression();
+                filterConnection.AddCondition("record1id", ConditionOperator.Equal, singleProposal.Id);
+                filterConnection.AddCondition("record2id", ConditionOperator.Equal, userId);
+                if (reviewerConnectionRole != null)
+                {
+                    filterConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
+                }
+                var oldConnection = FetchMultipleRecords("connection", filterConnection, new ColumnSet(false), service).FirstOrDefault();
+                if (oldConnection != null)
+                {
+                    alreadyConnected = true;
+                }
+                if (!alreadyConnected)
+                //
+                {
+                    Entity newConnection = new Entity("connection");
+                    newConnection["record1id"] = new EntityReference() { LogicalName = singleProposal.LogicalName, Id = singleProposal.Id };
+                    newConnection["record2id"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                    if (reviewerConnectionRole != null)
                     {
-                        privateDocuments = FetchMultipleRecords("avtex_technicaldocument", filterPrivateDocument, new ColumnSet(false), service);
+                        newConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
                     }
-                    else if (typeDocument == "COST")
-                    {
-                        privateDocuments = FetchMultipleRecords("avtex_costproposal", filterPrivateDocument, new ColumnSet(false), service);
-                    }
-                    tracer.Trace("About to create TEP Connections");
-                    foreach (var singleProposal in privateDocuments)
-                    {
-                        // first check if the connection already exist
-                        var alreadyConnected = false;
-                        FilterExpression filterConnection = new FilterExpression();
-                        filterConnection.AddCondition("record1id", ConditionOperator.Equal, singleProposal.Id);
-                        filterConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
-                        if (reviewerConnectionRole != null)
-                        {
-                            filterConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
-                        }
-                        var oldConnection = FetchMultipleRecords("connection", filterConnection, new ColumnSet(false), service).FirstOrDefault();
-                        if (oldConnection != null)
-                        {
-                            alreadyConnected = true;
-                        }
-                        if (!alreadyConnected)
-                        //
-                        {
-                            Entity newConnection = new Entity("connection");
-                            newConnection["record1id"] = new EntityReference() { LogicalName = singleProposal.LogicalName, Id = singleProposal.Id };
-                            newConnection["record2id"] = user;
-                            if (reviewerConnectionRole != null)
-                            {
-                                newConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
-                            }
-                            service.Create(newConnection);
-                        }
-                    }
+                    service.Create(newConnection);
                 }
             }
         }
