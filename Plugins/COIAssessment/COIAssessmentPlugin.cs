@@ -105,6 +105,7 @@ namespace COIAssessment
                     var user = new EntityReference();
                     if (context.MessageName == "Update")
                     {
+                        tracer.Trace("This should run under sys admin role");
                         preimage = (from x in context.PreEntityImages
                                     select x.Value).FirstOrDefault();
                         //   
@@ -339,7 +340,7 @@ namespace COIAssessment
                                         }
                                     }
                                 }
-                                // Contracting Officerl Processing
+                                // Contracting Officer Processing
                                 // Get "TEP Chair" lookup value
                                 FilterExpression filterTEPChair = new FilterExpression();
                                 filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -439,7 +440,19 @@ namespace COIAssessment
                                         ShareBAATechnicalReviews(parentSubmission.Id, new EntityReference() { LogicalName="systemuser", Id= user.Id }, service, tracer);// 1661
                                     }
                                 }
-                                }
+                                // 1814 & 1562 - Finally share submission with user since COI cleared
+                                // Share record
+                                PrincipalAccess userAccess = new PrincipalAccess();
+                                userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = user.Id };
+                                userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
+                                GrantAccessRequest accessRequest = new GrantAccessRequest();
+                                accessRequest.PrincipalAccess = userAccess;
+                                accessRequest.Target = parentSubmission;
+                                service.Execute(accessRequest);
+                                tracer.Trace("Submission was shared with {0} after COI cleared", user.Id);
+
+                                //
+                            }
                             }
 
                     }
