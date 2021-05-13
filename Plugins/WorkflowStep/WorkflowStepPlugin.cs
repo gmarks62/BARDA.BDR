@@ -31,6 +31,7 @@ namespace WorkflowStep
 
             try
             {
+                //
                 Entity entity = (Entity)context.InputParameters["Target"];
                 Entity preimagePre = new Entity();
                 Entity preimagePost = new Entity();
@@ -531,10 +532,12 @@ namespace WorkflowStep
                 changedWorkflowStep["av_iscompleted"] = null; // 11/01/19
                 changedWorkflowStep["av_previousstep"] = preimage.GetAttributeValue<int>("av_displayorder");// 11/11/19 To enable dynamic return IF 'nextstep' == -1
                 UpdateRequest stepUpdateRequest = new UpdateRequest();
+                tracer.Trace("stepUpdateRequest initialized");
                 stepUpdateRequest.Target = changedWorkflowStep;
                 // This is correct but needs to be outside a transaction so that context.Depth can be used to determine if edit is launched from the form or the plugin
                 // transactionRequest.Requests.Add(stepUpdateRequest);
                 service.Execute(stepUpdateRequest);
+                tracer.Trace("stepUpdateRequest executed");
                 //// Update parent submission ownerid (Note: We can't use the actual owner of the step since it could've changed to a user, in case we return to a step previously worked on)
                 //var parentTemplate = service.Retrieve("av_workflowtemplate", nextStepRecord.GetAttributeValue<EntityReference>("av_workflowtemplateid").Id, new ColumnSet(new string[] { "ownerid" }));
                 //Entity updatedSubmission = new Entity("av_submission");
@@ -552,6 +555,7 @@ namespace WorkflowStep
                 //filterworkflowsOwnStep.AddCondition("statecode", ConditionOperator.Equal, 0);
                 filterworkflowsOwnStep.AddCondition("av_runonactivation", ConditionOperator.Equal, true);
                 var nextStepExtensionList = FetchMultipleRecords("av_workflowstepextension", filterworkflowsOwnStep, new ColumnSet(new string[] { "av_workflowid" }), service);
+                tracer.Trace("nextStepExtensionList fetched");
                 foreach (var singleWorkflow in nextStepExtensionList)
                 {
                     if (singleWorkflow.Contains("av_workflowid"))
@@ -576,7 +580,9 @@ namespace WorkflowStep
                 }
             }
             // update BPF if needed
-            var parentCase = service.Retrieve("av_submission", preimage.GetAttributeValue<EntityReference>("av_submissionid").Id, new ColumnSet(new string[] { "processid", "stageid" }));
+            tracer.Trace("parent submission id - {0}", preimage.GetAttributeValue<EntityReference>("av_submissionid").Id);
+            Entity parentCase = service.Retrieve("av_submission", preimage.GetAttributeValue<EntityReference>("av_submissionid").Id, new ColumnSet(new string[] { "processid", "stageid" }));
+            tracer.Trace("parentCase fetched");
             Entity changedsubmission = new Entity("av_submission");
             //  
             RetrieveProcessInstancesRequest submissionBpfInstanceRequest = new RetrieveProcessInstancesRequest()
@@ -585,29 +591,31 @@ namespace WorkflowStep
                 EntityLogicalName = "av_submission"
             };
             RetrieveProcessInstancesResponse submissionBpfInstanceResponse = (RetrieveProcessInstancesResponse)service.Execute(submissionBpfInstanceRequest);
+            tracer.Trace("submissionBpfInstanceResponse count {0}", submissionBpfInstanceResponse.Processes.Entities.Count);
             if (submissionBpfInstanceResponse.Processes.Entities.Count > 0)
             {
-                var instanceLogicalName = submissionBpfInstanceResponse.Processes.Entities[0].GetAttributeValue<string>("name").Replace(" ", string.Empty).ToLower();
-                tracer.Trace("BPF Instance entity name: {0}", instanceLogicalName);
-                tracer.Trace("Or {0}", submissionBpfInstanceResponse.Processes.Entities[0].LogicalName);
-                var instanceId = submissionBpfInstanceResponse.Processes.Entities[0].Id;
+                
+                
+                
+                var instanceId = submissionBpfInstanceResponse.Processes.Entities[0].Id; // active process
                 tracer.Trace("BPF ID : {0}", instanceId.ToString());
+                // 1815 Since we have multiple BPFs, need to retrieve name dynamically
+                tracer.Trace("Fetching workflow with id {0}", submissionBpfInstanceResponse.Processes.Entities[0].Id);
+                var bpfName = submissionBpfInstanceResponse.Processes.Entities[0].GetAttributeValue<string>("name");
+                FilterExpression filterActiveBpf = new FilterExpression();
+                filterActiveBpf.AddCondition("name", ConditionOperator.Equal, bpfName);
+                var associatedProcess = FetchMultipleRecords("workflow", filterActiveBpf, new ColumnSet(new string[] { "uniquename" }), service).FirstOrDefault();
+                //Entity associatedProcess = service.Retrieve("workflow", submissionBpfInstanceResponse.Processes.Entities[0].Id, new ColumnSet(new string[] { "uniquename" }));
+                var instanceLogicalName = associatedProcess.GetAttributeValue<string>("uniquename");
+                tracer.Trace("BPF Instance entity name: {0}", instanceLogicalName);
+                //
                 var currentStageId = submissionBpfInstanceResponse.Processes.Entities[0].GetAttributeValue<Guid>("processstageid");
                 //
                 if (nextStepRecord != null && currentStageId != nextStepRecord.GetAttributeValue<EntityReference>("av_processstageid").Id)
                 {
                     tracer.Trace("New stage found - Need to advance BPF");
-                    // DEPRECATE
-                    //changedsubmission.Id = parentCase.Id;
-
-                    //changedsubmission["processid"] = nextStepRecord.GetAttributeValue<EntityReference>("av_workflowid").Id;
-                    //changedsubmission["stageid"] = nextStepRecord.GetAttributeValue<EntityReference>("av_processstageid").Id;
-                    //UpdateRequest parentCaseRequest = new UpdateRequest();
-                    //parentCaseRequest.Target = changedsubmission;
-                    //transactionRequest.Requests.Add(parentCaseRequest);
-                    // END DEPRECATE
-                    //Entity updatedBPF = service.Retrieve(instanceLogicalName, instanceId, new ColumnSet(new string[] { "activestageid" }));
-                    Entity updatedBPF = service.Retrieve("av_submissionbpf", instanceId, new ColumnSet(new string[] { "activestageid" }));
+                 
+                    Entity updatedBPF = service.Retrieve(instanceLogicalName, instanceId, new ColumnSet(new string[] { "activestageid" }));
                     var stageLogicalName = updatedBPF.GetAttributeValue<EntityReference>("activestageid").LogicalName;
                     tracer.Trace("Stage entity: {0}", stageLogicalName);
                     updatedBPF["activestageid"] = new EntityReference() { LogicalName = stageLogicalName, Id = nextStepRecord.GetAttributeValue<EntityReference>("av_processstageid").Id };
