@@ -280,7 +280,13 @@ namespace ImportLog
                                                 {
                                                     newDepotId += upsertedFromImportLog.GetAttributeValue<EntityReference>("parentid").Id.ToString();
                                                 }
-                                                //
+                                                // end 1611
+                                                // 1883
+                                                if (upsertedFromImportLog.Contains("name"))
+                                                {
+                                                    newDepotId += upsertedFromImportLog.GetAttributeValue<string>("name");
+                                                }
+                                                // end 1883
                                                 if (upsertedFromImportLog.Contains("line1"))
                                                 {
                                                     newDepotId += upsertedFromImportLog.GetAttributeValue<string>("line1");
