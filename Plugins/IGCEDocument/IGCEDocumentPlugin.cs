@@ -157,10 +157,10 @@ namespace IGCEDocument
         {
             // 1624
             Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
-            return CheckIfExcluded(entityReference, entity, tracer);
+            return CheckIfExcluded(entityReference, entity, tracer, service);
         }
 
-        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer, IOrganizationService service)
         {
             // 1624
             bool isExcluded = false;
@@ -225,7 +225,39 @@ namespace IGCEDocument
                 tracer.Trace("Should NOT be excluded");
             }
 
+            // 1929
+            if (VerifyMembershipContractingGroupTeam(entityReference, service))
+            {
+                isExcluded = true;
+            }
+            // 
+
             return isExcluded;
+        }
+
+        public bool VerifyMembershipContractingGroupTeam(EntityReference userReference, IOrganizationService service)
+        {
+            bool isMember = false;
+            FilterExpression filterTeam = new FilterExpression();
+            filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
+            var teamRecord = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+            if (teamRecord != null)
+            {
+                FilterExpression filterMembership = new FilterExpression();
+                filterMembership.AddCondition("teamid", ConditionOperator.Equal, teamRecord.Id);
+                filterMembership.AddCondition("systemuserid", ConditionOperator.Equal, userReference.Id);
+                var membershipRecord = FetchMultipleRecords("teammembership", filterMembership, new ColumnSet(false), service).FirstOrDefault();
+                if (membershipRecord != null)
+                {
+                    isMember = true;
+                }
+            }
+            else
+            {
+                throw new InvalidPluginExecutionException("'Contracting Group' team has not been configured. Please consult with your System Administrator.");
+            }
+
+            return isMember;
         }
 
         public enum PluginStages
