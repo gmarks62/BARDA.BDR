@@ -49,10 +49,10 @@ namespace IGCEDocument
                     if (parentSubmission != null)
                     {
                         // First check if current user is excluded from COI
-                        bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId }, parentSubmission.Id, tracer, service);
+                        bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId }, parentSubmission.Id, tracer, service);
                         if (!isExcluded)
                         {
-                            if (!COIVerified(context.UserId, parentSubmission.Id, service, tracer) && context.Depth == 1)
+                            if (!COIVerified(context.InitiatingUserId, parentSubmission.Id, service, tracer) && context.Depth == 1)
                             {
                                 throw new InvalidPluginExecutionException("Cannot continue until COI clears.");
                             }
@@ -74,6 +74,7 @@ namespace IGCEDocument
             filterVerified.AddCondition("statecode", ConditionOperator.Equal, 0);
             filterVerified.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
             filterVerified.AddCondition("av_userid", ConditionOperator.Equal, userId);
+            tracer.Trace("checking COI for user {0}", userId);
             var coiAssessment = FetchMultipleRecords("av_coiassessment", filterVerified, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
             if (coiAssessment != null)
             {
@@ -83,8 +84,17 @@ namespace IGCEDocument
                     if (overallStatus == "No Conflict" || overallStatus == "Override Conflict")
                     {
                         isVerified = true;
+                        tracer.Trace("COI Passed");
+                    }
+                    else
+                    {
+                        tracer.Trace("No clear COI");
                     }
                 }
+            }
+            else
+            {
+                tracer.Trace("No COI Found");
             }
 
             return isVerified;
