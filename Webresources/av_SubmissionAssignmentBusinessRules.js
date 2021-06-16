@@ -43,7 +43,6 @@ function enforceUserSelection(formContext) {
                 parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
                 break;
             case "TEP Chair":
-            case "Program Officer":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_programbranchchiefuserid_value"]);
                 var branchChief = submissionRecord["_avtex_programbranchchiefuserid_value"];
@@ -76,40 +75,6 @@ function enforceUserSelection(formContext) {
                     parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief not defined on Submission", "WARNING", "noChief");
                 }
                 break;
-            case "SME":
-                    userId = removeCurlyBrackets(userId);
-                    var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_programbranchchiefuserid_value", "_avtex_programofficerid_value"]);
-                    var branchChief = submissionRecord["_avtex_programbranchchiefuserid_value"];
-                    var programOfficer = submissionRecord["_avtex_programofficerid_value"];
-                    if (programOfficer != null || branchChief != null) {
-                        if ((branchChief != null && branchChief.toLowerCase() == userId.toLowerCase()) || (programOfficer != null && programOfficer.toLowerCase() == userId.toLowerCase())) {
-                            parentXrmPage.ui.clearFormNotification("noCostReviewer");
-                            // Reviewer needed
-                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                            parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
-                            // Contact not needed
-                            parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
-                            parentXrmPage.getControl("av_contactid").setVisible(false);
-                            parentXrmPage.getAttribute("av_contactid").setValue(null);
-                            //
-                            parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
-                            parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-                        } else {
-                            // User not needed
-                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                            parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                            parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                            parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief or Program Officer", "WARNING", "noSME");
-                        }
-                    }
-                    else {
-                        // No Branch Chief
-                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                        parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                        parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Program Officer not defined on Submission", "WARNING", "noSME");
-                    }
-                    break;
             case "TEP Reviewer":
             case "Technical Review Observer":
                 userId = removeCurlyBrackets(userId);
@@ -180,11 +145,17 @@ function enforceUserSelection(formContext) {
                 break;
             case "Sub-Cost Reviewer":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_costreviewer_value", "_avtex_programbranchchiefuserid_value"]);
+                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_costreviewer_value", "_avtex_programbranchchiefuserid_value", "_avtex_tepuserid_value"]);
                 var costReviewer = submissionRecord["_avtex_costreviewer_value"];
                 var branchChief = submissionRecord["_avtex_programbranchchiefuserid_value"];
-                if (costReviewer != null || branchChief != null) {
-                    if ((costReviewer != null && costReviewer.toLowerCase() == userId.toLowerCase()) || (branchChief != null && branchChief.toLowerCase() == userId.toLowerCase())) {
+                // 1977 Expand users allowed to assigole to TEP Chair (avtex_tepuserid)
+                var tepChairUser = submissionRecord["_avtex_tepuserid_value"];
+                //
+                if (costReviewer != null || branchChief != null || tepChairUser != null) {
+                    if ((costReviewer != null && costReviewer.toLowerCase() == userId.toLowerCase()) ||
+                        (branchChief != null && branchChief.toLowerCase() == userId.toLowerCase()) ||
+                        (tepChairUser != null && tepChairUser.toLowerCase() == userId.toLowerCase())
+                    ) {
                         parentXrmPage.ui.clearFormNotification("noCostReviewer");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
@@ -201,15 +172,15 @@ function enforceUserSelection(formContext) {
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Cost Reviewer or Program Branch Chief", "WARNING", "noCostReviewer");
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Cost Reviewer, Program Branch Chief or TEP Chair", "WARNING", "noCostReviewer");
                     }
                 }
                 else {
-                    // No Branch Chief
+                    // No Branch Chief - Cost Reviewer - TEP Chair
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer/Program Branch Chief not defined on Submission", "WARNING", "noCostReviewer");
+                    parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer/Program Branch Chief/TEP CHair not defined on Submission", "WARNING", "noCostReviewer");
                 }
                 break;
             default:
