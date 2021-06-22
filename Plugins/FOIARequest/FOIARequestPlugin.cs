@@ -51,7 +51,7 @@ namespace FOIARequest
                                 if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is EntityReference
                                     && relatedEntityReference.LogicalName == "systemuser")
                                 {
-                                    entity = service.Retrieve(targetEntityReference.LogicalName, targetEntityReference.Id, new ColumnSet(new string[] { "avtex_requesttasktype", "avtex_osnumber" }));
+                                    entity = service.Retrieve(targetEntityReference.LogicalName, targetEntityReference.Id, new ColumnSet(new string[] { "avtex_requesttasktype", "avtex_osnumber", "avtex_subject" }));
                                     requestType = service.Retrieve("avtex_foiarequesttype", entity.GetAttributeValue<EntityReference>("avtex_requesttasktype").Id, new ColumnSet(new string[] { "avtex_defaultcotaskdueindays" }));
                                     switch (relationshipName)
                                     {
@@ -86,7 +86,7 @@ namespace FOIARequest
             newTask["scheduledend"] = nextDueDate;
             newTask["avtex_stage"] = stage;
             newTask["avtex_stagerole"] = role;
-            newTask["subject"] = string.Format("{0} - FOIA Request - {1}", stage, foiaRequest.GetAttributeValue<string>("avtex_osnumber"));
+            newTask["subject"] = string.Format("{0} - FOIA Request - {1}", stage, foiaRequest.GetAttributeValue<string>("avtex_subject"));
             newTask["ownerid"] = userReference;
             newTask["regardingobjectid"] = requestReference;
             // save
