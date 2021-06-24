@@ -50,7 +50,7 @@ namespace SubmissionAssignment
                         FilterExpression filterSubmission = new FilterExpression();
                         filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
 
-                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name" }), service).FirstOrDefault();
+                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name", "avtex_tepuserid" }), service).FirstOrDefault();
                         if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
                             // skip verification if creation triggered by another process - Normally Submission Create
@@ -224,7 +224,13 @@ namespace SubmissionAssignment
                     // get parent submission
                     {
                         tracer.Trace("Create POST - Depth {0}", context.Depth);
-                        //tracer.Trace("Parent operation {0}, entity {1}", context.ParentContext.ParentContext.MessageName, context.ParentContext.ParentContext.PrimaryEntityName);
+                        //
+                        FilterExpression filterSubmission = new FilterExpression();
+                        filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
+
+                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_submissiontypeid" }), service).FirstOrDefault();
+                        var parentSubmissionType = service.Retrieve("av_submissiontype", parentSubmission.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
+                        //
                         var parentSubmissionId = entity.GetAttributeValue<EntityReference>("av_submissionid").Id;
                         if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
@@ -249,16 +255,21 @@ namespace SubmissionAssignment
                         // Side effect of 1581- Since the role 'BARDA CRM User' now can only access their own submissions, we need to share all non-abstract submissions
                         if (entity.Contains("av_assignedtouserid"))
                         {
-                            // Share record
-                            PrincipalAccess userAccess = new PrincipalAccess();
-                            userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
-                            userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
-                            GrantAccessRequest accessRequest = new GrantAccessRequest();
-                            accessRequest.PrincipalAccess = userAccess;
-                            accessRequest.Target =
-                                new EntityReference() { LogicalName = "av_submission", Id = entity.GetAttributeValue<EntityReference>("av_submissionid").Id };
-                            service.Execute(accessRequest);
-                            tracer.Trace("Submission was shared.");
+                            // Share ONLY if exempted
+                            EntityReference userReference = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                            if (CheckIfExcluded(userReference, new Entity("av_submission") { Id = parentSubmissionId }, tracer, service) || parentSubmissionType.GetAttributeValue<string>("av_name") != "EZ BAA (Abstract)")
+                            {
+                                // Share record
+                                PrincipalAccess userAccess = new PrincipalAccess();
+                                userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                                userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
+                                GrantAccessRequest accessRequest = new GrantAccessRequest();
+                                accessRequest.PrincipalAccess = userAccess;
+                                accessRequest.Target =
+                                    new EntityReference() { LogicalName = "av_submission", Id = entity.GetAttributeValue<EntityReference>("av_submissionid").Id };
+                                service.Execute(accessRequest);
+                                tracer.Trace("Submission was shared.");
+                            }
                         }
                     }
                 }
@@ -511,6 +522,19 @@ namespace SubmissionAssignment
                 newTepreview["avtex_prospectiveownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
                 Guid newBaaReviewId = service.Create(newTepreview);
                 tracer.Trace("New BAATechReview created ({0})", newBaaReviewId);
+                // 1978 Give TEP Chair read-only access to newly created BAA Tech Review
+                // Fetch TEP Chair
+                // ASSUMPTION: TEP Chair exists
+                EntityReference associatedTEPChair = submissionRecord.GetAttributeValue<EntityReference>("avtex_tepuserid");
+                //
+                PrincipalAccess userAccess = new PrincipalAccess();
+                userAccess.Principal = associatedTEPChair;
+                userAccess.AccessMask = AccessRights.ReadAccess;
+                GrantAccessRequest accessRequest = new GrantAccessRequest();
+                accessRequest.PrincipalAccess = userAccess;
+                accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = newBaaReviewId };
+                service.Execute(accessRequest);
+                tracer.Trace("Share with TEP Chair successful");
             }
         }
 
