@@ -40,12 +40,14 @@ namespace CostProposal
 
                     FilterExpression filterTEPChair = new FilterExpression();
                     filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
-                    filterTEPChair.AddCondition("av_name", ConditionOperator.In,new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer" });
+                    // #2032 added Contracting Branch Chief - #2033 added "Contract Specialist"
+                    filterTEPChair.AddCondition("av_name", ConditionOperator.In,new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer",
+                        "Contracting Branch Chief", "Contract Specialist" });
                     var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
                     //
                     if (tepChairId.Count() > 0)
                     {
-                        tracer.Trace("Contracting Officer");
+                        tracer.Trace("Contracting Officer, Cost Reviewer, Sub - Cost Reviewer, Contracting Branch Chief, Contract Specialist");
                         FilterExpression filterAssignment = new FilterExpression();
                         //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
                         filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
@@ -65,7 +67,7 @@ namespace CostProposal
                                 bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = user.Id }, parentSubmission.Id, tracer, service);
                                 if (COIVerified(user.Id, parentSubmission.Id, service, tracer) || isExcluded)
                                 {
-                                    tracer.Trace("Contracting Officer/Sub-Cost Reviewer Submission Assignment found");
+                                    tracer.Trace("Contracting Officer/Sub-Cost Reviewer/.. Submission Assignment found");
                                     // first check if the connection already exist
                                     var alreadyConnectedChair = false;
                                     FilterExpression filterChairConnection = new FilterExpression();
