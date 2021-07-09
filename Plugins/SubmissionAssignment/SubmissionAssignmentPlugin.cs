@@ -90,6 +90,10 @@ namespace SubmissionAssignment
                                     break;
                                 case "Contracting Branch Chief":
                                     updatedSubmission.Attributes.Add("avtex_contractingbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
+                                    // # 2032
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
+
                                     break;
                                 case "Program Branch Chief":
                                     updatedSubmission.Attributes.Add("avtex_programbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
@@ -103,6 +107,7 @@ namespace SubmissionAssignment
                                     CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
                                 case "Sub-Cost Reviewer":
+                                case "Contract Specialist":
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
                                     //#824
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
@@ -252,25 +257,26 @@ namespace SubmissionAssignment
                                 service.Update(updatedWorkflowStep);
                             }
                         }
-                        // Side effect of 1581- Since the role 'BARDA CRM User' now can only access their own submissions, we need to share all non-abstract submissions
-                        if (entity.Contains("av_assignedtouserid"))
-                        {
-                            // Share ONLY if exempted
-                            EntityReference userReference = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
-                            if (CheckIfExcluded(userReference, new Entity("av_submission") { Id = parentSubmissionId }, tracer, service) || parentSubmissionType.GetAttributeValue<string>("av_name") != "EZ BAA (Abstract)")
-                            {
-                                // Share record
-                                PrincipalAccess userAccess = new PrincipalAccess();
-                                userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
-                                userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
-                                GrantAccessRequest accessRequest = new GrantAccessRequest();
-                                accessRequest.PrincipalAccess = userAccess;
-                                accessRequest.Target =
-                                    new EntityReference() { LogicalName = "av_submission", Id = entity.GetAttributeValue<EntityReference>("av_submissionid").Id };
-                                service.Execute(accessRequest);
-                                tracer.Trace("Submission was shared.");
-                            }
-                        }
+                        // #2049 - Deprecated: Apparently users need to access the submission ONY after they clear their COI
+                        //// Side effect of 1581- Since the role 'BARDA CRM User' now can only access their own submissions, we need to share all non-abstract submissions
+                        //if (entity.Contains("av_assignedtouserid"))
+                        //{
+                        //    // Share ONLY if exempted
+                        //    EntityReference userReference = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                        //    if (CheckIfExcluded(userReference, new Entity("av_submission") { Id = parentSubmissionId }, tracer, service) || parentSubmissionType.GetAttributeValue<string>("av_name") != "EZ BAA (Abstract)")
+                        //    {
+                        //        // Share record
+                        //        PrincipalAccess userAccess = new PrincipalAccess();
+                        //        userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                        //        userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
+                        //        GrantAccessRequest accessRequest = new GrantAccessRequest();
+                        //        accessRequest.PrincipalAccess = userAccess;
+                        //        accessRequest.Target =
+                        //            new EntityReference() { LogicalName = "av_submission", Id = entity.GetAttributeValue<EntityReference>("av_submissionid").Id };
+                        //        service.Execute(accessRequest);
+                        //        tracer.Trace("Submission was shared.");
+                        //    }
+                        //}
                     }
                 }
             }
