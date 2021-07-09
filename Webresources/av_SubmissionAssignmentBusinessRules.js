@@ -215,7 +215,45 @@ function enforceUserSelection(formContext) {
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer/Program Branch Chief/TEP CHair not defined on Submission", "WARNING", "noCostReviewer");
+                    parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer/Program Branch Chief/TEP Chair not defined on Submission", "WARNING", "noCostReviewer");
+                }
+                break;
+            case "Contract Specialist":
+                userId = removeCurlyBrackets(userId);
+                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value", "_avtex_contractingofficeruserid_value"]);
+                var contractingbranch = submissionRecord["_avtex_contractingbranchchiefuserid_value"];
+                var contractingofficer = submissionRecord["_avtex_contractingofficeruserid_value"];
+
+                //
+                if (contractingbranch != null || contractingofficer != null) {
+                    if ((contractingbranch != null && contractingbranch.toLowerCase() == userId.toLowerCase()) ||
+                        (contractingofficer != null && contractingofficer.toLowerCase() == userId.toLowerCase())
+                    ) {
+                        parentXrmPage.ui.clearFormNotification("noBrancOrOfficer");
+                        // Reviewer needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+                        // Contact not needed
+                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+                        parentXrmPage.getControl("av_contactid").setVisible(false);
+                        parentXrmPage.getAttribute("av_contactid").setValue(null);
+                        //
+                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+                    } else {
+                        // User not needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                        parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief or Contracting Officer", "WARNING", "noBrancOrOfficer");
+                    }
+                }
+                else {
+                    // No Contracting Branch Chief or Contracting Office
+                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                    parentXrmPage.ui.setFormNotification("Operation not allowed - Contracting Branch Chief or Contracting Office not defined on Submission", "WARNING", "noBrancOrOfficer");
                 }
                 break;
             default:
