@@ -81,7 +81,23 @@ namespace WorkflowStep
                             entity["av_dateended"] = currentTime;
                             entity["av_currentlyactive"] = false;
                             // 930
-                            entity["avtex_responder"] = new EntityReference() { LogicalName = "systemuser", Id = context.UserId };
+                            entity["avtex_responder"] = new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId };// Since we are using a service account, we use the initiating user
+                        }
+                    }
+                    // 2049 - Assign reviewer based on optional filter
+                    if (entity.Contains("av_currentlyactive") && entity.GetAttributeValue<bool>("av_currentlyactive"))
+                    {
+                        if (preimagePre.Contains("avtex_dispositionoptionalfilter") && preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter") != null)
+                        {
+                            var associatedField = service.Retrieve(preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter").LogicalName, preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter").Id, new ColumnSet(new string[] { "avtex_logicalname" }));
+                            if (associatedField.Contains("avtex_logicalname") && !string.IsNullOrEmpty(associatedField.GetAttributeValue<string>("avtex_logicalname")))
+                            {
+                                var associatedSubmission = service.Retrieve(preimagePre.GetAttributeValue<EntityReference>("av_submissionid").LogicalName, preimagePre.GetAttributeValue<EntityReference>("av_submissionid").Id, new ColumnSet(new string[] { associatedField.GetAttributeValue<string>("avtex_logicalname") }));
+                                if (associatedSubmission.Contains(associatedField.GetAttributeValue<string>("avtex_logicalname")) && associatedSubmission.GetAttributeValue<EntityReference>(associatedField.GetAttributeValue<string>("avtex_logicalname"))!= null)
+                                {
+                                    entity["avtex_reviewerid"] = associatedSubmission.GetAttributeValue<EntityReference>(associatedField.GetAttributeValue<string>("avtex_logicalname"));
+                                }
+                            }
                         }
                     }
                 }
@@ -137,81 +153,7 @@ namespace WorkflowStep
                         tracer.Trace("Got submission id from entity");
                         parentSubmission = entity.GetAttributeValue<EntityReference>("av_submissionid");
                     }
-                    //if (context.MessageName == "Update" && context.Depth == 1)
-                    //{
-                    //    // 825 - Verify if an optional filter needs to be enforced
-                    //    EntityReference optionalFilter = new EntityReference();
-                    //    //
-                    //    if (!entity.Contains("avtex_dispositionoptionalfilter") || entity.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter") == null)
-                    //    {
-                    //        if (preimagePost.Contains("avtex_dispositionoptionalfilter") && preimagePost.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter") != null)
-                    //        {
-                    //            optionalFilter = preimagePost.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter");
-                    //            tracer.Trace("Got optional filter from preimage - ID: {0}", optionalFilter.Id.ToString());
-                    //        }
-                    //    }
-                    //    else
-                    //    {
-                    //        tracer.Trace("Got optional filter id from entity");
-                    //        optionalFilter = entity.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter");
-                    //    }
-                    //    if (optionalFilter.Id != Guid.Empty)
-                    //    {
-                    //        // Since the optional filter is available, check if it matches the current user
-                    //        var roleToCheckEntity = service.Retrieve(optionalFilter.LogicalName, optionalFilter.Id, new ColumnSet(new string[] { "avtex_logicalname", "avtex_name" }));
-                    //        var roleToCheck = roleToCheckEntity.GetAttributeValue<string>("avtex_logicalname");
-                    //        // Assumption: that this optional filter is always a lookup to systemuser.
-                    //        var personaToCheck = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { roleToCheck })).GetAttributeValue<EntityReference>(roleToCheck);
-                    //        if (personaToCheck == null || personaToCheck.Id != context.UserId)
-                    //        {
-                    //            throw new InvalidPluginExecutionException(string.Format("'{0}' is empty or it doesn't match current user.", roleToCheckEntity.GetAttributeValue<string>("avtex_name")));
-                    //        }
-
-                    //    }
-
-                    //}
-                    // COI Verification
-                    //if (context.MessageName == "Update" && context.ParentContext.MessageName != "Delete")
-                    //{
-                    //    tracer.Trace("Entering COI verification");
-                    //    tracer.Trace("Parent event: {0}", context.ParentContext.MessageName);
-                    //    if (!entity.Contains("av_currentlyactive") || !entity.GetAttributeValue<bool>("av_currentlyactive"))
-                    //    {
-                    //        // Since currently active is set programmatically, and we need to skip validation on the first workflow step - 11/08/19
-
-                    //        // Check if user does have a COI or needs to create one
-                    //        //
-                    //        FilterExpression filterCOI = new FilterExpression();
-                    //        filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
-                    //        filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                    //        filterCOI.AddCondition("av_userid", ConditionOperator.Equal, context.UserId);
-                    //        var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
-                    //        if (associatedCOI == null)
-                    //        {
-                    //            throw new InvalidPluginExecutionException("Cannot update disposition until a COI Assessment record is created for current user.");
-                    //        }
-                    //        else
-                    //        {
-                    //            tracer.Trace("COI found");
-                    //            if (associatedCOI.Contains("avtex_overallstatus"))
-                    //            {
-                    //                var coiStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", associatedCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
-                    //                if (coiStatus != "No Conflict" && coiStatus != "Override Conflict")
-                    //                {
-                    //                    throw new InvalidPluginExecutionException("Cannot update disposition until COI is cleared.");
-                    //                }
-                    //                else
-                    //                {
-                    //                    tracer.Trace("COI Passed");
-                    //                }
-                    //            }
-                    //            else
-                    //            {
-                    //                throw new InvalidPluginExecutionException("Cannot update disposition until COI is cleared.");
-                    //            }
-                    //        }
-                    //    }
-                    //}
+                    
                     // Completed Status
                     //tracer.Trace("Completion Check - Depth: {0}", context.Depth);
                     if (context.MessageName == "Update" && entity.Contains("av_iscompleted") &&
