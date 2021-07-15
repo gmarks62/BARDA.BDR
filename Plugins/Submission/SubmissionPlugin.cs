@@ -57,13 +57,36 @@ namespace Submission
                         {
                             filterBySolicitationType.AddCondition("avtex_proposaltype", ConditionOperator.Equal, entity.GetAttributeValue<OptionSetValue>("avtex_proposaltype").Value);
                         }
-                        var possibleSubmissionTypes = FilterValidityRange(FetchMultipleRecords("av_submissiontype", filterBySolicitationType, new ColumnSet(new string[] { "av_validfrom", "av_validuntil" }), service),
+                        var possibleSubmissionTypes = FilterValidityRange(FetchMultipleRecords("av_submissiontype", filterBySolicitationType, new ColumnSet(new string[] { "av_validfrom", "av_validuntil", "av_name" }), service),
                                     "av_validfrom",
                                     "av_validuntil",
                                     tracer);
                         if (possibleSubmissionTypes.Count() > 0)
                         {
                             entity["av_submissiontypeid"] = new EntityReference() { Id = possibleSubmissionTypes[0].Id, LogicalName = "av_submissiontype" };
+
+
+                            // 2049 - Populate associated users based on AOI
+                            if (entity.Contains("avtex_areaofinterest"))
+                            {
+                                var associatedAOI = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName,
+                                    entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id,
+                                    new ColumnSet(new string[] { "avtex_contractbranchchief", "avtex_programbranchchief", "avtex_ssa" }));
+                                switch (possibleSubmissionTypes[0].GetAttributeValue<string>("av_name"))
+                                {
+                                    case "EZ BAA (Abstract)":
+                                    case "EZ BAA (Full Proposal)":
+                                        entity["avtex_programbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
+                                        entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
+                                        break;
+                                    case "BAA (Full Proposal)":
+                                        entity["avtex_programbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
+                                        entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
+                                        entity["avtex_sseb"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
+                                        entity["avtex_contractingbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief");
+                                        break;
+                                }
+                            }
                         }
                     }
                 }
@@ -217,7 +240,7 @@ namespace Submission
                         doValidate = false;
                     }
                     // US 1624
-                    if (CheckIfExcluded(new EntityReference() { LogicalName="systemuser", Id=context.UserId}, preimage, tracer))
+                    if (CheckIfExcluded(new EntityReference() { LogicalName="systemuser", Id=context.InitiatingUserId}, preimage, tracer))
                     {
                         doValidate = false;
                     }
@@ -228,7 +251,7 @@ namespace Submission
                         FilterExpression filterCOI = new FilterExpression();
                         filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
                         filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, context.PrimaryEntityId);
-                        filterCOI.AddCondition("av_userid", ConditionOperator.Equal, context.UserId);
+                        filterCOI.AddCondition("av_userid", ConditionOperator.Equal, context.InitiatingUserId);
                         var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "av_status" }), service).FirstOrDefault();
                         if (associatedCOI == null)
                         {
@@ -332,7 +355,7 @@ namespace Submission
                             return;
                         }
 
-                        if (context.UserId == contractingOfficer.Id)
+                        if (context.InitiatingUserId == contractingOfficer.Id)
                         {
                             if (statusReasonLabel.ToLower() != "withdrawn")
                             {
@@ -431,8 +454,8 @@ namespace Submission
             {
                 var proceedToCreateCOI = true;
                 // Check if COI hasn't been created
-                if (operation == "Update")
-                {
+                //if (operation == "Update")
+                //{
                     FilterExpression filterCOI = new FilterExpression();
                     filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
                     filterCOI.AddCondition("av_userid", ConditionOperator.Equal, userEntityReference.Id);
@@ -442,7 +465,7 @@ namespace Submission
                     {
                         proceedToCreateCOI = false;
                     }
-                }
+                //}
                 //
                 if (proceedToCreateCOI)
                 {
