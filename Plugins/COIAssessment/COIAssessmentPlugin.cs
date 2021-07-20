@@ -415,7 +415,7 @@ namespace COIAssessment
                                 // get all reviewer roles
                                 FilterExpression filterNonTech = new FilterExpression();
                                 filterNonTech.AddCondition("statecode", ConditionOperator.Equal, 0);
-                                filterNonTech.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief", "SSEB", "SSA", "Technical Review Observer", "TEP Reviewer" });//Technical Review Observer 1702
+                                filterNonTech.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief", "SSEB", "SSA", "Technical Review Observer", "TEP Reviewer", "TEP Chair" });//Technical Review Observer 1702// 2120 added TEP Chair
                                 var nonTechReviewers = FetchMultipleRecords("av_assignmenttype", filterNonTech, new ColumnSet(false), service);
                                 // match existing submission assignments
                                 if (nonTechReviewers.Count() > 0)
