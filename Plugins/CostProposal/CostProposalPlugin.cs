@@ -41,7 +41,7 @@ namespace CostProposal
                     FilterExpression filterTEPChair = new FilterExpression();
                     filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
                     // #2032 added Contracting Branch Chief - #2033 added "Contract Specialist"
-                    filterTEPChair.AddCondition("av_name", ConditionOperator.In,new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer",
+                    filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer",
                         "Contracting Branch Chief", "Contract Specialist" });
                     var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
                     //
@@ -96,6 +96,31 @@ namespace CostProposal
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+                if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Update")
+                {
+                    if (entity.Contains("avtex_filename"))
+                    {
+                        if (entity["avtex_filename"] != null)
+                        {
+                            tracer.Trace("Attachment changed");
+                            FilterExpression filterDocument = new FilterExpression();
+                            filterDocument.AddCondition("fileattachmentid", ConditionOperator.Equal, new Guid(entity["avtex_filename"].ToString()));
+                            var attachment = FetchMultipleRecords("fileattachment", filterDocument, new ColumnSet(new string[] { "filename", "createdon" }), service).FirstOrDefault();
+                            if (attachment != null)
+                            {
+                                entity["avtex_actualfilename"] = attachment.GetAttributeValue<string>("filename");
+                                entity["avtex_fileuploadedon"] = attachment.GetAttributeValue<DateTime>("createdon");
+                                tracer.Trace("New file info preserved");
+                            }
+                        }
+                        else
+                        {
+                            entity["avtex_actualfilename"] = "";
+                            entity["avtex_fileuploadedon"] = null;
+                            tracer.Trace("File info cleared");
                         }
                     }
                 }
