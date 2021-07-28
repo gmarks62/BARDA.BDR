@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Query;
+using Microsoft.Xrm.Sdk.Workflow;
+using System.Activities;
+
+
+namespace Avtex.DRIVe.COI.WorkflowTools
+{
+
+
+    public class CloneCOI : CodeActivity
+    {
+
+        [Input("Reviewer")]
+        [ReferenceTarget("systemuser")]
+        public InArgument<EntityReference> reviewer { get; set; }
+
+        [Input("Abstract Submission")]
+        [ReferenceTarget("av_submission")]
+        public InArgument<EntityReference> abstractSubmission { get; set; }
+
+
+        protected override void Execute(CodeActivityContext executionContext)
+        {
+            try
+            {
+                IWorkflowContext workflowContext = executionContext.GetExtension<IWorkflowContext>();
+                IOrganizationServiceFactory serviceFactory = executionContext.GetExtension<IOrganizationServiceFactory>();
+                IOrganizationService service = serviceFactory.CreateOrganizationService(workflowContext.UserId);
+                ITracingService tracingService = executionContext.GetExtension<ITracingService>();
+
+                Guid reiewerId = reviewer.Get<EntityReference>(executionContext).Id;
+                Guid abstractSubmissionId = abstractSubmission.Get<EntityReference>(executionContext).Id;
+
+
+                QueryExpression coiQuery = new QueryExpression("av_coiassessment");
+                coiQuery.ColumnSet = new ColumnSet(true);
+                coiQuery.Criteria.FilterOperator = LogicalOperator.And;
+                coiQuery.Criteria.AddCondition("av_userid", ConditionOperator.Equal, reiewerId);
+                coiQuery.Criteria.AddCondition("av_submissionid", ConditionOperator.Equal, abstractSubmissionId);
+                EntityCollection COIs = service.RetrieveMultiple(coiQuery);
+                if (COIs.Entities.Count > 0)
+                {
+                    Entity newCOI = service.Retrieve("av_coiassessment", workflowContext.PrimaryEntityId, new ColumnSet("av_status", "av_notes", "avtex_overallstatus"));
+                    newCOI["av_status"] = new OptionSetValue(COIs.Entities[0].GetAttributeValue<OptionSetValue>("av_status").Value);
+                    newCOI["av_notes"] = COIs.Entities[0].GetAttributeValue<string>("av_notes");
+                    newCOI["avtex_overallstatus"] = new OptionSetValue(COIs.Entities[0].GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value);
+                    newCOI["statecode"] = new OptionSetValue(COIs.Entities[0].GetAttributeValue<OptionSetValue>("statecode").Value); //Status
+                    newCOI["statuscode"] = new OptionSetValue(COIs.Entities[0].GetAttributeValue<OptionSetValue>("statuscode").Value); //Status reason
+                    service.Update(newCOI);
+                }
+                else //delete record
+                {
+                    service.Delete("av_coiassessment", workflowContext.PrimaryEntityId);
+                }
+
+            }
+            catch (InvalidPluginExecutionException ex)
+            {
+                throw new InvalidPluginExecutionException(ex.Message);
+            }
+
+        }
+    }
+}
