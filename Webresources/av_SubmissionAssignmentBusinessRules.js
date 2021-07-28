@@ -69,7 +69,7 @@ function enforceUserSelection(formContext) {
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
                         parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief", "WARNING", "noChief");
                         // 2119
-                        
+                        canSave = false;
                     }
                 }
                 else {
