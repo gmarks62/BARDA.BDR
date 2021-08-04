@@ -23,8 +23,8 @@ namespace FOIATaskCompletion_CO_COR_Research
             try
             {
                 Entity entity = service.Retrieve(context.PrimaryEntityName, context.PrimaryEntityId, new ColumnSet(new string[] { "regardingobjectid", "avtex_stage", "avtex_stagerole" }));
-                if ((entity.GetAttributeValue<string>("avtex_stage") == "CO Research" && entity.GetAttributeValue<string>("avtex_stagerole") == "CO") 
-                    || (entity.GetAttributeValue<string>("avtex_stage") == "COR Research" && entity.GetAttributeValue<string>("avtex_stagerole") == "COR"))
+                if ((entity.GetAttributeValue<string>("avtex_stage") == "CO/COR Research" && entity.GetAttributeValue<string>("avtex_stagerole") == "CO") 
+                    || (entity.GetAttributeValue<string>("avtex_stage") == "CO/COR Research" && entity.GetAttributeValue<string>("avtex_stagerole") == "COR"))
                 {
                     tracer.Trace("Verifying completion, role: {0}", entity.GetAttributeValue<string>("avtex_stagerole"));
                     // Get ALL FOIA Tasks for the current stage
