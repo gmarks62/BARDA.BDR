@@ -9,6 +9,7 @@ var workflowResponses = [];
 var booleanResponses = [];
 var tribooleanResponses = [];
 var acceptabilityResponses = [];
+var negotiationResponses = []; //080521
 // For tracking operations
 var operationTracker = [];// format= entityName, entityId
 // Optional filter for dispositions
@@ -47,6 +48,7 @@ function populatePanel() {
     booleanResponses = FetchGlobalOptionsetFromMetadata("av_question", "av_response");
     tribooleanResponses = FetchGlobalOptionsetFromMetadata("av_question", "av_triplebooleanresponse");
     acceptabilityResponses = FetchGlobalOptionsetFromMetadata("av_question", "av_acceptabilityresponse");
+    negotiationResponses = FetchGlobalOptionsetFromMetadata("av_question", "avtex_negotiationresponse");
     //
     entityName = "av_submission";
     entityId = getParameter();
@@ -63,7 +65,7 @@ function populatePanel() {
         AddDisposition(workflowSteps[i]["av_currentlyactive"], workflowSteps[i]["av_name"], workflowSteps[i]["av_iscompleted@OData.Community.Display.V1.FormattedValue"], iconInfo, workflowSteps[i]["av_workflowstepid"]);
         var questionList = FetchRecordsWithFilter("av_question",
             "filter=_av_workflowstepid_value eq '" + workflowSteps[i]["av_workflowstepid"] + "' &$orderby=av_displayorder",
-            ["av_body", "av_acceptabilityresponse", "av_currencyresponse", "av_dateresponse", "av_datetimeresponse", "av_isrequired", "av_numericrange",
+            ["av_body", "av_acceptabilityresponse", "avtex_negotiationresponse", "av_currencyresponse", "av_dateresponse", "av_datetimeresponse", "av_isrequired", "av_numericrange",
             "av_plainnumber", "av_rangemaximum", "av_rangeminimum", "av_response", "av_responsedatatype", "av_summary", "av_text", "av_triplebooleanresponse",
             "av_questionid"]);
         for (var j = 0; j < questionList.length; j++) {
@@ -332,6 +334,16 @@ function AddQuestion(questionRecord, workflowStepResponse) {
             responseContent = createDropdown(acceptabilityResponses, response, isDisabled);
             responseContent.setAttribute("data-fieldname", "av_acceptabilityresponse");
             break;
+        case "Negotiation":
+            // 080521
+            if (typeof questionRecord["avtex_negotiationresponse@OData.Community.Display.V1.FormattedValue"] == "undefined") {
+                response = "";
+            } else {
+                response = questionRecord["avtex_negotiationresponse@OData.Community.Display.V1.FormattedValue"];
+            }
+            responseContent = createDropdown(negotiationResponses, response, isDisabled);
+            responseContent.setAttribute("data-fieldname", "avtex_negotiationresponse");
+            break;
     }
 
     //
@@ -555,7 +567,7 @@ function VerifyRequiredQuestionsAnswered(entityId) {
     var allAnswered = true;
     var questionList = FetchRecordsWithFilter("av_question", "filter=_av_workflowstepid_value eq '" + removeCurlyBrackets(entityId) +
         "' and av_isrequired eq true",
-        ["av_response", "av_responsedatatype", "av_numericrange", "av_plainnumber", "av_text", "av_dateresponse", "av_currencyresponse", "av_triplebooleanresponse", "av_acceptabilityresponse"]);
+        ["av_response", "av_responsedatatype", "av_numericrange", "av_plainnumber", "av_text", "av_dateresponse", "av_currencyresponse", "av_triplebooleanresponse", "av_acceptabilityresponse", "avtex_negotiationresponse"]);
     for (var i = 0; i < questionList.length; i++) {
         var responseType = questionList[i]["av_responsedatatype@OData.Community.Display.V1.FormattedValue"];
         switch (responseType) {
@@ -616,6 +628,11 @@ function VerifyRequiredQuestionsAnswered(entityId) {
                 break;
             case "Acceptability":
                 if (questionList[i]["av_acceptabilityresponse"] == null) {
+                    allAnswered = false;
+                }
+                break;
+            case "Negotiation":
+                if (questionList[i]["avtex_negotiationresponse"] == null) {
                     allAnswered = false;
                 }
                 break;
