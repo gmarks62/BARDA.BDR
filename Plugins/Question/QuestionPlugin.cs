@@ -152,7 +152,7 @@ namespace Question
                 {
                     if (entity.Contains("av_response") || entity.Contains("av_currencyresponse") || entity.Contains("av_datetimeresponse") || entity.Contains("av_dateresponse") ||
                         entity.Contains("av_numericrange") || entity.Contains("av_plainnumber") || entity.Contains("av_text") || 
-                        entity.Contains("av_triplebooleanresponse") || entity.Contains("av_acceptabilityresponse"))
+                        entity.Contains("av_triplebooleanresponse") || entity.Contains("av_acceptabilityresponse") || entity.Contains("avtex_negotiationresponse"))
                     {
                         if (entity.Contains("av_response"))
                         {
@@ -223,6 +223,17 @@ namespace Question
                             else
                             {
                                 entity.Attributes.Add("av_consolidatedresponse", GetOptionSetValueLabel("av_question", "av_acceptabilityresponse", entity.GetAttributeValue<OptionSetValue>("av_acceptabilityresponse").Value, service));
+                            }
+                        }
+                        else if (entity.Contains("avtex_negotiationresponse"))
+                        {
+                            if (entity.GetAttributeValue<OptionSetValue>("avtex_negotiationresponse") == null)
+                            {
+                                entity.Attributes.Add("av_consolidatedresponse", "");
+                            }
+                            else
+                            {
+                                entity.Attributes.Add("av_consolidatedresponse", GetOptionSetValueLabel("av_question", "avtex_negotiationresponse", entity.GetAttributeValue<OptionSetValue>("avtex_negotiationresponse").Value, service));
                             }
                         }
                     }
