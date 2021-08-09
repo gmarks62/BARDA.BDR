@@ -45,12 +45,15 @@ namespace SubmissionAssignment
                     //tracer.Trace("Parent operation {0}, entity {1}", context.ParentContext.ParentContext.MessageName, context.ParentContext.ParentContext.PrimaryEntityName);
                     if (entity.Contains("av_submissionid") && entity.Contains("av_assignedtouserid") && entity.GetAttributeValue<EntityReference>("av_assignedtouserid") != null)
                     {
-                        var assignmentType = service.Retrieve(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName, entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id, new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
+                        var assignmentType = service.Retrieve(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName, 
+                            entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id, 
+                            new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
                         // Fetch parent submission
                         FilterExpression filterSubmission = new FilterExpression();
                         filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
 
-                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name", "avtex_tepuserid" }), service).FirstOrDefault();
+                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name", "avtex_tepuserid", "av_submissiontypeid" }), service).FirstOrDefault();
+                        var parentSubmissionType = service.Retrieve("av_submissiontype", parentSubmission.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
                         if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
                             // skip verification if creation triggered by another process - Normally Submission Create
@@ -74,18 +77,22 @@ namespace SubmissionAssignment
                                     updatedSubmission.Attributes.Add("avtex_contractingofficeruserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     updatedSubmission.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
-                                    //1107 Since it will also be a Cost Reviewer
-                                    Entity newCostReviewer = new Entity(entity.LogicalName);
-                                    newCostReviewer["av_assignedtouserid"] = entity["av_assignedtouserid"];
-                                    newCostReviewer["av_name"] = "Cost Reviewer";
-                                    newCostReviewer["av_submissionid"] = entity["av_submissionid"];
-                                    FilterExpression filterCostReviewer = new FilterExpression();
-                                    filterCostReviewer.AddCondition("av_name", ConditionOperator.Equal, "Cost Reviewer");
-                                    var costReviewerId = FetchMultipleRecords(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName, filterCostReviewer, new ColumnSet(false), service).FirstOrDefault();
-                                    if (costReviewerId != null)
+                                    // 2232 Only create a Cost Reviewer if parent submission is NOT EZBAA
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name").Substring(0, 6) != "EZ BAA")
                                     {
-                                        newCostReviewer["av_assignmenttypeid"] = costReviewerId.ToEntityReference();
-                                        service.Create(newCostReviewer);
+                                        //1107 Since it will also be a Cost Reviewer
+                                        Entity newCostReviewer = new Entity(entity.LogicalName);
+                                        newCostReviewer["av_assignedtouserid"] = entity["av_assignedtouserid"];
+                                        newCostReviewer["av_name"] = "Cost Reviewer";
+                                        newCostReviewer["av_submissionid"] = entity["av_submissionid"];
+                                        FilterExpression filterCostReviewer = new FilterExpression();
+                                        filterCostReviewer.AddCondition("av_name", ConditionOperator.Equal, "Cost Reviewer");
+                                        var costReviewerId = FetchMultipleRecords(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName, filterCostReviewer, new ColumnSet(false), service).FirstOrDefault();
+                                        if (costReviewerId != null)
+                                        {
+                                            newCostReviewer["av_assignmenttypeid"] = costReviewerId.ToEntityReference();
+                                            service.Create(newCostReviewer);
+                                        }
                                     }
                                     break;
                                 case "Contracting Branch Chief":
