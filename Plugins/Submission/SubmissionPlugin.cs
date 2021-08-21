@@ -31,9 +31,10 @@ namespace Submission
 
             try
             {
-                if (context.Depth > 3)
+                if (context.Depth > 4)
                 {
                     //avoid endless loop
+                    tracer.Trace("Excessive Depth: {0}", context.Depth);
                     return;
                 }
                 tracer.Trace("Entered submission plugin. {0} - Depth: {1} Message: {2} Stage :{3}", DateTime.Now.ToLocalTime(), context.Depth, context.MessageName, context.Stage);
@@ -41,14 +42,23 @@ namespace Submission
                 Entity entity = new Entity();
                 if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is Entity)
                 {
+                    tracer.Trace("Target input parameter received");
                     entity = (Entity)context.InputParameters["Target"];
+                    //// FOR DEBUGGING
+                    //foreach (var singleAttribute in entity.Attributes)
+                    //{
+                    //    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                    //}
+                    //// END DEBUGGING
                 }
                 Entity preimage = new Entity();
-
-                if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create"))
+                tracer.Trace("About to start processing");
+                if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Create")
                 {
+                    tracer.Trace("PRE CREATE");
                     if (entity.Contains("avtex_solicitationtype"))
                     {
+                        tracer.Trace("Solicitation Type found");
                         // Task 778
                         FilterExpression filterBySolicitationType = new FilterExpression();
                         filterBySolicitationType.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -63,6 +73,7 @@ namespace Submission
                                     tracer);
                         if (possibleSubmissionTypes.Count() > 0)
                         {
+                            tracer.Trace("Submission type found");
                             entity["av_submissiontypeid"] = new EntityReference() { Id = possibleSubmissionTypes[0].Id, LogicalName = "av_submissiontype" };
 
 
@@ -73,10 +84,24 @@ namespace Submission
                                 var associatedAOI = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName,
                                     entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id,
                                     new ColumnSet(new string[] { "avtex_contractbranchchief", "avtex_programbranchchief", "avtex_ssa" }));
+                                //tracer.Trace("AOI found {0} - Listing Submission Type attributes ...", associatedAOI.Id);
+                                //// FOR DEBUGGING
+                                //foreach (var singleAttribute in possibleSubmissionTypes[0].Attributes)
+                                //{
+                                //    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                                //}
+                                //// END DEBUGGING
+                                //tracer.Trace("Listing AOI .......................................");
+                                //// FOR DEBUGGING
+                                //foreach (var singleAttribute in associatedAOI.Attributes)
+                                //{
+                                //    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                                //}
+                                //// END DEBUGGING
+
                                 switch (possibleSubmissionTypes[0].GetAttributeValue<string>("av_name"))
                                 {
                                     case "EZ BAA (Abstract)":
-                                    case "EZ BAA (Full Proposal)":
                                         entity["avtex_programbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
                                         entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
                                         break;
@@ -87,13 +112,28 @@ namespace Submission
                                         entity["avtex_contractingbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief");
                                         break;
                                 }
+                                tracer.Trace("AOI Roles copied to submission");
                             }
                         }
                     }
+                    // 2235
+                    if (entity.Contains("avtex_whitepaper") && entity["avtex_whitepaper"] != null)
+                    {
+                        tracer.Trace("Whitepaper found");
+                        var whitepaper = service.Retrieve("av_submission", entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id, new ColumnSet(new string[] { "avtex_submissionid", "avtex_submissionsequenceid" }));
+                        if (whitepaper.Contains("avtex_submissionsequenceid") && whitepaper.Contains("avtex_submissionid"))
+                        {
+                            tracer.Trace("whitepaper has sequence number");
+                            entity["avtex_submissionid"] = string.Format("{0}-F", whitepaper.GetAttributeValue<string>("avtex_submissionid"));
+                            entity["avtex_submissionsequenceid"] = whitepaper.GetAttributeValue<EntityReference>("avtex_submissionsequenceid");
+                        }
+                    }
+                    // end 2235
                 }
 
-                if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create"))
+                if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create")
                 {
+                    tracer.Trace("POST CREATE");
                     string submissionTypeName = "";
                     // Submission Type
                     if (entity.Contains("av_submissiontypeid"))
@@ -103,7 +143,7 @@ namespace Submission
                         // 1581 If abstract, then create Abstract Assignment record for members of Contracting Group
                         // 1562 Changed team
                         // get Abstract submission ID
-                        var associatedType = service.Retrieve("av_submissiontype", entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, 
+                        var associatedType = service.Retrieve("av_submissiontype", entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id,
                             new ColumnSet(new string[] { "av_name" }));
                         submissionTypeName = associatedType.GetAttributeValue<string>("av_name");
                         if (associatedType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)")
@@ -148,7 +188,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating PBO COI on CREATE");
                             CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief / Designee", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
                         // 874
                         if (entity.Contains("avtex_costreviewer"))
@@ -196,6 +236,57 @@ namespace Submission
                     newIGCE["avtex_name"] = string.Format("IGCE Document - {0}", submissionName);
                     service.Create(newIGCE);
                     tracer.Trace("Created IGCE document");
+                    // 2235 - Make sure to create sequence ONLY if new submission is not cloned
+                    // Call workflow
+                    if (!entity.Contains("avtex_whitepaper") || entity["avtex_whitepaper"] == null)
+                    {
+                        tracer.Trace("Start sequence creation");
+                        FilterExpression filterWorkflow = new FilterExpression();
+                        filterWorkflow.AddCondition("name", ConditionOperator.Equal, "Submission: Assign sequence number (Existing Data)");
+                        filterWorkflow.AddCondition("type", ConditionOperator.Equal, 1);
+                        var workflowId = FetchMultipleRecords("workflow", filterWorkflow, new ColumnSet(false), service).FirstOrDefault();
+                        if (workflowId != null)
+                        {
+                            LaunchWorkflow(workflowId.Id.ToString(), context.PrimaryEntityId.ToString(), service);
+                            tracer.Trace("Sequence workflow launched");
+                        }
+                    }
+                    // end 2235
+                }
+
+                if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Update")
+                {
+                    tracer.Trace("PRE UPDATE");
+                    // 2235
+                    if (entity.Contains("avtex_submissionsequenceid") && entity["avtex_submissionsequenceid"] != null)
+                    {
+                        string submissionId = "";
+                        preimage = (from x in context.PreEntityImages
+                                    select x.Value).FirstOrDefault();
+                        // create compound ID
+                        string solicitationTypeLabel = GetOptionSetValueLabel("av_submission", "avtex_solicitationtype", preimage.GetAttributeValue<OptionSetValue>("avtex_solicitationtype").Value, service).Replace("-", "");
+                        var aoiRecord = service.Retrieve(preimage.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName, preimage.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id, new ColumnSet(new string[] { "avtex_number" }));
+                        string aoiNumber = "";
+                        if (aoiRecord.Contains("avtex_number"))
+                        {
+                            aoiNumber = aoiRecord.GetAttributeValue<string>("avtex_number");
+                        }
+                        string submissionYear = preimage.GetAttributeValue<DateTime>("avtex_submittedon").Year.ToString();
+                        var sequenceRecord = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_submissionsequenceid").LogicalName, entity.GetAttributeValue<EntityReference>("avtex_submissionsequenceid").Id, new ColumnSet(new string[] { "avtex_sequence" }));
+                        string sequenceNumber = "";
+                        if (sequenceRecord.Contains("avtex_sequence"))
+                        {
+                            sequenceNumber = sequenceRecord.GetAttributeValue<string>("avtex_sequence");
+                        }
+                        submissionId = string.Format("BDR-{0}-{1}-{2}-{3}", solicitationTypeLabel, aoiNumber, submissionYear, sequenceNumber);
+                        // Verify if a suffix (F) is needed
+                        if (preimage.Contains("avtex_whitepaper") && preimage["avtex_whitepaper"] != null)
+                        {
+                            submissionId = string.Format("{0}-F", submissionId);
+                        }
+                        //
+                        entity["avtex_submissionid"] = submissionId;
+                    }
                 }
 
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Update"))
@@ -252,7 +343,7 @@ namespace Submission
                         doValidate = false;
                     }
                     // US 1624
-                    if (CheckIfExcluded(new EntityReference() { LogicalName="systemuser", Id=context.InitiatingUserId}, preimage, tracer))
+                    if (CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId }, preimage, tracer))
                     {
                         doValidate = false;
                     }
@@ -305,7 +396,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating PBO COI on UPDATE");
                             CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief", context.PrimaryEntityId, submissionName);
+                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief / Designee", context.PrimaryEntityId, submissionName);
                         }
                         // 886
                         if (entity.Contains("avtex_sseb"))
@@ -671,7 +762,7 @@ namespace Submission
                 bool passedValidityRage = false;
                 if (!singleRecord.Contains(validFrom) && !singleRecord.Contains(validUntil))
                 {
-                    //tracer.Trace("No validity range");
+                    tracer.Trace("No validity range");
                     passedValidityRage = true;
                 }
                 else
@@ -679,26 +770,27 @@ namespace Submission
                     if (singleRecord.Contains(validFrom) && !singleRecord.Contains(validUntil)
                         && DateTime.Compare(singleRecord.GetAttributeValue<DateTime>(validFrom).ToUniversalTime(), DateTime.UtcNow) < 0)
                     {
-                        //tracer.Trace("Only From");
+                        tracer.Trace("Only From");
                         passedValidityRage = true;
                     }
                     else
                         if (!singleRecord.Contains(validFrom) && singleRecord.Contains(validUntil)
                         && DateTime.Compare(DateTime.UtcNow, singleRecord.GetAttributeValue<DateTime>(validUntil).ToUniversalTime()) < 0)
                     {
-                        //tracer.Trace("Only Until");
+                        tracer.Trace("Only Until");
                         passedValidityRage = true;
                     }
                     else
                         if (singleRecord.Contains(validFrom) && singleRecord.Contains(validUntil)
                         && DateTime.Compare(singleRecord.GetAttributeValue<DateTime>(validFrom).ToUniversalTime(), singleRecord.GetAttributeValue<DateTime>(validUntil).ToUniversalTime()) < 0 && DateTime.Compare(DateTime.UtcNow, singleRecord.GetAttributeValue<DateTime>(validUntil).ToUniversalTime()) < 0)
                     {
-                        //tracer.Trace("Validity Range");
+                        tracer.Trace("Within Validity Range");
                         passedValidityRage = true;
                     }
                 }
                 if (passedValidityRage)
                 {
+                    tracer.Trace("Returning record");
                     filteredList.Add(singleRecord);
                 }
             }
@@ -768,6 +860,9 @@ namespace Submission
                             break;
                         case "EntityReference":
                             targetEntity.Attributes.Add(fieldMap.targetField, new EntityReference() { LogicalName = ((EntityReference)sourceEntity.Attributes[fieldMap.sourceField]).LogicalName, Id = ((EntityReference)sourceEntity.Attributes[fieldMap.sourceField]).Id });
+                            //// DEBUGGING
+                            //tracer.Trace("EntityReference mapping- Logical:{0} Id:{1}", ((EntityReference)sourceEntity.Attributes[fieldMap.sourceField]).LogicalName, ((EntityReference)sourceEntity.Attributes[fieldMap.sourceField]).Id);
+                            //// END DEBUGGING
                             break;
                         case "DateTime":
                             targetEntity.Attributes.Add(fieldMap.targetField, (DateTime)sourceEntity.Attributes[fieldMap.sourceField]);
