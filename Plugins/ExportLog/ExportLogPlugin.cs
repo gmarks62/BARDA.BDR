@@ -786,22 +786,30 @@ namespace ExportLog
         {
             tracer.Trace("Entered GetLookupColumnName, related {0}", relatedEntity);
             string columnName = "";
-            // Get metadata for current entity's attributes
-            RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
-            RetrieveEntityResponse entityResponse = new RetrieveEntityResponse();
-            if (!relationshipEntityMetadata.ContainsKey(targetEntity))
+            // 2300 To address multiple relationships issue
+            if (relatedEntity == "account" && targetEntity == "avtex_product")
             {
-                entityRequest.LogicalName = targetEntity;
-                entityRequest.EntityFilters = EntityFilters.Relationships;
-                entityRequest.RetrieveAsIfPublished = false;
-                entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
-                relationshipEntityMetadata.Add(targetEntity, entityResponse);
+                columnName = "avtex_organization";
             }
             else
             {
-                entityResponse = relationshipEntityMetadata[targetEntity];
+                // Get metadata for current entity's attributes
+                RetrieveEntityRequest entityRequest = new RetrieveEntityRequest();
+                RetrieveEntityResponse entityResponse = new RetrieveEntityResponse();
+                if (!relationshipEntityMetadata.ContainsKey(targetEntity))
+                {
+                    entityRequest.LogicalName = targetEntity;
+                    entityRequest.EntityFilters = EntityFilters.Relationships;
+                    entityRequest.RetrieveAsIfPublished = false;
+                    entityResponse = (RetrieveEntityResponse)service.Execute(entityRequest);
+                    relationshipEntityMetadata.Add(targetEntity, entityResponse);
+                }
+                else
+                {
+                    entityResponse = relationshipEntityMetadata[targetEntity];
+                }
+                columnName = entityResponse.EntityMetadata.ManyToOneRelationships.Where(x => x.ReferencedEntity == relatedEntity).Select(x => x.ReferencingAttribute).FirstOrDefault();
             }
-            columnName = entityResponse.EntityMetadata.ManyToOneRelationships.Where(x => x.ReferencedEntity == relatedEntity).Select(x => x.ReferencingAttribute).FirstOrDefault();
             tracer.Trace("Related column name: {0}", columnName);
             return columnName;
         }
