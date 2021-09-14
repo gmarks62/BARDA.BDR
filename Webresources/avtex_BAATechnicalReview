@@ -468,10 +468,120 @@ function CheckIfExcluded(userId, submissionId) {
                 break;
             }
         }
+        // 1562 Exclude members of Contracting roup
+        if (VerifyMembershipContractingGroupTeam()) {
+            isExcluded = true;
+        }// end 1562
     }
     return isExcluded;
 }
+// 2219
+function FilterDispositionStatusOptions(formContext) {
+    LoadFormContext(formContext);
+    debugger;
+    var associatedSubmission;
+    if (parentXrmPage.getAttribute("avtex_submissionid").getValue() != null) {
+        associatedSubmission = parentXrmPage.getAttribute("avtex_submissionid").getValue();
+        var associatedSubmissionID = removeCurlyBrackets(associatedSubmission[0].id);
+        var submissionRecord = FetchRecordsWithFilter("av_submission",
+        "filter=av_submissionid eq '" + associatedSubmissionID + "'",
+        ["_av_submissiontypeid_value"]);
+        var optionSetValues = parentXrmPage.getAttribute("avtex_finalrecommendation").getOptions();
+        var optionsetControl = parentXrmPage.getControl("avtex_finalrecommendation");
+        optionsetControl.clearOptions();
+        if (submissionRecord.length > 0) {
+            var tabToProcess = parentXrmPage.ui.tabs.get("tepreview");
+            var sectionFullPre = tabToProcess.sections.get("tepreview_section_10");
+            var sectionFullPost = tabToProcess.sections.get("tepreview_section_11");
+            var sectionWhitePre = tabToProcess.sections.get("tepreview_section_12");
+            var sectionWhitePost = tabToProcess.sections.get("tepreview_section_13");
+            if (submissionRecord[0]["_av_submissiontypeid_value"] != null) {
+                if (submissionRecord[0]["_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue"].indexOf("White Paper") != -1) {
+                    // White paper
+                    optionSetValues.forEach(function (element) {
+                        if (element.text == "Invite" || element.text == "Do not invite") {
+                            optionsetControl.addOption(element);
+                        }
+                    });
+                    // Process help messages
+                    if (sectionFullPre != null && sectionFullPost != null && sectionWhitePre != null && sectionWhitePost != null) {
+                        sectionFullPre.setVisible(false);
+                        sectionFullPost.setVisible(false);
+                        sectionWhitePre.setVisible(true);
+                        sectionWhitePost.setVisible(true);
+                    }
+                } else {
+                    // all others
+                    optionSetValues.forEach(function (element) {
+                        if (element.text != "Invite" && element.text != "Do not invite") {
+                            optionsetControl.addOption(element);
+                        }
+                    });
+                    // Process help messages
+                    if (sectionFullPre != null && sectionFullPost != null && sectionWhitePre != null && sectionWhitePost != null) {
+                        sectionFullPre.setVisible(true);
+                        sectionFullPost.setVisible(true);
+                        sectionWhitePre.setVisible(false);
+                        sectionWhitePost.setVisible(false);
+                    }
+                }
+            }
+        }
+    }
+}
 
+// 1562
+function VerifyMembershipContractingGroupTeam(formContext) {
+    LoadFormContext(formContext);
+    debugger;
+    var isMember = false;
+    // fetch user's team affiliations
+    var associatedTeams = FetchUserTeamMembership();
+    // 
+    var contractingGroupTeam = FetchRecordsWithFilter("team", "filter=name eq 'Contracting Group'", ["teamid"]);
+    if (contractingGroupTeam.length > 0) {
+        var memberIfPopulated = [];
+        memberIfPopulated = associatedTeams.filter(function (value) { return value == contractingGroupTeam[0]["teamid"]; });
+        if (memberIfPopulated.length > 0) {
+            isMember = true;
+        }
+    } else {
+        parentXrmPage.ui.setFormNotification("'Contracting Group' team has not been configured. Please consult with your System Administrator.", "WARNING", "noTeam");
+    }
+    //
+    return isMember;
+}
+
+function FetchUserTeamMembership() {
+    var userTeamMembership = [];
+    var req = new XMLHttpRequest();
+    var url = getClientUrl() + "/api/data/v9.2/teammemberships?$select=teamid&$filter=systemuserid eq " + userId;
+
+    req.open("GET", url, false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                var results = JSON.parse(this.response).value;
+                for (var i = 0; i < results.length; i++) {
+                    userTeamMembership.push(results[i]["teamid"]);
+                }
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+
+    return userTeamMembership;
+}
+// end 1562
 
 function FetchRecordsWithFilter(entityName, filter, fieldArray) {
     var selectFilter = "";
