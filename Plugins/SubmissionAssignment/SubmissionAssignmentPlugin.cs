@@ -113,7 +113,10 @@ namespace SubmissionAssignment
                                     // traverse tech proposals and if COI cleared, create connection
                                     // Technical Review Observer added for 1161
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
-                                    CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    if (CanCreateBAADoc(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                    {
+                                        CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    }
                                     break;
                                 case "Sub-Cost Reviewer":
                                 case "Contract Specialist":
@@ -337,6 +340,36 @@ namespace SubmissionAssignment
             }
         }
 
+        public bool CanCreateBAADoc(Guid submissionId, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            bool canCreate = false;
+            // First check if current user is excluded from COI
+            bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = userId }, submissionId, tracer, service);
+            if (isExcluded)
+            {
+                canCreate = true;
+            }
+            // Check if user does have a COI or needs to create one
+            //
+            FilterExpression filterCOI = new FilterExpression();
+            filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+            filterCOI.AddCondition("av_userid", ConditionOperator.Equal, userId);
+            var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
+            if (associatedCOI != null)
+            {
+                if (associatedCOI.Contains("avtex_overallstatus"))
+                {
+                    var coiStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", associatedCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                    if (coiStatus == "No Conflict" || coiStatus == "Override Conflict")
+                    {
+                        canCreate = true;
+                    }
+                }
+            }
+            return canCreate;
+        }
+
         private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
         {
             // 1624
@@ -555,7 +588,7 @@ namespace SubmissionAssignment
                 Entity newTepreview = new Entity("avtex_baatechnicalreview");
                 newTepreview["avtex_submissionid"] = submissionRecord.ToEntityReference();
                 newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
-                newTepreview["avtex_prospectiveownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                newTepreview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
                 Guid newBaaReviewId = service.Create(newTepreview);
                 tracer.Trace("New BAATechReview created ({0})", newBaaReviewId);
                 // 1978 Give TEP Chair read-only access to newly created BAA Tech Review
