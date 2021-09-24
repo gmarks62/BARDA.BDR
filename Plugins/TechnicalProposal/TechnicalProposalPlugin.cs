@@ -43,7 +43,7 @@ namespace TechnicalProposal
                     FilterExpression filterTEPReviewer = new FilterExpression();
                     filterTEPReviewer.AddCondition("statecode", ConditionOperator.Equal, 0);
                     filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
-                        "Sub-Cost Reviewer", "Program Branch Chief", "SSEB", "SSA", "Technical Review Observer", "Contracting Branch Chief", "Contract Specialist" }); // cost reviewers as per #824 PBC,sseb,ssa for #1614/ Technical Review Observer #1702/ "Contracting Branch Chief" #2032
+                        "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", "Technical Review Observer", "Contracting Branch Chief", "Contract Specialist" }); // cost reviewers as per #824 PBC,sseb,ssa for #1614/ Technical Review Observer #1702/ "Contracting Branch Chief" #2032
                     var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
                     //
                     if (tepReviewerId.Count() > 0)
