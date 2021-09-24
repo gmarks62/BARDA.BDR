@@ -106,6 +106,7 @@ namespace Submission
                                         entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
                                         break;
                                     case "BAA (Full Proposal)":
+                                    case "BAA (White Paper)":
                                         entity["avtex_programbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
                                         entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
                                         entity["avtex_sseb"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
@@ -188,7 +189,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating PBO COI on CREATE");
                             CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief / Designee", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief/Designee", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
                         // 874
                         if (entity.Contains("avtex_costreviewer"))
@@ -396,7 +397,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating PBO COI on UPDATE");
                             CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief / Designee", context.PrimaryEntityId, submissionName);
+                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief/Designee", context.PrimaryEntityId, submissionName);
                         }
                         // 886
                         if (entity.Contains("avtex_sseb"))
