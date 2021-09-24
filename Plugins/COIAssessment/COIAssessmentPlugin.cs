@@ -35,8 +35,9 @@ namespace COIAssessment
 
             try
             {
+                tracer.Trace("Executing {2} stage {0} as user {1}", context.Stage, context.UserId, context.MessageName);
                 Entity entity = (Entity)context.InputParameters["Target"];
-
+                //
                 List<Entity> SmeList = new List<Entity>();
                 var smeReviewStatus = "";
                 var cofedStatus = "";
@@ -266,7 +267,7 @@ namespace COIAssessment
                                 FilterExpression filterTEPReviewer = new FilterExpression();
                                 filterTEPReviewer.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
-                                    "Sub-Cost Reviewer", "Program Branch Chief / Designee", "SSEB", "SSA", "Technical Review Observer" });// cost reviewers should have access as per #824, pbc,sseb, ssa #1614//  "Technical Review Observer" for #1702
+                                    "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", "Technical Review Observer" });// cost reviewers should have access as per #824, pbc,sseb, ssa #1614//  "Technical Review Observer" for #1702
                                 var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
                                 //
                                 if (tepReviewerId.Count() > 0)
@@ -404,10 +405,77 @@ namespace COIAssessment
                                     }
                                 }
                                 // end Contracting Officer
+                                // 2290
+                                List<RoleProcessPair> roleList = new List<RoleProcessPair>();
+                                roleList.Add(new RoleProcessPair()
+                                {
+                                    SubmissionType = "EZ BAA (Abstract)",
+                                    EntityName = "avtex_abstracttechnicalreview",
+                                    Suffix = "Abstract Review"
+                                });
+                                roleList.Add(new RoleProcessPair()
+                                {
+                                    SubmissionType = "EZ BAA (Full Proposal)",
+                                    EntityName = "avtex_fullproposaltechnicalreview",
+                                    Suffix = "Full Proposal Review"
+                                });
+
+                                // 2274
+                                Entity associatedSubmission = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name", "av_submissiontypeid", "avtex_programbranchchiefuserid" }));
+                                Entity parentSubmissionType = service.Retrieve("av_submissiontype", associatedSubmission.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
+                                var roleIndex = roleList.FindIndex(x => x.SubmissionType == parentSubmissionType.GetAttributeValue<string>("av_name"));
+                                if (roleIndex != -1)
+                                {
+                                    // find roles 
+                                    FilterExpression filterRoleAbstract = new FilterExpression();
+                                    filterRoleAbstract.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    filterRoleAbstract.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief/Designee", "Program Officer", "SME" });
+                                    List<Entity> roleAbstractList = FetchMultipleRecords("av_assignmenttype", filterRoleAbstract, new ColumnSet(false), service);
+                                    // Loop thru submission assignments
+                                    foreach (var singleAssignmentType in roleAbstractList)
+                                    {
+                                        FilterExpression filterAbstractAssignment = new FilterExpression();
+                                        filterAbstractAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                                        filterAbstractAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                        Guid[] abstractreviewerIds = new Guid[roleAbstractList.Count];
+                                        for (var i = 0; i < roleAbstractList.Count; i++)
+                                        {
+                                            abstractreviewerIds[i] = roleAbstractList[i].Id;
+                                        }
+                                        filterAbstractAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, abstractreviewerIds));
+                                        filterAbstractAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                        var absAssignment = FetchMultipleRecords("av_workflowstepassignment", filterAbstractAssignment, new ColumnSet(new string[] { "av_assignmenttypeid", "av_name" }), service).FirstOrDefault();
+
+                                        if (absAssignment != null)
+                                        {
+                                            tracer.Trace("Processing submission assignment type: {0}", absAssignment["av_name"]);
+                                            // Create Abstract Review record if it doesn't exist already
+                                            FilterExpression filterExisting = new FilterExpression();
+                                            filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                            filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                            filterExisting.AddCondition("ownerid", ConditionOperator.Equal, user.Id);
+                                            var existingAbstractReview = FetchMultipleRecords(roleList[roleIndex].EntityName, filterExisting, new ColumnSet(false), service).FirstOrDefault();
+                                            if (existingAbstractReview == null)
+                                            {
+                                                tracer.Trace("New Review needed");
+                                                var submissionName = associatedSubmission.GetAttributeValue<string>("av_name");
+                                                Entity newAbstractreview = new Entity(roleList[roleIndex].EntityName);
+                                                newAbstractreview["avtex_submissionid"] = associatedSubmission.ToEntityReference();
+                                                newAbstractreview["avtex_name"] = string.Format("{0} - {1}", roleList[roleIndex].Suffix, submissionName);
+                                                newAbstractreview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = user.Id };
+                                                Guid newAbstractReviewId = service.Create(newAbstractreview);
+                                                tracer.Trace("New TechReview created ({0})", newAbstractReviewId);
+
+                                            }
+                                            // END REVIEW creation
+                                        }
+                                    }
+                                }
+                                // end 2274
                             }
                         }
                         // 1661
-                        if (user.Id != Guid.Empty && context.MessageName=="Update")
+                        if (user.Id != Guid.Empty && context.MessageName == "Update")
                         {
                             if (smeReviewStatus == "No Conflict" || smeReviewStatus == "Override Conflict")
                             {
@@ -416,7 +484,7 @@ namespace COIAssessment
                                 FilterExpression filterNonTech = new FilterExpression();
                                 filterNonTech.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 // As per 2282 - Removed "Technical Review Observer", "TEP Reviewer"
-                                filterNonTech.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief / Designee", "SSEB", "SSA", "TEP Chair" });//Technical Review Observer 1702// 2120 added TEP Chair
+                                filterNonTech.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief/Designee", "SSEB", "SSA", "TEP Chair" });//Technical Review Observer 1702// 2120 added TEP Chair
                                 var nonTechReviewers = FetchMultipleRecords("av_assignmenttype", filterNonTech, new ColumnSet(false), service);
                                 // match existing submission assignments
                                 if (nonTechReviewers.Count() > 0)
@@ -438,7 +506,7 @@ namespace COIAssessment
                                     {
                                         // traverse existing BAATechnical Reviews & share
                                         tracer.Trace("About to share BAA tech reviews");
-                                        ShareBAATechnicalReviews(parentSubmission.Id, new EntityReference() { LogicalName="systemuser", Id= user.Id }, service, tracer);// 1661
+                                        ShareBAATechnicalReviews(parentSubmission.Id, new EntityReference() { LogicalName = "systemuser", Id = user.Id }, service, tracer);// 1661
                                     }
                                 }
                                 // 1814 & 1562 - Finally share submission with user since COI cleared
@@ -454,11 +522,10 @@ namespace COIAssessment
 
                                 //
                             }
-                            }
+                        }
 
                     }
                 }
-
                 // Create Key PersonnelCOI (from Nune)
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create"))
                 {
@@ -639,6 +706,13 @@ namespace COIAssessment
             PreOperation = 20,
             MainOperation = 30,
             PostOperation = 40
+        }
+
+        public class RoleProcessPair
+        {
+            public string SubmissionType { get; set; }
+            public string EntityName { get; set; }
+            public string Suffix { get; set; }
         }
 
         #endregion
