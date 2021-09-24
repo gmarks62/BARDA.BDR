@@ -67,7 +67,7 @@ function enforceUserSelection(formContext) {
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief", "WARNING", "noChief");
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief/Designee", "WARNING", "noChief");
                         // 2119
                         canSave = false;
                     }
@@ -77,7 +77,7 @@ function enforceUserSelection(formContext) {
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief not defined on Submission", "WARNING", "noChief");
+                    parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee not defined on Submission", "WARNING", "noChief");
                     // 2119
                     canSave = false;
                 }
@@ -105,7 +105,7 @@ function enforceUserSelection(formContext) {
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief or Program Officer", "WARNING", "noSME");
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief/Designee or Program Officer", "WARNING", "noSME");
                         // 2119
                         canSave = false;
                     }
@@ -115,7 +115,7 @@ function enforceUserSelection(formContext) {
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Program Officer not defined on Submission", "WARNING", "noSME");
+                    parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee or Program Officer not defined on Submission", "WARNING", "noSME");
                     // 2119
                     canSave = false;
                 }
@@ -252,7 +252,7 @@ function enforceUserSelection(formContext) {
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer/Program Branch Chief/TEP Chair not defined on Submission", "WARNING", "noCostReviewer");
+                    parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer or Program Branch Chief/Designee or TEP Chair not defined on Submission", "WARNING", "noCostReviewer");
                     // 2119
                     canSave = false;
                 }
