@@ -52,7 +52,7 @@ namespace SubmissionAssignment
                         FilterExpression filterSubmission = new FilterExpression();
                         filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
 
-                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name", "avtex_tepuserid", "av_submissiontypeid" }), service).FirstOrDefault();
+                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name", "avtex_tepuserid", "avtex_programbranchchiefuserid", "av_submissiontypeid" }), service).FirstOrDefault();
                         var parentSubmissionType = service.Retrieve("av_submissiontype", parentSubmission.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
                         if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
@@ -104,16 +104,27 @@ namespace SubmissionAssignment
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
 
                                     break;
-                                case "Program Branch Chief / Designee":
+                                case "Program Branch Chief/Designee":
                                     updatedSubmission.Attributes.Add("avtex_programbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);// #1614
+                                    // 2274
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
+                                    {
+                                        CreateAbstractTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    }
+                                    //  2290
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Full Proposal)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
+                                    {
+                                        CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    }
+                                    //
                                     break;
                                 case "TEP Reviewer":
                                 case "Technical Review Observer":
                                     // traverse tech proposals and if COI cleared, create connection
                                     // Technical Review Observer added for 1161
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
-                                    if (CanCreateBAADoc(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                    if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
                                     {
                                         CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     }
@@ -140,6 +151,30 @@ namespace SubmissionAssignment
                                     break;
                                 case "Program Officer":
                                     updatedSubmission.Attributes.Add("avtex_programofficerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });//1770
+                                    // 2274                                                                                                                                                                                           // 2274
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
+                                    {
+                                        CreateAbstractTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    }
+                                    //  2290
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Full Proposal)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
+                                    {
+                                        CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    }
+                                    //
+                                    break;
+                                case "SME":
+                                    // 2274
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
+                                    {
+                                        CreateAbstractTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    }
+                                    //  2290
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Full Proposal)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
+                                    {
+                                        CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    }
+                                    //
                                     break;
                             }
                             //
@@ -340,7 +375,7 @@ namespace SubmissionAssignment
             }
         }
 
-        public bool CanCreateBAADoc(Guid submissionId, Guid userId, IOrganizationService service, ITracingService tracer)
+        public bool HasCOICleared(Guid submissionId, Guid userId, IOrganizationService service, ITracingService tracer)
         {
             bool canCreate = false;
             // First check if current user is excluded from COI
@@ -604,6 +639,49 @@ namespace SubmissionAssignment
                 accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = newBaaReviewId };
                 service.Execute(accessRequest);
                 tracer.Trace("Share new BAA Tech with TEP Chair successful");
+            }
+        }
+        //2274
+        public void CreateAbstractTechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            // Create Abstract Tech Review record if it doesn't exist already
+            FilterExpression filterExisting = new FilterExpression();
+            filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+            filterExisting.AddCondition("ownerid", ConditionOperator.Equal, userId);
+            var existingAbstractReview = FetchMultipleRecords("avtex_abstracttechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
+            if (existingAbstractReview == null)
+            {
+                tracer.Trace("New AbstractTechReview needed");
+                var submissionName = submissionRecord.GetAttributeValue<string>("av_name");
+                Entity newAbstractreview = new Entity("avtex_abstracttechnicalreview");
+                newAbstractreview["avtex_submissionid"] = submissionRecord.ToEntityReference();
+                newAbstractreview["avtex_name"] = string.Format("Abstract Review - {0}", submissionName);
+                newAbstractreview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                Guid newBaaReviewId = service.Create(newAbstractreview);
+                tracer.Trace("New AbstractTechReview created ({0})", newBaaReviewId);
+            }
+        }
+
+        // 2290
+        public void CreateFullProposalTechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            // Create Full Proposal Tech Review record if it doesn't exist already
+            FilterExpression filterExisting = new FilterExpression();
+            filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+            filterExisting.AddCondition("ownerid", ConditionOperator.Equal, userId);
+            var existingAbstractReview = FetchMultipleRecords("avtex_fullproposaltechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
+            if (existingAbstractReview == null)
+            {
+                tracer.Trace("New FullProposalTechReview needed");
+                var submissionName = submissionRecord.GetAttributeValue<string>("av_name");
+                Entity newFullProposalReview = new Entity("avtex_fullproposaltechnicalreview");
+                newFullProposalReview["avtex_submissionid"] = submissionRecord.ToEntityReference();
+                newFullProposalReview["avtex_name"] = string.Format("Full Proposal Review - {0}", submissionName);
+                newFullProposalReview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                Guid newBaaReviewId = service.Create(newFullProposalReview);
+                tracer.Trace("New FullProposalTechReview created ({0})", newBaaReviewId);
             }
         }
 
