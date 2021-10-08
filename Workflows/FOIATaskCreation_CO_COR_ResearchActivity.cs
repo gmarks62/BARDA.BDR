@@ -22,7 +22,7 @@ namespace FOIATaskCreation_CO_COR_ResearchActivity
         {
             tracer.Trace("CO/COR Research taks Creation starts");
             // fetch parent FOIA Request
-            Entity parentRequest = service.Retrieve(context.PrimaryEntityName, context.PrimaryEntityId, new ColumnSet(new string[] { "avtex_osnumber", "avtex_requesttasktype" }));
+            Entity parentRequest = service.Retrieve(context.PrimaryEntityName, context.PrimaryEntityId, new ColumnSet(new string[] { "avtex_subject", "avtex_osnumber", "avtex_requesttasktype" }));
             // fetch request type
             Entity requestType = service.Retrieve("avtex_foiarequesttype", parentRequest.GetAttributeValue<EntityReference>("avtex_requesttasktype").Id, new ColumnSet(new string[] { "avtex_defaultcotaskdueindays" }));
             //
@@ -90,7 +90,7 @@ namespace FOIATaskCreation_CO_COR_ResearchActivity
         newTask["scheduledend"] = nextDueDate;
         newTask["avtex_stage"] = stage;
         newTask["avtex_stagerole"] = role;
-        newTask["subject"] = string.Format("{0} - FOIA Request - {1}", stage, foiaRequest.GetAttributeValue<string>("avtex_osnumber"));
+        newTask["subject"] = string.Format("{0} - FOIA Request - {1}", stage, foiaRequest.GetAttributeValue<string>("avtex_subject"));
         newTask["ownerid"] = userReference;
         newTask["regardingobjectid"] = requestReference;
         // save
