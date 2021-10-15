@@ -25,6 +25,7 @@ function selectForm(formContext) {
     var submissionEntry = false;
     var crmUser = false;
     for (var i = 0; i < userRoles.length; i++) {
+        // ASSUMPTION: Role associated with "Contracting Group" team
         if (userRoles[i].name == "BARDA Submission Entry") {
             submissionEntry = true;
         }
@@ -45,20 +46,10 @@ function selectForm(formContext) {
         switch (submissionTypeRecord["av_name"]) {
             case "EZ BAA (Abstract)":
             case "EZ BAA (Full Proposal)":
-                if (crmUser) {
-                    for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
-                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "EZ-BAA Review") {
-                            submissionForm = parentXrmPage.ui.formSelector.items.get(i);
-                            break;
-                        }
-                    }
-                }
-                if (submissionEntry) {
-                    for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
-                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "EZ-BAA Contracting Group") {
-                            submissionForm = parentXrmPage.ui.formSelector.items.get(i);
-                            break;
-                        }
+                for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
+                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "EZ-BAA") {
+                        submissionForm = parentXrmPage.ui.formSelector.items.get(i);
+                        break;
                     }
                 }
                 break;
@@ -86,8 +77,6 @@ function selectForm(formContext) {
             submissionForm.navigate();
         }
     }
-    
-
 }
 
 function FetchRecordsWithFilter(entityName, filter, fieldArray) {
