@@ -38,6 +38,13 @@ namespace DispositionActivationCOIReminder
                     string fieldName = service.Retrieve("avtex_dispositionoptionalfilter", entity.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter").Id, new ColumnSet(new string[] { "avtex_logicalname" })).GetAttributeValue<string>("avtex_logicalname");
                     if (parentSubmission.Contains(fieldName) && parentSubmission.GetAttributeValue<EntityReference>(fieldName) != null)
                     {
+                        this.userReference.Set(executionContext, parentSubmission.GetAttributeValue<EntityReference>(fieldName));
+                        // Exclude members of 'Contracting Group' (US 2356)
+                        if (VerifyMembershipContractingGroupTeam(parentSubmission.GetAttributeValue<EntityReference>(fieldName), service))
+                        {
+                            tracer.Trace("Selected User: {0}", this.userReference.Get(executionContext));
+                            return;
+                        }
                         // Find COI
                         FilterExpression filterCOI = new FilterExpression();
                         filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
@@ -59,7 +66,7 @@ namespace DispositionActivationCOIReminder
                                     break;
                                 }
                             }
-                            this.userReference.Set(executionContext, parentSubmission.GetAttributeValue<EntityReference>(fieldName));
+                            
                             if (!responded)
                             {
                                 tracer.Trace("Building hyperlink");
@@ -74,7 +81,8 @@ namespace DispositionActivationCOIReminder
             }
             catch (Exception e)
             {
-                throw new InvalidPluginExecutionException(e.Message);
+                string errorMessage = string.Format("{0} - {1} : UserId: {2}", e.Message, e.StackTrace, this.userReference.Get(executionContext).ToString());
+                throw new InvalidPluginExecutionException(errorMessage);
             }
         }
 
@@ -138,6 +146,31 @@ namespace DispositionActivationCOIReminder
             }
 
             return fetchedLabel;
+        }
+
+        public bool VerifyMembershipContractingGroupTeam(EntityReference userReference, IOrganizationService service)
+        {
+            bool isMember = false;
+            FilterExpression filterTeam = new FilterExpression();
+            filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
+            var teamRecord = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+            if (teamRecord != null)
+            {
+                FilterExpression filterMembership = new FilterExpression();
+                filterMembership.AddCondition("teamid", ConditionOperator.Equal, teamRecord.Id);
+                filterMembership.AddCondition("systemuserid", ConditionOperator.Equal, userReference.Id);
+                var membershipRecord = FetchMultipleRecords("teammembership", filterMembership, new ColumnSet(false), service).FirstOrDefault();
+                if (membershipRecord != null)
+                {
+                    isMember = true;
+                }
+            }
+            else
+            {
+                throw new InvalidPluginExecutionException("'Contracting Group' team has not been configured. Please consult with your System Administrator.");
+            }
+
+            return isMember;
         }
 
         #endregion
