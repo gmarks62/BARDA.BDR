@@ -441,8 +441,8 @@ function checkCOIStatus(submissionId) {
     var errorMessage = "";
     var isAllowed = false;
     if (submissionId != null) {
-        // 1624 Find if user is exempted
-        var isExempted = CheckIfExcluded(userId.toLowerCase(), submissionId);
+        // 1624 Find if user is exempted plus US 2356
+        var isExempted = CheckIfExcluded(userId.toLowerCase(), submissionId) || VerifyMembershipContractingGroupTeam();
         if (!isExempted) {
             //
             var coiRecord = FetchRecordsWithFilter("av_coiassessment", "filter=_av_submissionid_value eq '" + submissionId + "' and _av_userid_value eq '" + userId + "' and statecode eq 0", ["avtex_overallstatus", "av_status"]);
@@ -518,6 +518,57 @@ function CheckIfExcluded(userId, submissionId) {
         }
     }
     return isExcluded;
+}
+
+// found while working on 2356
+function VerifyMembershipContractingGroupTeam(formContext) {
+    LoadFormContext(formContext);
+    debugger;
+    var isMember = false;
+    // fetch user's team affiliations
+    var associatedTeams = FetchUserTeamMembership();
+    // 
+    var contractingGroupTeam = FetchRecordsWithFilter("team", "filter=name eq 'Contracting Group'", ["teamid"]);
+    if (contractingGroupTeam.length > 0) {
+        var memberIfPopulated = [];
+        memberIfPopulated = associatedTeams.filter(function (value) { return value == contractingGroupTeam[0]["teamid"]; });
+        if (memberIfPopulated.length > 0) {
+            isMember = true;
+        }
+    } else {
+        parentXrmPage.ui.setFormNotification("'Contracting Group' team has not been configured. Please consult with your System Administrator.", "WARNING", "noTeam");
+    }
+    //
+    return isMember;
+}
+function FetchUserTeamMembership() {
+    var userTeamMembership = [];
+    var req = new XMLHttpRequest();
+    var url = getClientUrl() + "/api/data/v9.2/teammemberships?$select=teamid&$filter=systemuserid eq " + userId;
+
+    req.open("GET", url, false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                var results = JSON.parse(this.response).value;
+                for (var i = 0; i < results.length; i++) {
+                    userTeamMembership.push(results[i]["teamid"]);
+                }
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+
+    return userTeamMembership;
 }
 
 function UpdateRecordById(entityName, entityId, attributeName, attributeValue) {
