@@ -11,7 +11,7 @@ function submissionBusinessRules(formContext) {
     debugger;
     // Filter solicitations by validity range
     var today = new Date();
-    today = today.getFullYear().toString() + "-" + (today.getMonth()+1).toString() + "-" + today.getDate().toString();
+    today = today.getFullYear().toString() + "-" + (today.getMonth() + 1).toString() + "-" + today.getDate().toString();
     var fetchXml = "";
     fetchXml += "<filter type='and'>";
     fetchXml += "<filter type='or'>";
@@ -36,6 +36,37 @@ function submissionBusinessRules(formContext) {
 
     // 
     parentXrmPage.getControl("avtex_submissionsolicitationid").addPreSearch(function () { parentXrmPage.getControl("avtex_submissionsolicitationid").addCustomFilter(fetchXml); });
+    // 2397
+    var submissionType = parentXrmPage.getAttribute("av_submissiontypeid").getValue();
+    if (submissionType != null) {
+        var submissionTypeRecord = FetchRecord("av_submissiontype", removeCurlyBrackets(submissionType[0].id), ["av_name"]);
+        switch (submissionTypeRecord["av_name"]) {
+            case "EZ BAA (Abstract)":
+                // Set appropriate Technical Review subgrid
+                var tabSubgrids = parentXrmPage.ui.tabs.get("tab_7"); // Label: EZ-BAA Technical Review
+                if (tabSubgrids != null) {
+                    var abstractSection = tabSubgrids.sections.get("tab_7_section_2");
+                    var fullSection = tabSubgrids.sections.get("tab_7_section_3");
+                    if (abstractSection != null && fullSection != null) {
+                        abstractSection.setVisible(true);
+                        fullSection.setVisible(false);
+                    }
+                }
+                break;
+            case "EZ BAA (Full Proposal)":
+                // Set appropriate Technical Review subgrid
+                var tabSubgrids = parentXrmPage.ui.tabs.get("tab_7"); // Label: EZ-BAA Technical Review
+                if (tabSubgrids != null) {
+                    var abstractSection = tabSubgrids.sections.get("tab_7_section_2");
+                    var fullSection = tabSubgrids.sections.get("tab_7_section_3");
+                    if (abstractSection != null && fullSection != null) {
+                        abstractSection.setVisible(false);
+                        fullSection.setVisible(true);
+                    }
+                }
+                break;
+        }
+    }
 }
 
 
