@@ -470,6 +470,39 @@ namespace COIAssessment
                                             // END REVIEW creation
                                         }
                                     }
+                                    // Ensure that PGBCH/Designee has read-only access to all abstract tech reviews
+                                    FilterExpression filterPbd = new FilterExpression();
+                                    filterPbd.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    filterPbd.AddCondition("av_name", ConditionOperator.Equal, "Program Branch Chief/Designee");
+                                    Entity rolePbd = FetchMultipleRecords("av_assignmenttype", filterPbd, new ColumnSet(false), service).FirstOrDefault();
+                                    if (rolePbd != null)
+                                    {
+                                        FilterExpression filterAbstractAssignmentPbd = new FilterExpression();
+                                        filterAbstractAssignmentPbd.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                                        filterAbstractAssignmentPbd.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                        filterAbstractAssignmentPbd.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, rolePbd.Id);
+                                        filterAbstractAssignmentPbd.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                        var absAssignmentPbd = FetchMultipleRecords("av_workflowstepassignment", filterAbstractAssignmentPbd, new ColumnSet(new string[] { "av_assignmenttypeid", "av_name" }), service).FirstOrDefault();
+                                        if (absAssignmentPbd !=  null)
+                                        {
+                                            //
+                                            FilterExpression filterAllAbstract = new FilterExpression();
+                                            filterAllAbstract.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                            filterAllAbstract.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                            List<Entity> abstractList = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAllAbstract, new ColumnSet(false), service);
+                                            foreach (var singleAbstract in abstractList)
+                                            {
+                                                tracer.Trace("Connecting abstract {0} at {1}", singleAbstract.Id, DateTime.Now);
+                                                PrincipalAccess userAccess = new PrincipalAccess();
+                                                userAccess.Principal = new EntityReference() { LogicalName="systemuser", Id= user.Id };
+                                                userAccess.AccessMask = AccessRights.ReadAccess;
+                                                GrantAccessRequest accessRequest = new GrantAccessRequest();
+                                                accessRequest.PrincipalAccess = userAccess;
+                                                accessRequest.Target = new EntityReference() { LogicalName = "avtex_abstracttechnicalreview", Id = singleAbstract.Id };
+                                                service.Execute(accessRequest);
+                                            }
+                                        }
+                                    }
                                 }
                                 // end 2274
                             }
