@@ -57,7 +57,7 @@ namespace SubmissionAssignment
                         if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
                             // skip verification if creation triggered by another process - Normally Submission Create
-                            VerifyIfClearedUser(entity.GetAttributeValue<EntityReference>("av_submissionid").Id, context.UserId, service, tracer);
+                            VerifyIfClearedUser(entity.GetAttributeValue<EntityReference>("av_submissionid").Id, context.InitiatingUserId, service, tracer);
                         }
 
                         if (parentSubmission != null)
@@ -111,6 +111,7 @@ namespace SubmissionAssignment
                                     if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
                                     {
                                         CreateAbstractTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                        GetReadOnlyAccessToAbstractReviews(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     }
                                     //  2290
                                     if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Full Proposal)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
@@ -287,7 +288,7 @@ namespace SubmissionAssignment
                         if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
                             // skip if launched from another plugin or workflow
-                            VerifyIfClearedUser(parentSubmissionId, context.UserId, service, tracer);
+                            VerifyIfClearedUser(parentSubmissionId, context.InitiatingUserId, service, tracer);
                             // get 1st workflow step
                             FilterExpression filterWorkflowStep = new FilterExpression();
                             filterWorkflowStep.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -662,9 +663,27 @@ namespace SubmissionAssignment
                 tracer.Trace("New AbstractTechReview created ({0})", newBaaReviewId);
             }
         }
+        public void GetReadOnlyAccessToAbstractReviews(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            FilterExpression filterAllAbstract = new FilterExpression();
+            filterAllAbstract.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+            filterAllAbstract.AddCondition("statecode", ConditionOperator.Equal, 0);
+            List<Entity> abstractList = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAllAbstract, new ColumnSet(false), service);
+            foreach (var singleAbstract in abstractList)
+            {
+                tracer.Trace("Connecting abstract {0} at {1}", singleAbstract.Id, DateTime.Now);
+                PrincipalAccess userAccess = new PrincipalAccess();
+                userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                userAccess.AccessMask = AccessRights.ReadAccess;
+                GrantAccessRequest accessRequest = new GrantAccessRequest();
+                accessRequest.PrincipalAccess = userAccess;
+                accessRequest.Target = new EntityReference() { LogicalName = "avtex_abstracttechnicalreview", Id = singleAbstract.Id };
+                service.Execute(accessRequest);
+            }
+        }
 
-        // 2290
-        public void CreateFullProposalTechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
+            // 2290
+            public void CreateFullProposalTechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
         {
             // Create Full Proposal Tech Review record if it doesn't exist already
             FilterExpression filterExisting = new FilterExpression();
