@@ -39,7 +39,7 @@ namespace PortalSubmission
 
             try
             {
-               /* if (portalSubmission.Contains("avtex_clone"))
+                if (portalSubmission.Contains("avtex_clone"))
                 {
                     if (portalSubmission.GetAttributeValue<bool>("avtex_clone") == true)
                     {
@@ -47,7 +47,7 @@ namespace PortalSubmission
                     }
                 }
 
-                /*if (portalSubmission.Contains("avtex_proposaltype"))
+                if (portalSubmission.Contains("avtex_proposaltype"))
                 {
                     if (portalSubmission.GetAttributeValue<OptionSetValue>("avtex_proposaltype").Value != 857220003 ) //abstract
                     {
@@ -58,7 +58,7 @@ namespace PortalSubmission
                 {
                     return;
                 }
-                */
+                
 
                 if (portalSubmission.Contains("avtex_primarycontact"))
                 {
