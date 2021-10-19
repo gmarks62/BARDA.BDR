@@ -5,34 +5,54 @@ loadOrganizations();
     $('#InsertButton').hide();
 });
 
+function getURL(){
+if (window.location.host.indexOf("dev") > -1){
+  return "https://prod-24.usgovtexas.logic.azure.us:443/workflows/afc54dd895d8446cade49b1e5463aae0/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=3PSWcfTxaf2OQtvp3Vhd3KYH4lXsodMSGFmpQrowtDc";
+}
+else if (window.location.host.indexOf("test") > -1){
+  return "https://prod-03.usgovtexas.logic.azure.us:443/workflows/a96d75959fa143d69b7949c4de6e0c9c/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=4yPTzv8Q0aXCQhbB22hJwNKBGmEPeQfo1CTkzersuC8";
+}
+else if (window.location.host.indexOf("training") > -1){
+ return "https://prod-22.usgovtexas.logic.azure.us:443/workflows/258251105760465c8c07e6a9aeb466dd/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ef4raz-en0Bw4Q0yMzTRBwi-T1pLwiSaJWJL311YHBQ";
+}
+}
+
 function checkContactExist(){
     var email = $("#emailaddress1").val();
+var fullname = $("#firstname").val() + " " +$("#lastname").val();
+     var url = getURL();
+     var dataRequest = {
+        email: email
+    };
 
-var url = window.location.protocol+"//"+window.location.hostname +"/getContactByEmail?email="+email;
-console.log(url);
- $.get(url,   function(data) {
-console.log(data);
-var contacts = JSON.parse(data.trim());
-console.log(contacts);
-if (contacts.length == 0){
-    $('#InsertButton').click();
-}
-else {
-    $("#save_error").show();
-    opener.callParent(contacts[0].id,contacts[0].name);
-    //setTimeout(function(){ window.close(); }, 3000);
-}
+     $.ajax({
+        type: "POST",
+        contentType: "application/json; charset=utf-8",
+        datatype: "json",
+        url: url,
+        data: JSON.stringify(dataRequest),
+        beforeSend: function (XMLHttpRequest) {
+            XMLHttpRequest.setRequestHeader("Accept", "application/json");
+        },
+        async: false,
+        success: function (data, textStatus, xhr) {
+            if (data.Contact == null){
+                opener.callParent(null,fullname);
+                 $('#InsertButton').click();
+            }
+            else {
+                var contact = data.Contact;
+                // $("#save_error").show();
+    opener.callParent(contact.contactid,contact.fullname);
+    window.close();
+            }
+        },
+        error: function (data, textStatus, xhr) {
+        console.log(data.Contact);
+        }
+    }).done(function() {
+       });
 
-  })
-  .done(function() {
-   // alert( "second success" );
-  })
-  .fail(function() {
-    alert( "error" );
-  })
-  .always(function() {
-    //alert( "finished" );
-    });
 }
 
 function loadOrganizations(){
@@ -42,10 +62,13 @@ function loadOrganizations(){
    var orgs = JSON.parse(data.trim());
 if (orgs.length > 0){
     $("#parentcustomerid option").remove();
+     $("#parentcustomerid").append($('<option></option>').attr('value', '').text('--'));
     $.each(orgs, function (key, entry) {
     $("#parentcustomerid").append($('<option></option>').attr('value', entry.id).text(entry.name));
   })
-  $("#parentcustomerid option[value='"+currentUserAccountId+"']").attr("selected", true);
+  //$("#parentcustomerid option[value='"+currentUserAccountId+"']").attr("selected", true);
+ 
+  $("#parentcustomerid option[value='']").attr("selected", true);
 }
      })
      .fail(function() {
