@@ -96,6 +96,30 @@ namespace COIAssessment
                         }
 
                     }
+                    // 2405 - Need to DUPLICATE fields for Viewing before Submission is accessible
+                    if (context.MessageName == "Create")
+                    {
+                        if (entity.Contains("av_submissionid") && entity["av_submissionid"] != null)
+                        {
+                            Entity submission = service.Retrieve(entity.GetAttributeValue<EntityReference>("av_submissionid").LogicalName,
+                                entity.GetAttributeValue<EntityReference>("av_submissionid").Id,
+                                new ColumnSet(new string[] { "avtex_organizationid", "avtex_submissionid", "avtex_submittedon" }));
+                            if (submission.Contains("avtex_organizationid"))
+                            {
+                                Entity account = service.Retrieve("account", submission.GetAttributeValue<EntityReference>("avtex_organizationid").Id, new ColumnSet(new string[] { "name" }));
+                                entity["avtex_organization"] = account.GetAttributeValue<string>("name");
+                            }
+                            if (submission.Contains("avtex_submissionid"))
+                            {
+                                entity["avtex_submissionuniqueid"] = submission.GetAttributeValue<string>("avtex_submissionid");
+                            }
+                            if (submission.Contains("avtex_submittedon"))
+                            {
+                                entity["avtex_submitteddate"] = submission.GetAttributeValue<DateTime>("avtex_submittedon");
+                            }
+                        }
+                    }
+                    // END 2405
                 }
 
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
