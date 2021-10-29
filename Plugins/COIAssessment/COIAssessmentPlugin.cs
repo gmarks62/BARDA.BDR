@@ -541,7 +541,9 @@ namespace COIAssessment
                                 FilterExpression filterNonTech = new FilterExpression();
                                 filterNonTech.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 // As per 2282 - Removed "Technical Review Observer", "TEP Reviewer"
-                                filterNonTech.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief/Designee", "SSEB", "SSA", "TEP Chair" });//Technical Review Observer 1702// 2120 added TEP Chair
+                                filterNonTech.AddCondition("av_name", ConditionOperator.In,
+                                    new string[] { "Program Branch Chief/Designee", "SSEB", "SSA", "TEP Chair", "Contracting Officer",
+                                        "Contracting Branch Chief", "SSEB", "SSA" });//Technical Review Observer 1702// 2120 added TEP Chair
                                 var nonTechReviewers = FetchMultipleRecords("av_assignmenttype", filterNonTech, new ColumnSet(false), service);
                                 // match existing submission assignments
                                 if (nonTechReviewers.Count() > 0)
@@ -567,7 +569,7 @@ namespace COIAssessment
                                     }
                                 }
                                 // 1814 & 1562 - Finally share submission with user since COI cleared
-                                // Share record
+                                // Share submission record
                                 PrincipalAccess userAccess = new PrincipalAccess();
                                 userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = user.Id };
                                 userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
@@ -577,10 +579,37 @@ namespace COIAssessment
                                 service.Execute(accessRequest);
                                 tracer.Trace("Submission was shared with {0} after COI cleared", user.Id);
 
-                                //
+                                // 2486
+                                FilterExpression filterTechReviewers = new FilterExpression();
+                                filterTechReviewers.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                filterTechReviewers.AddCondition("av_name", ConditionOperator.In,
+                                    new string[] { "TEP Reviewer", "Technical Review Observer" });
+                                var techReviewers = FetchMultipleRecords("av_assignmenttype", filterTechReviewers, new ColumnSet(false), service);
+                                // 
+                                if (techReviewers.Count() > 0)
+                                {
+                                    tracer.Trace("Technical Reviewer");
+                                    FilterExpression filterTechAssignment = new FilterExpression();
+                                    filterTechAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                                    filterTechAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                    Guid[] techAssignmentTypes = new Guid[nonTechReviewers.Count()];
+                                    for (var i = 0; i < techReviewers.Count(); i++)
+                                    {
+                                        techAssignmentTypes[i] = techReviewers[i].Id;
+                                    }
+                                    filterTechAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, techAssignmentTypes));
+                                    filterTechAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    var singleTechAssignment = FetchMultipleRecords("av_workflowstepassignment", filterTechAssignment, new ColumnSet(false), service).FirstOrDefault();
+                                    if (singleTechAssignment != null)
+                                    {
+                                        // Create BAATechnical Review
+                                        Entity parentSubmissionRecord = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" }));
+                                        CreateBAATechnicalReview(parentSubmissionRecord, user.Id, service, tracer);
+                                        tracer.Trace("BAA Tech Review created for {0} from COI plugin", user.Id);
+                                    }
+                                }
                             }
                         }
-
                     }
                 }
                 // Create Key PersonnelCOI (from Nune)
@@ -755,6 +784,212 @@ namespace COIAssessment
                 service.Execute(accessRequest);
                 tracer.Trace("Share successful");
             }
+        }
+        // 2120 Spreadsheet - Create & share BAA Tech Review
+        public void CreateBAATechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            // Create BAA Tech Review record if it doesn't exist already
+            FilterExpression filterExisting = new FilterExpression();
+            filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+            filterExisting.AddCondition("ownerid", ConditionOperator.Equal, userId);
+            var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
+            if (existingTEPReview == null)
+            {
+                tracer.Trace("New BAATechReview needed");
+                var submissionName = submissionRecord.GetAttributeValue<string>("av_name");
+                Entity newBaaTechReview = new Entity("avtex_baatechnicalreview");
+                newBaaTechReview["avtex_submissionid"] = submissionRecord.ToEntityReference();
+                newBaaTechReview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
+                newBaaTechReview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                Guid newBaaReviewId = service.Create(newBaaTechReview);
+                tracer.Trace("New BAATechReview created ({0})", newBaaReviewId);
+                // Share based on spreadsheet 2120
+                FilterExpression filterTEPChair = new FilterExpression();
+                filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
+                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee",
+                    "Contracting Branch Chief", "SSEB", "SSA"});
+                var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
+                //
+                if (tepChairId.Count() > 0)
+                {
+                    FilterExpression filterAssignment = new FilterExpression();
+                    //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                    filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+                    Guid[] costReviewerIds = new Guid[tepChairId.Count()];
+                    for (var i = 0; i < tepChairId.Count(); i++)
+                    {
+                        costReviewerIds[i] = tepChairId[i].Id;
+                    }
+
+                    filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, costReviewerIds));
+                    filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                    List<Entity> assignmentList = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                    foreach (var singleAssignment in assignmentList)
+                    {
+                        // Only share if COI cleared
+                        if (VerifyIfClearedUser(submissionRecord.Id, singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                        {
+                            PrincipalAccess userAccess = new PrincipalAccess();
+                            userAccess.Principal = singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid");
+                            userAccess.AccessMask = AccessRights.ReadAccess;
+                            GrantAccessRequest accessRequest = new GrantAccessRequest();
+                            accessRequest.PrincipalAccess = userAccess;
+                            accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = newBaaReviewId };
+                            service.Execute(accessRequest);
+                            tracer.Trace("Share new BAA Tech with {0} successful", singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
+                        }
+                    }
+                }
+            }
+        }
+        public bool VerifyIfClearedUser(Guid submissionId, Guid userId, IOrganizationService service, ITracingService tracer)
+        {
+            bool isClear = false;
+            // First check if current user is excluded from COI
+            bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = userId }, submissionId, tracer, service);
+            if (isExcluded)
+            {
+                return true;
+            }
+            // Check if user does have a COI or needs to create one
+            //
+            FilterExpression filterCOI = new FilterExpression();
+            filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+            filterCOI.AddCondition("av_userid", ConditionOperator.Equal, userId);
+            var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
+            if (associatedCOI == null)
+            {
+                //throw new InvalidPluginExecutionException("Cannot update disposition until a COI Assessment record is created for current user.");
+            }
+            else
+            {
+                if (associatedCOI.Contains("avtex_overallstatus"))
+                {
+                    var coiStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", associatedCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                    if (coiStatus != "No Conflict" && coiStatus != "Override Conflict")
+                    {
+                        //throw new InvalidPluginExecutionException("Cannot update disposition until COI clears.");
+                    }
+                    else
+                    {
+                        isClear = true;
+                        tracer.Trace("COI Passed");
+                    }
+                }
+                else
+                {
+                    throw new InvalidPluginExecutionException("Cannot update disposition until COI clears.");
+                }
+            }
+            return isClear;
+        }
+
+        private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
+        {
+            // 1624
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+            return CheckIfExcluded(entityReference, entity, tracer, service);
+        }
+
+        private bool CheckIfExcluded(EntityReference userReference, Entity submissionEntity, ITracingService tracer, IOrganizationService service)
+        {
+            // 1624
+            bool isExcluded = false;
+            List<Guid> shouldExclude = new List<Guid>();
+            List<Guid> shouldInclude = new List<Guid>();
+            Guid contractingBranchChief = new Guid();
+            if (submissionEntity.Contains("avtex_contractingbranchchiefuserid"))
+            {
+                contractingBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+                shouldExclude.Add(contractingBranchChief);
+            }
+            Guid programBranchChief = new Guid();
+            if (submissionEntity.Contains("avtex_programbranchchiefuserid"))
+            {
+                programBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+                shouldInclude.Add(programBranchChief);
+            }
+            Guid contractingOfficer = new Guid();
+            if (submissionEntity.Contains("avtex_contractingofficeruserid"))
+            {
+                contractingOfficer = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+                shouldExclude.Add(contractingOfficer);
+            }
+            Guid costReviewer = new Guid();
+            if (submissionEntity.Contains("avtex_costreviewer"))
+            {
+                costReviewer = submissionEntity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+                shouldExclude.Add(costReviewer);
+            }
+            Guid seeb = new Guid();
+            if (submissionEntity.Contains("avtex_sseb"))
+            {
+                seeb = submissionEntity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+                shouldInclude.Add(seeb);
+            }
+            Guid saa = new Guid();
+            if (submissionEntity.Contains("avtex_ssa"))
+            {
+                saa = submissionEntity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+                shouldInclude.Add(saa);
+            }
+            Guid tepChair = new Guid();
+            if (submissionEntity.Contains("avtex_tepuserid"))
+            {
+                tepChair = submissionEntity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+                shouldInclude.Add(tepChair);
+            }
+            IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
+                                                  where x.Equals(userReference.Id)
+                                                  select x;
+            if (belongsToExcluded.Count() > 0)
+            {
+                isExcluded = true;
+                tracer.Trace("Should be excluded");
+            }
+            IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
+                                                  where x.Equals(userReference.Id)
+                                                  select x;
+            if (belongsToIncluded.Count() > 0)
+            {
+                isExcluded = false;
+                tracer.Trace("Should NOT be excluded");
+            }
+            // 1562 verify membership to "Contracting Group"
+            if (VerifyMembershipContractingGroupTeam(userReference, service))
+            {
+                isExcluded = true;
+            }
+            //
+
+            return isExcluded;
+        }
+
+        public bool VerifyMembershipContractingGroupTeam(EntityReference userReference, IOrganizationService service)
+        {
+            bool isMember = false;
+            FilterExpression filterTeam = new FilterExpression();
+            filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
+            var teamRecord = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+            if (teamRecord != null)
+            {
+                FilterExpression filterMembership = new FilterExpression();
+                filterMembership.AddCondition("teamid", ConditionOperator.Equal, teamRecord.Id);
+                filterMembership.AddCondition("systemuserid", ConditionOperator.Equal, userReference.Id);
+                var membershipRecord = FetchMultipleRecords("teammembership", filterMembership, new ColumnSet(false), service).FirstOrDefault();
+                if (membershipRecord != null)
+                {
+                    isMember = true;
+                }
+            }
+            else
+            {
+                throw new InvalidPluginExecutionException("'Contracting Group' team has not been configured. Please consult with your System Administrator.");
+            }
+
+            return isMember;
         }
 
         public enum PluginStages
