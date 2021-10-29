@@ -39,7 +39,17 @@ namespace WorkflowStep
                 // FOR DBUGGING
                 foreach (var singleAttribute in entity.Attributes)
                 {
-                    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                    if (singleAttribute.Value != null)
+                    {
+                        if (singleAttribute.Value.GetType().Name.ToLower().IndexOf("entityreference") == -1)
+                        {
+                            tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                        }
+                        else
+                        {
+                            tracer.Trace("{0}:{1}", singleAttribute.Key, ((EntityReference)singleAttribute.Value).Id);
+                        }
+                    }
                 }
                 // END DEBUGGING
 
@@ -105,6 +115,7 @@ namespace WorkflowStep
                 // Post-Operation/Create/Update
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
+                    tracer.Trace("Post {0} for WorkflowStep", context.MessageName);
                     // First determine whether the record should be in read only mode, meaning that it has a value in av_iscompleted and the step is not active
                     // and the change is made on the form
                     //if (context.MessageName == "Update" && context.Depth == 1)
@@ -226,6 +237,7 @@ namespace WorkflowStep
                         //var newIscompletedStatus = GetOptionSetValueValue("av_workflowstep", "av_iscompleted", "Currently Active", service);
                         updatedWorkflowStep["av_currentlyactive"] = true;
                         service.Update(updatedWorkflowStep);
+                        tracer.Trace("Workflowstep deadline updated");
                         // find parent submission and update the CurrentStepDeadline
                         EntityReference workflowId = new EntityReference();
                         EntityReference stepId = new EntityReference();
@@ -244,25 +256,33 @@ namespace WorkflowStep
                             // 1264 - Ensure that we can execute the associated workflows on 'activation' on the very 1st step
                             if (entity.GetAttributeValue<int>("av_displayorder") == 1)
                             {
+                                tracer.Trace("Create FIRST workflow step");
                                 // First get parent template
                                 var templateId = entity.GetAttributeValue<EntityReference>("av_workflowtemplateid").Id;
                                 FilterExpression filterworkflowsOwnStep = new FilterExpression();
                                 filterworkflowsOwnStep.AddCondition("av_workflowtemplateid", ConditionOperator.Equal, templateId);
                                 //filterworkflowsOwnStep.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 filterworkflowsOwnStep.AddCondition("av_runonactivation", ConditionOperator.Equal, true);
-                                var nextStepExtensionList = FetchMultipleRecords("av_workflowstepextension", filterworkflowsOwnStep, new ColumnSet(new string[] { "av_workflowid" }), service);
+                                List<Entity> nextStepExtensionList = FetchMultipleRecords("av_workflowstepextension", filterworkflowsOwnStep, new ColumnSet(new string[] { "av_workflowid" }), service);
+                                if (nextStepExtensionList != null)
+                                {
+                                    tracer.Trace("Extensions to run on activation: {0}", nextStepExtensionList.Count);
+                                }
                                 foreach (var singleWorkflow in nextStepExtensionList)
                                 {
-                                    if (singleWorkflow.Contains("av_workflowid"))
+                                    if (singleWorkflow.Contains("av_workflowid") && singleWorkflow["av_workflowid"] != null)
                                     {
+                                        tracer.Trace("Processing workflow id : {0}", singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id);
                                         string targetEntityName = FetchWorkflowTarget(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id, service);
                                         switch (targetEntityName)
                                         {
                                             case "av_submission":
                                                 LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), entity.GetAttributeValue<EntityReference>("av_submissionid").Id.ToString(), service);
+                                                tracer.Trace("ran for submission");
                                                 break;
                                             case "av_workflowstep":
                                                 LaunchWorkflow(singleWorkflow.GetAttributeValue<EntityReference>("av_workflowid").Id.ToString(), context.PrimaryEntityId.ToString(), service);
+                                                tracer.Trace("ran for workflow step");
                                                 break;
                                         }
 
@@ -290,7 +310,7 @@ namespace WorkflowStep
                         updatedsubmission.Id = submissionReference.Id;
                         updatedsubmission["av_currentstepdeadline"] = newDeadline;
                         service.Update(updatedsubmission);
-
+                        tracer.Trace("Submission updated from post create");
                     }
                     // In case that the individual duration of a workflow step changes
                     if (entity.Contains("av_maximumduration") &&
