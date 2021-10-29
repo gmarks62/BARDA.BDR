@@ -96,13 +96,16 @@ namespace SubmissionAssignment
                                             service.Create(newCostReviewer);
                                         }
                                     }
+                                    // 2120 (spreadsheet)
+                                    ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
                                 case "Contracting Branch Chief":
                                     updatedSubmission.Attributes.Add("avtex_contractingbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     // # 2032
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
-
+                                    // 2120 (Spreadsheet)
+                                    ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
                                 case "Program Branch Chief/Designee":
                                     updatedSubmission.Attributes.Add("avtex_programbranchchiefuserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
@@ -118,6 +121,8 @@ namespace SubmissionAssignment
                                     {
                                         CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     }
+                                    // 2120 (Spreadsheet)
+                                    ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     //
                                     break;
                                 case "TEP Reviewer":
@@ -145,10 +150,14 @@ namespace SubmissionAssignment
                                 case "SSA":
                                     updatedSubmission.Attributes.Add("avtex_ssa", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);// #1614
+                                    // 2120 (Spreadsheet)
+                                    ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
                                 case "SSEB":
                                     updatedSubmission.Attributes.Add("avtex_sseb", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);// #1614
+                                    // 2120 (Spreadsheet)
+                                    ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
                                 case "Program Officer":
                                     updatedSubmission.Attributes.Add("avtex_programofficerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });//1770
@@ -590,22 +599,25 @@ namespace SubmissionAssignment
 
         public void ConnectBAATechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
         {
-            // 2120
-            // fetch existing BAA tech reviews
-            FilterExpression filterExisting = new FilterExpression();
-            filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
-            filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
-            var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service);
-            foreach(var singleBaaTechReview in existingTEPReview)
+            if (HasCOICleared(submissionRecord.Id, userId, service, tracer))
             {
-                PrincipalAccess userAccess = new PrincipalAccess();
-                userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = userId };
-                userAccess.AccessMask = AccessRights.ReadAccess;
-                GrantAccessRequest accessRequest = new GrantAccessRequest();
-                accessRequest.PrincipalAccess = userAccess;
-                accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = singleBaaTechReview.Id };
-                service.Execute(accessRequest);
-                tracer.Trace("Shared {0} with TEP Chair successful", singleBaaTechReview.Id);
+                // 2120
+                // fetch existing BAA tech reviews
+                FilterExpression filterExisting = new FilterExpression();
+                filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+                filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+                var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service);
+                foreach (var singleBaaTechReview in existingTEPReview)
+                {
+                    PrincipalAccess userAccess = new PrincipalAccess();
+                    userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                    userAccess.AccessMask = AccessRights.ReadAccess;
+                    GrantAccessRequest accessRequest = new GrantAccessRequest();
+                    accessRequest.PrincipalAccess = userAccess;
+                    accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = singleBaaTechReview.Id };
+                    service.Execute(accessRequest);
+                    tracer.Trace("Shared {0} with TEP Chair successful", singleBaaTechReview.Id);
+                }
             }
         }
 
