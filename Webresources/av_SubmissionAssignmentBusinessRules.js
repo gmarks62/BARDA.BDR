@@ -7,11 +7,18 @@ var entityName = "";
 var entityId = "";
 // 2119 - formContext.getEventArgs().preventDefault();
 var canSave = true;
+// 2508
+var assignmentTypeId = null;
+var submissionId = null;
+var assignmentTypeName = "";
 
 function enforceUserSelection(formContext) {
     LoadFormContext(formContext);
+    debugger;
     var assignmentType = parentXrmPage.getAttribute("av_assignmenttypeid").getValue();
     if (assignmentType != null) {
+        assignmentTypeId = assignmentType[0].id;// 2508
+        submissionId = parentXrmPage.getAttribute("av_submissionid").getValue()[0].id; // 2508
         if (assignmentType[0].name == "Unassign") {
             parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("none");
             parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
@@ -19,7 +26,8 @@ function enforceUserSelection(formContext) {
             parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
             parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
         }
-        switch (assignmentType[0].name) {
+        assignmentTypeName = assignmentType[0].name;
+        switch (assignmentTypeName) {
             case "Sub-assignment":
                 // set visible
                 parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(true);
@@ -208,9 +216,9 @@ function enforceUserSelection(formContext) {
                 var contractingOfficer = submissionRecord["_avtex_contractingofficeruserid_value"];
                 // 2033 Contract Specialist
                 var contractSpecialist = null;
-                var assignmentTypeName = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq 'Contract Specialist'",["av_assignmenttypeid"]);
-                if (assignmentTypeName.length > 0) {
-                    var specialistId = assignmentTypeName[0]["av_assignmenttypeid"];
+                var specialistRecord = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq 'Contract Specialist'",["av_assignmenttypeid"]);
+                if (specialistRecord.length > 0) {
+                    var specialistId = specialistRecord[0]["av_assignmenttypeid"];
                     var assignedSpecialistRecord = FetchRecordsWithFilter("av_workflowstepassignment",
                         "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id + "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" + specialistId + "'",
                         ["av_workflowstepassignmentid"]);
@@ -308,6 +316,8 @@ function enforceUserSelection(formContext) {
                 break;
         }
     }
+  
+    
 }
 
 function CheckIfCanSave(formContext) {
@@ -316,6 +326,38 @@ function CheckIfCanSave(formContext) {
     var saveType = null;
     if (formContext.getEventArgs() != null) {
         saveType = formContext.getEventArgs().getSaveMode();
+        // 2508
+        if (canSave) {
+            var existingSubmissionAssignment = FetchRecordsWithFilter("av_workflowstepassignment", "filter=_av_assignmenttypeid_value eq '" +
+                assignmentTypeId + "' and _av_submissionid_value eq '" +
+                submissionId + "' and _av_assignedtouserid_value eq '" +
+                parentXrmPage.getAttribute("av_assignedtouserid").getValue()[0].id + "'", ["av_workflowstepassignmentid"]);
+            if (existingSubmissionAssignment.length > 0) {
+                canSave = false;
+                parentXrmPage.ui.setFormNotification("User has already been selected for this assignment type.", "WARNING", "dupAssignment");
+            }
+            // Clear previous assignments for selected roles (those with presence in the Submission entity)
+            const typesThatNeedClearance = [
+                { key: "Program Officer" },
+                { key: "TEP Chair" },
+                { key: "Contracting Officer" },
+                { key: "SSA" },
+                { key: "Cost Reviewer" },
+                { key: "SSEB" },
+                { key: "Program Branch Chief/Designee" },
+                { key: "Contracting Branch Chief" }
+            ];
+            if (typesThatNeedClearance.find(function (value) { return value.key == assignmentTypeName })) {
+                var submissionAssignmentToDelete = FetchRecordsWithFilter("av_workflowstepassignment", "filter=_av_assignmenttypeid_value eq '" +
+                    assignmentTypeId + "' and _av_submissionid_value eq '" + submissionId + "' and _av_assignedtouserid_value ne '" +
+                    parentXrmPage.getAttribute("av_assignedtouserid").getValue()[0].id + "'", ["av_workflowstepassignmentid"]);
+                for (var i = 0; i < submissionAssignmentToDelete.length; i++) {
+                    DeleteRecordById("av_workflowstepassignment", submissionAssignmentToDelete[i]["av_workflowstepassignmentid"]);
+                }
+            }
+            //
+        }
+        // END 2508 (Note: If any of the roles present in the submission record changes, the submission plugin should clear the corresponding assignment)
         if (!canSave) {
             // Prevent save if CANCEL selected
             if (saveType == 1 || saveType == 2 || saveType == 59 || saveType == 70) {
@@ -417,6 +459,46 @@ function FetchEntitySetName(entityName) {
     };
     req.send();
     return entitySetName;
+}
+
+
+function DeleteRecordById(entityName, entityId) {
+    var fetchedRecord = null;
+    var req = new XMLHttpRequest();
+    req.open("DELETE", getClientUrl() + "/api/data/v9.2/" + FetchEntitySetName(entityName) + "(" + removeCurlyBrackets(entityId) + ")", false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 204) {
+                console.log("Successful delete");
+            }
+            else {
+                var responseError = JSON.parse(this.response);
+                if (typeof responseError.error != "undefined") {
+                    //
+                    var compositeMessage = responseError.error["message"];
+                    var alertStrings = { text: compositeMessage, title: "Error" };
+                    var alertOptions = { height: 120, width: 260 };
+                    parent.Xrm.Navigation.openAlertDialog(alertStrings, alertOptions).then(
+                        function (success) {
+                            console.log("Error Alert dialog closed");
+                        },
+                        function (error) {
+                            console.log(error.message);
+                        }
+                    );
+                    //
+                    console.log(responseError.error["message"]);
+                }
+            }
+        }
+    };
+    req.send();
 }
 
 function removeCurlyBrackets(stringToClean) {
