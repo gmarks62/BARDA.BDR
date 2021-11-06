@@ -6,6 +6,15 @@ var entitySetName = "";
 var entityName = "";
 var entityId = "";
 
+var formType = null;
+var FORM_TYPE_CREATE = 1;
+var FORM_TYPE_UPDATE = 2;
+var FORM_TYPE_READ_ONLY = 3;
+var FORM_TYPE_DISABLED = 4;
+var FORM_TYPE_QUICK_CREATE = 5;
+var FORM_TYPE_BULK_EDIT = 6;
+
+
 function submissionBusinessRules(formContext) {
     LoadFormContext(formContext);
     debugger;
@@ -65,6 +74,13 @@ function submissionBusinessRules(formContext) {
                     }
                 }
                 break;
+        }
+    }
+    // 2285 Make 'Proposal Type' read-only when not in create mode
+    formType = parentXrmPage.ui.getFormType();
+    if (formType != FORM_TYPE_CREATE && formType != FORM_TYPE_QUICK_CREATE) {
+        if (parentXrmPage.getControl("avtex_proposaltype")) {
+            parentXrmPage.getControl("avtex_proposaltype").setDisabled(true);
         }
     }
 }
