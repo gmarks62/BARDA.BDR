@@ -556,14 +556,22 @@ namespace WorkflowStep
             tracer.Trace("submissionBpfInstanceResponse count {0}", submissionBpfInstanceResponse.Processes.Entities.Count);
             if (submissionBpfInstanceResponse.Processes.Entities.Count > 0)
             {
-                
-                
-                
-                var instanceId = submissionBpfInstanceResponse.Processes.Entities[0].Id; // active process
+                int activeBpfIndex = 0;
+                foreach(var activeBpf in submissionBpfInstanceResponse.Processes.Entities)
+                {
+                    tracer.Trace("Comparing {0}, {1}", activeBpf.GetAttributeValue<EntityReference>("processid").Id, nextStepRecord.GetAttributeValue<EntityReference>("av_workflowid").Id);
+                    if (activeBpf.GetAttributeValue<EntityReference>("processid").Id == nextStepRecord.GetAttributeValue<EntityReference>("av_workflowid").Id)
+                    {
+                        break;
+                    }
+                    activeBpfIndex++;
+                }
+                tracer.Trace("BPF Index to use: {0}", activeBpfIndex);
+                var instanceId = submissionBpfInstanceResponse.Processes.Entities[activeBpfIndex].Id; // active process
                 tracer.Trace("BPF ID : {0}", instanceId.ToString());
                 // 1815 Since we have multiple BPFs, need to retrieve name dynamically
-                tracer.Trace("Fetching workflow with id {0}", submissionBpfInstanceResponse.Processes.Entities[0].Id);
-                var bpfName = submissionBpfInstanceResponse.Processes.Entities[0].GetAttributeValue<string>("name");
+                tracer.Trace("Fetching workflow with id {0}", nextStepRecord.GetAttributeValue<EntityReference>("av_workflowid").Id);
+                var bpfName = submissionBpfInstanceResponse.Processes.Entities[activeBpfIndex].GetAttributeValue<string>("name");
                 FilterExpression filterActiveBpf = new FilterExpression();
                 filterActiveBpf.AddCondition("name", ConditionOperator.Equal, bpfName);
                 var associatedProcess = FetchMultipleRecords("workflow", filterActiveBpf, new ColumnSet(new string[] { "uniquename" }), service).FirstOrDefault();
@@ -571,7 +579,7 @@ namespace WorkflowStep
                 var instanceLogicalName = associatedProcess.GetAttributeValue<string>("uniquename");
                 tracer.Trace("BPF Instance entity name: {0}", instanceLogicalName);
                 //
-                var currentStageId = submissionBpfInstanceResponse.Processes.Entities[0].GetAttributeValue<Guid>("processstageid");
+                var currentStageId = submissionBpfInstanceResponse.Processes.Entities[activeBpfIndex].GetAttributeValue<Guid>("processstageid");
                 //
                 if (nextStepRecord != null && currentStageId != nextStepRecord.GetAttributeValue<EntityReference>("av_processstageid").Id)
                 {
