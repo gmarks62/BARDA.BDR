@@ -554,7 +554,7 @@ namespace WorkflowStep
             };
             RetrieveProcessInstancesResponse submissionBpfInstanceResponse = (RetrieveProcessInstancesResponse)service.Execute(submissionBpfInstanceRequest);
             tracer.Trace("submissionBpfInstanceResponse count {0}", submissionBpfInstanceResponse.Processes.Entities.Count);
-            if (submissionBpfInstanceResponse.Processes.Entities.Count > 0)
+            if (submissionBpfInstanceResponse.Processes.Entities.Count > 0 && nextStepRecord != null && nextStepRecord.Contains("av_workflowid") && nextStepRecord["av_workflowid"] != null)
             {
                 int activeBpfIndex = 0;
                 foreach(var activeBpf in submissionBpfInstanceResponse.Processes.Entities)
