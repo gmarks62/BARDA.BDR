@@ -788,6 +788,7 @@ namespace COIAssessment
         // 2120 Spreadsheet - Create & share BAA Tech Review
         public void CreateBAATechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
         {
+            Guid BaaReviewId;
             // Create BAA Tech Review record if it doesn't exist already
             FilterExpression filterExisting = new FilterExpression();
             filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -802,46 +803,51 @@ namespace COIAssessment
                 newBaaTechReview["avtex_submissionid"] = submissionRecord.ToEntityReference();
                 newBaaTechReview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
                 newBaaTechReview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
-                Guid newBaaReviewId = service.Create(newBaaTechReview);
-                tracer.Trace("New BAATechReview created ({0})", newBaaReviewId);
-                // Share based on spreadsheet 2120
-                FilterExpression filterTEPChair = new FilterExpression();
-                filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
-                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee",
+                BaaReviewId = service.Create(newBaaTechReview);
+                tracer.Trace("New BAATechReview created ({0})", BaaReviewId);
+            }
+            else
+            {
+                BaaReviewId = existingTEPReview.Id;
+            }
+            // Share based on spreadsheet 2120
+            FilterExpression filterTEPChair = new FilterExpression();
+            filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee",
                     "Contracting Branch Chief", "SSEB", "SSA"});
-                var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
-                //
-                if (tepChairId.Count() > 0)
+            var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
+            //
+            if (tepChairId.Count() > 0)
+            {
+                FilterExpression filterAssignment = new FilterExpression();
+                //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+                Guid[] costReviewerIds = new Guid[tepChairId.Count()];
+                for (var i = 0; i < tepChairId.Count(); i++)
                 {
-                    FilterExpression filterAssignment = new FilterExpression();
-                    //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
-                    filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, submissionRecord.Id);
-                    Guid[] costReviewerIds = new Guid[tepChairId.Count()];
-                    for (var i = 0; i < tepChairId.Count(); i++)
-                    {
-                        costReviewerIds[i] = tepChairId[i].Id;
-                    }
+                    costReviewerIds[i] = tepChairId[i].Id;
+                }
 
-                    filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, costReviewerIds));
-                    filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
-                    List<Entity> assignmentList = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
-                    foreach (var singleAssignment in assignmentList)
+                filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, costReviewerIds));
+                filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                List<Entity> assignmentList = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                foreach (var singleAssignment in assignmentList)
+                {
+                    // Only share if COI cleared
+                    if (VerifyIfClearedUser(submissionRecord.Id, singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
                     {
-                        // Only share if COI cleared
-                        if (VerifyIfClearedUser(submissionRecord.Id, singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
-                        {
-                            PrincipalAccess userAccess = new PrincipalAccess();
-                            userAccess.Principal = singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid");
-                            userAccess.AccessMask = AccessRights.ReadAccess;
-                            GrantAccessRequest accessRequest = new GrantAccessRequest();
-                            accessRequest.PrincipalAccess = userAccess;
-                            accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = newBaaReviewId };
-                            service.Execute(accessRequest);
-                            tracer.Trace("Share new BAA Tech with {0} successful", singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
-                        }
+                        PrincipalAccess userAccess = new PrincipalAccess();
+                        userAccess.Principal = singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid");
+                        userAccess.AccessMask = AccessRights.ReadAccess;
+                        GrantAccessRequest accessRequest = new GrantAccessRequest();
+                        accessRequest.PrincipalAccess = userAccess;
+                        accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = BaaReviewId };
+                        service.Execute(accessRequest);
+                        tracer.Trace("Share new BAA Tech with {0} successful", singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
                     }
                 }
             }
+
         }
         public bool VerifyIfClearedUser(Guid submissionId, Guid userId, IOrganizationService service, ITracingService tracer)
         {
