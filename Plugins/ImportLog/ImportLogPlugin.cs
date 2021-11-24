@@ -8,14 +8,16 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Runtime.Serialization.Json;
-
-
+using Microsoft.Crm.Sdk.Messages;
 
 namespace ImportLog
 {
     public class ImportLogPlugin : IPlugin
     {
         public string OrganizationId { get; set; }
+        // 2563
+        public bool DeactiveIfEdit { get; set; } = false;
+        //
         #region Secure/Unsecure Configuration Setup
         private string _secureConfig = null;
         private string _unsecureConfig = null;
@@ -350,6 +352,27 @@ namespace ImportLog
                                         service.Update(upsertedFromImportLog);
                                         executionLog.AppendLine(string.Format("{2} with id {0} updated. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName));
                                         tracer.Trace("{2} with id {0} updated. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName);
+                                        // 2563
+                                        if (DeactiveIfEdit)
+                                        {
+                                            // Deprecated request
+                                            //SetStateRequest deactivateRequest = new SetStateRequest();
+                                            //deactivateRequest.State = new OptionSetValue(1);
+                                            //deactivateRequest.Status = new OptionSetValue(2);
+                                            //deactivateRequest.EntityMoniker = upsertedFromImportLog.ToEntityReference();
+                                            //service.Execute(deactivateRequest);
+                                            //
+                                            UpdateRequest deactivateRequest = new UpdateRequest();
+                                            upsertedFromImportLog["statecode"] = new OptionSetValue(1);
+                                            upsertedFromImportLog["statuscode"] = new OptionSetValue(2);
+                                            deactivateRequest.Target = upsertedFromImportLog;
+                                            service.Execute(deactivateRequest);
+                                            executionLog.AppendLine("Record Deactivated");
+                                            tracer.Trace("Record Deactivated");
+                                            // reset
+                                            DeactiveIfEdit = false;
+                                        }
+                                        //
                                     }
                                     else
                                     {
@@ -441,6 +464,12 @@ namespace ImportLog
                             case "string":
                             case "memo":
                                 upsertedImportLog[targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")] = singleColumn.Value;
+                                break;
+                            case "state":
+                                if (singleColumn.Value.ToString().ToLower() == "inactive")
+                                {
+                                    DeactiveIfEdit = true;
+                                }
                                 break;
                         }
 
