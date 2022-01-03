@@ -13,7 +13,7 @@ namespace ProductLot
 {
     public class GetFieldsChanged : IPlugin
     {
-            const string productlotEntityName = "avtex_productlotreview";
+        const string productlotEntityName = "avtex_productlotreview";
 
         public void Execute(IServiceProvider serviceProvider)
         {
@@ -52,7 +52,8 @@ namespace ProductLot
                         previousName = (string)preimagePre["avtex_name"];
                     }
 
-                    if (previousName != productLot.GetAttributeValue<string>("avtex_name")){
+                    if (previousName != productLot.GetAttributeValue<string>("avtex_name"))
+                    {
                         tracingService.Trace("Final / FDP Lot No was changed");
                         fieldsChanged += "Final / FDP Lot, ";
                     }
@@ -75,11 +76,11 @@ namespace ProductLot
 
                 if (productLot.Contains("avtex_unitofmanufacturequantityinlot") && productLot["avtex_unitofmanufacturequantityinlot"] != null)
                 {
-                        var previousMfgQty = 0;
-                        if (preimagePre.Contains("avtex_unitofmanufacturequantityinlot") && preimagePre["avtex_unitofmanufacturequantityinlot"] != null)
-                        {
-                            previousMfgQty = (int)preimagePre["avtex_unitofmanufacturequantityinlot"];
-                        }
+                    var previousMfgQty = 0;
+                    if (preimagePre.Contains("avtex_unitofmanufacturequantityinlot") && preimagePre["avtex_unitofmanufacturequantityinlot"] != null)
+                    {
+                        previousMfgQty = (int)preimagePre["avtex_unitofmanufacturequantityinlot"];
+                    }
 
                     if (previousMfgQty != productLot.GetAttributeValue<int>("avtex_unitofmanufacturequantityinlot"))
                     {
