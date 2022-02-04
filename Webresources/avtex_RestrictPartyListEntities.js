@@ -12,7 +12,8 @@ function FilterPartyList(formContext) {
     var allowedAttendees = ["contact", "systemuser"];
     var requiredParty = parentXrmPage.getControl("requiredattendees").setEntityTypes(allowedAttendees);
     var optionalParty = parentXrmPage.getControl("optionalattendees").setEntityTypes(allowedAttendees);
-    var allowedRegarding = ["contact", "account"];
+    // US2852: Expanded to TW Submissions
+    var allowedRegarding = ["contact", "account", "avtex_techwatchsubmission"];
     var regarding = parentXrmPage.getControl("regardingobjectid").setEntityTypes(allowedRegarding);
 }
 
