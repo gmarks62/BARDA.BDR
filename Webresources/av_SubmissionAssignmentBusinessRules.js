@@ -270,11 +270,23 @@ function enforceUserSelection(formContext) {
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value", "_avtex_contractingofficeruserid_value"]);
                 var contractingbranch = submissionRecord["_avtex_contractingbranchchiefuserid_value"];
                 var contractingofficer = submissionRecord["_avtex_contractingofficeruserid_value"];
+                // 3349
+                var isContractSpecialist = false;
+                var associatedTeams = FetchUserTeamMembership(userId);
+                var contractSpecialistTeam = FetchRecordsWithFilter("team", "filter=name eq 'DRIVe - Contract Specialist'", ["teamid"]);
+                if (contractSpecialistTeam.length > 0) {
+                    var memberIfPopulated = [];
+                    memberIfPopulated = associatedTeams.filter(function (value) { return value == contractSpecialistTeam[0]["teamid"]; });
+                    if (memberIfPopulated.length > 0) {
+                        isContractSpecialist = true;
+                    }
 
-                //
-                if (contractingbranch != null || contractingofficer != null) {
+                }
+                // end 3349
+                if (contractingbranch != null || contractingofficer != null || isContractSpecialist) {
                     if ((contractingbranch != null && contractingbranch.toLowerCase() == userId.toLowerCase()) ||
-                        (contractingofficer != null && contractingofficer.toLowerCase() == userId.toLowerCase())
+                        (contractingofficer != null && contractingofficer.toLowerCase() == userId.toLowerCase()) ||
+                        isContractSpecialist
                     ) {
                         parentXrmPage.ui.clearFormNotification("noBrancOrOfficer");
                         // Reviewer needed
@@ -292,7 +304,7 @@ function enforceUserSelection(formContext) {
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief or Contracting Officer", "WARNING", "noBrancOrOfficer");
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief ,Contracting Officer or Contract Specialist", "WARNING", "noBrancOrOfficer");
                         // 2119
                         canSave = false;
                     }
@@ -499,6 +511,36 @@ function DeleteRecordById(entityName, entityId) {
         }
     };
     req.send();
+}
+
+function FetchUserTeamMembership(userId) {
+    var userTeamMembership = [];
+    var req = new XMLHttpRequest();
+    var url = getClientUrl() + "/api/data/v9.2/teammemberships?$select=teamid&$filter=systemuserid eq " + userId;
+
+    req.open("GET", url, false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                var results = JSON.parse(this.response).value;
+                for (var i = 0; i < results.length; i++) {
+                    userTeamMembership.push(results[i]["teamid"]);
+                }
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+
+    return userTeamMembership;
 }
 
 function removeCurlyBrackets(stringToClean) {
