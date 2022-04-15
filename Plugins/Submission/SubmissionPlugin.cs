@@ -149,6 +149,27 @@ namespace Submission
                         submissionTypeName = associatedType.GetAttributeValue<string>("av_name");
                         if (associatedType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)")
                         {
+                            string concatenatedDescription = "";
+                            // Populate fields for description
+
+                            if (entity.Contains("avtex_organizationid"))
+                            {
+                                string companyName = service.Retrieve("account",
+                                    entity.GetAttributeValue<EntityReference>("avtex_organizationid").Id,
+                                    new ColumnSet(new string[] { "name" })).GetAttributeValue<string>("name");
+                                concatenatedDescription += string.Format("Company: {0}", companyName);
+                            }
+                            if (entity.Contains("avtex_areaofinterest"))
+                            {
+                                string areaOfInterestName = service.Retrieve("avtex_focusarea",
+                                    entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id,
+                                    new ColumnSet(new string[] { "avtex_name" })).GetAttributeValue<string>("avtex_name");
+                                if (!string.IsNullOrEmpty(concatenatedDescription))
+                                {
+                                    concatenatedDescription += Environment.NewLine;
+                                }
+                                concatenatedDescription += string.Format("Area of Interest: {0}", areaOfInterestName);
+                            }
                             // get team id
                             FilterExpression filterTeam = new FilterExpression();
                             filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
@@ -158,9 +179,26 @@ namespace Submission
                                 Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
                                 newAbstractAssignment["ownerid"] = new EntityReference() { LogicalName = "team", Id = complianceTeam.Id };
                                 newAbstractAssignment["subject"] = string.Format("Pending Abstract Submission Assignment: '{0}'", entity.GetAttributeValue<string>("av_name"));
+                                newAbstractAssignment["description"] = concatenatedDescription;
                                 newAbstractAssignment["regardingobjectid"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
                                 service.Create(newAbstractAssignment);
                             }
+                            // 3349 (3384)
+                            // reset filter
+                            filterTeam = new FilterExpression();
+                            filterTeam.AddCondition("name", ConditionOperator.Equal, "DRIVe - Contract Specialist");
+                            complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+                            if (complianceTeam != null)
+                            {
+                                
+                                Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
+                                newAbstractAssignment["ownerid"] = new EntityReference() { LogicalName = "team", Id = complianceTeam.Id };
+                                newAbstractAssignment["subject"] = string.Format("Pending Contract Specialist Abstract Submission Assignment: '{0}'", entity.GetAttributeValue<string>("av_name"));
+                                newAbstractAssignment["description"] = concatenatedDescription;
+                                newAbstractAssignment["regardingobjectid"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
+                                service.Create(newAbstractAssignment);
+                            }
+                            // end 3349 (3384)
                         }
                         // end 1581
                     }
