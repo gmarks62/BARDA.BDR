@@ -16,32 +16,47 @@ function launchQuickCreate(formContext) {
         //
         var submission_id = removeCurlyBrackets(parentXrmPage.getAttribute("regardingobjectid").getValue()[0].id);
         // Get submission name
-        var submission_name = FetchRecord("av_submission", submission_id, ["av_name"]);
-        // Get assignment type for 'Contracting Officer'
-        var assignmentTypeRecord = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq 'Contracting Officer'", ["av_assignmenttypeid"]);
+        var submission_name = parentXrmPage.getAttribute("regardingobjectid").getValue()[0].name;
+        // Determine Submission Assignment Type based on the team that owns the Abstract Assignment
+        var teamName = parentXrmPage.getAttribute("ownerid").getValue()[0].name;
+        var assignmentName = "";
+        switch (teamName) {
+            case "Contracting Group":
+                assignmentName = "Contracting Officer";
+                break;
+            case "DRIVe - Contract Specialist":
+                assignmentName = "Contract Specialist";
+                break;
+        }
+
+
+        // Get assignment type record
+        var assignmentTypeRecord = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq '" + assignmentName + "'", ["av_assignmenttypeid"]);
         var assignmentTypeId = "";
         if (assignmentTypeRecord.length > 0) {
             assignmentTypeId = removeCurlyBrackets(assignmentTypeRecord[0]["av_assignmenttypeid"]);
         }
         // Call confirmation dialog
-        var confirmationMessage = "Please indicate whether you would like to proceed with verifying abstract '" + submission_name["av_name"] + "'. Please select 'Yes' or 'No'.";
+        var confirmationMessage = "Please indicate whether you would like to proceed with verifying abstract '" + submission_name + "'. Please select 'Yes' or 'No'.";
         var confirmStrings = { text: confirmationMessage, title: "CS Start Verification", cancelButtonLabel: "No", confirmButtonLabel: "Yes" };
         var confirmOptions = { height: 200, width: 450 };
         Xrm.Navigation.openConfirmDialog(confirmStrings, confirmOptions).then(function (confirmed) {
             debugger;
             if (confirmed) {
-                // OK clicked - Create SubmissionAssignment record
-                parentXrmPage.data.save().then(function () {
-                    var data = {
-                        "av_SubmissionId@odata.bind": "/av_submissions(" + submission_id + ")",
-                        "av_AssignmentTypeId@odata.bind": "/av_assignmenttypes(" + assignmentTypeId + ")",
-                        "av_name": "Contracting Officer",
-                        "av_AssignedToUserId@odata.bind": "/systemusers(" + userId + ")"
-                    };
-                    Xrm.WebApi.createRecord("av_workflowstepassignment", data);
-                    console.log("Submission assignment created");
-                },
-                    errorOnSave);
+                // 3349 - Create COI for non-Contracting Group
+                if (assignmentName != "Contracting Group") {
+
+                    parentXrmPage.data.save().then(function () {
+                        var data = {
+                            "av_SubmissionId@odata.bind": "/av_submissions(" + submission_id + ")",
+                            "av_name": userRecord["fullname"],
+                            "av_UserId@odata.bind": "/systemusers(" + userId + ")"
+                        };
+                        Xrm.WebApi.createRecord("av_coiassessment", data).then(SaveSubmissionAssignment(submission_id, assignmentTypeId, assignmentName, userId), errorOnSave);
+                    }, errorOnSave);
+                } else
+                // end 3349
+                { parentXrmPage.data.save().then(SaveSubmissionAssignment(submission_id, assignmentTypeId, assignmentName, userId), errorOnSave); }
 
             } else {
                 // Cancel clicked - Set boolean flag back to false
@@ -53,11 +68,32 @@ function launchQuickCreate(formContext) {
     }
 }
 
+function SaveSubmissionAssignment(submission_id, assignmentTypeId, assignmentName, userId) {
+    var data = {
+        "av_SubmissionId@odata.bind": "/av_submissions(" + submission_id + ")",
+        "av_AssignmentTypeId@odata.bind": "/av_assignmenttypes(" + assignmentTypeId + ")",
+        "av_name": assignmentName,
+        "av_AssignedToUserId@odata.bind": "/systemusers(" + userId + ")"
+    };
+    Xrm.WebApi.createRecord("av_workflowstepassignment", data);
+    console.log("Submission assignment created");
+}
+
+function SaveCOIAssessment(submission_id, fullname, userId) {
+    var data = {
+        "av_SubmissionId@odata.bind": "/av_submissions(" + submission_id + ")",
+        "av_name": fullname,
+        "av_UserId@odata.bind": "/systemusers(" + userId + ")"
+    };
+    Xrm.WebApi.createRecord("av_coiassessment", data);
+    console.log("COI created");
+}
+
 function VerifyMembershipContractingGroup(formContext) {
     LoadFormContext(formContext);
     debugger;
     // fetch user's team affiliations
-    var associatedTeams = FetchUserTeamMembership();
+    var associatedTeams = FetchUserTeamMembership(userId);
     // 
     var contractingGroupTeam = FetchRecordsWithFilter("team", "filter=name eq 'Contracting Group'", ["teamid"]);
     if (contractingGroupTeam.length > 0) {
@@ -74,7 +110,20 @@ function VerifyMembershipContractingGroup(formContext) {
 
 }
 
-function FetchUserTeamMembership() {
+function VerifyUsersTeamMembership(formContext) {
+    LoadFormContext(formContext);
+    debugger;
+    // fetch user's team affiliations
+    var associatedTeams = FetchUserTeamMembership(userId);
+    var recordTeamOwnner = removeCurlyBrackets(parentXrmPage.getAttribute("ownerid").getValue()[0].id).toLowerCase();
+    var memberIfPopulated = [];
+    memberIfPopulated = associatedTeams.filter(function (value) { return value == recordTeamOwnner });
+    if (memberIfPopulated.length > 0) {
+        parentXrmPage.getControl("avtex_assignabstracttome").setDisabled(false);
+    }
+}
+
+function FetchUserTeamMembership(userId) {
     var userTeamMembership = [];
     var req = new XMLHttpRequest();
     var url = getClientUrl() + "/api/data/v9.2/teammemberships?$select=teamid&$filter=systemuserid eq " + userId;
@@ -100,11 +149,12 @@ function FetchUserTeamMembership() {
         }
     };
     req.send();
-   
+
     return userTeamMembership;
 }
 
 function errorOnSave(error) {
+    alert(error);
     console.log(error);
 }
 
