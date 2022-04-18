@@ -22,14 +22,13 @@ function launchQuickCreate(formContext) {
         var assignmentName = "";
         switch (teamName) {
             case "Contracting Group":
+            case "DRIVe - Contracting Officer":
                 assignmentName = "Contracting Officer";
                 break;
             case "DRIVe - Contract Specialist":
                 assignmentName = "Contract Specialist";
                 break;
         }
-
-
         // Get assignment type record
         var assignmentTypeRecord = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq '" + assignmentName + "'", ["av_assignmenttypeid"]);
         var assignmentTypeId = "";
