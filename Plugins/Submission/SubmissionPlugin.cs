@@ -83,7 +83,7 @@ namespace Submission
                             {
                                 var associatedAOI = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName,
                                     entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id,
-                                    new ColumnSet(new string[] { "avtex_contractbranchchief", "avtex_programbranchchief", "avtex_ssa" }));
+                                    new ColumnSet(new string[] { "avtex_contractbranchchief", "avtex_programbranchchief", "avtex_ssa", "avtex_programofficerid" }));
                                 //tracer.Trace("AOI found {0} - Listing Submission Type attributes ...", associatedAOI.Id);
                                 //// FOR DEBUGGING
                                 //foreach (var singleAttribute in possibleSubmissionTypes[0].Attributes)
@@ -104,6 +104,7 @@ namespace Submission
                                     case "EZ BAA (Abstract)":
                                         entity["avtex_programbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
                                         entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
+                                        entity["avtex_programofficerid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid");// 3366
                                         break;
                                     case "BAA (Full Proposal)":
                                     case "BAA (White Paper)":
