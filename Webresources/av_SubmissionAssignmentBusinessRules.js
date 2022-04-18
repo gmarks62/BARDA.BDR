@@ -167,6 +167,55 @@ function enforceUserSelection(formContext) {
                 }
                 break;
             case "Contracting Officer":
+                userId = removeCurlyBrackets(userId);
+                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
+                var branchChief = submissionRecord["_avtex_contractingbranchchiefuserid_value"];
+                 // 3350
+                 var isDContractingOfficer = false;
+                 var associatedTeams = FetchUserTeamMembership(userId);
+                 var contractingOfficerTeam = FetchRecordsWithFilter("team", "filter=name eq 'DRIVe - Contracting Officer'", ["teamid"]);
+                 if (contractingOfficerTeam.length > 0) {
+                     var memberIfPopulated = [];
+                     memberIfPopulated = associatedTeams.filter(function (value) { return value == contractingOfficerTeam[0]["teamid"]; });
+                     if (memberIfPopulated.length > 0) {
+                        isDContractingOfficer = true;
+                     }
+ 
+                 }
+                 // end 3350
+                if (branchChief != null || isDContractingOfficer) {
+                    if (isDContractingOfficer || (branchChief.toLowerCase() == userId.toLowerCase())) {
+                        parentXrmPage.ui.clearFormNotification("noCChief");
+                        // Reviewer needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+                        // Contact not needed
+                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+                        parentXrmPage.getControl("av_contactid").setVisible(false);
+                        parentXrmPage.getAttribute("av_contactid").setValue(null);
+                        //
+                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+                    } else {
+                        // User not needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                        parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCChief");
+                        // 2119
+                        canSave = false;
+                    }
+                }
+                else {
+                    // No Branch Chief
+                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                    parentXrmPage.ui.setFormNotification("Operation not allowed - Contracting Branch Chief not defined on Submission or not a member of team 'DRIVe - Contracting Officer'", "WARNING", "noCChief");
+                    // 2119
+                    canSave = false;
+                }
+                break;
             case "Cost Reviewer":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
