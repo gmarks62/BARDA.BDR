@@ -190,7 +190,6 @@ namespace Submission
                             complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
                             if (complianceTeam != null)
                             {
-                                
                                 Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
                                 newAbstractAssignment["ownerid"] = new EntityReference() { LogicalName = "team", Id = complianceTeam.Id };
                                 newAbstractAssignment["subject"] = string.Format("Pending Contract Specialist Abstract Submission Assignment: '{0}'", entity.GetAttributeValue<string>("av_name"));
@@ -199,6 +198,20 @@ namespace Submission
                                 service.Create(newAbstractAssignment);
                             }
                             // end 3349 (3384)
+                            //3350
+                            filterTeam = new FilterExpression();
+                            filterTeam.AddCondition("name", ConditionOperator.Equal, "DRIVe - Contracting Officer");
+                            complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+                            if (complianceTeam != null)
+                            {
+                                Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
+                                newAbstractAssignment["ownerid"] = new EntityReference() { LogicalName = "team", Id = complianceTeam.Id };
+                                newAbstractAssignment["subject"] = string.Format("Pending Contracting Officer Abstract Submission Assignment: '{0}'", entity.GetAttributeValue<string>("av_name"));
+                                newAbstractAssignment["description"] = concatenatedDescription;
+                                newAbstractAssignment["regardingobjectid"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
+                                service.Create(newAbstractAssignment);
+                            }
+                            // end 3350
                         }
                         // end 1581
                     }
