@@ -744,7 +744,10 @@ namespace Submission
                 filterCollaborationTemplate.AddCondition("statecode", ConditionOperator.Equal, 0);
                 filterCollaborationTemplate.AddCondition("av_submissiontypeid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id);
                 // TODO: if validity ranges are used, we need to expand this filter
-                var stepList = FetchMultipleRecords("av_workflowtemplate", filterCollaborationTemplate, new ColumnSet(new string[] { "av_workflowid", "av_displayorder", "av_maximumduration", "av_name", "av_nextstep", "av_nextsteponrejection", "av_previousstep", "av_processstageid", "ownerid", "av_validfrom", "av_validuntil", "avtex_dispositionoptionalfilter" }), service);
+                var stepList = FetchMultipleRecords("av_workflowtemplate", filterCollaborationTemplate, 
+                    new ColumnSet(new string[] { "av_workflowid", "av_displayorder", "av_maximumduration", "av_name", "av_nextstep", 
+                        "av_nextsteponrejection", "av_previousstep", "av_processstageid", "ownerid", "av_validfrom", "av_validuntil", 
+                        "avtex_dispositionoptionalfilter", "avtex_additionalinformation" }), service);
                 stepList = stepList.OrderBy(x => x.GetAttributeValue<int>("av_displayorder")).ToList();
                 int stepCounter = 0;
                 // Create an ExecuteTransactionRequest object. 
@@ -776,6 +779,7 @@ namespace Submission
                     fieldMapList.Add(new FieldMap() { sourceField = "av_processstageid", targetField = "av_processstageid" });
                     fieldMapList.Add(new FieldMap() { sourceField = "ownerid", targetField = "ownerid" });
                     fieldMapList.Add(new FieldMap() { sourceField = "avtex_dispositionoptionalfilter", targetField = "avtex_dispositionoptionalfilter" });
+                    fieldMapList.Add(new FieldMap() { sourceField = "avtex_additionalinformation", targetField = "avtex_additionalinformation" });//3436
                     Entity newWorkflowStep = new Entity("av_workflowstep");
                     newWorkflowStep = EntityMapper(newWorkflowStep, singleStep, fieldMapList, tracer);
                     newWorkflowStep.Attributes.Add("av_submissionid", new EntityReference() { LogicalName = entity.LogicalName, Id = entity.Id });
