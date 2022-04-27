@@ -173,22 +173,23 @@ namespace Submission
                             }
                             // get team id
                             FilterExpression filterTeam = new FilterExpression();
-                            filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
-                            var complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
-                            if (complianceTeam != null)
-                            {
-                                Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
-                                newAbstractAssignment["ownerid"] = new EntityReference() { LogicalName = "team", Id = complianceTeam.Id };
-                                newAbstractAssignment["subject"] = string.Format("Pending Abstract Submission Assignment: '{0}'", entity.GetAttributeValue<string>("av_name"));
-                                newAbstractAssignment["description"] = concatenatedDescription;
-                                newAbstractAssignment["regardingobjectid"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
-                                service.Create(newAbstractAssignment);
-                            }
+                            // per 3350 new requirements, no AbstractAssignment for 'Contracting Group'
+                            //filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
+                            //var complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+                            //if (complianceTeam != null)
+                            //{
+                            //    Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
+                            //    newAbstractAssignment["ownerid"] = new EntityReference() { LogicalName = "team", Id = complianceTeam.Id };
+                            //    newAbstractAssignment["subject"] = string.Format("Pending Abstract Submission Assignment: '{0}'", entity.GetAttributeValue<string>("av_name"));
+                            //    newAbstractAssignment["description"] = concatenatedDescription;
+                            //    newAbstractAssignment["regardingobjectid"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
+                            //    service.Create(newAbstractAssignment);
+                            //}
                             // 3349 (3384)
                             // reset filter
                             filterTeam = new FilterExpression();
                             filterTeam.AddCondition("name", ConditionOperator.Equal, "DRIVe - Contract Specialist");
-                            complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+                            var complianceTeam = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
                             if (complianceTeam != null)
                             {
                                 Entity newAbstractAssignment = new Entity("avtex_abstractassignment");
