@@ -202,6 +202,77 @@ namespace COIAssessment
                             user = (EntityReference)entity["av_userid"];
                         }
                     }
+                    // 3349 / 3350 Handle cases when the SubmissionAssignment has not yet been created
+                    if (user.Id != Guid.Empty && context.MessageName == "Update" && entity.Contains("avtex_overallstatus") && entity["avtex_overallstatus"] != null)
+                    {
+                        smeReviewStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", entity.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                        if (smeReviewStatus == "No Conflict" || smeReviewStatus == "Override Conflict")
+                        {
+                            tracer.Trace("No SubmissionAssignment Check");
+                            FilterExpression filterAssignment = new FilterExpression();
+                            filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                            filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                            filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            var noSubmissionAssignment = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(false), service).FirstOrDefault();
+                            if (noSubmissionAssignment == null)
+                            {
+                                FilterExpression filterAbstractAssignment = new FilterExpression();
+                                filterAbstractAssignment.AddCondition("ownerid", ConditionOperator.Equal, user.Id);
+                                filterAbstractAssignment.AddCondition("regardingobjectid", ConditionOperator.Equal, parentSubmission.Id);
+                                var abstractAssignmentRecord = FetchMultipleRecords("avtex_abstractassignment", filterAbstractAssignment, new ColumnSet(new string[] { "subject" }), service).FirstOrDefault();
+                                if (abstractAssignmentRecord != null)
+                                {
+                                    string assignmentTypeName = "";
+                                    if (abstractAssignmentRecord.GetAttributeValue<string>("subject").IndexOf("Contract Specialist") >= 0)
+                                    {
+                                        assignmentTypeName = "Contract Specialist";
+                                    }
+                                    else if (abstractAssignmentRecord.GetAttributeValue<string>("subject").IndexOf("Contracting Officer") >= 0)
+                                    {
+                                        assignmentTypeName = "Contracting Officer";
+                                    }
+                                    if (!string.IsNullOrEmpty(assignmentTypeName))
+                                    {
+                                        // Find submission assignment type
+                                        FilterExpression filterAssType = new FilterExpression();
+                                        filterAssType.AddCondition("av_name", ConditionOperator.Equal, assignmentTypeName);
+                                        filterAssType.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                        var driveAssignmentType = FetchMultipleRecords("av_assignmenttype", filterAssType, new ColumnSet(false), service).FirstOrDefault();
+                                        if (driveAssignmentType != null)
+                                        {
+                                            // Create Submission Assignment
+                                            tracer.Trace("About to create Submission Assinment from COI");
+                                            Entity newDriveSubmissionAssignment = new Entity("av_workflowstepassignment");
+                                            newDriveSubmissionAssignment["av_submissionid"] = new EntityReference()
+                                            {
+                                                LogicalName = "av_submission",
+                                                Id = parentSubmission.Id
+                                            };
+                                            newDriveSubmissionAssignment["av_name"] = assignmentTypeName;
+                                            newDriveSubmissionAssignment["av_assignedtouserid"] = new EntityReference()
+                                            {
+                                                LogicalName = "systemuser",
+                                                Id = user.Id
+                                            };
+                                            newDriveSubmissionAssignment["av_assignmenttypeid"] = new EntityReference()
+                                            {
+                                                LogicalName = "av_assignmenttype",
+                                                Id = driveAssignmentType.Id
+                                            };
+                                            service.Create(newDriveSubmissionAssignment);
+                                            tracer.Trace("SubmissionAssignment type {0} created", assignmentTypeName);
+                                        }
+                                        
+
+                                    }
+
+                                }
+
+                            }
+
+                        }
+                    }
+                    // end 3349/3350
                     //Task730 - if (entity.Contains("av_status")) 
                     if (entity.Contains("avtex_overallstatus") && entity["avtex_overallstatus"] != null)
                     {
@@ -507,7 +578,7 @@ namespace COIAssessment
                                         filterAbstractAssignmentPbd.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, rolePbd.Id);
                                         filterAbstractAssignmentPbd.AddCondition("statecode", ConditionOperator.Equal, 0);
                                         var absAssignmentPbd = FetchMultipleRecords("av_workflowstepassignment", filterAbstractAssignmentPbd, new ColumnSet(new string[] { "av_assignmenttypeid", "av_name" }), service).FirstOrDefault();
-                                        if (absAssignmentPbd !=  null)
+                                        if (absAssignmentPbd != null)
                                         {
                                             //
                                             FilterExpression filterAllAbstract = new FilterExpression();
@@ -518,7 +589,7 @@ namespace COIAssessment
                                             {
                                                 tracer.Trace("Connecting abstract {0} at {1}", singleAbstract.Id, DateTime.Now);
                                                 PrincipalAccess userAccess = new PrincipalAccess();
-                                                userAccess.Principal = new EntityReference() { LogicalName="systemuser", Id= user.Id };
+                                                userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = user.Id };
                                                 userAccess.AccessMask = AccessRights.ReadAccess;
                                                 GrantAccessRequest accessRequest = new GrantAccessRequest();
                                                 accessRequest.PrincipalAccess = userAccess;
