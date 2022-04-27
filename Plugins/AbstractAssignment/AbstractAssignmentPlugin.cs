@@ -40,19 +40,28 @@ namespace AbstractAssignment
                     if (entity.Contains("avtex_assignabstracttome") && entity.GetAttributeValue<bool>("avtex_assignabstracttome"))
                     {
                         // ASSUMPTION 1: That the current activity does have a value in regardingobjectid
-                        // ASSUMPTION 2: That the associated COI record has been cleared
-                        //
-
-                        // Share record
-                        PrincipalAccess userAccess = new PrincipalAccess();
-                        userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId };
-                        userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
-                        GrantAccessRequest accessRequest = new GrantAccessRequest();
-                        accessRequest.PrincipalAccess = userAccess;
-                        accessRequest.Target = 
-                            new EntityReference() { LogicalName = "av_submission", Id = preimage.GetAttributeValue<EntityReference>("regardingobjectid").Id };
-                        service.Execute(accessRequest);
-                        tracer.Trace("Submission shared");
+                        // Get user fullname
+                        var userName = service.Retrieve("systemuser", context.InitiatingUserId, 
+                            new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
+                        // Create COI record
+                        Entity newCOI = new Entity("av_coiassessment");
+                        newCOI.Attributes.Add("av_name", userName);
+                        newCOI.Attributes.Add("av_submissionid", new EntityReference()
+                        {
+                            LogicalName = "av_submission",
+                            Id = preimage.GetAttributeValue<EntityReference>("regardingobjectid").Id
+                        });
+                        newCOI["ownerid"] = new EntityReference()
+                        {
+                            LogicalName = "systemuser",
+                            Id = context.InitiatingUserId
+                        };
+                        newCOI["av_userid"] = new EntityReference()
+                        {
+                            LogicalName = "systemuser",
+                            Id = context.InitiatingUserId
+                        };
+                        service.Create(newCOI);
                         // The submission assignment record will be created in the calling JS so that it doesn't duplicate COI
                         // Finally complete activity
                         SetStateRequest stateRequest = new SetStateRequest();
