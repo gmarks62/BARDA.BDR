@@ -2,7 +2,6 @@ function displayStatusIcon(rowData, userLCID) {
     var data = JSON.parse(rowData);
 
     var completeStatus = data.av_iscompleted;
-debugger;
     // 
     if (data.av_currentlyactive == "Yes") {
         completeStatus = "Currently Active";
@@ -26,6 +25,7 @@ debugger;
     switch (completeStatus) {
 
         case "Acceptable":
+        case "Yes":
             icon = "av_complete.ico"; // green
             tooltip = "Acceptable";
             break;
@@ -40,6 +40,7 @@ debugger;
             }
             break;
         case "Unacceptable":
+        case "No":
             icon = "av_overdue.ico";
             tooltip = "Unacceptable";
             break;
