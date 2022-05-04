@@ -185,7 +185,7 @@ namespace WorkflowStep
                             }
                             var completedStatus = GetOptionSetValueLabel("av_workflowstep", "av_iscompleted", entity.GetAttributeValue<OptionSetValue>("av_iscompleted").Value, service);
 
-                            if (completedStatus == "Acceptable")
+                            if (completedStatus == "Acceptable" || completedStatus == "Yes")
                             {
                                 // Step was completed
                                 tracer.Trace("Step was completed");
@@ -195,7 +195,7 @@ namespace WorkflowStep
                                 MoveToNextStep(tracer, service, preimagePost, nextStep);
 
                             }
-                            else if (completedStatus == "Unacceptable")
+                            else if (completedStatus == "Unacceptable" || completedStatus == "No")
                             {
                                 // step was rejected
                                 tracer.Trace("Step was rejected");
