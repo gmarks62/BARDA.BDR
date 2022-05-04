@@ -392,6 +392,7 @@ function GetIcon(isActive, isCompleted, dateStarted, deadline) {
     switch (completeStatus) {
 
         case "Acceptable":
+        case "Yes":
             icon = "av_complete.ico"; // green
             tooltip = "Acceptable";
             break;
@@ -406,6 +407,7 @@ function GetIcon(isActive, isCompleted, dateStarted, deadline) {
             }
             break;
         case "Unacceptable":
+        case "No":
             icon = "av_overdue.ico";
             tooltip = "Unacceptable";
             break;
