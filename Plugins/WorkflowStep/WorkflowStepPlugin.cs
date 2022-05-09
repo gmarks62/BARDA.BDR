@@ -36,22 +36,22 @@ namespace WorkflowStep
                 Entity preimagePre = new Entity();
                 Entity preimagePost = new Entity();
 
-                // FOR DBUGGING
-                foreach (var singleAttribute in entity.Attributes)
-                {
-                    if (singleAttribute.Value != null)
-                    {
-                        if (singleAttribute.Value.GetType().Name.ToLower().IndexOf("entityreference") == -1)
-                        {
-                            tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
-                        }
-                        else
-                        {
-                            tracer.Trace("{0}:{1}", singleAttribute.Key, ((EntityReference)singleAttribute.Value).Id);
-                        }
-                    }
-                }
-                // END DEBUGGING
+                //// FOR DBUGGING
+                //foreach (var singleAttribute in entity.Attributes)
+                //{
+                //    if (singleAttribute.Value != null)
+                //    {
+                //        if (singleAttribute.Value.GetType().Name.ToLower().IndexOf("entityreference") == -1)
+                //        {
+                //            tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                //        }
+                //        else
+                //        {
+                //            tracer.Trace("{0}:{1}", singleAttribute.Key, ((EntityReference)singleAttribute.Value).Id);
+                //        }
+                //    }
+                //}
+                //// END DEBUGGING
 
                 if (context.MessageName == "Update" && context.Stage == (int)PluginStages.PreOperation)
                 {
@@ -116,42 +116,7 @@ namespace WorkflowStep
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
                     tracer.Trace("Post {0} for WorkflowStep", context.MessageName);
-                    // First determine whether the record should be in read only mode, meaning that it has a value in av_iscompleted and the step is not active
-                    // and the change is made on the form
-                    //if (context.MessageName == "Update" && context.Depth == 1)
-                    //{
-                    //    tracer.Trace("Launched from FORM");
-                    //    var currentStepOrder = preimagePost.GetAttributeValue<int>("av_displayorder");
-                    //    tracer.Trace("Direct update - Step: {0}", currentStepOrder.ToString());
-                    //    var isRecordActive = preimagePost.GetAttributeValue<bool>("av_currentlyactive");// this field is read-only on the form
-                    //    tracer.Trace("Active Status: {0}", isRecordActive ? "true" : "false");
-      
-                    //    // Address issue when loookup references are deleted
-                    //    if (entity.Contains("av_submissionid") && entity["av_submissionid"] == null && preimagePost["av_submissionid"] != null)
-                    //    {
-                    //        return;
-                    //    }
-                    //    if (entity.Contains("av_workflowid") && entity["av_workflowid"] == null && preimagePost["av_workflowid"] != null)
-                    //    {
-                    //        return;
-                    //    }
-                    //    if (entity.Contains("av_workflowtemplateid") && entity["av_workflowtemplateid"] == null && preimagePost["av_workflowtemplateid"] != null)
-                    //    {
-                    //        return;
-                    //    }
-
-
-                    //    if (!isRecordActive && preimagePost.Contains("av_iscompleted") && preimagePost.GetAttributeValue<OptionSetValue>("av_iscompleted") != null)
-                    //    {
-                    //        throw new Exception("Disposition is locked.");
-                    //    }
-                    //    if (!isRecordActive && preimagePost.GetAttributeValue<OptionSetValue>("av_iscompleted") == null)
-                    //    {
-                    //        // Attempting to edit an inactive step
-                    //        throw new Exception("Please update the disposition that is currently active only.");
-                    //    }
-                    //    tracer.Trace("Valid edit from FORM");
-                    //}
+                   
                     //
                     EntityReference parentSubmission = new EntityReference();
                     if (!entity.Contains("av_submissionid") || entity.GetAttributeValue<EntityReference>("av_submissionid") == null)
@@ -170,6 +135,46 @@ namespace WorkflowStep
                     if (context.MessageName == "Update" && entity.Contains("av_iscompleted") &&
                         entity.GetAttributeValue<OptionSetValue>("av_iscompleted") != null && context.Depth < 4)
                     {
+                        string completedStatus = GetOptionSetValueLabel("av_workflowstep", "av_iscompleted", entity.GetAttributeValue<OptionSetValue>("av_iscompleted").Value, service);
+                        // 2604 - Enforce team membership
+                        Guid templatedId = preimagePost.GetAttributeValue<EntityReference>("av_workflowtemplateid").Id;
+                        FilterExpression filterAuthorization = new FilterExpression();
+                        filterAuthorization.AddCondition("av_workflowtemplateid", ConditionOperator.Equal, templatedId);
+                        bool isAuthorized = false;
+                        var authorizationList = FetchMultipleRecords("av_authorization", filterAuthorization, new ColumnSet(new string[] { "av_teamid", "av_dispositionstatus" }), service);
+                        if (authorizationList.Count == 0)
+                        {
+                            isAuthorized = true;
+                        } else
+                        {
+                            tracer.Trace("Disposition has authorization teams");
+                            // verify user's team membership and authorized answer.
+                            FilterExpression filterMembership = new FilterExpression();
+                            filterMembership.AddCondition("systemuserid", ConditionOperator.Equal, context.InitiatingUserId);
+                            var teamMembershipList = FetchMultipleRecords("teammembership", filterMembership, new ColumnSet(new string[] { "teamid" }), service);
+                            foreach(var teamMembership in teamMembershipList)
+                            {
+                                if (isAuthorized)
+                                {
+                                    break;
+                                }
+                                foreach(var singleAuthorization in authorizationList)
+                                {
+                                    string allowedResponse = GetOptionSetValueLabel("av_authorization", "av_dispositionstatus", singleAuthorization.GetAttributeValue<OptionSetValue>("av_dispositionstatus").Value, service);
+                                    if (allowedResponse == completedStatus && singleAuthorization.GetAttributeValue<EntityReference>("av_teamid").Id == teamMembership.GetAttributeValue<Guid>("teamid"))
+                                    {
+                                        isAuthorized = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!isAuthorized)
+                            {
+                                throw new Exception("Not authorized to edit this disposition.");
+                            }
+
+                        }
+                        // end 2604
                         //bool areRequiredQuestionsAnswered = VerifyRequiredQuestionsAnswered(context, tracer, service);
                         //if (areRequiredQuestionsAnswered)
                         //{
@@ -183,7 +188,7 @@ namespace WorkflowStep
                             {
                                 tracer.Trace("Completion status = {0}", entity.GetAttributeValue<OptionSetValue>("av_iscompleted").Value.ToString());
                             }
-                            var completedStatus = GetOptionSetValueLabel("av_workflowstep", "av_iscompleted", entity.GetAttributeValue<OptionSetValue>("av_iscompleted").Value, service);
+                            
 
                             if (completedStatus == "Acceptable" || completedStatus == "Yes")
                             {
