@@ -313,6 +313,13 @@ namespace ImportLog
                                     }
                                   
                                     tracer.Trace("About to create new {0}", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
+                                    // US3752
+                                    if (upsertedFromImportLog.LogicalName == "avtex_productlotshipment")
+                                    {
+                                        //upsertedFromImportLog["importsequencenumber"] = (int)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+                                        upsertedFromImportLog["avtex_crudsource"] = "Import";
+                                    }
+                                    // end US3752
                                     var newId = service.Create(upsertedFromImportLog);
                                     tracer.Trace("Successfully created {0}", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
                                     executionLog.AppendLine(string.Format("{2} with id {0} created. Source '{1}'", newId, parsedCSV[i].Substring(0,50) + "...", upsertedFromImportLog.LogicalName));
@@ -348,6 +355,12 @@ namespace ImportLog
                                     }
                                     if (verifiedUpdateNeeded)
                                     {
+                                        // US3752
+                                        if (upsertedFromImportLog.LogicalName == "avtex_productlotshipment")
+                                        {
+                                            upsertedFromImportLog["avtex_crudsource"] = "Import";
+                                        }
+                                        // end US3752
                                         upsertedFromImportLog.Id = oldRecord.Id;
                                         service.Update(upsertedFromImportLog);
                                         executionLog.AppendLine(string.Format("{2} with id {0} updated. Source '{1}'", oldRecord.Id, parsedCSV[i].Substring(0, 50) + "...", upsertedFromImportLog.LogicalName));
