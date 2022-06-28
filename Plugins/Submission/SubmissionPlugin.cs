@@ -269,6 +269,14 @@ namespace Submission
                             CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                             CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, "SSEB", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
+                        // 3627
+                        if (entity.Contains("avtex_programofficerid"))
+                        {
+                            tracer.Trace("Creating Program Officer on CREATE");
+                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, "Program Officer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        // end 3627
                     }
                     // 787 - Create private documents
                     // 
@@ -480,7 +488,14 @@ namespace Submission
                             CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
                             CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, "SSA", context.PrimaryEntityId, submissionName);
                         }
-
+                        // 3627 - 
+                        if (entity.Contains("avtex_programofficerid"))
+                        {
+                            tracer.Trace("Creating Program Officer on UPDATE");
+                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, "Program Officer", context.PrimaryEntityId, submissionName);
+                        }
+                        // end 3627
                     }
 
                 }
