@@ -23,7 +23,11 @@ $(document).ready(function () {
     $("li.active").text(pagetitle);
 
     if (currentStep == "1") {
+<<<<<<< HEAD
         step1Load();
+=======
+        hideshowsteps(1);
+>>>>>>> Sprint-Dev
     }
 
     $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
