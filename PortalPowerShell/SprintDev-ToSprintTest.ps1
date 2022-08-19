@@ -9,6 +9,7 @@ pac auth create -u https://sprintdev.crm9.dynamics.com
 #pac paportal list
 
 pac paportal download --path Portal -id 7b138792-1090-45b6-9241-8f8d96d8c372 --overwrite
+git add .
 git commit -m "Downloaded latest from Sprint-Dev"
 git push
 
@@ -17,6 +18,7 @@ git checkout Sprint-Test
 
 #Merge from Dev to Test
 git merge Sprint-Dev
+git add .
 git commit -m "Updated from Sprint-Dev"
 git push
 
