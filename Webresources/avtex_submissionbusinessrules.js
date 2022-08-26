@@ -200,3 +200,26 @@ function LoadFormContext(formContext) {
         }
     }
 }
+
+///////////////////////////////////////////////////////////
+//GLM - Added 08/26/2022 - User Story #3192
+function showHideSubGridsBasedOnProposalType(formContext){
+	
+	LoadFormContext(formContext);
+	
+	var proposalType = parentXrmPage.getAttribute("avtex_proposaltype");
+	if (proposalType != null){
+		var proposalTypeValue = proposalType.getValue();
+		if (proposalTypeValue != null){
+			if (proposalTypeValue === 857220000){
+				parentXrmPage.getControl('CostProposals').setVisible(false);//Hide
+				parentXrmPage.getControl('IGCE_Documents').setVisible(false);//Hide
+			}else{
+				parentXrmPage.getControl('CostProposals').setVisible(true);//Show
+				parentXrmPage.getControl('IGCE_Documents').setVisible(true);//Show				
+			}
+		}
+	}
+}
+//end #3192
+///////////////////////////////////////////////////////////
