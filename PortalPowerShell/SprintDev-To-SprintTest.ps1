@@ -1,4 +1,4 @@
-cd D:\Development_New\HHS\Repo\BARDA%20BDR
+cd D:\Development_New\HHS\Repo\BARDA.BDR
 
 #Switch to Dev Branch
 git checkout Sprint-Dev
@@ -17,7 +17,7 @@ git push
 git checkout Sprint-Test
 
 #Merge from Dev to Test
-git merge Sprint-Dev
+git merge -Xtheirs Sprint-Dev
 git add .
 git commit -m "Updated from Sprint-Dev"
 git push
@@ -26,6 +26,6 @@ git push
 pac auth create -u https://bardasprinttest.crm9.dynamics.com
 
 #Upload to Test
-pac paportal upload --path Portal/barda-portal
+pac paportal upload --path Portal/barda-portal --deploymentProfile sprinttest
 
 #Hello World
