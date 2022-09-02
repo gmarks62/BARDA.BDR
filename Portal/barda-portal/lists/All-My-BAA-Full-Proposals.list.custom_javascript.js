@@ -29,7 +29,7 @@ $(document).ready(function () {
                         $(this).find("td[data-attribute='avtex_name']")[0].innerHTML = "<a href='/baa-full-proposal/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details'>" + name + "</a>";
                     //}
                     if (status.indexOf("857220005") == -1) {//readonly
-                        var url = $(this).find("td[data-attribute='avtex_name']")[0].innerHTML.replace("baa", "baa-submitted");
+                        var url = $(this).find("td[data-attribute='avtex_name']")[0].innerHTML.replace("full-proposal", "full-proposal-submitted");
                         $(this).find("td[data-attribute='avtex_name']")[0].innerHTML = url;
                     }
                 }
