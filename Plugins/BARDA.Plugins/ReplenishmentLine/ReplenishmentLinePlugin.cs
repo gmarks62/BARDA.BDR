@@ -28,7 +28,15 @@ namespace ReplenishmentLine
 
             try
             {
-                Entity entity = (Entity)context.InputParameters["Target"];
+                bool areThereMoreRecords = false;
+                string pagingCookie = "";
+                Entity entity = new Entity();
+                Entity preimage = new Entity();
+                EntityReference parentProduct = new EntityReference();
+                if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is Entity)
+                {
+                    entity = (Entity)context.InputParameters["Target"];
+                }
                 if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create"))
                 {
                     if (entity.Contains("avtex_depotid"))
@@ -97,6 +105,105 @@ namespace ReplenishmentLine
                         }
                     }
                 }
+                // 3743
+                if (context.Stage == (int)PluginStages.PostOperation)
+                {
+                    tracer.Trace("POST: {0}", context.MessageName);
+                    bool updateRollups = false;
+                    if (context.MessageName == "Create")
+                    {
+                        parentProduct = entity.GetAttributeValue<EntityReference>("avtex_product");
+                        if (!entity.Contains("avtex_crudsource") || string.IsNullOrEmpty(entity.GetAttributeValue<string>("avtex_crudsource")))//3752
+                        {
+                            // Change originated in Dynamics
+                            updateRollups = true;
+                        }
+                        else
+                        {
+                            // Change originated via Import
+                            updateRollups = false;
+                            CreateRollupBroker(context.PrimaryEntityName, context.PrimaryEntityId, service);
+                        }
+                    }
+                    else if (context.MessageName == "Update" || context.MessageName == "Delete")
+                    {
+                        tracer.Trace("Getting preimage");
+                        // Update or Delete
+                        if (context.PreEntityImages.Contains("preimage") && context.PreEntityImages["preimage"] is Entity)
+                        {
+                            preimage = (Entity)context.PreEntityImages["preimage"];
+                            tracer.Trace("Preimage fetched");
+                        }
+                        if (preimage.Contains("avtex_product"))
+                        {
+                            parentProduct = preimage.GetAttributeValue<EntityReference>("avtex_product");
+                            tracer.Trace("Parent product lookup fetched");
+                        }
+                        else
+                        {
+                            tracer.Trace("CRASH & BURN: Lot without Product");
+                        }
+                    }
+                    if (context.MessageName == "Delete")
+                    {
+                        updateRollups = true;
+                    }
+                    if (context.MessageName == "Update")
+                    {
+                        if (entity.Contains("avtex_treatmentcoursesordered"))
+                        {
+                            if (!entity.Contains("avtex_crudsource") || string.IsNullOrEmpty(entity.GetAttributeValue<string>("avtex_crudsource")))//4454
+                            {
+                                // Update originated in Dynamics
+                                updateRollups = true;
+                            }
+                            else
+                            {
+                                // Update originated via Import
+                                updateRollups = false;
+                                CreateRollupBroker(context.PrimaryEntityName, context.PrimaryEntityId, service);
+                            }
+                        }
+                    }
+                    if (updateRollups)
+                    {
+                        tracer.Trace("Process Began at: {0}", DateTime.Now);
+                        tracer.Trace("Parent PK: {0}", parentProduct.Id);
+                        int treatmentCoursesOrdered = 0;
+                        int currentPage = 1;
+                        // Fetch all ProductLotReallocations for selected ProductLot
+                        FilterExpression filterProduct = new FilterExpression();
+                        filterProduct.AddCondition("avtex_product", ConditionOperator.Equal, parentProduct.Id);
+                        filterProduct.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        List<Entity> ReplenishmentList = new List<Entity>();
+                        areThereMoreRecords = true;
+                        currentPage = 1;
+                        while (areThereMoreRecords)
+                        {
+                            // Gather all ProductLot for parent Product
+                            PagingInfo currentPagingInfo = new PagingInfo();
+                            currentPagingInfo.PageNumber = currentPage;
+                            currentPagingInfo.PagingCookie = pagingCookie;
+                            tracer.Trace("Cookie: {0}", pagingCookie);
+                            tracer.Trace("Page: {0}", currentPage);
+                            currentPagingInfo.Count = 5000;
+                            ReplenishmentList.AddRange(FetchMultipleRecords(context.PrimaryEntityName, filterProduct,
+                            new ColumnSet(new string[] { "avtex_treatmentcoursesordered" }),
+                            service, currentPagingInfo, out areThereMoreRecords, out pagingCookie));
+                            currentPage++;
+                        }
+                        treatmentCoursesOrdered = ReplenishmentList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesordered"));
+                        Entity updatedProduct = new Entity("avtex_product");
+                        updatedProduct.Id = parentProduct.Id;
+                        updatedProduct.Attributes.Add("avtex_treatmentcoursesordered", treatmentCoursesOrdered);
+                        tracer.Trace("Updated Treatment Courses Ordered: {0}", treatmentCoursesOrdered);
+                        UpdateRequest replenishmentLineRequest = new UpdateRequest();
+                        replenishmentLineRequest.Target = updatedProduct;
+                        service.Execute(replenishmentLineRequest);
+                        tracer.Trace("Process Ended at: {0}", DateTime.Now);
+                    }
+                }
+                // end 3743
             }
             catch (Exception e)
             {
@@ -104,6 +211,25 @@ namespace ReplenishmentLine
             }
         }
         #region helpers
+        // 4454
+        private void CreateRollupBroker(string primaryEntityName, Guid primaryEntityId, IOrganizationService service)
+        {
+            FilterExpression filterBroker = new FilterExpression();
+            filterBroker.AddCondition("avtex_entityname", ConditionOperator.Equal, primaryEntityName);
+            filterBroker.AddCondition("avtex_entityid", ConditionOperator.Equal, primaryEntityId.ToString());
+            filterBroker.AddCondition("avtex_importdate", ConditionOperator.Equal, DateTime.UtcNow.Date);
+            filterBroker.AddCondition("avtex_processdate", ConditionOperator.Null);
+            var brokerRecord = FetchMultipleRecords("avtex_rollupbroker", filterBroker, new ColumnSet(false), service).FirstOrDefault();
+            if (brokerRecord == null)
+            {
+                Entity newBroker = new Entity("avtex_rollupbroker");
+                newBroker["avtex_entityname"] = primaryEntityName;
+                newBroker["avtex_entityid"] = primaryEntityId.ToString();
+                newBroker["avtex_importdate"] = DateTime.UtcNow.Date;
+                service.Create(newBroker);
+            }
+        }
+        // end 4454
 
         public List<Entity> FetchMultipleRecords(string entityName, FilterExpression filter, ColumnSet columnset, IOrganizationService crmService)
         {
@@ -123,6 +249,34 @@ namespace ReplenishmentLine
             //
             return fetchedRecords;
         }
+
+        public static List<Entity> FetchMultipleRecords(string entityName, FilterExpression filter, ColumnSet columnset, IOrganizationService crmService, PagingInfo pagingInfo, out bool areThereMoreRecords, out string pagingCookie)
+        {
+            List<Entity> fetchedRecords = new List<Entity>();
+
+            if (!string.IsNullOrEmpty(entityName))
+            {
+                RetrieveMultipleRequest retrieveRequest = new RetrieveMultipleRequest();
+                QueryExpression query = new QueryExpression();
+                query.EntityName = entityName;
+                query.ColumnSet = columnset;
+                query.Criteria = filter;
+                query.NoLock = true;
+                query.PageInfo = pagingInfo;
+                retrieveRequest.Query = query;
+                RetrieveMultipleResponse retrieveResponse = (RetrieveMultipleResponse)crmService.Execute(retrieveRequest);
+                areThereMoreRecords = retrieveResponse.EntityCollection.MoreRecords;
+                pagingCookie = retrieveResponse.EntityCollection.PagingCookie;
+                fetchedRecords = retrieveResponse.EntityCollection.Entities.ToList();
+            }
+            else
+            {
+                areThereMoreRecords = false;
+                pagingCookie = "";
+            }
+            return fetchedRecords;
+        }
+
         public enum PluginStages
         {
             PreValidation = 10,
