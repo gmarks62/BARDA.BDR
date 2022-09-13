@@ -313,10 +313,10 @@ namespace ImportLog
                                     }
                                   
                                     tracer.Trace("About to create new {0}", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
-                                    // US3752
-                                    if (upsertedFromImportLog.LogicalName == "avtex_productlotshipment")
+                                    // US3752 & 4454
+                                    if (upsertedFromImportLog.LogicalName == "avtex_productlotshipment" ||
+                                        upsertedFromImportLog.LogicalName == "avtex_replenishmentline")
                                     {
-                                        //upsertedFromImportLog["importsequencenumber"] = (int)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
                                         upsertedFromImportLog["avtex_crudsource"] = "Import";
                                     }
                                     // end US3752
@@ -355,8 +355,9 @@ namespace ImportLog
                                     }
                                     if (verifiedUpdateNeeded)
                                     {
-                                        // US3752
-                                        if (upsertedFromImportLog.LogicalName == "avtex_productlotshipment")
+                                        // US3752 && 4454
+                                        if (upsertedFromImportLog.LogicalName == "avtex_productlotshipment" ||
+                                            upsertedFromImportLog.LogicalName == "avtex_replenishmentline")
                                         {
                                             upsertedFromImportLog["avtex_crudsource"] = "Import";
                                         }
