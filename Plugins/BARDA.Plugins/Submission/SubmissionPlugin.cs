@@ -112,6 +112,9 @@ namespace Submission
                                         entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
                                         entity["avtex_sseb"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
                                         entity["avtex_contractingbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief");
+                                        // 4206
+                                        entity["avtex_programofficerid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid");
+                                        // 4206
                                         break;
                                 }
                                 tracer.Trace("AOI Roles copied to submission");
@@ -244,6 +247,7 @@ namespace Submission
                             CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                             CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief/Designee", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
+
                         // 874
                         if (entity.Contains("avtex_costreviewer"))
                         {
@@ -588,20 +592,20 @@ namespace Submission
                 shouldInclude.Add(seeb);
             }
             Guid saa = new Guid();
-            if(entity.Contains("avtex_ssa"))
+            if (entity.Contains("avtex_ssa"))
             {
                 saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
                 shouldInclude.Add(saa);
             }
             Guid tepChair = new Guid();
-            if(entity.Contains("avtex_tepuserid"))
+            if (entity.Contains("avtex_tepuserid"))
             {
                 tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
                 shouldInclude.Add(tepChair);
             }
             IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
-                                    where x.Equals(entityReference.Id)
-                                    select x;
+                                                  where x.Equals(entityReference.Id)
+                                                  select x;
             if (belongsToExcluded.Count() > 0)
             {
                 isExcluded = true;
@@ -610,7 +614,7 @@ namespace Submission
             IEnumerable<Guid> belongsToIncluded = from x in shouldInclude
                                                   where x.Equals(entityReference.Id)
                                                   select x;
-            if(belongsToIncluded.Count()>0)
+            if (belongsToIncluded.Count() > 0)
             {
                 isExcluded = false;
                 tracer.Trace("Should NOT be excluded");
@@ -628,15 +632,15 @@ namespace Submission
                 // Check if COI hasn't been created
                 //if (operation == "Update")
                 //{
-                    FilterExpression filterCOI = new FilterExpression();
-                    filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
-                    filterCOI.AddCondition("av_userid", ConditionOperator.Equal, userEntityReference.Id);
-                    filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
-                    var relatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(false), service);
-                    if (relatedCOI.Count() != 0)
-                    {
-                        proceedToCreateCOI = false;
-                    }
+                FilterExpression filterCOI = new FilterExpression();
+                filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+                filterCOI.AddCondition("av_userid", ConditionOperator.Equal, userEntityReference.Id);
+                filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+                var relatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(false), service);
+                if (relatedCOI.Count() != 0)
+                {
+                    proceedToCreateCOI = false;
+                }
                 //}
                 //
                 if (proceedToCreateCOI)
@@ -747,7 +751,7 @@ namespace Submission
                 CreateRequest createNewQuestionRequest = new CreateRequest();
                 createNewQuestionRequest.Target = newQuestion;
                 service.Execute(createNewQuestionRequest);
-         
+
             }
         }
 
@@ -760,9 +764,9 @@ namespace Submission
                 filterCollaborationTemplate.AddCondition("statecode", ConditionOperator.Equal, 0);
                 filterCollaborationTemplate.AddCondition("av_submissiontypeid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id);
                 // TODO: if validity ranges are used, we need to expand this filter
-                var stepList = FetchMultipleRecords("av_workflowtemplate", filterCollaborationTemplate, 
-                    new ColumnSet(new string[] { "av_workflowid", "av_displayorder", "av_maximumduration", "av_name", "av_nextstep", 
-                        "av_nextsteponrejection", "av_previousstep", "av_processstageid", "ownerid", "av_validfrom", "av_validuntil", 
+                var stepList = FetchMultipleRecords("av_workflowtemplate", filterCollaborationTemplate,
+                    new ColumnSet(new string[] { "av_workflowid", "av_displayorder", "av_maximumduration", "av_name", "av_nextstep",
+                        "av_nextsteponrejection", "av_previousstep", "av_processstageid", "ownerid", "av_validfrom", "av_validuntil",
                         "avtex_dispositionoptionalfilter", "avtex_additionalinformation" }), service);
                 stepList = stepList.OrderBy(x => x.GetAttributeValue<int>("av_displayorder")).ToList();
                 int stepCounter = 0;
@@ -805,11 +809,11 @@ namespace Submission
                         // 931
                         newWorkflowStep.Attributes.Add("av_datestarted", DateTime.UtcNow);
                         newWorkflowStep.Attributes.Add("av_currentlyactive", true);
-                       // updatedSubmission.Attributes.Add("ownerid", new EntityReference() { LogicalName = newWorkflowStep.GetAttributeValue<EntityReference>("ownerid").LogicalName, Id = newWorkflowStep.GetAttributeValue<EntityReference>("ownerid").Id });
+                        // updatedSubmission.Attributes.Add("ownerid", new EntityReference() { LogicalName = newWorkflowStep.GetAttributeValue<EntityReference>("ownerid").LogicalName, Id = newWorkflowStep.GetAttributeValue<EntityReference>("ownerid").Id });
                     }
                     CreateRequest createNewStepRequest = new CreateRequest();
                     createNewStepRequest.Target = newWorkflowStep;
-                    
+
                     CreateResponse createNewStepResponse = (CreateResponse)service.Execute(createNewStepRequest);
                     // assuming that it succeeds
                     CloneWorkflowStepExtension(singleStep.ToEntityReference(), new EntityReference() { Id = createNewStepResponse.id, LogicalName = newWorkflowStep.LogicalName }, service, tracer);
