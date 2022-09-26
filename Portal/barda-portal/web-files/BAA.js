@@ -84,12 +84,18 @@ $(document).ready(function () {
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '../get-started-new/?id=' + recParamVar;
+            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
             return false;
         };
     });
 
-    
+    $("#avtex_proposedperiodofperformancestartdate").next().on("dp.change", function (e) {
+    performanceDateOnChange();
+	});
+
+	$("#avtex_proposedperiodsofperformanceenddate").next().on("dp.change", function (e) {
+		performanceDateOnChange();
+	});
 
 });
 
@@ -1545,13 +1551,7 @@ if((event.which != 8 && isNaN(String.fromCharCode(event.which))) ||$("#avtex_dun
        }
 });*/
 
-$("div.control").find("[id*='avtex_proposedperiodofperformancestartdate']").parent().on("dp.change", function (e) {
-    performanceDateOnChange();
-});
 
-$("div.control").find("[id*='avtex_proposedperiodsofperformanceenddate']").parent().on("dp.change", function (e) {
-    performanceDateOnChange();
-});
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {

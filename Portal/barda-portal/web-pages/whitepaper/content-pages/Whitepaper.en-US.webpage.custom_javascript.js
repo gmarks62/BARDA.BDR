@@ -2,7 +2,7 @@ $(document).ready(function () {
 
     // Select the target node.
     $("#SPDocuments").find(".add-folder").hide();
-    $("#UpdateButton").hide();
+    
 
 
     var target = document.querySelector('.sharepoint-loading')
