@@ -80,16 +80,28 @@ $(document).ready(function () {
     $("#WebResource_NewSubmissionOptions").load(function () {
         var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
         resizeIframe(this);
+		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
         var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '../get-started-new/?id=' + recParamVar;
+            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+            return false;
+        };
+		getHelpButton.onclick = function (e) {
+            e.preventDefault();
+            window.location.href = '/resources';
             return false;
         };
     });
 
-    
+    $("#avtex_proposedperiodofperformancestartdate").next().on("dp.change", function (e) {
+    performanceDateOnChange();
+	});
+
+	$("#avtex_proposedperiodsofperformanceenddate").next().on("dp.change", function (e) {
+		performanceDateOnChange();
+	});
 
 });
 
@@ -454,6 +466,7 @@ function loading() {
         $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
+		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
@@ -495,6 +508,7 @@ function loading() {
         $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
+		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
@@ -1005,13 +1019,22 @@ function organization_setFieldsOnChange() {
 }
 
 function sameAddressOnChange() {
-    if ($('#avtex_sameaddressasorganization input:checked').val() || $('#avtex_sameaddressasorganization input:checked').val() == "1") {//yes, copy address field
-        $("#avtex_address1_line1").val($("#avtex_primaryworksitestreet1").val());
-        $("#avtex_address1_line2").val($("#avtex_primaryworksitestreet2").val());
-        $("#avtex_address1_city").val($("#avtex_primaryworksitecity").val());
-        $("#avtex_address1_stateorprovince").val($("#avtex_primaryworksitestateprovince").val());
-        $("#avtex_address1_postalcode").val($("#avtex_primaryworksitezippostalcode").val());
-        $("#avtex_address1_country").val($("#avtex_primaryworksitecountry").val());
+    if ($('#avtex_sameaddressasorganization input:checked').val() == "1" || $('#avtex_sameaddressasorganization').is(":checked")) {//yes, copy address field
+        $("#avtex_primaryworksitestreet1").val($("#avtex_address1_line1").val());
+        $("#avtex_primaryworksitestreet2").val($("#avtex_address1_line2").val());
+        $("#avtex_primaryworksitecity").val($("#avtex_address1_city").val());
+        $("#avtex_primaryworksitestateprovince").val($("#avtex_address1_stateorprovince").val());
+        $("#avtex_primaryworksitezippostalcode").val($("#avtex_address1_postalcode").val());
+        $("#avtex_primaryworksitecountry").val($("#avtex_address1_country").val());
+    }
+	else
+    {
+                $("#avtex_primaryworksitestreet1").val("");
+                $("#avtex_primaryworksitestreet2").val("");
+                $("#avtex_primaryworksitecity").val("");
+                $("#avtex_primaryworksitestateprovince").val("");
+                $("#avtex_primaryworksitezippostalcode").val("");
+                $("#avtex_primaryworksitecountry").val("");
     }
 }
 
@@ -1543,13 +1566,7 @@ if((event.which != 8 && isNaN(String.fromCharCode(event.which))) ||$("#avtex_dun
        }
 });*/
 
-$("div.control").find("[id*='avtex_proposedperiodofperformancestartdate']").parent().on("dp.change", function (e) {
-    performanceDateOnChange();
-});
 
-$("div.control").find("[id*='avtex_proposedperiodsofperformanceenddate']").parent().on("dp.change", function (e) {
-    performanceDateOnChange();
-});
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {
