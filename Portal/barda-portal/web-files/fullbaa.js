@@ -56,11 +56,17 @@ $(document).ready(function () {
     $("#WebResource_NewSubmissionOptions").load(function () {
         var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
         resizeIframe(this);
+		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
         var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
             window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+            return false;
+        };
+		getHelpButton.onclick = function (e) {
+            e.preventDefault();
+            window.location.href = '/resources';
             return false;
         };
     });
@@ -1034,7 +1040,7 @@ function organization_setFieldsOnChange() {
 }
 
 function sameAddressOnChange() {
-    if ($('#avtex_sameaddressasorganization input:checked').val() || $('#avtex_sameaddressasorganization input:checked').val() == "1") {//yes, copy address field
+    if ($('#avtex_sameaddressasorganization input:checked').val() == "1") {//yes, copy address field
                
         $("#avtex_primaryworksitestreet1").val($("#avtex_address1_line1").val());
         $("#avtex_primaryworksitestreet2").val($("#avtex_address1_line2").val());
