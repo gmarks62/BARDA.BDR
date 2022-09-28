@@ -237,10 +237,10 @@ function makeRequiredSubgrid(subgrid, fieldName, labelDesc) {
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
             Requiredvalidator.errormessage =
-                "<a href='#" +
+                "&lt;a href='#" +
                 fieldName +
-                "_label'>" + labelDesc +
-                " is a required field.</a>";
+                "_label'&gt;" + labelDesc +
+                " is a required field.&lt;/a&gt;";
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
 
@@ -1005,7 +1005,7 @@ function organization_setFieldsOnChange() {
 }
 
 function sameAddressOnChange() {
-    if ($('#avtex_sameaddressasorganization input:checked').val() || $('#avtex_sameaddressasorganization input:checked').val() == "1") {//yes, copy address field
+    if ($('#avtex_sameaddressasorganization').is(":checked")) {//yes, copy address field
         $("#avtex_address1_line1").val($("#avtex_primaryworksitestreet1").val());
         $("#avtex_address1_line2").val($("#avtex_primaryworksitestreet2").val());
         $("#avtex_address1_city").val($("#avtex_primaryworksitecity").val());
@@ -1318,10 +1318,10 @@ function addValidationSolicitation() {
     Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-        "<a href='#" +
+        "&lt;a href='#" +
         fieldName +
-        "_label'>" +
-        "Solicitation has expired and you no longer can submit abstracts under this solicitation. Please select other solicatiation.</a>";
+        "_label'&gt;" +
+        "Solicitation has expired and you no longer can submit abstracts under this solicitation. Please select other solicatiation.&lt;/a&gt;";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         if ($("#solicitationclosedate").text() != undefined && $("#solicitationclosedate").text() != "") {
@@ -1444,10 +1444,10 @@ function addFieldLengthValidation(name, labelname, length) {
     Requiredvalidator.id = "RequiredFieldValidatorLength" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-        "<a href='#" +
+        "&lt;a href='#" +
         fieldName +
-        "_label'>" +
-        labelname + " exceeds a limit of " + length + " words.</a>";
+        "_label'&gt;" +
+        labelname + " exceeds a limit of " + length + " words.&lt;/a&gt;";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         var text = $("#" + fieldName).val();
@@ -1479,10 +1479,10 @@ function addFieldLengthCharValidation(name, labelname, length) {
     Requiredvalidator.id = "RequiredFieldValidatorLength" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-        "<a href='#" +
+        "&lt;a href='#" +
         fieldName +
-        "_label'>" +
-        labelname + " exceeds a limit of " + length + " characters.</a>";
+        "_label'&gt;" +
+        labelname + " exceeds a limit of " + length + " characters.&lt;/a&gt;";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         var text = $("#" + fieldName).val();
@@ -1508,10 +1508,10 @@ function addValidationDUNS() {
     Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-        "<a href='#" +
+        "&lt;a href='#" +
         fieldName +
-        "_label'>" +
-        "Invalid DUNS code. Only 9 digit numerical number is allowed.</a>";
+        "_label'&gt;" +
+        "Invalid DUNS code. Only 9 digit numerical number is allowed.&lt;/a&gt;";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         var numbers = /^[0-9]+$/;
