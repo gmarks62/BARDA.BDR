@@ -84,12 +84,18 @@ $(document).ready(function () {
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '../get-started-new/?id=' + recParamVar;
+            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
             return false;
         };
     });
 
-    
+    $("#avtex_proposedperiodofperformancestartdate").next().on("dp.change", function (e) {
+    performanceDateOnChange();
+	});
+
+	$("#avtex_proposedperiodsofperformanceenddate").next().on("dp.change", function (e) {
+		performanceDateOnChange();
+	});
 
 });
 
@@ -454,6 +460,7 @@ function loading() {
         $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
+		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
@@ -495,6 +502,7 @@ function loading() {
         $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
+		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
@@ -1543,13 +1551,7 @@ if((event.which != 8 && isNaN(String.fromCharCode(event.which))) ||$("#avtex_dun
        }
 });*/
 
-$("div.control").find("[id*='avtex_proposedperiodofperformancestartdate']").parent().on("dp.change", function (e) {
-    performanceDateOnChange();
-});
 
-$("div.control").find("[id*='avtex_proposedperiodsofperformanceenddate']").parent().on("dp.change", function (e) {
-    performanceDateOnChange();
-});
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {
