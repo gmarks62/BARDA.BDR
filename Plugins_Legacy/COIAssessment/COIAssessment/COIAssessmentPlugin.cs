@@ -122,6 +122,86 @@ namespace COIAssessment
                     // END 2405
                 }
 
+                //4687
+                if (context.MessageName == "Create")
+                {
+                    tracer.Trace("Begin COI Assessment - Clone COI");
+                    if (entity.Contains("av_submissionid") && entity["av_submissionid"] != null)
+                    {
+                        tracer.Trace("  getting Submission Record");
+
+                        Entity submission = service.Retrieve(entity.GetAttributeValue<EntityReference>("av_submissionid").LogicalName,
+                            entity.GetAttributeValue<EntityReference>("av_submissionid").Id,
+                            new ColumnSet(new string[] { "avtex_solicitationtype", "avtex_proposaltype", "avtex_whitepaper" }));
+
+                        string solicitationType = null;
+                        string proposalType = null;
+
+                        tracer.Trace("  getting solicitation type");
+                        if (submission.Contains("avtex_solicitationtype") && submission["avtex_solicitationtype"] != null)
+                        {
+                            solicitationType = GetOptionSetValueLabel("av_submission", "avtex_solicitationtype", submission.GetAttributeValue<OptionSetValue>("avtex_solicitationtype").Value, service);
+                            tracer.Trace("  Solicitation Type: {0}", solicitationType);
+                        }
+
+                        tracer.Trace("  getting proposal type");
+                        if (submission.Contains("avtex_proposaltype") && submission["avtex_proposaltype"] != null)
+                        {
+                            proposalType = GetOptionSetValueLabel("av_submission", "avtex_proposaltype", submission.GetAttributeValue<OptionSetValue>("avtex_proposaltype").Value, service);
+                            tracer.Trace("  Proposal Type: {0}", proposalType);
+                        }
+
+                        tracer.Trace("  checking white paper");
+                        if (submission.Contains("avtex_whitepaper") && submission["avtex_whitepaper"] != null)
+                        {
+                            tracer.Trace("  Submission has a whitepaper");
+                            if (solicitationType == "EZ-BAA" && proposalType == "Full Proposal")
+                            {
+                                tracer.Trace("  Submission solicitation and proposal types match");
+                                EntityReference user = (EntityReference)entity["av_userid"];
+
+                                FilterExpression filter = new FilterExpression();
+
+                                string[] COIColumns = { "av_status", "av_notes", "avtex_overallstatus", "avtex_coicofedstatus", "avtex_reasonforoverridestatus", "statecode", "statuscode" };
+
+                                filter.FilterOperator = LogicalOperator.And;
+                                filter.AddCondition("av_userid", ConditionOperator.Equal, user.Id);
+                                filter.AddCondition("av_submissionid", ConditionOperator.Equal, submission.Id);
+
+                                tracer.Trace("  looking for old COI Assessments");
+                                List<Entity> oldCOIRecords = FetchMultipleRecords("av_coiassessment", filter, new ColumnSet(COIColumns), service);
+
+                                if (oldCOIRecords.Count > 0)
+                                {
+                                    tracer.Trace("  Old COI Assesment matches found");
+                                    if (oldCOIRecords[0].Contains("av_status") == true && oldCOIRecords[0]["av_status"] != null)
+                                    {
+                                        entity["av_status"] = new OptionSetValue(oldCOIRecords[0].GetAttributeValue<OptionSetValue>("av_status").Value);
+                                        entity["av_notes"] = oldCOIRecords[0].GetAttributeValue<string>("av_notes");
+                                        entity["avtex_overallstatus"] = new OptionSetValue(oldCOIRecords[0].GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value);
+                                        if (oldCOIRecords[0].Contains("avtex_coicofedstatus") == true && oldCOIRecords[0]["avtex_coicofedstatus"] != null)
+                                        {
+                                            entity["avtex_coicofedstatus"] = new OptionSetValue(oldCOIRecords[0].GetAttributeValue<OptionSetValue>("avtex_coicofedstatus").Value);
+                                        }
+                                        entity["avtex_reasonforoverridestatus"] = oldCOIRecords[0].GetAttributeValue<string>("avtex_reasonforoverridestatus");
+                                        entity["statecode"] = new OptionSetValue(oldCOIRecords[0].GetAttributeValue<OptionSetValue>("statecode").Value); //Status
+                                        entity["statuscode"] = new OptionSetValue(oldCOIRecords[0].GetAttributeValue<OptionSetValue>("statuscode").Value); //Status reason
+
+                                        tracer.Trace("  transferred Old COI Assesment fields to this COI Assesment record");
+                                    }
+                                }
+                                else
+                                {
+                                    tracer.Trace("  No old COI Assesment matches found");
+                                }
+                            }
+                        }
+                    }
+                    tracer.Trace("End COI Assessment - Clone COI");
+                }
+                //END 4687
+
+
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
                     tracer.Trace("POST");
