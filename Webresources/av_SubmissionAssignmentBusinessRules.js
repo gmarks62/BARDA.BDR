@@ -388,7 +388,7 @@ function enforceUserSelection(formContext) {
                     parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' and 'Contracting Officer' not defined on 'Assignment Types'", "WARNING", "noBrancOrOfficer");
                     canSave = false;
                 } else {
-                    if (contractingbranch.length > 0 || contractingofficer.length > 0 || isContractSpecialist) {
+                    if (contractingbranch.length > 0 || contractingOfficer.length > 0 || isContractSpecialist) {
                         parentXrmPage.ui.clearFormNotification("noBrancOrOfficer");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
