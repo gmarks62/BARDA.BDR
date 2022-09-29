@@ -15,6 +15,9 @@ var assignmentTypeName = "";
 function enforceUserSelection(formContext) {
     LoadFormContext(formContext);
     debugger;
+    // 4684
+    var assignmentTypeArray = FetchRecordsWithFilter("av_assignmenttype", "filter=statecode eq 0", ["av_assignmenttypeid","av_name"]);
+    // end 4684
     var assignmentType = parentXrmPage.getAttribute("av_assignmenttypeid").getValue();
     if (assignmentType != null) {
         assignmentTypeId = assignmentType[0].id;// 2508
@@ -56,9 +59,14 @@ function enforceUserSelection(formContext) {
             case "Program Officer":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_programbranchchiefuserid_value"]);
-                var branchChief = submissionRecord["_avtex_programbranchchiefuserid_value"];
-                if (branchChief != null) {
-                    if (branchChief.toLowerCase() == userId.toLowerCase()) {
+                var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; }); // 4684
+                if (typeof branchChiefArray != "undefined") {
+                    var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                        "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                        branchChiefArray.av_assignmenttypeid + "'",
+                        ["av_workflowstepassignmentid"]); // 4684
+                    if (branchChief.length > 0) {
                         parentXrmPage.ui.clearFormNotification("noChief");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
@@ -70,34 +78,50 @@ function enforceUserSelection(formContext) {
                         //
                         parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
                         parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-                    } else {
-                        // User not needed
+                    }
+                    else {
+                        // No Branch Chief
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief/Designee", "WARNING", "noChief");
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee not defined on Submission or doesn't match user", "WARNING", "noChief");
                         // 2119
                         canSave = false;
                     }
                 }
                 else {
-                    // No Branch Chief
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee not defined on Submission", "WARNING", "noChief");
-                    // 2119
+                    parentXrmPage.ui.setFormNotification("Configuration Error - Program Branch Chief/Designee not defined on 'Assignment Types'", "WARNING", "noChief");
                     canSave = false;
                 }
                 break;
             case "SME":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_programbranchchiefuserid_value", "_avtex_programofficerid_value"]);
-                var branchChief = submissionRecord["_avtex_programbranchchiefuserid_value"];
-                var programOfficer = submissionRecord["_avtex_programofficerid_value"];
-                if (programOfficer != null || branchChief != null) {
-                    if ((branchChief != null && branchChief.toLowerCase() == userId.toLowerCase()) || (programOfficer != null && programOfficer.toLowerCase() == userId.toLowerCase())) {
-                        parentXrmPage.ui.clearFormNotification("noCostReviewer");
+                var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; }); // 4684
+                var programOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Officer"; }); // 4684
+                var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    branchChiefArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                var programOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    programOfficerArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                if (typeof branchChiefArray == "undefined" && typeof programOfficerArray == "undefined") {
+                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                    parentXrmPage.ui.setFormNotification("Configuration Error - 'Program Branch Chief/Designee' and 'Program Officer' not defined on 'Assignment Types'", "WARNING", "noSME");
+                    canSave = false;
+                } else {
+                    if (programOfficer.length > 0 || branchChief.length > 0) {
+
+                        parentXrmPage.ui.clearFormNotification("noSME");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
@@ -108,33 +132,31 @@ function enforceUserSelection(formContext) {
                         //
                         parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
                         parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-                    } else {
-                        // User not needed
+
+                    }
+                    else {
+                        // No Branch Chief or Officer
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Program Branch Chief/Designee or Program Officer", "WARNING", "noSME");
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee or Program Officer not assigned on Submission", "WARNING", "noSME");
                         // 2119
                         canSave = false;
                     }
-                }
-                else {
-                    // No Branch Chief
-                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee or Program Officer not defined on Submission", "WARNING", "noSME");
-                    // 2119
-                    canSave = false;
                 }
                 break;
             case "TEP Reviewer":
             case "Technical Review Observer":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_tepuserid_value"]);
-                var tepChair = submissionRecord["_avtex_tepuserid_value"];
-                if (tepChair != null) {
-                    if (tepChair.toLowerCase() == userId.toLowerCase()) {
+                var tepChairArray = assignmentTypeArray.find(function (value) { return value.av_name == "TEP Chair"; }); // 4684
+                var tepChair = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    tepChairArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                if (typeof tepChairArray != "undefined") {
+                    if (tepChair.length > 0) {
                         parentXrmPage.ui.clearFormNotification("noTep");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
@@ -157,11 +179,11 @@ function enforceUserSelection(formContext) {
                     }
                 }
                 else {
-                    // No Branch Chief
+                    // No TEP Chair
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - TEP Chair not defined on Submission", "WARNING", "noTep");
+                    parentXrmPage.ui.setFormNotification("Configuration Error - 'TEP Chair' not defined on 'Assignment Types'", "WARNING", "noTep");
                     // 2119
                     canSave = false;
                 }
@@ -169,7 +191,12 @@ function enforceUserSelection(formContext) {
             case "Contracting Officer":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
-                var branchChief = submissionRecord["_avtex_contractingbranchchiefuserid_value"];
+                var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
+                var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    contractingBranchArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
                  // 3350
                  var isDContractingOfficer = false;
                  var associatedTeams = FetchUserTeamMembership(userId);
@@ -183,8 +210,8 @@ function enforceUserSelection(formContext) {
  
                  }
                  // end 3350
-                if (branchChief != null || isDContractingOfficer) {
-                    if (isDContractingOfficer || (branchChief.toLowerCase() == userId.toLowerCase())) {
+                if (typeof contractingBranchArray != "undefined") {
+                    if (isDContractingOfficer || contractingBranchChief.length > 0) {
                         parentXrmPage.ui.clearFormNotification("noCChief");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
@@ -207,11 +234,11 @@ function enforceUserSelection(formContext) {
                     }
                 }
                 else {
-                    // No Branch Chief
+                    // No Contracting Branch Chief
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Contracting Branch Chief not defined on Submission or not a member of team 'DRIVe - Contracting Officer'", "WARNING", "noCChief");
+                    parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCChief");
                     // 2119
                     canSave = false;
                 }
@@ -219,9 +246,15 @@ function enforceUserSelection(formContext) {
             case "Cost Reviewer":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
-                var branchChief = submissionRecord["_avtex_contractingbranchchiefuserid_value"];
-                if (branchChief != null) {
-                    if (branchChief.toLowerCase() == userId.toLowerCase()) {
+                var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
+                var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    contractingBranchArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                if (typeof contractingBranchArray != "undefined") {
+                    if (contractingBranchChief.length > 0) {
+
                         parentXrmPage.ui.clearFormNotification("noCChief");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
@@ -233,22 +266,24 @@ function enforceUserSelection(formContext) {
                         //
                         parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
                         parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-                    } else {
-                        // User not needed
+
+                    }
+                    else {
+                        // No Branch Chief
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief", "WARNING", "noCChief");
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to 'Contracting Branch Chief'.", "WARNING", "noCChief");
                         // 2119
                         canSave = false;
                     }
                 }
                 else {
-                    // No Branch Chief
+                    // No Contracting Branch Chief
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Contracting Branch Chief not defined on Submission", "WARNING", "noCChief");
+                    parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCChief");
                     // 2119
                     canSave = false;
                 }
@@ -317,8 +352,22 @@ function enforceUserSelection(formContext) {
             case "Contract Specialist":
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value", "_avtex_contractingofficeruserid_value"]);
-                var contractingbranch = submissionRecord["_avtex_contractingbranchchiefuserid_value"];
-                var contractingofficer = submissionRecord["_avtex_contractingofficeruserid_value"];
+                //var contractingbranch = submissionRecord["_avtex_contractingbranchchiefuserid_value"];
+                //var contractingofficer = submissionRecord["_avtex_contractingofficeruserid_value"];
+                var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
+                var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    contractingBranchArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                var contractingOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Officer"; }); // 4684
+                var contractingOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    contractingOfficerArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+
+
                 // 3349
                 var isContractSpecialist = false;
                 var associatedTeams = FetchUserTeamMembership(userId);
@@ -332,11 +381,14 @@ function enforceUserSelection(formContext) {
 
                 }
                 // end 3349
-                if (contractingbranch != null || contractingofficer != null || isContractSpecialist) {
-                    if ((contractingbranch != null && contractingbranch.toLowerCase() == userId.toLowerCase()) ||
-                        (contractingofficer != null && contractingofficer.toLowerCase() == userId.toLowerCase()) ||
-                        isContractSpecialist
-                    ) {
+                if (typeof contractingBranchArray == "undefined" && typeof contractingOfficerArray == "undefined") {
+                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                    parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' and 'Contracting Officer' not defined on 'Assignment Types'", "WARNING", "noBrancOrOfficer");
+                    canSave = false;
+                } else {
+                    if (contractingbranch.length > 0 || contractingofficer.length > 0 || isContractSpecialist) {
                         parentXrmPage.ui.clearFormNotification("noBrancOrOfficer");
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
@@ -358,15 +410,7 @@ function enforceUserSelection(formContext) {
                         canSave = false;
                     }
                 }
-                else {
-                    // No Contracting Branch Chief or Contracting Office
-                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Contracting Branch Chief or Contracting Office not defined on Submission", "WARNING", "noBrancOrOfficer");
-                    // 2119
-                    canSave = false;
-                }
+
                 break;
             default:
                 parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
@@ -377,8 +421,6 @@ function enforceUserSelection(formContext) {
                 break;
         }
     }
-  
-    
 }
 
 function CheckIfCanSave(formContext) {
