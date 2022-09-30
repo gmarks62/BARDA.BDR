@@ -241,15 +241,29 @@ function enforceUserSelection(formContext) {
                 }
                 break;
             case "Contracting Officer":
+				canSave = true;
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
-                var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
-                var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+				
+				//2556
+				var contractingOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Officer"; });
+                var contractingOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
                     "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
                     "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
-                    contractingBranchArray.av_assignmenttypeid + "'",
-                    ["av_workflowstepassignmentid"]); // 4684
-                 // 3350
+                    contractingOfficerArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); 				
+				//2556
+				
+				//2556
+                //var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684				
+                //var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                //    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                //    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                //    contractingBranchArray.av_assignmenttypeid + "'",
+                //    ["av_workflowstepassignmentid"]); // 4684
+                // // 3350
+				//2556
+				
                  var isDContractingOfficer = false;
                  var associatedTeams = FetchUserTeamMembership(userId);
                  var contractingOfficerTeam = FetchRecordsWithFilter("team", "filter=name eq 'DRIVe - Contracting Officer'", ["teamid"]);
@@ -261,10 +275,14 @@ function enforceUserSelection(formContext) {
                      }
  
                  }
+				
                  // end 3350
-                if (typeof contractingBranchArray != "undefined") {
-                    if (isDContractingOfficer || contractingBranchChief.length > 0) {
-                        parentXrmPage.ui.clearFormNotification("noCChief");
+                //if (typeof contractingBranchArray != "undefined") {//2556
+				if (typeof contractingOfficerArray != "undefined") {//2556
+                    //if (isDContractingOfficer || contractingBranchChief.length > 0) {//2556
+					if (isDContractingOfficer || contractingOfficer.length > 0) {//2556
+                        //parentXrmPage.ui.clearFormNotification("noCChief");//2556
+						parentXrmPage.ui.clearFormNotification("noCOfficer");//2556
                         // Reviewer needed
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
@@ -280,7 +298,8 @@ function enforceUserSelection(formContext) {
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCChief");
+                        //parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCChief");//2556
+						parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to the existing Contracting Officer or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCOfficer");//2556
                         // 2119
                         canSave = false;
                     }
@@ -290,7 +309,8 @@ function enforceUserSelection(formContext) {
                     parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                     parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                     parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCChief");
+                    //parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCChief");//2556
+					parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Officer' not defined on 'Assignment Types'", "WARNING", "noCOfficer");//2556
                     // 2119
                     canSave = false;
                 }
@@ -500,14 +520,16 @@ function CheckIfCanSave(formContext) {
                 { key: "Program Branch Chief/Designee" },
                 { key: "Contracting Branch Chief" }
             ];
-            if (typesThatNeedClearance.find(function (value) { return value.key == assignmentTypeName })) {
-                var submissionAssignmentToDelete = FetchRecordsWithFilter("av_workflowstepassignment", "filter=_av_assignmenttypeid_value eq '" +
-                    assignmentTypeId + "' and _av_submissionid_value eq '" + submissionId + "' and _av_assignedtouserid_value ne '" +
-                    parentXrmPage.getAttribute("av_assignedtouserid").getValue()[0].id + "'", ["av_workflowstepassignmentid"]);
-                for (var i = 0; i < submissionAssignmentToDelete.length; i++) {
-                    DeleteRecordById("av_workflowstepassignment", submissionAssignmentToDelete[i]["av_workflowstepassignmentid"]);
-                }
-            }
+			//4257 - commenting out per user story
+            //if (typesThatNeedClearance.find(function (value) { return value.key == assignmentTypeName })) {
+            //    var submissionAssignmentToDelete = FetchRecordsWithFilter("av_workflowstepassignment", "filter=_av_assignmenttypeid_value eq '" +
+            //        assignmentTypeId + "' and _av_submissionid_value eq '" + submissionId + "' and _av_assignedtouserid_value ne '" +
+            //        parentXrmPage.getAttribute("av_assignedtouserid").getValue()[0].id + "'", ["av_workflowstepassignmentid"]);					
+            //    for (var i = 0; i < submissionAssignmentToDelete.length; i++) {
+            //        DeleteRecordById("av_workflowstepassignment", submissionAssignmentToDelete[i]["av_workflowstepassignmentid"]);
+            //    }
+            //}
+			//4257
             //
         }
         // END 2508 (Note: If any of the roles present in the submission record changes, the submission plugin should clear the corresponding assignment)
