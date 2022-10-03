@@ -17,7 +17,7 @@ git push
 git checkout Sprint-Test
 
 #Merge from Dev to Test
-git merge -Xtheirs Sprint-Dev
+git merge -X theirs Sprint-Dev
 git add .
 git commit -m "Updated from Sprint-Dev"
 git push
