@@ -25,19 +25,18 @@ var m3 = Math.random();
 var m4 = Math.random();
 var id1 = btoa(m1) + btoa(m2) + btoa(m3) + btoa(m4);
 var id2 = btoa(m4) + btoa(m3) + btoa(m2) + btoa(m1);
-var query = '?ID=' + btoa(id1) + "&REC=" + id + "&R=" + btoa(id2);
+
+var redirectUrl = "";
+redirectUrl = source + "?org=" + org;
+
+if(id != undefined)
+{
+    var query = '&ID=' + btoa(id1) + "&REC=" + id + "&R=" + btoa(id2);
+    redirectUrl += query;
+}
+
+window.location.href = redirectUrl;
 
 
-if(source.indexOf("abstract") > -1)
-{
-    window.location.href = "{{ sitemarkers['Abstract'].url }}" + query + "&org=" + org;
-}
-else if(source.indexOf("whitepaper") > -1)
-{
-    window.location.href = "{{ sitemarkers['WhitePaper'].url }}" + query + "&org=" + org;
-}
-else if(source.indexOf("baa-full-proposal") > -1)
-{
-    window.location.href = "{{ sitemarkers['FullBAA'].url }}" + query + "&org=" + org;
-}
+
 

@@ -613,11 +613,11 @@ function clearRequiredFields() {
     makeNotRequired("avtex_organization");
     makeNotRequired("avtex_hascurrentbardacontractdate");
     makeNotRequired("avtex_organization");
-    makeNotRequired("avtex_primaryworksitestreet1");
-    makeNotRequired("avtex_primaryworksitecity");
-    makeNotRequired("avtex_primaryworksitestateprovince");
-    makeNotRequired("avtex_primaryworksitezippostalcode");
-    makeNotRequired("avtex_primaryworksitecountry");
+    makeNotRequired("avtex_address1_line1");
+    makeNotRequired("avtex_address1_city");
+    makeNotRequired("avtex_address1_stateorprovince");
+    makeNotRequired("avtex_address1_postalcode");
+    makeNotRequired("avtex_address1_country");
     makeNotRequired("avtex_organizationtype");
     makeNotRequired("avtex_annualrevenue");
     makeNotRequired("avtex_numberofemployees");
@@ -715,11 +715,11 @@ function validateSubmission() {
 
 
         makeRequired("avtex_organization");
-        makeRequired("avtex_primaryworksitestreet1");
-        makeRequired("avtex_primaryworksitecity");
-        makeRequired("avtex_primaryworksitestateprovince");
-        makeRequired("avtex_primaryworksitezippostalcode");
-        makeRequired("avtex_primaryworksitecountry");
+        makeRequired("avtex_address1_line1");
+        makeRequired("avtex_address1_city");
+        makeRequired("avtex_address1_stateorprovince");
+        makeRequired("avtex_address1_postalcode");
+        makeRequired("avtex_address1_country");
         makeRequired("avtex_organizationtype");
         if ($("#avtex_organizationtype option:selected").text().toLowerCase().indexOf("other") > -1) {
             makeRequired("avtex_otherorganizationtype");
@@ -1620,11 +1620,11 @@ function setRequiredFieldsTab2() {
 }
 
 function setRequiredFieldsTab3() {
-    markRequiredField("avtex_primaryworksitestreet1");
-    markRequiredField("avtex_primaryworksitecity");
-    markRequiredField("avtex_primaryworksitestateprovince");
-    markRequiredField("avtex_primaryworksitezippostalcode");
-    markRequiredField("avtex_primaryworksitecountry");
+    markRequiredField("avtex_address1_line1");
+    markRequiredField("avtex_address1_city");
+    markRequiredField("avtex_address1_stateorprovince");
+    markRequiredField("avtex_address1_postalcode");
+    markRequiredField("avtex_address1_country");
     //    markRequiredField("avtex_registeredsam");
     markRequiredField("avtex_hasdriveappliedoptions");
     //   markRequiredField("avtex_naicscodeid");

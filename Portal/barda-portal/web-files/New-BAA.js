@@ -19,16 +19,19 @@ $(document).ready(function () {
     $("#WebResource_NewSubmissionOptions").load(function () {
         var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
         resizeIframe(this);
+		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
         var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '../get-started-new';
+            window.location.href = '../get-started-new/?source=' + document.location.pathname;
             return false;
         };
-        /*createOrgButton.onclick = function(e) {e.preventDefault(); 
-        window.location.href = '../new-organization';
-        return false; }; */
+		getHelpButton.onclick = function (e) {
+            e.preventDefault();
+            window.location.href = '/resources';
+            return false;
+        };
     });
 });
 
