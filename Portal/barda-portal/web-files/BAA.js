@@ -80,11 +80,17 @@ $(document).ready(function () {
     $("#WebResource_NewSubmissionOptions").load(function () {
         var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
         resizeIframe(this);
+		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
         var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
             window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+            return false;
+        };
+		getHelpButton.onclick = function (e) {
+            e.preventDefault();
+            window.location.href = '/resources';
             return false;
         };
     });
@@ -607,11 +613,11 @@ function clearRequiredFields() {
     makeNotRequired("avtex_organization");
     makeNotRequired("avtex_hascurrentbardacontractdate");
     makeNotRequired("avtex_organization");
-    makeNotRequired("avtex_primaryworksitestreet1");
-    makeNotRequired("avtex_primaryworksitecity");
-    makeNotRequired("avtex_primaryworksitestateprovince");
-    makeNotRequired("avtex_primaryworksitezippostalcode");
-    makeNotRequired("avtex_primaryworksitecountry");
+    makeNotRequired("avtex_address1_line1");
+    makeNotRequired("avtex_address1_city");
+    makeNotRequired("avtex_address1_stateorprovince");
+    makeNotRequired("avtex_address1_postalcode");
+    makeNotRequired("avtex_address1_country");
     makeNotRequired("avtex_organizationtype");
     makeNotRequired("avtex_annualrevenue");
     makeNotRequired("avtex_numberofemployees");
@@ -709,11 +715,11 @@ function validateSubmission() {
 
 
         makeRequired("avtex_organization");
-        makeRequired("avtex_primaryworksitestreet1");
-        makeRequired("avtex_primaryworksitecity");
-        makeRequired("avtex_primaryworksitestateprovince");
-        makeRequired("avtex_primaryworksitezippostalcode");
-        makeRequired("avtex_primaryworksitecountry");
+        makeRequired("avtex_address1_line1");
+        makeRequired("avtex_address1_city");
+        makeRequired("avtex_address1_stateorprovince");
+        makeRequired("avtex_address1_postalcode");
+        makeRequired("avtex_address1_country");
         makeRequired("avtex_organizationtype");
         if ($("#avtex_organizationtype option:selected").text().toLowerCase().indexOf("other") > -1) {
             makeRequired("avtex_otherorganizationtype");
@@ -1013,13 +1019,22 @@ function organization_setFieldsOnChange() {
 }
 
 function sameAddressOnChange() {
-    if ($('#avtex_sameaddressasorganization').is(":checked")) {//yes, copy address field
-        $("#avtex_address1_line1").val($("#avtex_primaryworksitestreet1").val());
-        $("#avtex_address1_line2").val($("#avtex_primaryworksitestreet2").val());
-        $("#avtex_address1_city").val($("#avtex_primaryworksitecity").val());
-        $("#avtex_address1_stateorprovince").val($("#avtex_primaryworksitestateprovince").val());
-        $("#avtex_address1_postalcode").val($("#avtex_primaryworksitezippostalcode").val());
-        $("#avtex_address1_country").val($("#avtex_primaryworksitecountry").val());
+    if ($('#avtex_sameaddressasorganization input:checked').val() == "1" || $('#avtex_sameaddressasorganization').is(":checked")) {//yes, copy address field
+        $("#avtex_primaryworksitestreet1").val($("#avtex_address1_line1").val());
+        $("#avtex_primaryworksitestreet2").val($("#avtex_address1_line2").val());
+        $("#avtex_primaryworksitecity").val($("#avtex_address1_city").val());
+        $("#avtex_primaryworksitestateprovince").val($("#avtex_address1_stateorprovince").val());
+        $("#avtex_primaryworksitezippostalcode").val($("#avtex_address1_postalcode").val());
+        $("#avtex_primaryworksitecountry").val($("#avtex_address1_country").val());
+    }
+	else
+    {
+                $("#avtex_primaryworksitestreet1").val("");
+                $("#avtex_primaryworksitestreet2").val("");
+                $("#avtex_primaryworksitecity").val("");
+                $("#avtex_primaryworksitestateprovince").val("");
+                $("#avtex_primaryworksitezippostalcode").val("");
+                $("#avtex_primaryworksitecountry").val("");
     }
 }
 
@@ -1605,11 +1620,11 @@ function setRequiredFieldsTab2() {
 }
 
 function setRequiredFieldsTab3() {
-    markRequiredField("avtex_primaryworksitestreet1");
-    markRequiredField("avtex_primaryworksitecity");
-    markRequiredField("avtex_primaryworksitestateprovince");
-    markRequiredField("avtex_primaryworksitezippostalcode");
-    markRequiredField("avtex_primaryworksitecountry");
+    markRequiredField("avtex_address1_line1");
+    markRequiredField("avtex_address1_city");
+    markRequiredField("avtex_address1_stateorprovince");
+    markRequiredField("avtex_address1_postalcode");
+    markRequiredField("avtex_address1_country");
     //    markRequiredField("avtex_registeredsam");
     markRequiredField("avtex_hasdriveappliedoptions");
     //   markRequiredField("avtex_naicscodeid");
