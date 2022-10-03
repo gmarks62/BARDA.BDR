@@ -241,7 +241,6 @@ function enforceUserSelection(formContext) {
                 }
                 break;
             case "Contracting Officer":
-				canSave = true;
                 userId = removeCurlyBrackets(userId);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
 				
