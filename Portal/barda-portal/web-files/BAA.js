@@ -1,3 +1,4 @@
+var natetest= "";
 var currentStep = $('#avtex_currentstep').val();
 var userid = userIdVar;
 var organizationId = getUrlParameter('org');
