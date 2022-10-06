@@ -47,7 +47,7 @@ $(document).ready(function () {
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
         localStorage.removeItem('saveclose');
-        window.location.replace("https://" + window.location.hostname + "/baa/");
+        window.location.replace("https://" + window.location.hostname + "/baa/");makeRequired
     }
     //showiFrameDoc();
 
@@ -221,7 +221,7 @@ function loading() {
 
     
     if (currentStage == summaryTabIndex) {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+       
         $("#WebResource_NewSubmissionOptions").parents('fieldset').hide();
         
         $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
@@ -347,7 +347,7 @@ function openNewKeyPersonnel() {
 }
 
 window.setInterval(function () {
-    $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+    //$($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
@@ -457,7 +457,7 @@ function makeRequired(fieldName) {
                 "<a href='#" +
                 fieldName +
                 "_label'>" + label +
-                " must be yes.</a>";
+                " A Yes response is a required field for Full Proposal submissions.</a>";
             }
             else{
                 Requiredvalidator.errormessage =
