@@ -10,8 +10,8 @@ $(document).ready(function () {
 
     var observer = new MutationObserver(function (mutations) {
         //Remove the delete button and since that was the only option, delete the full action dropdown
-        var index = $(".delete-link").closest("td").index();
-        $(".delete-link").closest("td").each(function () {
+        var index = $("#SPDocuments .delete-link").closest("td").index();
+        $("#SPDocuments .delete-link").closest("td").each(function () {
             $(this).remove()
         });
         $('div.sharepoint-grid.subgrid').find("table thead th:eq(2)").remove()
