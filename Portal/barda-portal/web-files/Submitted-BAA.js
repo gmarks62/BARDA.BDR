@@ -26,8 +26,8 @@ $(document).ready(function () {
 
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
         $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>White Paper Document Templates</h3></div>")
-        var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
-        $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
+        //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
+        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.phe.gov/about/amcg/BARDA-BAA/Pages/barda-baa-toolkit.aspx'>BARDA BAA Toolkit</a></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and White Paper, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, White Paper not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
         docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
         docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
