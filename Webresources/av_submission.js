@@ -1,7 +1,9 @@
 function SwitchBPF(executionContext){
 debugger;
     let formContext = executionContext.getFormContext();
-    let submissionType = formContext.getAttribute("avtex_solicitationtype").getText();
+		
+	//4883 - this can cause script error and is not being used at all in this function - commented out
+    //let submissionType = formContext.getAttribute("avtex_solicitationtype").getText();
 	
 	if (formContext.getAttribute("avtex_clientprocessid") != null){//4883
 		let processId = formContext.getAttribute("avtex_clientprocessid").getValue();
