@@ -33,6 +33,14 @@ $(document).ready(function () {
             return false;
         };
     });
+	
+	makeRequired("avtex_firstname");
+	makeRequired("avtex_lastname");
+	makeRequired("avtex_emailaddress");
+	makeRequired("avtex_uscitizenship");
+	makeRequired("avtex_organization");
+	
+	
 });
 
 
@@ -119,4 +127,56 @@ function step9Load() {
 
 function saveForm() {
     $('#InsertButton').click();
+}
+
+function makeRequired(fieldName) {
+    try {
+        if ($("#" + fieldName) != undefined && $("#" + fieldName).length > 0) {
+            $("#" + fieldName).prop("required", true);
+            /*  $("#" + fieldName)
+                .closest(".control")
+                .prev()
+                .addClass("required");*/
+            var label = $("#" + fieldName + "_label").html();
+            label = label.replace("*", "");
+            // Create new validator
+            var Requiredvalidator = document.createElement("span");
+            Requiredvalidator.style.display = "none";
+            Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
+            Requiredvalidator.controltovalidate = fieldName;
+            Requiredvalidator.errormessage =
+                "<a href='#" +
+                fieldName +
+                "_label'>" + label +
+                " is a required field.</a>";
+            Requiredvalidator.initialvalue = "";
+            Requiredvalidator.evaluationfunction = function () {
+                var value = $("#" + fieldName).val();
+                if (fieldName == "avtex_registeredsam") {
+                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
+                        $("#" + fieldName + "_label").removeClass("required-error");
+                        return true;
+                    }
+                    else {
+                        $("#" + fieldName + "_label").addClass("required-error");
+                        return false;
+                    }
+                }
+                else {
+                    if (value == null || value == "") {
+                        $("#" + fieldName + "_label").addClass("required-error");
+                        return false;
+                    } else {
+                        $("#" + fieldName + "_label").removeClass("required-error");
+                        return true;
+                    }
+                }
+            };
+
+            //Add the new validator to the page validators array:
+            Page_Validators.push(Requiredvalidator);
+        }
+    } catch (error) {
+        errorHandler(error);
+    }
 }
