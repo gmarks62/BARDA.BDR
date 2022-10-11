@@ -47,7 +47,7 @@ $(document).ready(function () {
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
         localStorage.removeItem('saveclose');
-        window.location.replace("https://" + window.location.hostname + "/baa/");
+        window.location.replace("https://" + window.location.hostname + "/baa/");makeRequired
     }
     //showiFrameDoc();
 
@@ -207,9 +207,9 @@ function loading() {
         setAddFilesDialogue();
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
         $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>BAA Full Proposal Document Templates</h3></div>")
-        var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
+        //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
        
-        $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
+        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.phe.gov/about/amcg/BARDA-BAA/Pages/barda-baa-toolkit.aspx'>BARDA BAA Toolkit</a></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>The Full Proposal must be prepared in two separate Volumes as follows: Volume I Technical Proposal and Volume II Cost Proposal. ";
         docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Full Proposal.";
         docTitle += "</br></br>Submission file format for the electronic copy: Each volume of the proposal must be submitted as a separate and searchable Portable Document File (PDF) compatible with Adobe Acrobat version 11 or earlier. Each individual file shall not exceed 10 megabytes of storage space."
@@ -221,7 +221,7 @@ function loading() {
 
     
     if (currentStage == summaryTabIndex) {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+       
         $("#WebResource_NewSubmissionOptions").parents('fieldset').hide();
         
         $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
@@ -347,7 +347,7 @@ function openNewKeyPersonnel() {
 }
 
 window.setInterval(function () {
-    $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+    //$($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
@@ -457,7 +457,7 @@ function makeRequired(fieldName) {
                 "<a href='#" +
                 fieldName +
                 "_label'>" + label +
-                " must be yes.</a>";
+                " A Yes response is required for Full Proposal submissions.</a>";
             }
             else{
                 Requiredvalidator.errormessage =
@@ -1655,6 +1655,8 @@ function setRequiredFieldsTab3() {
     markRequiredField("avtex_womanownedbusiness");
     markRequiredField("avtex_othersocioeconomicstatus");
     markRequiredField("avtex_organizationlegaltype");
+	
+	makeRequired("avtex_registeredsam");
 }
 
 function setRequiredFieldsTab4() {
