@@ -233,7 +233,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating CBO COI on CREATE");
                             // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer))
+                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer, service))
                             {
                                 tracer.Trace("avtex_contractingbranchchiefuserid not excluded - post create");
                                 CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
@@ -253,7 +253,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating Cost Reviewer on CREATE");
                             // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer))
+                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer, service))
                             {
                                 tracer.Trace("avtex_costreviewer not excluded - post create");
                                 CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
@@ -409,7 +409,7 @@ namespace Submission
                         doValidate = false;
                     }
                     // US 1624
-                    if (CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId }, preimage, tracer))
+                    if (CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId }, preimage, tracer, service))
                     {
                         doValidate = false;
                     }
@@ -450,7 +450,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating CBO COI on UPDATE");
                             // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer))
+                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer, service))
                             {
                                 tracer.Trace("avtex_contractingbranchchiefuserid not excluded - post update - depth 1");
                                 CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
@@ -478,7 +478,7 @@ namespace Submission
                         {
                             tracer.Trace("Creating Cost Reviewer on UPDATE");
                             // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer))
+                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer, service))
                             {
                                 tracer.Trace("avtex_costreviewer not excluded - post update - depth 1");
                                 CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
@@ -555,54 +555,42 @@ namespace Submission
             }
         }
 
-        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer)
+        private bool CheckIfExcluded(EntityReference entityReference, Entity entity, ITracingService tracer, IOrganizationService service)
         {
             // 1624
             bool isExcluded = false;
             List<Guid> shouldExclude = new List<Guid>();
             List<Guid> shouldInclude = new List<Guid>();
-            Guid contractingBranchChief = new Guid();
-            if (entity.Contains("avtex_contractingbranchchiefuserid"))
+
+            FilterExpression filterExcluded = new FilterExpression();
+            filterExcluded.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterExcluded.AddCondition("av_name", ConditionOperator.In, new string[] {"Contracting Branch Chief", "Contracting Officer",
+                "Cost Reviewer"});
+            var excludedRoles = FetchMultipleRecords("av_assignmenttype", filterExcluded, new ColumnSet(false), service);
+            // List of INCLUDED
+            FilterExpression filterIncluded = new FilterExpression();
+            filterIncluded.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterIncluded.AddCondition("av_name", ConditionOperator.In, new string[] {"Program Branch Chief/Designee",
+                "TEP Chair", "SSEB", "SSA"});
+            var includedRoles = FetchMultipleRecords("av_assignmenttype", filterIncluded, new ColumnSet(false), service);
+            // Fetch all SubmissionAssignment for current Submission
+            FilterExpression filterAssignments = new FilterExpression();
+            filterAssignments.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterAssignments.AddCondition("av_submissionid", ConditionOperator.Equal, entity.Id);
+            var associatedAssignments = FetchMultipleRecords("av_workflowstepassignment", filterAssignments,
+                new ColumnSet(new string[] { "av_assignmenttypeid", "av_assignedtouserid" }), service);
+            foreach (var singleAssignment in associatedAssignments)
             {
-                contractingBranchChief = entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
-                shouldExclude.Add(contractingBranchChief);
+                if (excludedRoles.Where(x => x.Id == singleAssignment.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id).Count() > 0)
+                {
+                    shouldExclude.Add(singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
+                }
+                if (includedRoles.Where(x => x.Id == singleAssignment.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id).Count() > 0)
+                {
+                    shouldInclude.Add(singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
+                }
             }
-            Guid programBranchChief = new Guid();
-            if (entity.Contains("avtex_programbranchchiefuserid"))
-            {
-                programBranchChief = entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
-                shouldInclude.Add(programBranchChief);
-            }
-            Guid contractingOfficer = new Guid();
-            if (entity.Contains("avtex_contractingofficeruserid"))
-            {
-                contractingOfficer = entity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
-                shouldExclude.Add(contractingOfficer);
-            }
-            Guid costReviewer = new Guid();
-            if (entity.Contains("avtex_costreviewer"))
-            {
-                costReviewer = entity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
-                shouldExclude.Add(costReviewer);
-            }
-            Guid seeb = new Guid();
-            if (entity.Contains("avtex_sseb"))
-            {
-                seeb = entity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
-                shouldInclude.Add(seeb);
-            }
-            Guid saa = new Guid();
-            if (entity.Contains("avtex_ssa"))
-            {
-                saa = entity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
-                shouldInclude.Add(saa);
-            }
-            Guid tepChair = new Guid();
-            if (entity.Contains("avtex_tepuserid"))
-            {
-                tepChair = entity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
-                shouldInclude.Add(tepChair);
-            }
+
             IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
                                                   where x.Equals(entityReference.Id)
                                                   select x;
@@ -767,7 +755,7 @@ namespace Submission
                 var stepList = FetchMultipleRecords("av_workflowtemplate", filterCollaborationTemplate,
                     new ColumnSet(new string[] { "av_workflowid", "av_displayorder", "av_maximumduration", "av_name", "av_nextstep",
                         "av_nextsteponrejection", "av_previousstep", "av_processstageid", "ownerid", "av_validfrom", "av_validuntil",
-                        "avtex_dispositionoptionalfilter", "avtex_additionalinformation" }), service);
+                        "avtex_additionalinformation" }), service);
                 stepList = stepList.OrderBy(x => x.GetAttributeValue<int>("av_displayorder")).ToList();
                 int stepCounter = 0;
                 // Create an ExecuteTransactionRequest object. 
@@ -798,7 +786,6 @@ namespace Submission
                     fieldMapList.Add(new FieldMap() { sourceField = "av_previousstep", targetField = "av_previousstep" });
                     fieldMapList.Add(new FieldMap() { sourceField = "av_processstageid", targetField = "av_processstageid" });
                     fieldMapList.Add(new FieldMap() { sourceField = "ownerid", targetField = "ownerid" });
-                    fieldMapList.Add(new FieldMap() { sourceField = "avtex_dispositionoptionalfilter", targetField = "avtex_dispositionoptionalfilter" });
                     fieldMapList.Add(new FieldMap() { sourceField = "avtex_additionalinformation", targetField = "avtex_additionalinformation" });//3436
                     Entity newWorkflowStep = new Entity("av_workflowstep");
                     newWorkflowStep = EntityMapper(newWorkflowStep, singleStep, fieldMapList, tracer);
@@ -818,6 +805,7 @@ namespace Submission
                     // assuming that it succeeds
                     CloneWorkflowStepExtension(singleStep.ToEntityReference(), new EntityReference() { Id = createNewStepResponse.id, LogicalName = newWorkflowStep.LogicalName }, service, tracer);
                     CloneQuestion(singleStep.ToEntityReference(), new EntityReference() { Id = createNewStepResponse.id, LogicalName = newWorkflowStep.LogicalName }, service, tracer, context);
+                    AssociateRoles(singleStep.Id, createNewStepResponse.id, service, tracer);
                 }
                 // 10/08/19
                 updatedSubmission["avtex_overallduration"] = totalDuration;//US402
@@ -829,6 +817,34 @@ namespace Submission
                 throw new InvalidPluginExecutionException(e.Message);
             }
 
+        }
+
+        private void AssociateRoles(Guid WorkflowTemplateId, Guid WorkflowStepId, IOrganizationService service, ITracingService tracer)
+        {
+            try
+            {
+                FilterExpression filterRoles = new FilterExpression();
+                filterRoles.AddCondition("av_workflowtemplateid", ConditionOperator.Equal, WorkflowTemplateId);
+                List<Entity> rolesList = FetchMultipleRecords("avtex_submissionassignmenttype_m2m_workflowte", filterRoles, new ColumnSet(new string[] { "av_assignmenttypeid" }), service);
+                if (rolesList.Count > 0)
+                {
+                    EntityReferenceCollection relatedEntities = new EntityReferenceCollection();
+                    foreach(var singleRole in rolesList)
+                    {
+                        relatedEntities.Add(new EntityReference() { LogicalName = "av_assignmenttype", Id = singleRole.GetAttributeValue<Guid>("av_assignmenttypeid") });
+                    }
+                    AssociateRequest associateRoleRequest = new AssociateRequest();
+                    associateRoleRequest.RelatedEntities = relatedEntities;
+                    associateRoleRequest.Target = new EntityReference() { LogicalName = "av_workflowstep", Id = WorkflowStepId };
+                    associateRoleRequest.Relationship = new Relationship("avtex_SubmissionAssignmentType_M2M_WorkflowStep");
+                    service.Execute(associateRoleRequest);
+                }
+
+            }
+            catch (Exception e)
+            {
+                throw new InvalidPluginExecutionException(e.Message);
+            }
         }
 
         private List<Entity> FilterValidityRange(List<Entity> stepList, string validFrom, string validUntil, ITracingService tracer)
