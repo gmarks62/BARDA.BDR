@@ -1650,6 +1650,7 @@ function setRequiredFieldsTab3() {
     markRequiredField("avtex_organizationtype");
     markRequiredField("avtex_annualrevenue");
     markRequiredField("avtex_numberofemployees");
+	markRequiredField("avtex_registeredsam");
     markRequiredField("avtex_minorityownedbusiness");
     markRequiredField("avtex_veteranownedbusiness");
     markRequiredField("avtex_womanownedbusiness");
