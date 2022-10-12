@@ -81,6 +81,7 @@ namespace Product_Lot_Reallocation
                         if (entity.Contains("avtex_treatmentcoursesreallocated") 
                             || entity.Contains("statecode")
                             || entity.Contains("avtex_quantity") // 3954
+                            || entity.Contains("avtex_dosesreallocated") // 4425
                             )
                         {
                             updateRollups = true;
@@ -92,6 +93,7 @@ namespace Product_Lot_Reallocation
                         tracer.Trace("Parent Lot PK: {0}", parentProductLot.Id);
                         int treatmentCoursesReallocated = 0;
                         int quantityReallocated = 0; // 3954
+                        int dosesReallocated = 0; // 4425
                         int currentPage = 1;
                         // Fetch all ProductLotReallocations for selected ProductLot
                         FilterExpression filterLotReallocation = new FilterExpression();
@@ -109,19 +111,39 @@ namespace Product_Lot_Reallocation
                             tracer.Trace("Cookie: {0}", pagingCookie);
                             tracer.Trace("Page: {0}", currentPage);
                             currentPagingInfo.Count = 5000;
-                            ProductLotList.AddRange(FetchMultipleRecords(context.PrimaryEntityName, filterLotReallocation,
-                            new ColumnSet(new string[] { "avtex_treatmentcoursesreallocated", "avtex_quantity" }),
-                            service, currentPagingInfo, out areThereMoreRecords, out pagingCookie));
+                            // NOTE: Since this code was grabbed from SprintDev BEFORE the avtex_quantity had been deployed to PROD
+                            // We need to exclude avtex_quantity from all calculations - 10/03/22
+                            if (entity.Contains("avtex_quantity"))
+                            {
+                                ProductLotList.AddRange(FetchMultipleRecords(context.PrimaryEntityName, filterLotReallocation,
+                              new ColumnSet(new string[] { "avtex_treatmentcoursesreallocated", "avtex_quantity", "avtex_dosesreallocated" }),
+                              service, currentPagingInfo, out areThereMoreRecords, out pagingCookie));
+                            }
+                            else
+                            {
+                                ProductLotList.AddRange(FetchMultipleRecords(context.PrimaryEntityName, filterLotReallocation,
+                              new ColumnSet(new string[] { "avtex_treatmentcoursesreallocated", "avtex_dosesreallocated" }),
+                              service, currentPagingInfo, out areThereMoreRecords, out pagingCookie));
+                            }
                             currentPage++;
                         }
                         treatmentCoursesReallocated = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesreallocated"));
-                        quantityReallocated = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_quantity"));//3954
+                        if (entity.Contains("avtex_quantity"))
+                        {
+                            quantityReallocated = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_quantity"));//3954
+                        }
+                        dosesReallocated = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_dosesreallocated"));//4425
                         Entity updatedProductLot = new Entity("avtex_productlotreview");
                         updatedProductLot.Id = parentProductLot.Id;
                         updatedProductLot.Attributes.Add("avtex_treatmentcoursesreallocated", treatmentCoursesReallocated);
                         tracer.Trace("Updated Treatment Courses Reallocated: {0}", treatmentCoursesReallocated);
-                        updatedProductLot.Attributes.Add("avtex_quantityreallocated", quantityReallocated); // 3954
+                        if (entity.Contains("avtex_quantity"))
+                        {
+                            updatedProductLot.Attributes.Add("avtex_quantityreallocated", quantityReallocated); // 3954
+                        }
                         tracer.Trace("Updated Quantity Reallocated: {0}", quantityReallocated);
+                        updatedProductLot.Attributes.Add("avtex_totaldosesreallocatedrollup", dosesReallocated); // 4425
+                        tracer.Trace("Updated Doses Reallocated: {0}", dosesReallocated);
                         UpdateRequest productLotReallocationRequest = new UpdateRequest();
                         productLotReallocationRequest.Target = updatedProductLot;
                         service.Execute(productLotReallocationRequest);
