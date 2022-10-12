@@ -94,22 +94,23 @@ namespace WorkflowStep
                             entity["avtex_responder"] = new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId };// Since we are using a service account, we use the initiating user
                         }
                     }
+                    // 4507 - Removed since submissions use multiple reviewers
                     // 2049 - Assign reviewer based on optional filter
-                    if (entity.Contains("av_currentlyactive") && entity.GetAttributeValue<bool>("av_currentlyactive"))
-                    {
-                        if (preimagePre.Contains("avtex_dispositionoptionalfilter") && preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter") != null)
-                        {
-                            var associatedField = service.Retrieve(preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter").LogicalName, preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter").Id, new ColumnSet(new string[] { "avtex_logicalname" }));
-                            if (associatedField.Contains("avtex_logicalname") && !string.IsNullOrEmpty(associatedField.GetAttributeValue<string>("avtex_logicalname")))
-                            {
-                                var associatedSubmission = service.Retrieve(preimagePre.GetAttributeValue<EntityReference>("av_submissionid").LogicalName, preimagePre.GetAttributeValue<EntityReference>("av_submissionid").Id, new ColumnSet(new string[] { associatedField.GetAttributeValue<string>("avtex_logicalname") }));
-                                if (associatedSubmission.Contains(associatedField.GetAttributeValue<string>("avtex_logicalname")) && associatedSubmission.GetAttributeValue<EntityReference>(associatedField.GetAttributeValue<string>("avtex_logicalname"))!= null)
-                                {
-                                    entity["avtex_reviewerid"] = associatedSubmission.GetAttributeValue<EntityReference>(associatedField.GetAttributeValue<string>("avtex_logicalname"));
-                                }
-                            }
-                        }
-                    }
+                    //if (entity.Contains("av_currentlyactive") && entity.GetAttributeValue<bool>("av_currentlyactive"))
+                    //{
+                    //    if (preimagePre.Contains("avtex_dispositionoptionalfilter") && preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter") != null)
+                    //    {
+                    //        var associatedField = service.Retrieve(preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter").LogicalName, preimagePre.GetAttributeValue<EntityReference>("avtex_dispositionoptionalfilter").Id, new ColumnSet(new string[] { "avtex_logicalname" }));
+                    //        if (associatedField.Contains("avtex_logicalname") && !string.IsNullOrEmpty(associatedField.GetAttributeValue<string>("avtex_logicalname")))
+                    //        {
+                    //            var associatedSubmission = service.Retrieve(preimagePre.GetAttributeValue<EntityReference>("av_submissionid").LogicalName, preimagePre.GetAttributeValue<EntityReference>("av_submissionid").Id, new ColumnSet(new string[] { associatedField.GetAttributeValue<string>("avtex_logicalname") }));
+                    //            if (associatedSubmission.Contains(associatedField.GetAttributeValue<string>("avtex_logicalname")) && associatedSubmission.GetAttributeValue<EntityReference>(associatedField.GetAttributeValue<string>("avtex_logicalname"))!= null)
+                    //            {
+                    //                entity["avtex_reviewerid"] = associatedSubmission.GetAttributeValue<EntityReference>(associatedField.GetAttributeValue<string>("avtex_logicalname"));
+                    //            }
+                    //        }
+                    //    }
+                    //}
                 }
 
                 // Post-Operation/Create/Update
