@@ -716,11 +716,11 @@ function validateSubmission() {
         }
         //Stage 2
         makeRequired("avtex_organization");
-        makeRequired("avtex_primaryworksitestreet1");
-        makeRequired("avtex_primaryworksitecity");
-        makeRequired("avtex_primaryworksitestateprovince");
-        makeRequired("avtex_primaryworksitezippostalcode");
-        makeRequired("avtex_primaryworksitecountry");   
+        //makeRequired("avtex_primaryworksitestreet1");
+        //makeRequired("avtex_primaryworksitecity");
+        //makeRequired("avtex_primaryworksitestateprovince");
+       // makeRequired("avtex_primaryworksitezippostalcode");
+        //makeRequired("avtex_primaryworksitecountry");   
         makeRequired("avtex_organizationtype");
         if ($("#avtex_organizationtype option:selected").text().toLowerCase().indexOf("other") > -1) {
             makeRequired("avtex_otherorganizationtype");
