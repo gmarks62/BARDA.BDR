@@ -3,7 +3,7 @@ var timeoutId;
 var varTimeout;
 var idleTimeX = 0;
 var timeoutInMinutes = 60;
-
+console.log({{ page.title }})
 
 function resetTimerCountingDown() { 
 
