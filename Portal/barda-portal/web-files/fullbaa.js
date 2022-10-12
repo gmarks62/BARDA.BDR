@@ -426,7 +426,7 @@ function makeNotRequired(fieldName) {
 
             for (i = 0; i < Page_Validators.length; i++) {
                 if (Page_Validators[i].id == "RequiredFieldValidator" + fieldName) {
-                    Page_Validators.splice(i);
+                    Page_Validators.splice(i, 1);
                 }
             }
         }
@@ -1650,6 +1650,7 @@ function setRequiredFieldsTab3() {
     markRequiredField("avtex_organizationtype");
     markRequiredField("avtex_annualrevenue");
     markRequiredField("avtex_numberofemployees");
+	markRequiredField("avtex_registeredsam");
     markRequiredField("avtex_minorityownedbusiness");
     markRequiredField("avtex_veteranownedbusiness");
     markRequiredField("avtex_womanownedbusiness");
