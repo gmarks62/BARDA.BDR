@@ -471,48 +471,80 @@ namespace SubmissionAssignment
             bool isExcluded = false;
             List<Guid> shouldExclude = new List<Guid>();
             List<Guid> shouldInclude = new List<Guid>();
-            Guid contractingBranchChief = new Guid();
-            if (submissionEntity.Contains("avtex_contractingbranchchiefuserid"))
+            //Guid contractingBranchChief = new Guid();
+            // 4507 Direct user lookups from submission have been deprecated. Using submission assignments.
+            // Get submission assignment types first
+            // List of EXCLUDED
+            FilterExpression filterExcluded = new FilterExpression();
+            filterExcluded.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterExcluded.AddCondition("av_name", ConditionOperator.In, new string[] {"Contracting Branch Chief", "Contracting Officer",
+                "Cost Reviewer"});
+            var excludedRoles = FetchMultipleRecords("av_assignmenttype", filterExcluded, new ColumnSet(false), service);
+            // List of INCLUDED
+            FilterExpression filterIncluded = new FilterExpression();
+            filterIncluded.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterIncluded.AddCondition("av_name", ConditionOperator.In, new string[] {"Program Branch Chief/Designee",
+                "TEP Chair", "SSEB", "SSA"});
+            var includedRoles = FetchMultipleRecords("av_assignmenttype", filterIncluded, new ColumnSet(false), service);
+            // Fetch all SubmissionAssignment for current Submission
+            FilterExpression filterAssignments = new FilterExpression();
+            filterAssignments.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterAssignments.AddCondition("av_submissionid", ConditionOperator.Equal, submissionEntity.Id);
+            var associatedAssignments = FetchMultipleRecords("av_workflowstepassignment", filterAssignments, 
+                new ColumnSet(new string[] { "av_assignmenttypeid", "av_assignedtouserid" }), service);
+            foreach(var singleAssignment in associatedAssignments)
             {
-                contractingBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
-                shouldExclude.Add(contractingBranchChief);
+                if (excludedRoles.Where(x => x.Id == singleAssignment.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id).Count()>0)
+                {
+                    shouldExclude.Add(singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
+                }
+                if (includedRoles.Where(x => x.Id == singleAssignment.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id).Count() > 0)
+                {
+                    shouldInclude.Add(singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
+                }
             }
-            Guid programBranchChief = new Guid();
-            if (submissionEntity.Contains("avtex_programbranchchiefuserid"))
-            {
-                programBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
-                shouldInclude.Add(programBranchChief);
-            }
-            Guid contractingOfficer = new Guid();
-            if (submissionEntity.Contains("avtex_contractingofficeruserid"))
-            {
-                contractingOfficer = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
-                shouldExclude.Add(contractingOfficer);
-            }
-            Guid costReviewer = new Guid();
-            if (submissionEntity.Contains("avtex_costreviewer"))
-            {
-                costReviewer = submissionEntity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
-                shouldExclude.Add(costReviewer);
-            }
-            Guid seeb = new Guid();
-            if (submissionEntity.Contains("avtex_sseb"))
-            {
-                seeb = submissionEntity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
-                shouldInclude.Add(seeb);
-            }
-            Guid saa = new Guid();
-            if (submissionEntity.Contains("avtex_ssa"))
-            {
-                saa = submissionEntity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
-                shouldInclude.Add(saa);
-            }
-            Guid tepChair = new Guid();
-            if (submissionEntity.Contains("avtex_tepuserid"))
-            {
-                tepChair = submissionEntity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
-                shouldInclude.Add(tepChair);
-            }
+
+            //if (submissionEntity.Contains("avtex_contractingbranchchiefuserid"))
+            //{
+            //    contractingBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid").Id;
+            //    shouldExclude.Add(contractingBranchChief);
+            //}
+            //Guid programBranchChief = new Guid();
+            //if (submissionEntity.Contains("avtex_programbranchchiefuserid"))
+            //{
+            //    programBranchChief = submissionEntity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid").Id;
+            //    shouldInclude.Add(programBranchChief);
+            //}
+            //Guid contractingOfficer = new Guid();
+            //if (submissionEntity.Contains("avtex_contractingofficeruserid"))
+            //{
+            //    contractingOfficer = submissionEntity.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid").Id;
+            //    shouldExclude.Add(contractingOfficer);
+            //}
+            //Guid costReviewer = new Guid();
+            //if (submissionEntity.Contains("avtex_costreviewer"))
+            //{
+            //    costReviewer = submissionEntity.GetAttributeValue<EntityReference>("avtex_costreviewer").Id;
+            //    shouldExclude.Add(costReviewer);
+            //}
+            //Guid seeb = new Guid();
+            //if (submissionEntity.Contains("avtex_sseb"))
+            //{
+            //    seeb = submissionEntity.GetAttributeValue<EntityReference>("avtex_sseb").Id;
+            //    shouldInclude.Add(seeb);
+            //}
+            //Guid saa = new Guid();
+            //if (submissionEntity.Contains("avtex_ssa"))
+            //{
+            //    saa = submissionEntity.GetAttributeValue<EntityReference>("avtex_ssa").Id;
+            //    shouldInclude.Add(saa);
+            //}
+            //Guid tepChair = new Guid();
+            //if (submissionEntity.Contains("avtex_tepuserid"))
+            //{
+            //    tepChair = submissionEntity.GetAttributeValue<EntityReference>("avtex_tepuserid").Id;
+            //    shouldInclude.Add(tepChair);
+            //}
             IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
                                                   where x.Equals(userReference.Id)
                                                   select x;
