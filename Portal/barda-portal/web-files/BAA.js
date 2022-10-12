@@ -81,7 +81,6 @@ $(document).ready(function () {
     $("#WebResource_NewSubmissionOptions").load(function () {
         var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
         resizeIframe(this);
-		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
         var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
@@ -89,11 +88,7 @@ $(document).ready(function () {
             window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
             return false;
         };
-		getHelpButton.onclick = function (e) {
-            e.preventDefault();
-            window.location.href = '/resources';
-            return false;
-        };
+		
     });
 
     $("#avtex_proposedperiodofperformancestartdate").next().on("dp.change", function (e) {
@@ -176,7 +171,7 @@ function makeNotRequired(fieldName) {
 
             for (i = 0; i < Page_Validators.length; i++) {
                 if (Page_Validators[i].id == "RequiredFieldValidator" + fieldName) {
-                    Page_Validators.splice(i);
+                    Page_Validators.splice(i, 1);
                 }
             }
         }
