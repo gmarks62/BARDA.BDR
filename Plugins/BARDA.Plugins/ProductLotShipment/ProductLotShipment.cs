@@ -353,7 +353,16 @@ namespace ProductLotShipment
                     }
                     if (context.MessageName == "Update")
                     {
-                        if (entity.Contains("avtex_dosesreceived") || entity.Contains("avtex_dosesshipped") || entity.Contains("avtex_totaldosesreceived"))
+                        if (entity.Contains("avtex_dosesreceived") 
+                            || entity.Contains("avtex_dosesshipped") 
+                            || entity.Contains("avtex_totaldosesreceived")
+                            || entity.Contains("avtex_treatmentcoursesshipped")
+                            || entity.Contains("avtex_treatmentcoursesreceived")
+                            || entity.Contains("avtex_treatmentcoursesaccepted")
+                            || entity.Contains("avtex_quantityshipped") // 3954
+                            || entity.Contains("avtex_quantityreceived")
+                            || entity.Contains("avtex_quantityaccepted")
+                            )
                         {
                             if (!entity.Contains("avtex_crudsource") || string.IsNullOrEmpty(entity.GetAttributeValue<string>("avtex_crudsource")))//3752
                             {
@@ -375,6 +384,12 @@ namespace ProductLotShipment
                         int acceptedTotal_Lot = 0;
                         int shippedTotal_Lot = 0;
                         int receivedTotal_Lot = 0;
+                        int treatmentcoursesshippedTotal_Lot = 0;
+                        int treatmentcoursesreceivedTotal_Lot = 0;
+                        int treatmentcoursesacceptedTotal_Lot = 0;
+                        int quantityShipped_Lot = 0;// 3954
+                        int quantityReceived_Lot = 0;
+                        int quantityAccepted_Lot = 0;
 
                         // Assumption: That every record contains its parent Product lot id & that every ProductLot has a Product
 
@@ -397,17 +412,24 @@ namespace ProductLotShipment
                                 tracer.Trace("Page: {0}", currentPage);
                                 currentPagingInfo.Count = 5000;
                                 ProductLotShipmentList.AddRange(FetchMultipleRecords(context.PrimaryEntityName, filterShipments,
-                                new ColumnSet(new string[] { "avtex_dosesreceived", "avtex_dosesshipped",
-                                    "avtex_totaldosesreceived" }),
+                                new ColumnSet(new string[] { "avtex_dosesreceived", "avtex_dosesshipped", "avtex_totaldosesreceived",
+                                    "avtex_treatmentcoursesshipped","avtex_treatmentcoursesreceived","avtex_treatmentcoursesaccepted",
+                                    "avtex_quantityshipped", "avtex_quantityreceived", "avtex_quantityaccepted"
+                                }),
                                 service, currentPagingInfo, out areThereMoreRecords, out pagingCookie));
                                 currentPage++;
                             }
 
-
                             acceptedTotal_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_dosesreceived"));
                             shippedTotal_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_dosesshipped"));
                             receivedTotal_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_totaldosesreceived"));
-                            
+                            treatmentcoursesshippedTotal_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesshipped"));
+                            treatmentcoursesreceivedTotal_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesreceived"));
+                            treatmentcoursesacceptedTotal_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesaccepted"));
+                            quantityShipped_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_quantityshipped")); // 3954
+                            quantityReceived_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_quantityreceived"));
+                            quantityAccepted_Lot = ProductLotShipmentList.Sum(x => x.GetAttributeValue<int>("avtex_quantityaccepted"));
+
                             Entity updatedProductLot = new Entity("avtex_productlotreview");
                             updatedProductLot.Id = parentProductLot.Id;
                             updatedProductLot.Attributes.Add("avtex_acceptedquantityrollup", acceptedTotal_Lot);
@@ -416,6 +438,19 @@ namespace ProductLotShipment
                             tracer.Trace("Updated lot shipped: {0}", shippedTotal_Lot);
                             updatedProductLot.Attributes.Add("avtex_receivedquantityrollup", receivedTotal_Lot);
                             tracer.Trace("Updated lot received: {0}", receivedTotal_Lot);
+                            updatedProductLot.Attributes.Add("avtex_treatmentcoursesshipped", treatmentcoursesshippedTotal_Lot);
+                            tracer.Trace("Treatment Courses Shipped: {0}", treatmentcoursesshippedTotal_Lot);
+                            updatedProductLot.Attributes.Add("avtex_treatmentcoursesreceived", treatmentcoursesreceivedTotal_Lot);
+                            tracer.Trace("Treatment Courses Received: {0}", treatmentcoursesreceivedTotal_Lot);
+                            updatedProductLot.Attributes.Add("avtex_treatmentcoursesaccepted", treatmentcoursesacceptedTotal_Lot);
+                            tracer.Trace("Treatment Courses Accepted: {0}", treatmentcoursesacceptedTotal_Lot);
+                            updatedProductLot.Attributes.Add("avtex_quantityshipped", quantityShipped_Lot); // 3954
+                            tracer.Trace("Quantity Shipped: {0}", quantityShipped_Lot);
+                            updatedProductLot.Attributes.Add("avtex_quantityreceived", quantityReceived_Lot); // 3954
+                            tracer.Trace("Quantity Received: {0}", quantityReceived_Lot);
+                            updatedProductLot.Attributes.Add("avtex_quantityaccepted", quantityAccepted_Lot); // 3954
+                            tracer.Trace("Quantity Accepted: {0}", quantityAccepted_Lot);
+
                             UpdateRequest productLotRequest = new UpdateRequest();
                             productLotRequest.Target = updatedProductLot;
                             service.Execute(productLotRequest);
