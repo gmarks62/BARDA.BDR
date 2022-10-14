@@ -6,7 +6,6 @@ else {
     $('#avtex_currentstep').val(currentStep);
 }
 var headerTxt = "";
-var userid = '{{ user.id}}'
 var organizationId = getUrlParameter('org');
 //Document Ready
 $(document).ready(function () {
@@ -270,7 +269,7 @@ function loading() {
         $('#avtex_updatesubmission').val('1');
         $("#avtex_submittedbycontactid").empty();
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', '').text(''));
-        $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', userid).text(userFullNameVar));
+        $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', userIdVar).text(userFullNameVar));
         $("#avtex_submitforreview").change(validateSubmission);
     }
 }
