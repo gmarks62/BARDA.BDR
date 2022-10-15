@@ -17,7 +17,6 @@ var getUrlParameter = function getUrlParameter(sParam) {
     }
 };
 
-var source = getUrlParameter('source');
 var submissionId = getUrlParameter('id');
 var subcontractor = getUrlParameter('subcontractor');
 var worklocation = getUrlParameter('worklocation');
@@ -31,17 +30,17 @@ function search(){
  
     if (submissionId != undefined) {
      if (subcontractor!= undefined){
-          $('.new-organization-button').attr('href', '/new-organization-submission/?id=' + submissionId+"&subcontractor=1&cage="+$("input[name='1']").val()+"&duns="+$("input[name='0']").val() + "&source=" + source);
+          $('.new-organization-button').attr('href', '/new-organization-submission/?id=' + submissionId+"&subcontractor=1&cage="+$("input[name='1']").val()+"&duns="+$("input[name='0']").val());
      }
      else if (worklocation!= undefined){
-          $('.new-organization-button').attr('href', '/new-organization-submission/?id=' + submissionId+"&worklocation=1&cage="+$("input[name='1']").val()+"&duns="+$("input[name='0']").val() + "&source=" + source);
+          $('.new-organization-button').attr('href', '/new-organization-submission/?id=' + submissionId+"&worklocation=1&cage="+$("input[name='1']").val()+"&duns="+$("input[name='0']").val());
      }
      else {
-          $('.new-organization-button').attr('href', '/new-organization-submission/?id=' + submissionId+"&cage="+$("input[name='1']").val()+"&duns="+$("input[name='0']").val() + "&source=" + source);    
+          $('.new-organization-button').attr('href', '/new-organization-submission/?id=' + submissionId+"&cage="+$("input[name='1']").val()+"&duns="+$("input[name='0']").val());    
      }
     }
     else{ 
-        $('.new-organization-button').attr('href', '/new-organization/?cage='+$("input[name='1']").val()+"&duns="+$("input[name='0']").val() + "&source=" + source);
+        $('.new-organization-button').attr('href', '/new-organization/?cage='+$("input[name='1']").val()+"&duns="+$("input[name='0']").val());
     }
     var url = getOrgSearchURL();
     var duns = $("input[name='0']").val();
