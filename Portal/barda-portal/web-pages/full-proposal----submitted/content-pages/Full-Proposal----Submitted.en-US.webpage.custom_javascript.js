@@ -16,6 +16,8 @@ step1Load();
     $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
      // showiFrameDoc();
+
+     
 });
 // Control of all chevrons
 /*

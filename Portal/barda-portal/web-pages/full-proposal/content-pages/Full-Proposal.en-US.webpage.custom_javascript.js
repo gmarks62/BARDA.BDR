@@ -52,6 +52,10 @@ $(document).ready(function () {
 
     //autoSave();
 
+    //Hide and disable overwrite option when uploading
+	$("input[name='overwrite']").attr("checked", false);
+	$("input[name='overwrite']").closest(".form-group").hide();
+
 });
 /*
 function autoSave() {
