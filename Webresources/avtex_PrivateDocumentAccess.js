@@ -65,38 +65,41 @@ function verifyPermissionsPrivateDocument(formContext) {
                 debugger;
                 entityName = parentXrmPage.data.entity.getEntityName();
                 if (entityName == "avtex_costproposal") {
+
                     // if IGCE doc not attached then isAllowed = false;
                     // 2245 - Overwrite 824 - No need to check IGCE docs
 
                     // if user has a TEP Chair submission assignment and there is one disposition filtered by TEP Chair and such disposition has no answer then isAllowed = false;
                     var tepChairAssignmentType = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq 'TEP Chair'", ["av_assignmenttypeid"]);
                     if (tepChairAssignmentType.length > 0) {
-                        var assignments = FetchRecordsWithFilter("av_workflowstepassignment", "filter=_av_submissionid_value eq '" + submissionId + "' and _av_assignedtouserid_value eq '" + userId + "' and _av_assignmenttypeid_value eq '" + removeCurlyBrackets(tepChairAssignmentType[0]["av_assignmenttypeid"]) + "'", ["av_workflowstepassignmentid"]);
+                        var assignments = FetchRecordsWithFilter("av_workflowstepassignment", "filter=_av_submissionid_value eq '" + submissionId +
+                            "' and _av_assignedtouserid_value eq '" + userId +
+                            "' and _av_assignmenttypeid_value eq '" + removeCurlyBrackets(tepChairAssignmentType[0]["av_assignmenttypeid"]) + "'", ["av_workflowstepassignmentid"]);
                         if (assignments.length > 0) {
-                            var tepFilter = FetchRecordsWithFilter("avtex_dispositionoptionalfilter", "filter=avtex_name eq 'TEP Chair'", ["avtex_dispositionoptionalfilterid", "avtex_logicalname"]);
-                            if (tepFilter.length > 0) {
-                                // Verify if the user the TEP Chair
-                                var tepChair = FetchRecordsWithFilter("av_submission", "filter=_" + tepFilter[0]["avtex_logicalname"] + "_value eq '" + userId + "' and av_submissionid eq '" + submissionId + "'", ["av_submissionid"]);
-                                //
-
-                                var dispositions = FetchRecordsWithFilter("av_workflowstep", "filter=_av_submissionid_value eq '" + submissionId + "' and _avtex_dispositionoptionalfilter_value eq '" + removeCurlyBrackets(tepFilter[0]["avtex_dispositionoptionalfilterid"]) + "'", ["av_iscompleted"]);
-                                if (dispositions.length > 0 && tepChair.length > 0) {
-                                    if (dispositions[0]["av_iscompleted"] == null) {
-                                        isAllowed = false;
-                                        errorMessage = "Technical Review needs to be completed before you can access the cost proposal document(s).";
-                                    }
+                            // 4205
+                            // Get Workflow Step Extension used in TEP Review disposition
+                            var workflowId = FetchRecordsWithFilter("workflow", "filter=type eq 1 and name eq 'Workflow Step: Check if Cost Proposal can be shared with all Reviewers'", ["workflowid"]);
+                            var dispositions = FetchRecordsWithFilter("av_workflowstep", "filter=_av_submissionid_value eq '" + submissionId + "'", ["av_workflowstepid","av_iscompleted"]);
+                            var dispositionFilter = "";
+                            for (var i = 0; i < dispositions.length; i++) {
+                                dispositionFilter += "_av_workflowstepid_value eq '" + dispositions[i]["av_workflowstepid"] +"' or "
+                            }
+                            dispositionFilter = dispositionFilter.substring(0, dispositionFilter.length - 3);// remove last 'or'
+                            var extensionsList = FetchRecordsWithFilter("av_workflowstepextension", "filter=(" + dispositionFilter + ") and _av_workflowid_value eq '"
+                                + workflowId[0]["workflowid"] + "'", ["_av_workflowstepid_value"]);
+                            // end 4205
+                            if (extensionsList.length > 0) {
+                                var tepReviewDisposition = dispositions.find(function (value) { return value.av_workflowstepid == removeCurlyBrackets(extensionsList[0]["_av_workflowstepid_value"]) })
+                                if (tepReviewDisposition.length > 0 && tepReviewDisposition[0]["av_iscompleted"] == null) {
+                                    isAllowed = false;
+                                    errorMessage = "Technical Review needs to be completed before you can access the cost proposal document(s).";
                                 }
-
-                            } else {
-                                isAllowed = false;
-                                errorMessage = "'TEP Chair' disposition filter is missing. Please consult with your system administrator.";
                             }
                         }
                     } else {
                         isAllowed = false;
                         errorMessage = "'TEP Chair' assignment type is missing. Please consult with your system administrator.";
                     }
-
                 }
             }
         }
@@ -220,53 +223,54 @@ function FetchRecord(entityName, entityId, fieldArray) {
 }
 
 function CheckIfExcluded(userId, submissionId) {
-    var submissionRecord = FetchRecordsWithFilter("av_submission",
-        "filter=av_submissionid eq '" + submissionId + "'",
-        ["_avtex_contractingbranchchiefuserid_value", "_avtex_programbranchchiefuserid_value", "_avtex_contractingofficeruserid_value", "_avtex_costreviewer_value", "_avtex_sseb_value", "_avtex_ssa_value", "_avtex_tepuserid_value"]);
     var isExcluded = false;
-    if (submissionRecord.length > 0) {
-        var shouldExclude = [];
-        var shouldInclude = [];
-        if (submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_programbranchchiefuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_programbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_contractingofficeruserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingofficeruserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_costreviewer_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_costreviewer_value"]));
-        }
-        if (submissionRecord[0]["_avtex_sseb_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_sseb_value"]));
-        }
-        if (submissionRecord[0]["_avtex_ssa_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_ssa_value"]));
-        }
-        if (submissionRecord[0]["_avtex_tepuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_tepuserid_value"]));
-        }
-        for (var i = 0; i < shouldExclude.length; i++) {
-            if (userId == shouldExclude[i]) {
-                isExcluded = true;
-                console.log("Should be excluded");
-                break;
+    var shouldExclude = [];
+    var shouldInclude = [];
+
+    // 4507
+    var excludedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Contracting Branch Chief' or av_name eq 'Contracting Officer' or av_name eq 'Cost Reviewer')",
+        ["av_assignmenttypeid"]);
+    var includedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Program Branch Chief/Designee' or av_name eq 'TEP Chair' or av_name eq 'SSEB' or av_name eq 'SSA')",
+        ["av_assignmenttypeid"]);
+    var associatedAssignments = FetchRecordsWithFilter("av_workflowstepassignment",
+        "filter=statecode eq 0 and _av_submissionid_value eq '" + submissionId + "'",
+        ["_av_assignmenttypeid_value", "_av_assignedtouserid_value"]);
+    for (var i = 0; i < associatedAssignments.length; i++) {
+        for (var j = 0; j < excludedRoles.length; j++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == excludedRoles[j]["av_assignmenttypeid"]) {
+                shouldExclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
-        for (var i = 0; i < shouldInclude.length; i++) {
-            if (userId == shouldInclude[i]) {
-                isExcluded = false;
-                console.log("Should NOT be excluded");
-                break;
+        for (var k = 0; k < includedRoles.length; k++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == includedRoles[k]["av_assignmenttypeid"]) {
+                shouldInclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
-        // 1562 Exclude members of Contracting roup
-        if (VerifyMembershipContractingGroupTeam()) {
-            isExcluded = true;
-        }// end 1562
     }
+
+    // end 4507
+
+    for (var i = 0; i < shouldExclude.length; i++) {
+        if (userId == shouldExclude[i]) {
+            isExcluded = true;
+            console.log("Should be excluded");
+            break;
+        }
+    }
+    for (var i = 0; i < shouldInclude.length; i++) {
+        if (userId == shouldInclude[i]) {
+            isExcluded = false;
+            console.log("Should NOT be excluded");
+            break;
+        }
+    }
+    // 1562 Exclude members of Contracting roup
+    if (VerifyMembershipContractingGroupTeam()) {
+        isExcluded = true;
+    }// end 1562
+
     return isExcluded;
 }
 
