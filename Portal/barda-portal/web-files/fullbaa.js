@@ -69,8 +69,12 @@ $(document).ready(function () {
             return false;
         };
     });
-
-    $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+	
+	//For non-admins this was firing before things were rendered!
+	setTimeout(function(){
+			$($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+	}, 500);
+    
 
 });
 //Main Loading
