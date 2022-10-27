@@ -204,22 +204,68 @@ function LoadFormContext(formContext) {
 ///////////////////////////////////////////////////////////
 //GLM - Added 08/26/2022 - User Story #3192
 function showHideSubGridsBasedOnProposalType(formContext){
-	
+	debugger;
 	LoadFormContext(formContext);
 	
 	var proposalType = parentXrmPage.getAttribute("avtex_proposaltype");
 	if (proposalType != null){
 		var proposalTypeValue = proposalType.getValue();
 		if (proposalTypeValue != null){
-			if (proposalTypeValue === 857220000){
+			if (proposalTypeValue === 857220000){ //Equals White Paper
 				parentXrmPage.getControl('CostProposals').setVisible(false);//Hide
 				parentXrmPage.getControl('IGCE_Documents').setVisible(false);//Hide
 			}else{
 				parentXrmPage.getControl('CostProposals').setVisible(true);//Show
 				parentXrmPage.getControl('IGCE_Documents').setVisible(true);//Show				
 			}
+			
+			//Begin 5215
+			var thisTab = parentXrmPage.ui.tabs.get("tab_11"); // Organization Tab
+			if (thisTab != null){
+				var sectionObj = thisTab.sections.get("WorkSiteList");//Worksite Locations container
+				if (sectionObj != null){
+					if (proposalTypeValue != 857220001){//Not Equal full-proposal
+						//hide the section Worksite locations
+						sectionObj.setVisible(false);//Hide
+					}else{
+						//show the section Worksite locations
+						sectionObj.setVisible(true);//Show
+					}
+				}
+			}
+			//End 5215
 		}
 	}
 }
 //end #3192
+///////////////////////////////////////////////////////////
+
+///////////////////////////////////////////////////////////
+//Begin 5215
+function showHideWorkSiteLocationsBasedOnProposalType(formContext){
+	debugger;
+	LoadFormContext(formContext);
+	
+	var proposalType = parentXrmPage.getAttribute("avtex_proposaltype");
+	if (proposalType != null){
+		var proposalTypeValue = proposalType.getValue();
+		if (proposalTypeValue != null){		
+			
+			var thisTab = parentXrmPage.ui.tabs.get("tab_11"); // Organization Tab
+			if (thisTab != null){
+				var sectionObj = thisTab.sections.get("WorkSiteList");//Worksite Locations container
+				if (sectionObj != null){
+					if (proposalTypeValue != 857220001){//Not Equal full-proposal
+						//hide the section Worksite locations
+						sectionObj.setVisible(false);//Hide
+					}else{
+						//show the section Worksite locations
+						sectionObj.setVisible(true);//Show
+					}
+				}
+			}			
+		}
+	}
+}
+//End 5215
 ///////////////////////////////////////////////////////////
