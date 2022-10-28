@@ -96,7 +96,7 @@ window.setInterval(function () {
     var companyCostSum = 0;
     $("#sum-company").val(companyCostSum);
     $("table[data-name='budgetcategories'] td[data-attribute='avtex_companycost']").each(function () {
-        var rowDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+        var rowDollarAmount = $(this)[0].innerText.replace(/[^\w\s.]/gi, '').replace('US', '');
         companyCostSum += parseFloat(rowDollarAmount);
         $("#sum-company").val(companyCostSum.toFixed(2));
     });
@@ -111,7 +111,7 @@ window.setInterval(function () {
     $("#sum-drive").val(driveCostSum);
     $("table[data-name='budgetcategories'] td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_budgetcategory") {
-            var rowDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+            var rowDriveDollarAmount = $(this)[0].innerText.replace(/[^\w\s.]/gi, '').replace('US', '');
             driveCostSum += parseFloat(rowDriveDollarAmount);
             $("#sum-drive").val(driveCostSum.toFixed(2));
         }
@@ -126,7 +126,7 @@ window.setInterval(function () {
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
-        var rowSubDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+        var rowSubDollarAmount = $(this)[0].innerText.replace(/[^\w\s.]/gi, '').replace('US', '');
         subcontractorsCompanyCostSum += parseFloat(rowSubDollarAmount);
         $("#sum-subcontractors-company").val(subcontractorsCompanyCostSum);
     });
@@ -140,7 +140,7 @@ window.setInterval(function () {
     var subcontractorsDriveCostSum = 0;
     $("td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_submissionsubcontractor") {
-            var rowSubDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+            var rowSubDriveDollarAmount = $(this)[0].innerText.replace(/[^\w\s.]/gi, '').replace('US', '');
             subcontractorsDriveCostSum += parseFloat(rowSubDriveDollarAmount);
             $("#sum-subcontractors-drive").val(subcontractorsDriveCostSum);
         }
