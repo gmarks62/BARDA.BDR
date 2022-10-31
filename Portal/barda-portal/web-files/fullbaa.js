@@ -6,7 +6,6 @@ else {
     $('#avtex_currentstep').val(currentStep);
 }
 var headerTxt = "";
-var userid = '{{ user.id}}'
 var organizationId = getUrlParameter('org');
 //Document Ready
 $(document).ready(function () {
@@ -70,8 +69,12 @@ $(document).ready(function () {
             return false;
         };
     });
-
-    $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+	
+	//For non-admins this was firing before things were rendered!
+	setTimeout(function(){
+			$($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+	}, 500);
+    
 
 });
 //Main Loading
@@ -270,7 +273,7 @@ function loading() {
         $('#avtex_updatesubmission').val('1');
         $("#avtex_submittedbycontactid").empty();
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', '').text(''));
-        $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', userid).text(userFullNameVar));
+        $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', userIdVar).text(userFullNameVar));
         $("#avtex_submitforreview").change(validateSubmission);
     }
 }
@@ -426,7 +429,7 @@ function makeNotRequired(fieldName) {
 
             for (i = 0; i < Page_Validators.length; i++) {
                 if (Page_Validators[i].id == "RequiredFieldValidator" + fieldName) {
-                    Page_Validators.splice(i);
+                    Page_Validators.splice(i, 1);
                 }
             }
         }
@@ -1650,6 +1653,7 @@ function setRequiredFieldsTab3() {
     markRequiredField("avtex_organizationtype");
     markRequiredField("avtex_annualrevenue");
     markRequiredField("avtex_numberofemployees");
+	markRequiredField("avtex_registeredsam");
     markRequiredField("avtex_minorityownedbusiness");
     markRequiredField("avtex_veteranownedbusiness");
     markRequiredField("avtex_womanownedbusiness");
