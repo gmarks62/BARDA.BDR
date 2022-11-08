@@ -33,33 +33,45 @@ namespace AbstractTechnicalReview
                 if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create")
                 {
                     // 2274
-                    Entity associatedSubmission = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_submissionid").LogicalName, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id, new ColumnSet(new string[] { "avtex_programbranchchiefuserid" }));
-                    // Find PBC anf loop thru all abstract records to enable read only access
-                    EntityReference associatedPBC = new EntityReference();
-                    if (associatedSubmission.Contains("avtex_programbranchchiefuserid") && associatedSubmission["avtex_programbranchchiefuserid"] != null)
+                    Entity associatedSubmission = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_submissionid").LogicalName, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id, new ColumnSet(false));
+                    // 5261
+                    FilterExpression filterPBCType = new FilterExpression();
+                    filterPBCType.AddCondition("statecode", ConditionOperator.Equal, 0);
+                    filterPBCType.AddCondition("av_name", ConditionOperator.Equal, "Program Branch Chief/Designee");
+                    var programBranchChiefType = FetchMultipleRecords("av_assignmenttype", filterPBCType, new ColumnSet(false), service).FirstOrDefault();
+                    if (programBranchChiefType!= null)
                     {
-                        associatedPBC = associatedSubmission.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid");
-                        tracer.Trace("PBC found {0}", associatedPBC.Id);
-                        FilterExpression filterAllAbstract = new FilterExpression();
-                        filterAllAbstract.AddCondition("avtex_submissionid", ConditionOperator.Equal, associatedSubmission.Id);
-                        filterAllAbstract.AddCondition("statecode", ConditionOperator.Equal, 0);
-                        List<Entity> abstractList = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAllAbstract, new ColumnSet(false), service);
-                        foreach (var singleAbstract in abstractList)
+                        // Find all PBCs
+                        FilterExpression filterPBC = new FilterExpression();
+                        filterPBC.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, programBranchChiefType.Id);
+                        filterPBC.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
+                        List<Entity> listOfPBC = FetchMultipleRecords("av_workflowstepassignment", filterPBC, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                        foreach(var singlePBC in listOfPBC)
                         {
-                            tracer.Trace("Connecting abstract {0} at {1}", singleAbstract.Id, DateTime.Now);
-                            PrincipalAccess userAccess = new PrincipalAccess();
-                            userAccess.Principal = associatedPBC;
-                            userAccess.AccessMask = AccessRights.ReadAccess;
-                            GrantAccessRequest accessRequest = new GrantAccessRequest();
-                            accessRequest.PrincipalAccess = userAccess;
-                            accessRequest.Target = new EntityReference() { LogicalName = "avtex_abstracttechnicalreview", Id = singleAbstract.Id };
-                            OrganizationResponse response = service.Execute(accessRequest);
-                            foreach(var singleResult in response.Results)
+                            // Loop thru all abstract records to enable read only access
+                            FilterExpression filterAllAbstract = new FilterExpression();
+                            filterAllAbstract.AddCondition("avtex_submissionid", ConditionOperator.Equal, associatedSubmission.Id);
+                            filterAllAbstract.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            List<Entity> abstractList = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAllAbstract, new ColumnSet(false), service);
+                            foreach (var singleAbstract in abstractList)
                             {
-                                tracer.Trace("Abstract Result- {0}: {1}", singleResult.Key, singleResult.Value);
+                                tracer.Trace("Connecting abstract {0} at {1}", singleAbstract.Id, DateTime.Now);
+                                PrincipalAccess userAccess = new PrincipalAccess();
+                                userAccess.Principal = singlePBC.GetAttributeValue<EntityReference>("av_assignedtouserid");
+                                userAccess.AccessMask = AccessRights.ReadAccess;
+                                GrantAccessRequest accessRequest = new GrantAccessRequest();
+                                accessRequest.PrincipalAccess = userAccess;
+                                accessRequest.Target = new EntityReference() { LogicalName = "avtex_abstracttechnicalreview", Id = singleAbstract.Id };
+                                OrganizationResponse response = service.Execute(accessRequest);
+                                foreach (var singleResult in response.Results)
+                                {
+                                    tracer.Trace("Abstract Result- {0}: {1}", singleResult.Key, singleResult.Value);
+                                }
                             }
                         }
+
                     }
+                    // end 5261
                     tracer.Trace("Share new Abstract Review with PBC successful");
                     //  end 2274
                 }
