@@ -358,7 +358,7 @@ window.setInterval(function () {
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
-        var rowSubDollarAmount = $(this).text().split('US$')[1];
+        var rowSubDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
         subcontractorsCompanyCostSum += parseFloat(rowSubDollarAmount);
         $("#sum-subcontractors-company").val(subcontractorsCompanyCostSum);
     });
@@ -372,7 +372,7 @@ window.setInterval(function () {
     var subcontractorsDriveCostSum = 0;
     $("td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_submissionsubcontractor") {
-            var rowSubDriveDollarAmount = $(this).text().split('US$')[1];
+            var rowSubDriveDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
             subcontractorsDriveCostSum += parseFloat(rowSubDriveDollarAmount);
             $("#sum-subcontractors-drive").val(subcontractorsDriveCostSum);
         }
