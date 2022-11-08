@@ -57,7 +57,6 @@ function enforceUserSelection(formContext) {
                 break;
             case "TEP Chair":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_programbranchchiefuserid_value"]);
                 var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; }); // 4684
                 var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
                     "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
@@ -104,7 +103,6 @@ function enforceUserSelection(formContext) {
                 break;
             case "Program Officer":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_programbranchchiefuserid_value"]);
                 var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; }); // 4684
                 var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
                     "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
@@ -145,7 +143,6 @@ function enforceUserSelection(formContext) {
                 break;
             case "SME":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_programbranchchiefuserid_value", "_avtex_programofficerid_value"]);
                 var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; }); // 4684
                 var programOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Officer"; }); // 4684
                 var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
@@ -194,7 +191,6 @@ function enforceUserSelection(formContext) {
             case "TEP Reviewer":
             case "Technical Review Observer":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_tepuserid_value"]);
                 var tepChairArray = assignmentTypeArray.find(function (value) { return value.av_name == "TEP Chair"; }); // 4684
                 var tepChair = FetchRecordsWithFilter("av_workflowstepassignment",
                     "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
@@ -243,8 +239,6 @@ function enforceUserSelection(formContext) {
 				
             case "Contracting Officer":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
-				
 				//2556
 				var contractingOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Officer"; });
                 var contractingOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
@@ -314,7 +308,6 @@ function enforceUserSelection(formContext) {
                 break;
             case "Cost Reviewer":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value"]);
                 var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
                 var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
                     "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
@@ -357,70 +350,69 @@ function enforceUserSelection(formContext) {
                     canSave = false;
                 }
                 break;
-            case "Sub-Cost Reviewer":
-                userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_costreviewer_value",
-                    "_avtex_programbranchchiefuserid_value", "_avtex_tepuserid_value", "_avtex_contractingofficeruserid_value"]);
-                var costReviewer = submissionRecord["_avtex_costreviewer_value"];
-                var branchChief = submissionRecord["_avtex_programbranchchiefuserid_value"];
-                // 1977 Expand users allowed to assigole to TEP Chair (avtex_tepuserid)
-                var tepChairUser = submissionRecord["_avtex_tepuserid_value"];
-                // 2119 Contracting Officer
-                var contractingOfficer = submissionRecord["_avtex_contractingofficeruserid_value"];
-                // 2033 Contract Specialist
-                var contractSpecialist = null;
-                var specialistRecord = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq 'Contract Specialist'",["av_assignmenttypeid"]);
-                if (specialistRecord.length > 0) {
-                    var specialistId = specialistRecord[0]["av_assignmenttypeid"];
-                    var assignedSpecialistRecord = FetchRecordsWithFilter("av_workflowstepassignment",
-                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id + "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" + specialistId + "'",
-                        ["av_workflowstepassignmentid"]);
-                    if (assignedSpecialistRecord.length > 0) {
-                        contractSpecialist = userId.toLowerCase();
-                    }
-                }
-                //
-                if (costReviewer != null || branchChief != null || tepChairUser != null || contractingOfficer != null || contractSpecialist!= null) {
-                    if ((costReviewer != null && costReviewer.toLowerCase() == userId.toLowerCase()) ||
-                        (branchChief != null && branchChief.toLowerCase() == userId.toLowerCase()) ||
-                        (contractingOfficer != null && contractingOfficer.toLowerCase() == userId.toLowerCase()) ||
-                        (contractSpecialist != null && contractSpecialist.toLowerCase() == userId.toLowerCase()) ||
-                        (tepChairUser != null && tepChairUser.toLowerCase() == userId.toLowerCase())
-                    ) {
-                        parentXrmPage.ui.clearFormNotification("noCostReviewer");
-                        // Reviewer needed
-                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
-                        // Contact not needed
-                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
-                        parentXrmPage.getControl("av_contactid").setVisible(false);
-                        parentXrmPage.getAttribute("av_contactid").setValue(null);
-                        //
-                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
-                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-                    } else {
-                        // User not needed
-                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                        parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                        parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Officer, Contract Specialist, Cost Reviewer, Program Branch Chief or TEP Chair", "WARNING", "noCostReviewer");
-                        // 2119
-                        canSave = false;
-                    }
-                }
-                else {
-                    // No Branch Chief - Cost Reviewer - TEP Chair
-                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer or Program Branch Chief/Designee or TEP Chair not defined on Submission", "WARNING", "noCostReviewer");
-                    // 2119
-                    canSave = false;
-                }
-                break;
+            //case "Sub-Cost Reviewer":
+            //    userId = removeCurlyBrackets(userId);
+            //    var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_costreviewer_value",
+            //        "_avtex_programbranchchiefuserid_value", "_avtex_tepuserid_value", "_avtex_contractingofficeruserid_value"]);
+            //    var costReviewer = submissionRecord["_avtex_costreviewer_value"];
+            //    var branchChief = submissionRecord["_avtex_programbranchchiefuserid_value"];
+            //    // 1977 Expand users allowed to assigole to TEP Chair (avtex_tepuserid)
+            //    var tepChairUser = submissionRecord["_avtex_tepuserid_value"];
+            //    // 2119 Contracting Officer
+            //    var contractingOfficer = submissionRecord["_avtex_contractingofficeruserid_value"];
+            //    // 2033 Contract Specialist
+            //    var contractSpecialist = null;
+            //    var specialistRecord = FetchRecordsWithFilter("av_assignmenttype", "filter=av_name eq 'Contract Specialist'",["av_assignmenttypeid"]);
+            //    if (specialistRecord.length > 0) {
+            //        var specialistId = specialistRecord[0]["av_assignmenttypeid"];
+            //        var assignedSpecialistRecord = FetchRecordsWithFilter("av_workflowstepassignment",
+            //            "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id + "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" + specialistId + "'",
+            //            ["av_workflowstepassignmentid"]);
+            //        if (assignedSpecialistRecord.length > 0) {
+            //            contractSpecialist = userId.toLowerCase();
+            //        }
+            //    }
+            //    //
+            //    if (costReviewer != null || branchChief != null || tepChairUser != null || contractingOfficer != null || contractSpecialist!= null) {
+            //        if ((costReviewer != null && costReviewer.toLowerCase() == userId.toLowerCase()) ||
+            //            (branchChief != null && branchChief.toLowerCase() == userId.toLowerCase()) ||
+            //            (contractingOfficer != null && contractingOfficer.toLowerCase() == userId.toLowerCase()) ||
+            //            (contractSpecialist != null && contractSpecialist.toLowerCase() == userId.toLowerCase()) ||
+            //            (tepChairUser != null && tepChairUser.toLowerCase() == userId.toLowerCase())
+            //        ) {
+            //            parentXrmPage.ui.clearFormNotification("noCostReviewer");
+            //            // Reviewer needed
+            //            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+            //            parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+            //            // Contact not needed
+            //            parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+            //            parentXrmPage.getControl("av_contactid").setVisible(false);
+            //            parentXrmPage.getAttribute("av_contactid").setValue(null);
+            //            //
+            //            parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+            //            parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+            //        } else {
+            //            // User not needed
+            //            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+            //            parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+            //            parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+            //            parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Officer, Contract Specialist, Cost Reviewer, Program Branch Chief or TEP Chair", "WARNING", "noCostReviewer");
+            //            // 2119
+            //            canSave = false;
+            //        }
+            //    }
+            //    else {
+            //        // No Branch Chief - Cost Reviewer - TEP Chair
+            //        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+            //        parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+            //        parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+            //        parentXrmPage.ui.setFormNotification("Operation not allowed - Cost Reviewer or Program Branch Chief/Designee or TEP Chair not defined on Submission", "WARNING", "noCostReviewer");
+            //        // 2119
+            //        canSave = false;
+            //    }
+            //    break;
             case "Contract Specialist":
                 userId = removeCurlyBrackets(userId);
-                var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_avtex_contractingbranchchiefuserid_value", "_avtex_contractingofficeruserid_value"]);
                 var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
                 var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
                     "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
