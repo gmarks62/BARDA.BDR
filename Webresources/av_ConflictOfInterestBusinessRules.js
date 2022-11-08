@@ -15,7 +15,7 @@ function formBusinessRules(formContext) {
         var cofedForm = null;
         var reviewerForm = null;
 
-        for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength() ; i++) {
+        for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
             if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "CO-FED Review") {
                 cofedForm = parentXrmPage.ui.formSelector.items.get(i);
                 break;
@@ -26,7 +26,7 @@ function formBusinessRules(formContext) {
             return;
         }
 
-        for (var j = 0; j < parentXrmPage.ui.formSelector.items.getLength() ; j++) {
+        for (var j = 0; j < parentXrmPage.ui.formSelector.items.getLength(); j++) {
             if (parentXrmPage.ui.formSelector.items.get(j).getLabel() == "COI Assessment") {
                 reviewerForm = parentXrmPage.ui.formSelector.items.get(j);
                 break;
@@ -43,26 +43,33 @@ function formBusinessRules(formContext) {
             var submission = parentXrmPage.getAttribute("av_submissionid");
             if (submission != null) {
                 submission = removeCurlyBrackets(submission.getValue()[0].id);
-                var contractingOfficer = FetchRecord("av_submission", submission, ["_avtex_contractingofficeruserid_value"]);
-                if (contractingOfficer != null && contractingOfficer["_avtex_contractingofficeruserid_value"] != null) {
-                    if ((userId.toLowerCase() == contractingOfficer["_avtex_contractingofficeruserid_value"].toLowerCase()) && (userId.toLowerCase() != coiAssignedUser.toLowerCase()) && formName != "CO-FED Review") {
-                        cofedForm.navigate();
-                    }
-                    // When reviewer reviews its own COI
-                    if ((userId.toLowerCase() == contractingOfficer["_avtex_contractingofficeruserid_value"].toLowerCase()) && (userId.toLowerCase() == coiAssignedUser.toLowerCase()) && formName != "COI Assessment") {
-                        reviewerForm.navigate();
-                    }
-                    if (userId.toLowerCase() != contractingOfficer["_avtex_contractingofficeruserid_value"].toLowerCase() && formName == "CO-FED Review") {
-                        reviewerForm.navigate();
+                // 5261
+                var contractingOfficerType = FetchRecordsWithFilter("av_assignmenttype", "filter=statecode eq 0 and av_name eq 'Contracting Officer'", ["av_assignmenttypeid"]);
+                if (contractingOfficerType.length > 0) {
+                    var contractingOfficerArray = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_assignmenttypeid_value eq '" + removeCurlyBrackets(contractingOfficerType[0]["av_assignmenttypeid"]) + "' and _av_submissionid_value eq '" + submission + "'",
+                        ["av_workflowstepassignmentid", "_av_assignedtouserid_value"]);
+                    if (contractingOfficerArray.length > 0) {
+                        var contractingOfficerMatch = contractingOfficerArray.find(function (value) { return removeCurlyBrackets(value._av_assignedtouserid_value) == userId.toLowerCase(); });
+                        if (typeof contractingOfficerMatch != "undefined" && (userId.toLowerCase() != coiAssignedUser.toLowerCase()) && formName != "CO-FED Review") {
+                            cofedForm.navigate();
+                        }
+                        // When reviewer reviews its own COI
+                        if ((typeof contractingOfficerMatch != "undefined") && (userId.toLowerCase() == coiAssignedUser.toLowerCase()) && formName != "COI Assessment") {
+                            reviewerForm.navigate();
+                        }
+                        if (typeof contractingOfficerMatch == "undefined" && formName == "CO-FED Review") {
+                            reviewerForm.navigate();
+                        }
+                    } else {
+                        if (formName != "COI Assessment") {
+                            reviewerForm.navigate();
+                        }
                     }
                 }
-                else {
-                    if (formName != "COI Assessment") {
-                        reviewerForm.navigate();
-                    }
-                }
+                // end 5261
             }
-        } 
+        }
     }
     //
     var coiStatus = parentXrmPage.getAttribute("av_status").getText();
@@ -172,51 +179,110 @@ function onSuccessfulCreation() {
 
 //1624
 function CheckIfExcluded(userId, submissionId) {
-    var submissionRecord = FetchRecordsWithFilter("av_submission",
-        "filter=av_submissionid eq '" + submissionId + "'",
-        ["_avtex_contractingbranchchiefuserid_value", "_avtex_programbranchchiefuserid_value", "_avtex_contractingofficeruserid_value", "_avtex_costreviewer_value", "_avtex_sseb_value", "_avtex_ssa_value", "_avtex_tepuserid_value"]);
+
     var isExcluded = false;
-    if (submissionRecord.length > 0) {
-        var shouldExclude = [];
-        var shouldInclude = [];
-        if (submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_programbranchchiefuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_programbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_contractingofficeruserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingofficeruserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_costreviewer_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_costreviewer_value"]));
-        }
-        if (submissionRecord[0]["_avtex_sseb_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_sseb_value"]));
-        }
-        if (submissionRecord[0]["_avtex_ssa_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_ssa_value"]));
-        }
-        if (submissionRecord[0]["_avtex_tepuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_tepuserid_value"]));
-        }
-        for (var i = 0; i < shouldExclude.length; i++) {
-            if (userId == shouldExclude[i]) {
-                isExcluded = true;
-                console.log("Should be excluded");
-                break;
+    var shouldExclude = [];
+    var shouldInclude = [];
+
+    // 4507
+    var excludedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Contracting Branch Chief' or av_name eq 'Contracting Officer' or av_name eq 'Cost Reviewer')",
+        ["av_assignmenttypeid"]);
+    var includedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Program Branch Chief/Designee' or av_name eq 'TEP Chair' or av_name eq 'SSEB' or av_name eq 'SSA')",
+        ["av_assignmenttypeid"]);
+    var associatedAssignments = FetchRecordsWithFilter("av_workflowstepassignment",
+        "filter=statecode eq 0 and _av_submissionid_value eq '" + submissionId + "'",
+        ["_av_assignmenttypeid_value", "_av_assignedtouserid_value"]);
+    for (var i = 0; i < associatedAssignments.length; i++) {
+        for (var j = 0; j < excludedRoles.length; j++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == excludedRoles[j]["av_assignmenttypeid"]) {
+                shouldExclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
-        for (var i = 0; i < shouldInclude.length; i++) {
-            if (userId == shouldInclude[i]) {
-                isExcluded = false;
-                console.log("Should NOT be excluded");
-                break;
+        for (var k = 0; k < includedRoles.length; k++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == includedRoles[k]["av_assignmenttypeid"]) {
+                shouldInclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
     }
+
+    // end 4507
+
+    for (var i = 0; i < shouldExclude.length; i++) {
+        if (userId == shouldExclude[i]) {
+            isExcluded = true;
+            console.log("Should be excluded");
+            break;
+        }
+    }
+    for (var i = 0; i < shouldInclude.length; i++) {
+        if (userId == shouldInclude[i]) {
+            isExcluded = false;
+            console.log("Should NOT be excluded");
+            break;
+        }
+    }
+    // 1562 Exclude members of Contracting roup
+    if (VerifyMembershipContractingGroupTeam()) {
+        isExcluded = true;
+    }// end 1562
+
     return isExcluded;
 }
+
+// 1562
+function VerifyMembershipContractingGroupTeam(formContext) {
+    LoadFormContext(formContext);
+    debugger;
+    var isMember = false;
+    // fetch user's team affiliations
+    var associatedTeams = FetchUserTeamMembership();
+    // 
+    var contractingGroupTeam = FetchRecordsWithFilter("team", "filter=name eq 'Contracting Group'", ["teamid"]);
+    if (contractingGroupTeam.length > 0) {
+        var memberIfPopulated = [];
+        memberIfPopulated = associatedTeams.filter(function (value) { return value == contractingGroupTeam[0]["teamid"]; });
+        if (memberIfPopulated.length > 0) {
+            isMember = true;
+        }
+    } else {
+        parentXrmPage.ui.setFormNotification("'Contracting Group' team has not been configured. Please consult with your System Administrator.", "WARNING", "noTeam");
+    }
+    //
+    return isMember;
+}
+
+function FetchUserTeamMembership() {
+    var userTeamMembership = [];
+    var req = new XMLHttpRequest();
+    var url = getClientUrl() + "/api/data/v9.2/teammemberships?$select=teamid&$filter=systemuserid eq " + userId;
+
+    req.open("GET", url, false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                var results = JSON.parse(this.response).value;
+                for (var i = 0; i < results.length; i++) {
+                    userTeamMembership.push(results[i]["teamid"]);
+                }
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+
+    return userTeamMembership;
+}
+// end 1562
 
 function FetchRecordsWithFilter(entityName, filter, fieldArray) {
     var selectFilter = "";
