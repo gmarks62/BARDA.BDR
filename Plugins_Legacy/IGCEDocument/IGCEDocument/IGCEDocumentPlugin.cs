@@ -191,7 +191,7 @@ namespace IGCEDocument
         private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
         {
             // 1624
-            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(false));
             return CheckIfExcluded(entityReference, entity, tracer, service);
         }
 
