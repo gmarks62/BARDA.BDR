@@ -345,24 +345,19 @@ namespace Avtex.DRIVe
                         if (entity.Contains("avtex_submissionid"))
                         {
                             // 1661
+                            // 5261
+                            FilterExpression filterSharedRoles = new FilterExpression();
+                            filterSharedRoles.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            filterSharedRoles.AddCondition("av_name", ConditionOperator.In,
+                                new string[] {"Program Branch Chief/Designee", "SSEB", "SSA"});
+                            Guid[] sharedRoles = FetchMultipleRecords("av_assignmenttype", filterSharedRoles, new ColumnSet(false), service).Select(x=>x.Id).ToArray();
+                            FilterExpression filterReviewTeam = new FilterExpression();
+                            filterReviewTeam.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
+                            filterReviewTeam.AddCondition("av_assignmenttypeid", ConditionOperator.In, sharedRoles);
+                            List<EntityReference> shareCandidates = FetchMultipleRecords("av_workflowstepassignment", filterReviewTeam, new ColumnSet(new string[] { "av_assignedtouserid" }), service).Select(x=>x.GetAttributeValue<EntityReference>("av_assignedtouserid")).ToList();
+                            // end 5261
                             tracingService.Trace("Submission {0}", entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
-                            List<EntityReference> shareCandidates = new List<EntityReference>();
-                            var associatedSubmission = service.Retrieve("av_submission", 
-                                entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id, 
-                                new ColumnSet(new string[] { "avtex_programbranchchiefuserid", "avtex_ssa", "avtex_sseb" }));
-                            tracingService.Trace("Found submission");
-                            if (associatedSubmission.Contains("avtex_programbranchchiefuserid") && associatedSubmission.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid") != null)
-                            {
-                                shareCandidates.Add(associatedSubmission.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"));
-                            }
-                            if (associatedSubmission.Contains("avtex_ssa") && associatedSubmission.GetAttributeValue<EntityReference>("avtex_ssa") != null)
-                            {
-                                shareCandidates.Add(associatedSubmission.GetAttributeValue<EntityReference>("avtex_ssa"));
-                            }
-                            if (associatedSubmission.Contains("avtex_sseb") && associatedSubmission.GetAttributeValue<EntityReference>("avtex_sseb") != null)
-                            {
-                                shareCandidates.Add(associatedSubmission.GetAttributeValue<EntityReference>("avtex_sseb"));
-                            }
+                           
                             tracingService.Trace("Candidates found: {0}", shareCandidates.Count);
                             foreach(var singleCandidate in shareCandidates)
                             {
@@ -459,7 +454,7 @@ namespace Avtex.DRIVe
         private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
         {
             // 1624
-            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(false));
             return CheckIfExcluded(entityReference, entity, tracer, service);
         }
 
