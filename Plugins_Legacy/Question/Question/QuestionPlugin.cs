@@ -112,7 +112,7 @@ namespace Question
 
 
                                 var parentSubmission = parentWorkflowStep.GetAttributeValue<EntityReference>("av_submissionid");
-                                var parentSubmissionRecord = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_submissionid", "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+                                var parentSubmissionRecord = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(false));
 
                                 if (!CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId }, parentSubmissionRecord, tracer, service))
                                 {
