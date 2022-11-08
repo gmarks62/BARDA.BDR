@@ -223,30 +223,39 @@ namespace COIAssessment
                             parentSubmission = entity.GetAttributeValue<EntityReference>("av_submissionid");
                         }
                         // Verify user access
-                        var relatedSubmission = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "avtex_contractingofficeruserid" }));
-                        EntityReference contractingOfficer = new EntityReference();
-                        if (relatedSubmission.Contains("avtex_contractingofficeruserid") && relatedSubmission.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid") != null)
-                        {
-                            contractingOfficer = relatedSubmission.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid");
-                        }
-                        //
-                        if (entity.Contains("av_userid") && entity["av_userid"] != null)
-                        {
-                            user = (EntityReference)entity["av_userid"];
-                        }
-                        else if (preimage.Contains("av_userid") && preimage["av_userid"] != null)
-                        {
-                            user = (EntityReference)preimage["av_userid"];
-                        }
+                        // 5261 - Refactor CO Verification
                         var isAuthorizedUser = false;
-                        if (user.Id != Guid.Empty && context.UserId == user.Id)
+                        FilterExpression filterCOfficer = new FilterExpression();
+                        filterCOfficer.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        filterCOfficer.AddCondition("av_name", ConditionOperator.Equal, "Contracting Officer");
+                        var contractingOfficerType = FetchMultipleRecords("av_assignmenttype", filterCOfficer, new ColumnSet(false), service).FirstOrDefault();
+                        if (contractingOfficerType != null)
                         {
-                            isAuthorizedUser = true;
+                            if (entity.Contains("av_userid") && entity["av_userid"] != null)
+                            {
+                                user = (EntityReference)entity["av_userid"];
+                            }
+                            else if (preimage.Contains("av_userid") && preimage["av_userid"] != null)
+                            {
+                                user = (EntityReference)preimage["av_userid"];
+                            }
+
+                            if (user.Id != Guid.Empty && context.UserId == user.Id)
+                            {
+                                isAuthorizedUser = true; // each user is authorized to edit its own record
+                            }
+                            // Verify that calling user is a Contracting Officer
+                            FilterExpression filterVerifyCOfficer = new FilterExpression();
+                            filterVerifyCOfficer.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, contractingOfficerType.Id);
+                            filterVerifyCOfficer.AddCondition("av_assignedtouserid", ConditionOperator.Equal, context.UserId);
+                            var userAsContractingOfficer = FetchMultipleRecords("av_workflowstepassignment", filterVerifyCOfficer, new ColumnSet(false), service).FirstOrDefault();
+                            if (userAsContractingOfficer != null)
+                            {
+                                isAuthorizedUser = true;// calling user is a Contracting Officer
+                            }
                         }
-                        else if (contractingOfficer.Id != Guid.Empty && context.UserId == contractingOfficer.Id)
-                        {
-                            isAuthorizedUser = true;
-                        }
+                        // end 5261
+                               
                         // 1661 - Since we need to share a BAA Technical Review with a user who has no read privileges on them, we need to open the door
                         // to a sys admin user - See registration for Update/Post step in this plugin
                         if (!isAuthorizedUser)
@@ -596,7 +605,8 @@ namespace COIAssessment
                                 });
 
                                 // 2274
-                                Entity associatedSubmission = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name", "av_submissiontypeid", "avtex_programbranchchiefuserid" }));
+                                // 5261 Removed deprecated persona
+                                Entity associatedSubmission = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name", "av_submissiontypeid" }));
                                 Entity parentSubmissionType = service.Retrieve("av_submissiontype", associatedSubmission.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
                                 var roleIndex = roleList.FindIndex(x => x.SubmissionType == parentSubmissionType.GetAttributeValue<string>("av_name"));
                                 if (roleIndex != -1)
@@ -1046,7 +1056,7 @@ namespace COIAssessment
         private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
         {
             // 1624
-            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "avtex_contractingbranchchiefuserid", "avtex_programbranchchiefuserid", "avtex_contractingofficeruserid", "avtex_costreviewer", "avtex_sseb", "avtex_ssa", "avtex_tepuserid" }));
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(false));
             return CheckIfExcluded(entityReference, entity, tracer, service);
         }
 
