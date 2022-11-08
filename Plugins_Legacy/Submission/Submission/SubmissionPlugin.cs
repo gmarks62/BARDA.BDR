@@ -102,22 +102,22 @@ namespace Submission
                                 switch (possibleSubmissionTypes[0].GetAttributeValue<string>("av_name"))
                                 {
                                     case "EZ BAA (Abstract)":
-                                        entity["avtex_programbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
-                                        entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
-                                        entity["avtex_programofficerid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid");// 3366
+                                        context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
+                                        context.SharedVariables.Add("InheritedSSA", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa"));
+                                        context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid"));// 3366
                                         break;
                                     case "BAA (Full Proposal)":
                                     case "BAA (White Paper)":
-                                        entity["avtex_programbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
-                                        entity["avtex_ssa"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa");
-                                        entity["avtex_sseb"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief");
-                                        entity["avtex_contractingbranchchiefuserid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief");
+                                        context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
+                                        context.SharedVariables.Add("InheritedSSA", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa"));
+                                        context.SharedVariables.Add("InheritedSSEB", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
+                                        context.SharedVariables.Add("InheritedContractBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief"));
                                         // 4206
-                                        entity["avtex_programofficerid"] = associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid");
+                                        context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid"));
                                         // 4206
                                         break;
                                 }
-                                tracer.Trace("AOI Roles copied to submission");
+                                tracer.Trace("AOI Available");
                             }
                         }
                     }
@@ -229,56 +229,57 @@ namespace Submission
                     // Contact lookups
                     if (createCOIandSubmissionAssignment)
                     {
-                        if (entity.Contains("avtex_contractingbranchchiefuserid"))
+                        if (context.SharedVariables.ContainsKey("InheritedContractBranchChief"))
                         {
                             tracer.Trace("Creating CBO COI on CREATE");
                             // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer, service))
+                            if (!CheckIfExcluded((EntityReference)context.SharedVariables["InheritedContractBranchChief"], entity, tracer, service))
                             {
-                                tracer.Trace("avtex_contractingbranchchiefuserid not excluded - post create");
-                                CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                                tracer.Trace("Contracting Branch Chief not excluded - post create");
+                                CreateCOI((EntityReference)context.SharedVariables["InheritedContractBranchChief"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                             }
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, "Contracting Branch Chief", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedContractBranchChief"], tracer, service, "Contracting Branch Chief", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
 
-                        if (entity.Contains("avtex_programbranchchiefuserid"))
+                        if (context.SharedVariables.ContainsKey("InheritedProgramBranchChief"))
                         {
                             tracer.Trace("Creating PBO COI on CREATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief/Designee", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateCOI((EntityReference)context.SharedVariables["InheritedProgramBranchChief"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedProgramBranchChief"], tracer, service, "Program Branch Chief/Designee", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
 
                         // 874
-                        if (entity.Contains("avtex_costreviewer"))
-                        {
-                            tracer.Trace("Creating Cost Reviewer on CREATE");
-                            // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer, service))
-                            {
-                                tracer.Trace("avtex_costreviewer not excluded - post create");
-                                CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                            }
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, "Cost Reviewer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                        }
+                        // A.L. 10/31/22 The following if may never run on creation (5261)
+                        //if (entity.Contains("avtex_costreviewer"))
+                        //{
+                        //    tracer.Trace("Creating Cost Reviewer on CREATE");
+                        //    // 1624
+                        //    if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer, service))
+                        //    {
+                        //        tracer.Trace("avtex_costreviewer not excluded - post create");
+                        //        CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        //    }
+                        //    CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, "Cost Reviewer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        //}
                         // 882 - 886
-                        if (entity.Contains("avtex_ssa"))
+                        if (context.SharedVariables.ContainsKey("InheritedSSA"))
                         {
                             tracer.Trace("Creating SSA on CREATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, "SSA", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateCOI((EntityReference)context.SharedVariables["InheritedSSA"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedSSA"], tracer, service, "SSA", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
-                        if (entity.Contains("avtex_sseb"))
+                        if (context.SharedVariables.ContainsKey("InheritedSSEB"))
                         {
                             tracer.Trace("Creating SSEB on CREATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, "SSEB", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateCOI((EntityReference)context.SharedVariables["InheritedSSEB"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedSSEB"], tracer, service, "SSEB", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
                         // 3627
-                        if (entity.Contains("avtex_programofficerid"))
+                        if (context.SharedVariables.ContainsKey("InheritedProgramOfficer"))
                         {
                             tracer.Trace("Creating Program Officer on CREATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, "Program Officer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateCOI((EntityReference)context.SharedVariables["InheritedProgramOfficer"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedProgramOfficer"], tracer, service, "Program Officer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
                         // end 3627
                     }
@@ -442,73 +443,70 @@ namespace Submission
                             }
                         }
                     }
-                    if (context.Depth == 1)
-                    {
-                        // Associated Users
+                    // A.L. 10/31/22 The following IF will never run
+                    //if (context.Depth == 1)
+                    //{
+                    //    // Associated Users
 
-                        if (entity.Contains("avtex_contractingbranchchiefuserid"))
-                        {
-                            tracer.Trace("Creating CBO COI on UPDATE");
-                            // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer, service))
-                            {
-                                tracer.Trace("avtex_contractingbranchchiefuserid not excluded - post update - depth 1");
-                                CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            }
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, "Contracting Branch Chief", context.PrimaryEntityId, submissionName);
-                        }
+                    //    if (entity.Contains("avtex_contractingbranchchiefuserid"))
+                    //    {
+                    //        tracer.Trace("Creating CBO COI on UPDATE");
+                    //        // 1624
+                    //        if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), entity, tracer, service))
+                    //        {
+                    //            tracer.Trace("avtex_contractingbranchchiefuserid not excluded - post update - depth 1");
+                    //            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                    //        }
+                    //        CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_contractingbranchchiefuserid"), tracer, service, "Contracting Branch Chief", context.PrimaryEntityId, submissionName);
+                    //    }
 
-                        if (entity.Contains("avtex_programbranchchiefuserid"))
-                        {
-                            tracer.Trace("Creating PBO COI on UPDATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief/Designee", context.PrimaryEntityId, submissionName);
-                        }
-                        // 886
-                        if (entity.Contains("avtex_sseb"))
-                        {
-                            tracer.Trace("Creating SSEB on UPDATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, "SSEB", context.PrimaryEntityId, submissionName);
-                        }
+                    //    if (entity.Contains("avtex_programbranchchiefuserid"))
+                    //    {
+                    //        tracer.Trace("Creating PBO COI on UPDATE");
+                    //        CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                    //        CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programbranchchiefuserid"), tracer, service, "Program Branch Chief/Designee", context.PrimaryEntityId, submissionName);
+                    //    }
+                    //    // 886
+                    //    if (entity.Contains("avtex_sseb"))
+                    //    {
+                    //        tracer.Trace("Creating SSEB on UPDATE");
+                    //        CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                    //        CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_sseb"), tracer, service, "SSEB", context.PrimaryEntityId, submissionName);
+                    //    }
 
-                        // Only execute these if originates in the submission
-                        // 874
-                        if (entity.Contains("avtex_costreviewer"))
-                        {
-                            tracer.Trace("Creating Cost Reviewer on UPDATE");
-                            // 1624
-                            if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer, service))
-                            {
-                                tracer.Trace("avtex_costreviewer not excluded - post update - depth 1");
-                                CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            }
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, "Cost Reviewer", context.PrimaryEntityId, submissionName);
-                        }
-                        // 882 - 886
-                        if (entity.Contains("avtex_ssa"))
-                        {
-                            tracer.Trace("Creating SSA on UPDATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, "SSA", context.PrimaryEntityId, submissionName);
-                        }
-                        // 3627 - 
-                        if (entity.Contains("avtex_programofficerid"))
-                        {
-                            tracer.Trace("Creating Program Officer on UPDATE");
-                            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
-                            CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, "Program Officer", context.PrimaryEntityId, submissionName);
-                        }
-                        // end 3627
-                    }
+                    //    // Only execute these if originates in the submission
+                    //    // 874
+                    //    if (entity.Contains("avtex_costreviewer"))
+                    //    {
+                    //        tracer.Trace("Creating Cost Reviewer on UPDATE");
+                    //        // 1624
+                    //        if (!CheckIfExcluded(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), entity, tracer, service))
+                    //        {
+                    //            tracer.Trace("avtex_costreviewer not excluded - post update - depth 1");
+                    //            CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                    //        }
+                    //        CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_costreviewer"), tracer, service, "Cost Reviewer", context.PrimaryEntityId, submissionName);
+                    //    }
+                    //    // 882 - 886
+                    //    if (entity.Contains("avtex_ssa"))
+                    //    {
+                    //        tracer.Trace("Creating SSA on UPDATE");
+                    //        CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                    //        CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_ssa"), tracer, service, "SSA", context.PrimaryEntityId, submissionName);
+                    //    }
+                    //    // 3627 - 
+                    //    if (entity.Contains("avtex_programofficerid"))
+                    //    {
+                    //        tracer.Trace("Creating Program Officer on UPDATE");
+                    //        CreateCOI(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, context.MessageName, context.PrimaryEntityId, submissionName);
+                    //        CreateSubmissionAssignment(entity.GetAttributeValue<EntityReference>("avtex_programofficerid"), tracer, service, "Program Officer", context.PrimaryEntityId, submissionName);
+                    //    }
+                    //    // end 3627
+                    //}
 
                 }
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "SetState" || context.MessageName == "SetStateDynamicEntity"))
                 {
-                    //foreach(var parameter in context.InputParameters)
-                    //{
-                    //    tracer.Trace("{0}:{1}", parameter.Key, parameter.Value.GetType().Name);
-                    //}
                     if (context.PreEntityImages.Contains("preimage") && context.PreEntityImages["preimage"] is Entity)
                     {
                         preimage = (Entity)context.PreEntityImages["preimage"];
@@ -516,35 +514,46 @@ namespace Submission
                     }
                     // 991
                     tracer.Trace("Validate before deactivate");
-                    EntityReference contractingOfficer = new EntityReference();
-                    if (preimage.Contains("avtex_contractingofficeruserid") && preimage["avtex_contractingofficeruserid"] != null)
+                    // US 5261 10/31/22
+                    // Get Contracting Office assignment type
+                    FilterExpression filterCOfficer = new FilterExpression();
+                    filterCOfficer.AddCondition("statecode", ConditionOperator.Equal, 0);
+                    filterCOfficer.AddCondition("av_name", ConditionOperator.Equal, "Contracting Officer");
+                    var contractingOfficerType = FetchMultipleRecords("av_assignmenttype", filterCOfficer, new ColumnSet(false), service).FirstOrDefault();
+                    if (contractingOfficerType != null)
                     {
-                        contractingOfficer = preimage.GetAttributeValue<EntityReference>("avtex_contractingofficeruserid");
-                    }
-                    if ((preimage.Contains("avtex_overridedeactivation") && !preimage.GetAttributeValue<bool>("avtex_overridedeactivation")) || !preimage.Contains("avtex_overridedeactivation"))
-                    {
-                        var statusReason = (OptionSetValue)context.InputParameters["Status"];
-                        var statusReasonLabel = GetOptionSetValueLabel("av_submission", "statuscode", statusReason.Value, service);
-                        if (statusReasonLabel.ToLower() == "active")
+                        // Verify that calling user is a Contracting Officer
+                        FilterExpression filterVerifyCOfficer = new FilterExpression();
+                        filterVerifyCOfficer.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, contractingOfficerType.Id);
+                        filterVerifyCOfficer.AddCondition("av_assignedtouserid", ConditionOperator.Equal, context.InitiatingUserId);
+                        filterVerifyCOfficer.AddCondition("av_submissionid", ConditionOperator.Equal, context.PrimaryEntityId);
+                        var userAsContractingOfficer = FetchMultipleRecords("av_workflowstepassignment", filterVerifyCOfficer, new ColumnSet(false), service).FirstOrDefault();
+                        if (userAsContractingOfficer != null)
                         {
-                            // don't validate on reactivatiion
-                            return;
-                        }
-
-                        if (context.InitiatingUserId == contractingOfficer.Id)
-                        {
-                            if (statusReasonLabel.ToLower() != "withdrawn")
+                            if ((preimage.Contains("avtex_overridedeactivation") && !preimage.GetAttributeValue<bool>("avtex_overridedeactivation")) || !preimage.Contains("avtex_overridedeactivation"))
                             {
-                                tracer.Trace("Not allowed statusreason");
-                                throw new InvalidPluginExecutionException("Only 'Withdrawn' is available as a deactivation reason.");
+                                var statusReason = (OptionSetValue)context.InputParameters["Status"];
+                                var statusReasonLabel = GetOptionSetValueLabel("av_submission", "statuscode", statusReason.Value, service);
+                                if (statusReasonLabel.ToLower() == "active")
+                                {
+                                    // don't validate on reactivatiion
+                                    return;
+                                }
+                                if (statusReasonLabel.ToLower() != "withdrawn")
+                                {
+                                    tracer.Trace("Not allowed statusreason");
+                                    throw new InvalidPluginExecutionException("Only 'Withdrawn' is available as a deactivation reason.");
+                                }
+                                tracer.Trace("OK to withdraw");
                             }
-                            tracer.Trace("OK to withdraw");
                         }
                         else
                         {
                             tracer.Trace("Not the contracting officer");
                             throw new InvalidPluginExecutionException("Only the Contracting Officer can withdraw a submission.");
                         }
+                        //
+
                     }
                     // end 991
                 }
