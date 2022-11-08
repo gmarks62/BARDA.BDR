@@ -54,12 +54,8 @@ function populatePanel() {
     entityId = getParameter();
     // get all workflow steps for this submission
     var workflowSteps = FetchRecordsWithFilter("av_workflowstep", "filter=_av_submissionid_value eq '" + entityId + "'&$orderby=av_displayorder", 
-        ["av_workflowstepid", "av_iscompleted", "av_name", "av_currentlyactive", "av_datestarted", "av_deadline", "_avtex_dispositionoptionalfilter_value"]);
+        ["av_workflowstepid", "av_iscompleted", "av_name", "av_currentlyactive", "av_datestarted", "av_deadline"]);
     for (var i = 0; i < workflowSteps.length; i++) {
-        var optionalFilter = {};
-        optionalFilter["dispositionId"] = workflowSteps[i]["av_workflowstepid"];
-        optionalFilter["optionalFilter"] = workflowSteps[i]["_avtex_dispositionoptionalfilter_value"];
-        optionalFilterArray.push(optionalFilter);
         //
         var iconInfo = GetIcon(workflowSteps[i]["av_currentlyactive"], workflowSteps[i]["av_iscompleted@OData.Community.Display.V1.FormattedValue"], workflowSteps[i]["av_datestarted"], workflowSteps[i]["av_deadline"]);
         AddDisposition(workflowSteps[i]["av_currentlyactive"], workflowSteps[i]["av_name"], workflowSteps[i]["av_iscompleted@OData.Community.Display.V1.FormattedValue"], iconInfo, workflowSteps[i]["av_workflowstepid"]);
@@ -476,49 +472,51 @@ function checkCOIStatus(submissionId) {
 }
 
 function CheckIfExcluded(userId, submissionId) {
-    var submissionRecord = FetchRecordsWithFilter("av_submission",
-        "filter=av_submissionid eq '" + submissionId + "'",
-        ["_avtex_contractingbranchchiefuserid_value", "_avtex_programbranchchiefuserid_value", "_avtex_contractingofficeruserid_value", "_avtex_costreviewer_value", "_avtex_sseb_value", "_avtex_ssa_value", "_avtex_tepuserid_value"]);
     var isExcluded = false;
-    if (submissionRecord.length > 0) {
-        var shouldExclude = [];
-        var shouldInclude = [];
-        if (submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_programbranchchiefuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_programbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_contractingofficeruserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingofficeruserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_costreviewer_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_costreviewer_value"]));
-        }
-        if (submissionRecord[0]["_avtex_sseb_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_sseb_value"]));
-        }
-        if (submissionRecord[0]["_avtex_ssa_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_ssa_value"]));
-        }
-        if (submissionRecord[0]["_avtex_tepuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_tepuserid_value"]));
-        }
-        for (var i = 0; i < shouldExclude.length; i++) {
-            if (userId == shouldExclude[i]) {
-                isExcluded = true;
-                console.log("Should be excluded");
-                break;
+
+    var shouldExclude = [];
+    var shouldInclude = [];
+
+    // 4507
+    var excludedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Contracting Branch Chief' or av_name eq 'Contracting Officer' or av_name eq 'Cost Reviewer')",
+        ["av_assignmenttypeid"]);
+    var includedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Program Branch Chief/Designee' or av_name eq 'TEP Chair' or av_name eq 'SSEB' or av_name eq 'SSA')",
+        ["av_assignmenttypeid"]);
+    var associatedAssignments = FetchRecordsWithFilter("av_workflowstepassignment",
+        "filter=statecode eq 0 and _av_submissionid_value eq '" + submissionId + "'",
+        ["_av_assignmenttypeid_value", "_av_assignedtouserid_value"]);
+    for (var i = 0; i < associatedAssignments.length; i++) {
+        for (var j = 0; j < excludedRoles.length; j++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == excludedRoles[j]["av_assignmenttypeid"]) {
+                shouldExclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
-        for (var i = 0; i < shouldInclude.length; i++) {
-            if (userId == shouldInclude[i]) {
-                isExcluded = false;
-                console.log("Should NOT be excluded");
-                break;
+        for (var k = 0; k < includedRoles.length; k++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == includedRoles[k]["av_assignmenttypeid"]) {
+                shouldInclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
     }
+
+    // end 4507
+
+    for (var i = 0; i < shouldExclude.length; i++) {
+        if (userId == shouldExclude[i]) {
+            isExcluded = true;
+            console.log("Should be excluded");
+            break;
+        }
+    }
+    for (var i = 0; i < shouldInclude.length; i++) {
+        if (userId == shouldInclude[i]) {
+            isExcluded = false;
+            console.log("Should NOT be excluded");
+            break;
+        }
+    }
+
     return isExcluded;
 }
 
@@ -697,31 +695,32 @@ function VerifyRequiredQuestionsAnswered(entityId) {
     return requiredQuestionMessage;
 }
 
-function CheckOptionalFilter(dispositionId, submissionId){
+function CheckOptionalFilter(dispositionId, submissionId) {
     // Check optional filter
     debugger;
     var optionalFilterMessage = "";
-    var optionalFilter;
-    for (var i = 0; i < optionalFilterArray.length; i++){
-        if (optionalFilterArray[i]["dispositionId"] == dispositionId){
-            optionalFilter = optionalFilterArray[i]["optionalFilter"];
-            break;
+    // 5261 Check if userId matches any of the roles allowed for current disposition
+    var rolesAllowed = FetchRecordsWithFilter("avtex_submissionassignmenttype_m2m_workflowstep",
+        "filter=av_workflowstepid eq '" + dispositionId + "'",
+        ["av_assignmenttypeid"]);
+    if (rolesAllowed.length > 0) {
+        // Build roleFilter
+        var roleFilter = "";
+        for (var i = 0; i < rolesAllowed.length; i++) {
+            roleFilter += "_av_assignmenttypeid_value eq '" + rolesAllowed[i]["av_assignmenttypeid"] + "' or";
         }
-    }
-    //
-    if (optionalFilter != null) {
-        var roleToCheckEntity = FetchRecord("avtex_dispositionoptionalfilter", optionalFilter, ["avtex_logicalname", "avtex_name"]);
-        var roleToCheck = "_" + roleToCheckEntity["avtex_logicalname"] + "_value";
-        // Assumption: that this optional filter is always a lookup to systemuser.
-        var personaToCheckRecord = FetchRecord("av_submission", submissionId, [roleToCheck]);
-        var personaToCheckId = "";
-        if (personaToCheckRecord != null) {
-            personaToCheckId = removeCurlyBrackets(personaToCheckRecord[roleToCheck]);
+
+        roleFilter = roleFilter.substring(0, roleFilter.length - 3);
+        roleFilter = "(" + roleFilter + ")";
+        var rolesMatched = FetchRecordsWithFilter("av_workflowstepassignment",
+            "filter=_av_assignedtouserid_value eq '" + removeCurlyBrackets(userId).toLowerCase() + "' and " + roleFilter,
+            ["av_workflowstepassignmentid"]);
+        if (rolesMatched.length == 0) {
+            optionalFilterMessage = "Current user does not have any of the roles allowed for this disposition.";
         }
-        if ((personaToCheckRecord != null && typeof personaToCheckId != "undefined" && personaToCheckId.toLowerCase() != removeCurlyBrackets(userId).toLowerCase()) || typeof personaToCheckId == "undefined") {
-            optionalFilterMessage = "'" + roleToCheckEntity["avtex_name"] + "' is empty or it doesn't match current user.";
-        } 
+
     }
+
     return optionalFilterMessage;
 }
 
