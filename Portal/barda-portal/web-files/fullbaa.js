@@ -622,6 +622,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_firstname");
     makeNotRequired("avtex_lastname");
     makeNotRequired("avtex_emailaddress");
+    makeNotRequired("avtex_telephone1");
     makeNotRequired("avtex_uscitizenship");
     makeNotRequired("avtex_organization");
     makeNotRequired("avtex_hascurrentbardacontractdate");
@@ -708,6 +709,7 @@ function validateSubmission() {
         makeRequired("avtex_firstname");
         makeRequired("avtex_lastname");
         makeRequired("avtex_emailaddress");
+        makeRequired("avtex_telephone1");
         makeRequired("avtex_uscitizenship");
         makeRequired("avtex_referralsource");
         if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
@@ -1636,6 +1638,7 @@ function setRequiredFieldsTab1() {
     markRequiredField("avtex_firstname");
     markRequiredField("avtex_lastname");
     markRequiredField("avtex_emailaddress");
+    markRequiredField("avtex_telephone1");
     markRequiredField("avtex_uscitizenship");
     markRequiredField("avtex_organization");
 }
