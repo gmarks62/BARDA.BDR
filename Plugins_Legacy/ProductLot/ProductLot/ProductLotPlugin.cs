@@ -117,15 +117,17 @@ namespace ProductLot
                             {
                                 calc_statusLabel = GetOptionSetValueLabel("avtex_productlotreview", "statuscode", calc_statuscode, service);
                             }
-                            if (calc_statusLabel == "CO Approved-PreDelivery" || calc_reviewprocessiscomplete)
-                            {
-                                entity["avtex_totaltreatmentcoursesavailabletousg"] = calc_treatmentcoursesinlot - calc_avtex_treatmentcoursesreallocated;
-                            }
-                            else
-                            {
-                                entity["avtex_totaltreatmentcoursesavailabletousg"] = 0;
-                            }
-                            entity["avtex_nettreatmentcoursesavailabletousg"] = entity.GetAttributeValue<int>("avtex_totaltreatmentcoursesavailabletousg") - calc_treatmentcoursesshipped;
+                            // deprecation 5369
+                            //if (calc_statusLabel == "CO Approved-PreDelivery" || calc_reviewprocessiscomplete)
+                            //{
+                            //    entity["avtex_totaltreatmentcoursesavailabletousg"] = calc_treatmentcoursesinlot - calc_avtex_treatmentcoursesreallocated;
+                            //}
+                            //else
+                            //{
+                            //    entity["avtex_totaltreatmentcoursesavailabletousg"] = 0;
+                            //}
+                            //entity["avtex_nettreatmentcoursesavailabletousg"] = entity.GetAttributeValue<int>("avtex_totaltreatmentcoursesavailabletousg") - calc_treatmentcoursesshipped;
+                            // end 5369
                         }
                         // 4425 - Calculate Net Doses Available to USG
                         if (entity.Contains("avtex_dosesinlot")
@@ -156,7 +158,9 @@ namespace ProductLot
                             {
                                 calc_shippedquantityrollup = preimagePre.GetAttributeValue<int>("avtex_shippedquantityrollup");
                             }
-                            entity["avtex_netdosesavailabletousgmanual"] = calc_dosesinlot - calc_totaldosesreallocated - calc_shippedquantityrollup;
+                            // deprecation 5369
+                            //entity["avtex_netdosesavailabletousgmanual"] = calc_dosesinlot - calc_totaldosesreallocated - calc_shippedquantityrollup;
+                            // end 5369
                         }
                         // end 4425
                     }
