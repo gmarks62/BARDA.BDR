@@ -99,29 +99,29 @@ namespace Avtex.DRIVe
                         var callingUserId = context.InitiatingUserId;
                         tracingService.Trace($"calling User Id:{callingUserId}");
                         tracingService.Trace($"Parent Submission Id:{parentSubmission.Id}");
-
-                        var parentSubmissionData = service.Retrieve("av_submission", parentSubmission.Id, new ColumnSet(new string[] { "avtex_tepuserid" }));
-
-                        if (parentSubmissionData == null)
+                        // 5428
+                        FilterExpression filterTepChairType = new FilterExpression();
+                        filterTepChairType.AddCondition("av_name", ConditionOperator.Equal, "TEP Chair");
+                        var tepChairType = FetchMultipleRecords("av_assignmenttype", filterTepChairType, new ColumnSet(false), service).FirstOrDefault();
+                        if (tepChairType != null)
                         {
-                            tracingService.Trace($"Error: Unable to retrieve the parent submission");
-                            throw new InvalidPluginExecutionException("Error: Unable to retrieve the parent submission record.");
+                            FilterExpression filterTepChair = new FilterExpression();
+                            filterTepChair.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                            filterTepChair.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, tepChairType.Id);
+                            filterTepChair.AddCondition("av_assignedtouserid", ConditionOperator.Equal, callingUserId);
+                            var tepChairMatch = FetchMultipleRecords("av_workflowstepassignment", filterTepChair, new ColumnSet(false), service).FirstOrDefault();
+                            if (tepChairMatch == null)
+                            {
+                                tracingService.Trace($"Error: tepuserid is not calling user");
+                                throw new InvalidPluginExecutionException("You must be the TEP Chair to create the final Technical Review.");
+                            }
                         }
-
-                        if (!parentSubmissionData.Contains("avtex_tepuserid"))
+                        else
                         {
-                            tracingService.Trace($"Error: tepuserid is null (No TEP Chair assigned)");
-                            throw new InvalidPluginExecutionException("The TEP Chair is not assigned.");
+                            tracingService.Trace("Invalid configuration: TEP Chair assignment type is missing.");
+                            throw new InvalidPluginExecutionException("Invalid configuration: TEP Chair assignment type is missing.");
                         }
-
-                        var tepChairEntityReference = (EntityReference)parentSubmissionData["avtex_tepuserid"];
-
-                        if (tepChairEntityReference.Id != callingUserId)
-                        {
-                            tracingService.Trace($"Error: tepuserid is not calling user");
-                            throw new InvalidPluginExecutionException("You must be the TEP Chair to create the final Technical Review.");
-                        }
-
+                        // end 5428
                         // COI Validation
                         // 
                         // First check if current user is excluded from COI
@@ -353,7 +353,7 @@ namespace Avtex.DRIVe
                             Guid[] sharedRoles = FetchMultipleRecords("av_assignmenttype", filterSharedRoles, new ColumnSet(false), service).Select(x=>x.Id).ToArray();
                             FilterExpression filterReviewTeam = new FilterExpression();
                             filterReviewTeam.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
-                            filterReviewTeam.AddCondition("av_assignmenttypeid", ConditionOperator.In, sharedRoles);
+                            filterReviewTeam.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, sharedRoles));
                             List<EntityReference> shareCandidates = FetchMultipleRecords("av_workflowstepassignment", filterReviewTeam, new ColumnSet(new string[] { "av_assignedtouserid" }), service).Select(x=>x.GetAttributeValue<EntityReference>("av_assignedtouserid")).ToList();
                             // end 5261
                             tracingService.Trace("Submission {0}", entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
