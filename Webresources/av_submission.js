@@ -1,20 +1,36 @@
-function SwitchBPF(executionContext){
-debugger;
-    let formContext = executionContext.getFormContext();
-		
-	//4883 - this can cause script error and is not being used at all in this function - commented out
+// Added by A.L. for 5374
+// 9.0 conversion
+var parentXrmPage = null;
+var parentXrmPageContext = null;
+var userId = null;
+var entityName = "";
+var entityId = "";
+
+
+// end 5374
+
+
+function SwitchBPF(executionContext) {
+    debugger;
+    // 5374
+    LoadFormContext(executionContext);
+    entityName = parentXrmPage.data.entity.getEntityName();
+    entityId = removeCurlyBrackets(parentXrmPage.data.entity.getId());
+    var submissionRecord = FetchRecordsWithFilter("av_submission", "filter=av_submissionid eq '" + entityId + "'", ["processid"]);
+
+    //4883 - this can cause script error and is not being used at all in this function - commented out
     //let submissionType = formContext.getAttribute("avtex_solicitationtype").getText();
-	
-	if (formContext.getAttribute("avtex_clientprocessid") != null){//4883
-		let processId = formContext.getAttribute("avtex_clientprocessid").getValue();
-		if(formContext.data.process.getActiveProcess()){
-			let activeProcessId = formContext.data.process.getActiveProcess().getId();
-			if(processId ){
-				formContext.data.process.setActiveProcess(processId,callbackFunction);
-			}
-			}
-		}//4883
-    } 
+
+    if (submissionRecord.length > 0) {//4883
+        let processId = removeCurlyBrackets(submissionRecord[0]["processid"]);
+        if (parentXrmPage.data.process.getActiveProcess()) {
+            //NOT USED   let activeProcessId = parentXrmPage.data.process.getActiveProcess().getId();
+            if (processId) {
+                parentXrmPage.data.process.setActiveProcess(processId, callbackFunction);
+            }
+        }
+    }//4883
+} 
 
 function callbackFunction(result){
     if(result =="success"){
@@ -24,3 +40,110 @@ function callbackFunction(result){
         console.log("SwitchBPF - Failed");
     }
 }
+
+
+// Added by A.L. for 5374
+
+function FetchRecordsWithFilter(entityName, filter, fieldArray) {
+    var selectFilter = "";
+    if (fieldArray != null && fieldArray.length > 0) {
+        for (var i = 0; i < fieldArray.length; i++) {
+            selectFilter += fieldArray[i] + ",";
+        }
+        selectFilter = "?$select=" + selectFilter.substring(0, selectFilter.length - 1);
+    }
+    if (filter != null && filter != "") {
+        if (selectFilter != "") {
+            selectFilter = selectFilter + "&$" + filter;
+        } else {
+            selectFilter = selectFilter + "?$" + filter;
+        }
+    }
+    var fetchedRecord = null;
+    var req = new XMLHttpRequest();
+    req.open("GET", getClientUrl() + "/api/data/v9.1/" + FetchEntitySetName(entityName) + selectFilter, false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                fetchedRecord = JSON.parse(this.response).value;
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+    return fetchedRecord;
+}
+
+function FetchEntitySetName(entityName) {
+    var req = new XMLHttpRequest();
+    req.open("GET", getClientUrl() + "/api/data/v9.1/EntityDefinitions(LogicalName='" + entityName + "')?$select=EntitySetName", false);
+    req.setRequestHeader("OData-MaxVersion", "4.0");
+    req.setRequestHeader("OData-Version", "4.0");
+    req.setRequestHeader("Accept", "application/json");
+    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+    req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+    req.onreadystatechange = function () {
+        if (this.readyState === 4) {
+            req.onreadystatechange = null;
+            if (this.status === 200) {
+                var result = JSON.parse(this.response);
+                entitySetName = result["EntitySetName"];
+            }
+            else {
+                console.log(this.statusText);
+            }
+        }
+    };
+    req.send();
+    return entitySetName;
+}
+
+function removeCurlyBrackets(stringToClean) {
+    if (stringToClean != null && stringToClean != "") {
+        return stringToClean.replace("{", "").replace("}", "");
+    }
+}
+
+function getClientUrl() {
+    //Get the organization URL
+    return parentXrmPageContext.getClientUrl();
+}
+
+function LoadFormContext(formContext) {
+    if (parentXrmPage == null) {
+        // For 9.0 and webresources
+        if (typeof formContext != "undefined") {
+            if (typeof formContext.getFormContext != "undefined") {
+                parentXrmPage = formContext.getFormContext();
+            } else {
+                parentXrmPage = formContext;
+            }
+        } else if (typeof parent.Xrm != "undefined") {
+            parentXrmPage = parent.Xrm.Page;
+        } else {
+            parentXrmPage = window.top.opener.Xrm.Page;
+        }
+        if (typeof parent.Xrm != "undefined" &&
+            typeof parent.Xrm.Utility != "undefined" &&
+            typeof parent.Xrm.Utility.getGlobalContext != "undefined") {
+            // 9.0 +
+            parentXrmPageContext = parent.Xrm.Utility.getGlobalContext();
+            userId = parentXrmPageContext.userSettings.userId;
+        } else if (parentXrmPage.context) {
+            //pre 9.0
+            parentXrmPageContext = parentXrmPage.context;
+            userId = parentXrmPageContext.getUserId();
+        }
+    }
+}
+
+
+// end 5374
