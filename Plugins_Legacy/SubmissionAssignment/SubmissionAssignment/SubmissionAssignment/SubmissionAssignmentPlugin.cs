@@ -119,8 +119,17 @@ namespace SubmissionAssignment
                                     }
                                     // 2120 (Spreadsheet)
                                     ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
-                                    //
-                                    break;
+                                    // 5290 A.L.
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Market Research Abstract" ||
+                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Proposal")
+                                    {
+                                        if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                        {
+                                            CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                        }
+                                    }
+                                    // end 5290
+                                        break;
                                 case "TEP Reviewer":
                                 case "Technical Review Observer":
                                     // traverse tech proposals and if COI cleared, create connection
@@ -164,6 +173,16 @@ namespace SubmissionAssignment
                                         CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     }
                                     //
+                                    // 5290 A.L.
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Market Research Abstract" ||
+                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Proposal")
+                                    {
+                                        if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                        {
+                                            CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                        }
+                                    }
+                                    // end 5290
                                     break;
                                 case "SME":
                                     // 2274
@@ -177,6 +196,16 @@ namespace SubmissionAssignment
                                         CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     }
                                     //
+                                    // 5290 A.L.
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Market Research Abstract" ||
+                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Proposal")
+                                    {
+                                        if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                        {
+                                            CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                        }
+                                    }
+                                    // end 5290
                                     break;
                             }
                             //
