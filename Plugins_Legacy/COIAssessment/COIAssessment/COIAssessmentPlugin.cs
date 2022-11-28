@@ -122,7 +122,7 @@ namespace COIAssessment
                     // END 2405
                 }
 
- //4687
+                //4687
                 if (context.MessageName == "Create")
                 {
                     tracer.Trace("Begin COI Assessment - Clone COI");
@@ -255,7 +255,7 @@ namespace COIAssessment
                             }
                         }
                         // end 5261
-                               
+
                         // 1661 - Since we need to share a BAA Technical Review with a user who has no read privileges on them, we need to open the door
                         // to a sys admin user - See registration for Update/Post step in this plugin
                         if (!isAuthorizedUser)
@@ -351,7 +351,7 @@ namespace COIAssessment
                                             service.Create(newDriveSubmissionAssignment);
                                             tracer.Trace("SubmissionAssignment type {0} created", assignmentTypeName);
                                         }
-                                        
+
 
                                     }
 
@@ -739,12 +739,28 @@ namespace COIAssessment
                                 accessRequest.Target = parentSubmission;
                                 service.Execute(accessRequest);
                                 tracer.Trace("Submission was shared with {0} after COI cleared", user.Id);
-
+                                // 5290 
+                                EntityReference associatedSubmissionTypeReference = service.Retrieve("av_submission", parentSubmission.Id,
+                                    new ColumnSet(new string[] { "av_submissiontypeid" })).GetAttributeValue<EntityReference>("av_submissiontypeid");
+                                string associatedSubmissionTypeName = service.Retrieve("av_submissiontype", associatedSubmissionTypeReference.Id, 
+                                    new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
+                                ConditionExpression techRoles = new ConditionExpression();
+                                if (associatedSubmissionTypeName == "(BAA) Market Research Abstract")
+                                {
+                                    techRoles = new ConditionExpression("av_name", ConditionOperator.In,
+                                        new string[] { "SME", "Program Officer", "Program Branch Chief/Designee" });
+                                }
+                                else
+                                {
+                                    techRoles = new ConditionExpression("av_name", ConditionOperator.In,
+                                        new string[] { "TEP Reviewer", "Technical Review Observer" });
+                                }
+                                // end 5290
                                 // 2486
                                 FilterExpression filterTechReviewers = new FilterExpression();
                                 filterTechReviewers.AddCondition("statecode", ConditionOperator.Equal, 0);
-                                filterTechReviewers.AddCondition("av_name", ConditionOperator.In,
-                                    new string[] { "TEP Reviewer", "Technical Review Observer" });
+                                filterTechReviewers.AddCondition(techRoles);
+                                
                                 var techReviewers = FetchMultipleRecords("av_assignmenttype", filterTechReviewers, new ColumnSet(false), service);
                                 // 
                                 if (techReviewers.Count() > 0)
@@ -1099,7 +1115,7 @@ namespace COIAssessment
                 }
             }
 
-            
+
             IEnumerable<Guid> belongsToExcluded = from x in shouldExclude
                                                   where x.Equals(userReference.Id)
                                                   select x;
