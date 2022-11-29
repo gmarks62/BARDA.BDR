@@ -15,7 +15,10 @@ function Initialize(executionContext)
     var formContext = executionContext.getFormContext();
     ValidateCOIAssessment(executionContext);
 
-    var isFinalReview = formContext.getAttribute("avtex_isfinalreview").getValue();
+    var isFinalReview = false;// 5428 - protect against nulls
+    if (formContext.getAttribute("avtex_isfinalreview") != null) {
+        isFinalReview = formContext.getAttribute("avtex_isfinalreview").getValue();
+    }
 
     if(isFinalReview)
     {
@@ -24,9 +27,12 @@ function Initialize(executionContext)
         var finalReviewTab = formContext.ui.tabs.get("finalreview");
         finalReviewTab.setVisible(true);
 
-        var finalRecommendation = formContext.getAttribute("avtex_finalrecommendation").getValue();
+        var finalLock = false;
+        if(formContext.getAttribute("avtex_postscorelock") != null)
+            finalLock = formContext.getAttribute("avtex_postscorelock").getValue();
+
         //final recommendation is set--lock everything
-        if(finalRecommendation != null)
+        if(finalLock == true)
         {
             LockPreFields(executionContext);
             LockPostFields(executionContext);
@@ -37,11 +43,16 @@ function Initialize(executionContext)
     else 
     {
         //var initialRecommendation = formContext.getAttribute("avtex_initialrecommendation").getValue();
-		var prescoreLock = formContext.getAttribute("avtex_prescorelock").getValue();
-        var finalRecommendation = formContext.getAttribute("avtex_finalrecommendation").getValue();
+		var prescoreLock = false;//5428 Protect against nulls
+        if(formContext.getAttribute("avtex_prescorelock") != null)
+            prescoreLock = formContext.getAttribute("avtex_prescorelock").getValue();
+
+        var finalLock = false;//5428 Protect against nulls
+        if(formContext.getAttribute("avtex_postscorelock") != null)
+            finalLock = formContext.getAttribute("avtex_postscorelock").getValue();
 
         //final recommendation is set--lock everything
-        if(finalRecommendation != null)
+        if(finalLock == true)
         {
             LockPreFields(executionContext);
             LockPostFields(executionContext);
@@ -65,7 +76,11 @@ function Initialize(executionContext)
 function CheckRequireDeficiency(executionContext)
 {
     var formContext = executionContext.getFormContext();
-    var isFinalReview = formContext.getAttribute("avtex_isfinalreview").getValue();
+
+    var isFinalReview = false;//5428 Protect against nulls
+    if(formContext.getAttribute("avtex_isfinalreview") != null)
+        isFinalReview = formContext.getAttribute("avtex_isfinalreview").getValue();
+
     //if this is the final review, do not attempt to enforce any of the deficiency fields
     if(isFinalReview)
     {
@@ -195,7 +210,10 @@ function ConfirmInitialRecommendation(executionContext) {
     var formContext = executionContext.getFormContext();
     //if Prescore Lock is locked
    // var recommendation = formContext.getAttribute("avtex_initialrecommendation").getValue();
-    var prescoreLock = formContext.getAttribute("avtex_prescorelock").getValue();
+   var prescoreLock = false;
+   if(formContext.getAttribute("avtex_prescorelock") != null) 
+        prescoreLock = formContext.getAttribute("avtex_prescorelock").getValue();
+
     if (prescoreLock == true) {
         //confirm that the user has completed the soft-required initial review fields
         if(!IsInitialRecommendationValid(executionContext))
@@ -261,8 +279,13 @@ function ConfirmFinalRecommendation(executionContext) {
     var formContext = executionContext.getFormContext();
 
     //if option selected = Acceptable or Unacceptable
-    var recommendation = formContext.getAttribute("avtex_finalrecommendation").getValue();
-    var recommendationLabel = formContext.getAttribute("avtex_finalrecommendation").getText();
+    var recommendation = null; // 5428 Protect against nulls
+    var recommendationLabel = "";
+    if(formContext.getAttribute("avtex_finalrecommendation") != null){
+        recommendation = formContext.getAttribute("avtex_finalrecommendation").getValue();
+        recommendationLabel = formContext.getAttribute("avtex_finalrecommendation").getText();
+    }
+    
     if (recommendation != null)
     {
         //confirm that the user has completed the soft-required final review fields
@@ -290,6 +313,7 @@ function ConfirmFinalRecommendation(executionContext) {
                 {
                     formContext.getAttribute("avtex_finalrecommendation").setValue(null);
                     formContext.getAttribute("avtex_finalrecommendationdate").setValue(null);
+                    formContext.getAttribute("avtex_postscorelock").setValue(false);
                     SaveAndRefresh(executionContext);
                 }
             }
@@ -426,53 +450,55 @@ function LockEverything(executionContext)
 // Added by AAL 03/09/21 for US1624
 
 function CheckIfExcluded(userId, submissionId) {
-    var submissionRecord = FetchRecordsWithFilter("av_submission",
-        "filter=av_submissionid eq '" + submissionId + "'",
-        ["_avtex_contractingbranchchiefuserid_value", "_avtex_programbranchchiefuserid_value", "_avtex_contractingofficeruserid_value", "_avtex_costreviewer_value", "_avtex_sseb_value", "_avtex_ssa_value", "_avtex_tepuserid_value"]);
     var isExcluded = false;
-    if (submissionRecord.length > 0) {
-        var shouldExclude = [];
-        var shouldInclude = [];
-        if (submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_programbranchchiefuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_programbranchchiefuserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_contractingofficeruserid_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_contractingofficeruserid_value"]));
-        }
-        if (submissionRecord[0]["_avtex_costreviewer_value"] != null) {
-            shouldExclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_costreviewer_value"]));
-        }
-        if (submissionRecord[0]["_avtex_sseb_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_sseb_value"]));
-        }
-        if (submissionRecord[0]["_avtex_ssa_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_ssa_value"]));
-        }
-        if (submissionRecord[0]["_avtex_tepuserid_value"] != null) {
-            shouldInclude.push(removeCurlyBrackets(submissionRecord[0]["_avtex_tepuserid_value"]));
-        }
-        for (var i = 0; i < shouldExclude.length; i++) {
-            if (userId == shouldExclude[i]) {
-                isExcluded = true;
-                console.log("Should be excluded");
-                break;
+
+    var shouldExclude = [];
+    var shouldInclude = [];
+
+    // 4507
+    var excludedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Contracting Branch Chief' or av_name eq 'Contracting Officer' or av_name eq 'Cost Reviewer')",
+        ["av_assignmenttypeid"]);
+    var includedRoles = FetchRecordsWithFilter("av_assignmenttype",
+        "filter=statecode eq 0 and (av_name eq 'Program Branch Chief/Designee' or av_name eq 'TEP Chair' or av_name eq 'SSEB' or av_name eq 'SSA')",
+        ["av_assignmenttypeid"]);
+    var associatedAssignments = FetchRecordsWithFilter("av_workflowstepassignment",
+        "filter=statecode eq 0 and _av_submissionid_value eq '" + submissionId + "'",
+        ["_av_assignmenttypeid_value", "_av_assignedtouserid_value"]);
+    for (var i = 0; i < associatedAssignments.length; i++) {
+        for (var j = 0; j < excludedRoles.length; j++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == excludedRoles[j]["av_assignmenttypeid"]) {
+                shouldExclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
-        for (var i = 0; i < shouldInclude.length; i++) {
-            if (userId == shouldInclude[i]) {
-                isExcluded = false;
-                console.log("Should NOT be excluded");
-                break;
+        for (var k = 0; k < includedRoles.length; k++) {
+            if (associatedAssignments[i]["_av_assignmenttypeid_value"] == includedRoles[k]["av_assignmenttypeid"]) {
+                shouldInclude.push(removeCurlyBrackets(associatedAssignments[i]["_av_assignedtouserid_value"]));
             }
         }
-        // 1562 Exclude members of Contracting roup
-        if (VerifyMembershipContractingGroupTeam()) {
-            isExcluded = true;
-        }// end 1562
     }
+
+    // end 4507
+
+    for (var i = 0; i < shouldExclude.length; i++) {
+        if (userId == shouldExclude[i]) {
+            isExcluded = true;
+            console.log("Should be excluded");
+            break;
+        }
+    }
+    for (var i = 0; i < shouldInclude.length; i++) {
+        if (userId == shouldInclude[i]) {
+            isExcluded = false;
+            console.log("Should NOT be excluded");
+            break;
+        }
+    }
+    // 1562 Exclude members of Contracting roup
+    if (VerifyMembershipContractingGroupTeam()) {
+        isExcluded = true;
+    }// end 1562
+
     return isExcluded;
 }
 // 2219
@@ -527,7 +553,7 @@ function FilterDispositionStatusOptions(formContext) {
                 } else {
                     // all others
                     optionSetValues.forEach(function (element) {
-                        if (element.text != "Invite" && element.text != "Do not invite") {
+                        if (element.text == "Acceptable" || element.text == "Unacceptable") {
                             optionsetControl.addOption(element);
                         }
                     });
