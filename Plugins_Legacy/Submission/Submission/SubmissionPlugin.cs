@@ -108,6 +108,8 @@ namespace Submission
                                         break;
                                     case "BAA (Full Proposal)":
                                     case "BAA (White Paper)":
+                                    case "BAA (Market Research Abstract)":
+                                    case "BAA (Proposal)":
                                         context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
                                         context.SharedVariables.Add("InheritedSSA", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa"));
                                         context.SharedVariables.Add("InheritedSSEB", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
@@ -145,12 +147,14 @@ namespace Submission
                     {
                         tracer.Trace("SubmissionTypeId found");
                         CloneWorkflowSteps(entity, service, tracer, context);
+                        tracer.Trace("Workflow Steps successfully cloned.");
                         // 1581 If abstract, then create Abstract Assignment record for members of Contracting Group
                         // 1562 Changed team
                         // get Abstract submission ID
                         var associatedType = service.Retrieve("av_submissiontype", entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id,
                             new ColumnSet(new string[] { "av_name" }));
                         submissionTypeName = associatedType.GetAttributeValue<string>("av_name");
+                        tracer.Trace("Processing submission of type '{0}'", submissionTypeName);
                         if (associatedType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)")
                         {
                             string concatenatedDescription = "";
@@ -782,8 +786,10 @@ namespace Submission
                 stepList = FilterValidityRange(stepList, "av_validfrom", "av_validuntil", tracer);
                 foreach (var singleStep in stepList)
                 {
+                    tracer.Trace("Checking validity of {0}", singleStep.GetAttributeValue<string>("av_name"));
                     stepCounter++;
-                    totalDuration += singleStep.GetAttributeValue<int>("av_maximumduration");
+                    totalDuration += singleStep.Contains("av_maximumduration") && singleStep["av_maximumduration"] != null ? singleStep.GetAttributeValue<int>("av_maximumduration") : 0;
+                    tracer.Trace("TotalDuration: {0}", totalDuration);
                     List<FieldMap> fieldMapList = new List<FieldMap>();
                     fieldMapList.Add(new FieldMap() { sourceField = "av_workflowid", targetField = "av_workflowid" });
                     fieldMapList.Add(new FieldMap() { sourceField = "av_displayorder", targetField = "av_displayorder" });
