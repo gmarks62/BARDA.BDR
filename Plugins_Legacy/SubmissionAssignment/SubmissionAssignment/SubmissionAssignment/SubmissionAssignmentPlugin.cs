@@ -120,8 +120,8 @@ namespace SubmissionAssignment
                                     // 2120 (Spreadsheet)
                                     ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     // 5290 A.L.
-                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Market Research Abstract" ||
-                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Proposal")
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Market Research Abstract)" ||
+                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Proposal)")
                                     {
                                         if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
                                         {
@@ -174,8 +174,8 @@ namespace SubmissionAssignment
                                     }
                                     //
                                     // 5290 A.L.
-                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Market Research Abstract" ||
-                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Proposal")
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Market Research Abstract)" ||
+                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Proposal)")
                                     {
                                         if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
                                         {
@@ -197,8 +197,8 @@ namespace SubmissionAssignment
                                     }
                                     //
                                     // 5290 A.L.
-                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Market Research Abstract" ||
-                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "(BAA) Proposal")
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Market Research Abstract)" ||
+                                        parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Proposal)")
                                     {
                                         if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
                                         {
