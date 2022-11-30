@@ -13,8 +13,8 @@ function getAccessForBudgetAccountUser(executionContext) {
 			var role = roles[i].split(';');
 			if (role[0] == 'BARDA Budget Account User'){
 				var bardaBudgetAccountUserID = role[1];
-				for (var i = 0; i < userRoles.length; i++) {
-					if (userRoles[i].toUpperCase() == bardaBudgetAccountUserID.toUpperCase()) {
+				for (var j = 0; j < userRoles.length; j++) {
+					if (userRoles[j].toUpperCase() == bardaBudgetAccountUserID.toUpperCase()) {
 						value = false;
 						break;
 					}
