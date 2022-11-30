@@ -745,7 +745,7 @@ namespace COIAssessment
                                 string associatedSubmissionTypeName = service.Retrieve("av_submissiontype", associatedSubmissionTypeReference.Id, 
                                     new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
                                 ConditionExpression techRoles = new ConditionExpression();
-                                if (associatedSubmissionTypeName == "(BAA) Market Research Abstract")
+                                if (associatedSubmissionTypeName == "BAA (Market Research Abstract)")
                                 {
                                     techRoles = new ConditionExpression("av_name", ConditionOperator.In,
                                         new string[] { "SME", "Program Officer", "Program Branch Chief/Designee" });
