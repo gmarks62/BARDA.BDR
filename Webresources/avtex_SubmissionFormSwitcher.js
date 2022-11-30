@@ -4,6 +4,7 @@ var parentXrmPageContext = null;
 var userId = null;
 var entityName = "";
 var entityId = "";
+var defaultForm = null;
 
 function selectForm(formContext) {
     LoadFormContext(formContext);
@@ -11,9 +12,14 @@ function selectForm(formContext) {
     // Check if user is System Administrator
     var rolesToCheck = [];
     rolesToCheck.push("System Administrator");
-    var userRoles = Xrm.Utility.getGlobalContext().userSettings.roles.getAll();
+    var userRoleIds = FetchRecordsWithFilter("systemuserroles","filter=systemuserid eq '"+ removeCurlyBrackets(userId)+"'",["roleid"]);
+    var userRoles = [];
+    for (var x=0; x < userRoleIds.length; x++){
+        userRoles.push(FetchRecord("role",userRoleIds[x]["roleid"],["name"])["name"]);
+    }
+
     for (var i = 0; i < userRoles.length; i++) {
-        if (userRoles[i].name == rolesToCheck[0]) {
+        if (userRoles[i] == rolesToCheck[0]) {
             // bail
             return;
         }
@@ -26,13 +32,13 @@ function selectForm(formContext) {
     var crmUser = false;
     for (var i = 0; i < userRoles.length; i++) {
         // ASSUMPTION: Role associated with "Contracting Group" team
-        if (userRoles[i].name == "BARDA Submission Entry") {
+        if (userRoles[i] == "BARDA Submission Entry") {
             submissionEntry = true;
         }
     }
     if (!submissionEntry) {
         for (var i = 0; i < userRoles.length; i++) {
-            if (userRoles[i].name == "BARDA CRM User") {
+            if (userRoles[i] == "BARDA CRM User") {
                 crmUser = true;
             }
         }
@@ -43,32 +49,53 @@ function selectForm(formContext) {
     if (submissionType != null) {
         var submissionForm = null;
         var submissionTypeRecord = FetchRecord("av_submissiontype", removeCurlyBrackets(submissionType[0].id), ["av_name"]);
+        // 5331 & 5364 added new options to switch including new submission types
         switch (submissionTypeRecord["av_name"]) {
             case "EZ BAA (Abstract)":
             case "EZ BAA (Full Proposal)":
                 for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
-                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "EZ-BAA") {
+                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName  && currentFormName == "EZ-BAA") {
                         submissionForm = parentXrmPage.ui.formSelector.items.get(i);
                         break;
                     }
+                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "EZ-BAA"){
+                        defaultForm = parentXrmPage.ui.formSelector.items.get(i);
+                    }
+                }
+                if (submissionForm == null){
+                    submissionForm = defaultForm;
                 }
                 break;
             case "BAA (White Paper)":
             case "BAA (Full Proposal)":
+            case "BAA (Market Research Abstract)":
+            case "BAA (Proposal)":
                 if (crmUser) {
                     for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
-                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "BAA Review") {
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName &&   (currentFormName == "BAA Review" || currentFormName == "BAA Legacy Review")) {
                             submissionForm = parentXrmPage.ui.formSelector.items.get(i);
                             break;
+                        } 
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "BAA Review"){
+                            defaultForm = parentXrmPage.ui.formSelector.items.get(i);
                         }
+                    }
+                    if (submissionForm == null){
+                        submissionForm = defaultForm;
                     }
                 }
                 if (submissionEntry) {
                     for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
-                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "Contracting Group") {
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName && currentFormName == "Contracting Group") {
                             submissionForm = parentXrmPage.ui.formSelector.items.get(i);
                             break;
+                        } 
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "Contracting Group"){
+                            defaultForm = parentXrmPage.ui.formSelector.items.get(i);
                         }
+                    }
+                    if (submissionForm == null){
+                        submissionForm = defaultForm;
                     }
                 }
                 break;
