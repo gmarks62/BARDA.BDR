@@ -74,6 +74,10 @@ $(document).ready(function () {
 	setTimeout(function(){
 			$($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
 	}, 500);
+	
+	//Hide and disable overwrite option when uploading
+	$("input[name='overwrite']").attr("checked", false);
+	$("input[name='overwrite']").closest(".form-group").hide();
     
 
 });
@@ -354,7 +358,7 @@ window.setInterval(function () {
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
-        var rowSubDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+        var rowSubDollarAmount = $(this).text().split('US$')[1];
         subcontractorsCompanyCostSum += parseFloat(rowSubDollarAmount);
         $("#sum-subcontractors-company").val(subcontractorsCompanyCostSum);
     });
@@ -368,7 +372,7 @@ window.setInterval(function () {
     var subcontractorsDriveCostSum = 0;
     $("td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_submissionsubcontractor") {
-            var rowSubDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+            var rowSubDriveDollarAmount = $(this).text().split('US$')[1];
             subcontractorsDriveCostSum += parseFloat(rowSubDriveDollarAmount);
             $("#sum-subcontractors-drive").val(subcontractorsDriveCostSum);
         }
