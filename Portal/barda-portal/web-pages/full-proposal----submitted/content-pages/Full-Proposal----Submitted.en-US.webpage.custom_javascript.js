@@ -17,7 +17,23 @@ step1Load();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
      // showiFrameDoc();
 
-     
+
+     var target = document.querySelector('.sharepoint-loading')
+    var observer = new MutationObserver(function (mutations) {
+        //Remove the delete button and since that was the only option, delete the full action dropdown
+        var index = $(".delete-link").closest("td").index();
+        $(".delete-link").closest("td").each(function () {
+            $(this).remove()
+        });
+
+    });
+
+    // Pass in the target node, as well as the observer options.
+    observer.observe(target, {
+        attributes: true,
+        childList: true,
+        characterData: true
+    });
 });
 // Control of all chevrons
 /*

@@ -358,7 +358,7 @@ window.setInterval(function () {
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
-        var rowSubDollarAmount = $(this).text().split('US$')[1];
+        var rowSubDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
         subcontractorsCompanyCostSum += parseFloat(rowSubDollarAmount);
         $("#sum-subcontractors-company").val(subcontractorsCompanyCostSum);
     });
@@ -372,7 +372,7 @@ window.setInterval(function () {
     var subcontractorsDriveCostSum = 0;
     $("td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_submissionsubcontractor") {
-            var rowSubDriveDollarAmount = $(this).text().split('US$')[1];
+            var rowSubDriveDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
             subcontractorsDriveCostSum += parseFloat(rowSubDriveDollarAmount);
             $("#sum-subcontractors-drive").val(subcontractorsDriveCostSum);
         }
@@ -622,6 +622,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_firstname");
     makeNotRequired("avtex_lastname");
     makeNotRequired("avtex_emailaddress");
+    makeNotRequired("avtex_telephone1");
     makeNotRequired("avtex_uscitizenship");
     makeNotRequired("avtex_organization");
     makeNotRequired("avtex_hascurrentbardacontractdate");
@@ -708,6 +709,7 @@ function validateSubmission() {
         makeRequired("avtex_firstname");
         makeRequired("avtex_lastname");
         makeRequired("avtex_emailaddress");
+        makeRequired("avtex_telephone1");
         makeRequired("avtex_uscitizenship");
         makeRequired("avtex_referralsource");
         if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
@@ -1636,6 +1638,7 @@ function setRequiredFieldsTab1() {
     markRequiredField("avtex_firstname");
     markRequiredField("avtex_lastname");
     markRequiredField("avtex_emailaddress");
+    markRequiredField("avtex_telephone1");
     markRequiredField("avtex_uscitizenship");
     markRequiredField("avtex_organization");
 }
