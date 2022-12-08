@@ -131,7 +131,17 @@ namespace Submission
                         if (whitepaper.Contains("avtex_submissionsequenceid") && whitepaper.Contains("avtex_submissionid"))
                         {
                             tracer.Trace("whitepaper has sequence number");
-                            entity["avtex_submissionid"] = string.Format("{0}-F", whitepaper.GetAttributeValue<string>("avtex_submissionid"));
+                            //5400
+                            var submissionSuffix = "F";
+                            var submissionType = service.Retrieve("av_submissiontype", entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id,
+                                new ColumnSet(new string[] { "av_name" }));
+                            var submissionTypeName = submissionType.GetAttributeValue<string>("av_name");
+                            if (submissionTypeName == "BAA (Proposal)")
+                                submissionSuffix = "P";
+                            //5400
+
+                            //entity["avtex_submissionid"] = string.Format("{0}-F", whitepaper.GetAttributeValue<string>("avtex_submissionid"));//5400
+                            entity["avtex_submissionid"] = string.Format("{0}-{1}", whitepaper.GetAttributeValue<string>("avtex_submissionid"), submissionSuffix);//5400
                             entity["avtex_submissionsequenceid"] = whitepaper.GetAttributeValue<EntityReference>("avtex_submissionsequenceid");
                         }
                     }
