@@ -214,17 +214,16 @@ function makeRequired(fieldName) {
             Requiredvalidator.style.display = "none";
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
-            Requiredvalidator.errormessage =
-              "&lt;a href='#" +
-              fieldName +
-              "_label'&gt;" + label +
-              " is a required field.&lt;/a&gt;";
+            Requiredvalidator.errormessage = (fieldName == "avtex_registeredsam" ?
+              "&lt;a href='#" + fieldName + "_label'&gt; Is your organization registered in SAM? A “Yes” response is a required field for full proposal submissions. &lt;/a&gt;" 
+              : "&lt;a href='#" + fieldName + "_label'&gt;" + label + " is a required field.&lt;/a&gt;");
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
                 if (fieldName == "avtex_registeredsam") {
                     if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
+                        $("#" + fieldName + "_label").text("Is your organization registered in SAM? A “Yes” response is a required field for full proposal submissions.")
                         return true;
                     }
                     else {
@@ -1514,7 +1513,7 @@ function monthDiff(d1, d2) {
 }
 
 function amountOnChage() {
-    debugger;
+    //debugger;
     var driveAmount = $("#avtex_amountrequestedfromdrive").val();
     var shareAmount = $("#avtex_costshareamount").val();
     if (driveAmount == "" && shareAmount == "") {
@@ -1585,7 +1584,7 @@ $("#titleError").hide();
 
 function makeRequiredSubgrid(subgrid, fieldName, labelDesc){
  try {
-     debugger;
+     //debugger;
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).prop("required", true);
             var label = $("#" + fieldName + "_label").html();
