@@ -700,20 +700,22 @@ function CheckOptionalFilter(dispositionId, submissionId) {
     debugger;
     var optionalFilterMessage = "";
     // 5261 Check if userId matches any of the roles allowed for current disposition
-    var rolesAllowed = FetchRecordsWithFilter("avtex_submissionassignmenttype_m2m_workflowstep",
+    var rolesAllowed = FetchRecordsWithFilter("avtex_submissionassignmenttype_m2m_workflowst",
         "filter=av_workflowstepid eq '" + dispositionId + "'",
         ["av_assignmenttypeid"]);
     if (rolesAllowed.length > 0) {
         // Build roleFilter
         var roleFilter = "";
         for (var i = 0; i < rolesAllowed.length; i++) {
-            roleFilter += "_av_assignmenttypeid_value eq '" + rolesAllowed[i]["av_assignmenttypeid"] + "' or";
+            roleFilter += "_av_assignmenttypeid_value eq '" + rolesAllowed[i]["av_assignmenttypeid"] + "' or ";
         }
-
-        roleFilter = roleFilter.substring(0, roleFilter.length - 3);
+        roleFilter = roleFilter.substring(0, roleFilter.length - 4);
         roleFilter = "(" + roleFilter + ")";
+        userId = removeCurlyBrackets(userId).toLowerCase();
         var rolesMatched = FetchRecordsWithFilter("av_workflowstepassignment",
-            "filter=_av_assignedtouserid_value eq '" + removeCurlyBrackets(userId).toLowerCase() + "' and " + roleFilter,
+            "filter=statecode eq 0 and _av_assignedtouserid_value eq '" + userId
+            + "' and _av_submissionid_value eq '"+ submissionId.toLowerCase() +"' and "
+            + roleFilter,
             ["av_workflowstepassignmentid"]);
         if (rolesMatched.length == 0) {
             optionalFilterMessage = "Current user does not have any of the roles allowed for this disposition.";
