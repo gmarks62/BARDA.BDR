@@ -12,8 +12,9 @@ var entityId = "";
 
 function Initialize(executionContext)
 {
+	debugger;
     var formContext = executionContext.getFormContext();
-    ValidateCOIAssessment(executionContext);
+    ValidateCOIAssessment(executionContext);	
 
     var isFinalReview = false;// 5428 - protect against nulls
     if (formContext.getAttribute("avtex_isfinalreview") != null) {
@@ -72,6 +73,36 @@ function Initialize(executionContext)
         }
     }
 }
+
+//5391
+function onLoadMarketResearchAbstract(executionContext){
+	debugger;
+	var formContext = executionContext.getFormContext();
+	var submission = null;
+	var submissionType = null;
+	
+	if (formContext.getAttribute("avtex_submissionid") != null && formContext.getAttribute("avtex_submissionid").getValue() != null){
+		submission = formContext.getAttribute("avtex_submissionid").getValue();		
+				
+        var submissionID = removeCurlyBrackets(submission[0].id);
+        var submissionRecord = FetchRecordsWithFilter("av_submission", "filter=av_submissionid eq '" + submissionID + "'", ["_av_submissiontypeid_value"]);
+		
+		if (submissionRecord[0]["_av_submissiontypeid_value"] != null) {
+			
+			submissionType = submissionRecord[0]["_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue"];
+			//script error on legacy form
+			//toggle on 2023 not updating date
+			if (submissionType == "BAA (Market Research Abstract)"){
+				formContext.ui.tabs.get("tepreview_final").setVisible(true);
+				formContext.ui.tabs.get("tepreview").setVisible(false);				
+			} else {
+				formContext.ui.tabs.get("tepreview_final").setVisible(false);
+				formContext.ui.tabs.get("tepreview").setVisible(true);
+			}			
+		}
+	}	
+}
+//5391
 
 function CheckRequireDeficiency(executionContext)
 {
@@ -189,17 +220,19 @@ function IsInitialRecommendationValid(executionContext)
     var anyErrors = false;
     for(var i=0; i<scoreFields.length; i++)
     {
-        var iField = formContext.getAttribute(scoreFields[i]).getValue();
-        if (iField == null)
-        {
-			//5288
-			if (scoreFields[i] == "avtex_prescorerecommendation")
-				formContext.getControl(scoreFields[i]).setNotification("Error: Please provide a recommendation.");
-			else
-			//5288
-				formContext.getControl(scoreFields[i]).setNotification("Error: Please provide a score.");
-            anyErrors = true;
-        }
+		if (formContext.getAttribute(scoreFields[i]) != null){//GM - added null check - 12/20/2022
+			var iField = formContext.getAttribute(scoreFields[i]).getValue();
+			if (iField == null)
+			{
+				//5288
+				if (scoreFields[i] == "avtex_prescorerecommendation")
+					formContext.getControl(scoreFields[i]).setNotification("Error: Please provide a recommendation.");
+				else
+				//5288
+					formContext.getControl(scoreFields[i]).setNotification("Error: Please provide a score.");
+				anyErrors = true;
+			}
+		}
     }
 
     if(anyErrors)
@@ -518,9 +551,22 @@ function FilterDispositionStatusOptions(formContext) {
         var submissionRecord = FetchRecordsWithFilter("av_submission",
         "filter=av_submissionid eq '" + associatedSubmissionID + "'",
         ["_av_submissiontypeid_value"]);
+        
+        //Post-Score Recommendations
         var optionSetValues = parentXrmPage.getAttribute("avtex_finalrecommendation").getOptions();
         var optionsetControl = parentXrmPage.getControl("avtex_finalrecommendation");
         optionsetControl.clearOptions();
+
+        //Pre-Score Recommendations
+        var optionSetValues2 = null;
+        var optionsetControl2 = null;
+		
+		if (parentXrmPage.getAttribute("avtex_prescorerecommendation") != null && parentXrmPage.getAttribute("avtex_prescorerecommendation").getOptions() != null){
+			optionSetValues2 = parentXrmPage.getAttribute("avtex_prescorerecommendation").getOptions();
+			optionsetControl2 = parentXrmPage.getControl("avtex_prescorerecommendation");
+			optionsetControl2.clearOptions();
+		}
+
         if (submissionRecord.length > 0) {
             var tabToProcess = parentXrmPage.ui.tabs.get("tepreview");
             var sectionFullPre = tabToProcess.sections.get("tepreview_section_10");
@@ -543,6 +589,15 @@ function FilterDispositionStatusOptions(formContext) {
                             optionsetControl.addOption(element);
                         }
                     });
+					
+					if (parentXrmPage.getAttribute("avtex_prescorerecommendation") != null && parentXrmPage.getAttribute("avtex_prescorerecommendation").getOptions() != null){
+						optionSetValues2.forEach(function (element) {
+							if (element.text == "Invite" || element.text == "Do not invite") {
+								optionsetControl2.addOption(element);
+							}
+						});
+					}
+
                     // Process help messages
                     if (sectionFullPre != null && sectionFullPost != null && sectionWhitePre != null && sectionWhitePost != null) {
                         sectionFullPre.setVisible(false);
@@ -564,6 +619,15 @@ function FilterDispositionStatusOptions(formContext) {
                             optionsetControl.addOption(element);
                         }
                     });
+					
+					if (parentXrmPage.getAttribute("avtex_prescorerecommendation") != null && parentXrmPage.getAttribute("avtex_prescorerecommendation").getOptions() != null){
+						optionSetValues2.forEach(function (element) {
+							if (element.text == "Acceptable" || element.text == "Unacceptable") {
+								optionsetControl2.addOption(element);
+							}
+						});
+					}
+					
                     // Process help messages
                     if (sectionFullPre != null && sectionFullPost != null && sectionWhitePre != null && sectionWhitePost != null) {
                         sectionFullPre.setVisible(true);
