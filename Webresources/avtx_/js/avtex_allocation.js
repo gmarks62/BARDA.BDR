@@ -1,0 +1,156 @@
+function form_onload(executionContext) {
+	//debugger;
+	//var formContext = executionContext.getFormContext();
+	//var wrControl = formContext.getControl("WebResource_BudgetAllocationAppropriationSubpage");
+	//if (wrControl) 
+	//{
+	//	wrControl.getContentWindow().then(
+	//		function (contentWindow) 
+	//		{
+	//			contentWindow.setClientApiContext(Xrm, formContext);
+	//		}
+	//	)
+	//}
+}
+
+function onSave(executionContext) {
+	debugger;
+	var formContext = executionContext.getFormContext();	
+	
+	var allocationId = formContext.data.entity.getId();
+	allocationId = allocationId.substring(1, allocationId.length - 1);
+
+	var currentAllocationCRAmount = 0.00;
+	var currentAllocationPBAmount = 0.00;
+
+	if (formContext.getAttribute("avtex_plancramount") != null && formContext.getAttribute("avtex_plancramount").getValue() != null)
+		currentAllocationCRAmount = formContext.getAttribute("avtex_plancramount").getValue();
+	
+	if (formContext.getAttribute("avtex_planpbamount") != null && formContext.getAttribute("avtex_planpbamount").getValue() != null)
+		currentAllocationPBAmount = formContext.getAttribute("avtex_planpbamount").getValue();
+	
+	var appropriation = formContext.getAttribute("avtex_appropriationid");
+	
+	if (appropriation != null && appropriation.getValue() != null)
+	{
+		var planCRAmountValue = 0.00;
+		var planPBAmountValue = 0.00;
+		
+		var appropriationId = appropriation.getValue()[0].id;
+		appropriationId = appropriationId.substring(1, appropriationId.length - 1);
+		
+		var amounts = getAppropriationAmounts(formContext, appropriationId);
+
+		var totalPlanCRAmount = getAllocationTotal(formContext, "avtex_plancramount", appropriationId, allocationId, currentAllocationCRAmount);//avtex_allocationplancramountsum
+		var totalPlanPBAmount = getAllocationTotal(formContext, "avtex_planpbamount", appropriationId, allocationId, currentAllocationPBAmount);//avtex_allocationplanpbamountsum
+		
+		var remainingPlanCRAmount = amounts.avtex_plancramount - totalPlanCRAmount;//avtex_allocationremainingplancramount
+		var remainingPlanPBAmount = amounts.avtex_planpbamount - totalPlanPBAmount;//avtex_allocationremainingplanpbamount
+	
+		var entity = {};
+	
+		entity.avtex_allocationplancramountsum = Number(parseFloat(totalPlanCRAmount).toFixed(0));
+		entity.avtex_allocationplanpbamountsum = Number(parseFloat(totalPlanPBAmount).toFixed(0));
+
+		entity.avtex_allocationremainingplancramount = Number(parseFloat(remainingPlanCRAmount).toFixed(0));
+		entity.avtex_allocationremainingplanpbamount = Number(parseFloat(remainingPlanPBAmount).toFixed(0));
+		
+		var req = new XMLHttpRequest();
+		req.open("PATCH", formContext.context.getClientUrl() + "/api/data/v9.1/avtex_appropriations(" + appropriationId + ")", true);
+		req.setRequestHeader("OData-MaxVersion", "4.0");
+		req.setRequestHeader("OData-Version", "4.0");
+		req.setRequestHeader("Accept", "application/json");
+		req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+		req.onreadystatechange = function() {
+			if (this.readyState === 4) {
+				req.onreadystatechange = null;
+				if (this.status === 204) {
+					//Success - No Return Data - Do Something
+				} else {
+					Xrm.Utility.alertDialog(this.statusText);
+				}
+			}
+		};
+		req.send(JSON.stringify(entity));
+	}
+	
+	var formContext = executionContext.getFormContext();
+
+	var webResource =formContext.getControl("WebResource_BudgetAllocationAppropriationSubpage");
+	var src = webResource.getSrc();
+
+	var aboutBlank = "about:blank";
+	webResource.setSrc(aboutBlank);
+
+	setTimeout(function(){ 
+		webResource.setSrc(src);
+		}, 1000);	
+}
+
+function getAllocationTotal(formContext, plan, appropriationId, allocationId, amount){
+	var totalAmount = 0.00;
+	var req = new XMLHttpRequest();
+	req.open("GET", formContext.context.getClientUrl() + "/api/data/v9.2/avtex_allocations?$select=" + plan + "&$filter=_avtex_appropriationid_value eq " + appropriationId + " and statecode eq 0&$count=true", false);
+	req.setRequestHeader("OData-MaxVersion", "4.0");
+	req.setRequestHeader("OData-Version", "4.0");
+	req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+	req.setRequestHeader("Accept", "application/json");
+	req.setRequestHeader("Prefer", "odata.include-annotations=*");
+	req.onreadystatechange = function () {
+		if (this.readyState === 4) {
+			req.onreadystatechange = null;
+			if (this.status === 200) {
+				var results = JSON.parse(this.response);
+				console.log(results);
+				var odata_count = results["@odata.count"];
+				for (var i = 0; i < results.value.length; i++) {
+					var result = results.value[i];
+					// Columns
+					var avtex_allocationid = result["avtex_allocationid"]; // Guid
+					var avtex_planamount = result[plan]; // Currency
+					if (avtex_planamount != null){
+						if (avtex_allocationid.toLowerCase() == allocationId.toLowerCase()){
+							totalAmount += amount;
+						}else{
+							totalAmount += avtex_planamount;
+						}
+					}
+				}
+			} else {
+				console.log(this.responseText);
+			}
+		}
+	};
+	req.send();	
+	return totalAmount;
+}
+
+function getAppropriationAmounts(formContext, appropriationId){
+	var amounts = {};
+	var req = new XMLHttpRequest();
+	req.open("GET", formContext.context.getClientUrl() + "/api/data/v9.2/avtex_appropriations("+appropriationId+")?$select=avtex_plancramount,avtex_planpbamount&$filter=statecode eq 0", false);
+	req.setRequestHeader("OData-MaxVersion", "4.0");
+	req.setRequestHeader("OData-Version", "4.0");
+	req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+	req.setRequestHeader("Accept", "application/json");
+	req.setRequestHeader("Prefer", "odata.include-annotations=*");
+	req.onreadystatechange = function () {
+		if (this.readyState === 4) {
+			req.onreadystatechange = null;
+			if (this.status === 200) {
+				var result = JSON.parse(this.response);
+				console.log(result);
+				// Columns
+				var avtex_appropriationid = result["avtex_appropriationid"]; // Guid
+				var avtex_plancramount = result["avtex_plancramount"]; // Currency
+				amounts.avtex_plancramount = avtex_plancramount;
+				var avtex_planpbamount = result["avtex_planpbamount"]; // Currency
+				amounts.avtex_planpbamount = avtex_planpbamount;
+			} else {
+				console.log(this.responseText);
+			}
+		}
+	};
+	req.send();	
+	return amounts;
+}
