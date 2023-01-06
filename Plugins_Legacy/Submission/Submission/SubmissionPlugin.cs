@@ -146,6 +146,23 @@ namespace Submission
                         }
                     }
                     // end 2235
+                    // 5695
+                    if (entity.Contains("av_submissiontypeid"))
+                    {
+                        // associate BPF
+                        FilterExpression filterWorkflowTemplate = new FilterExpression();
+                        filterWorkflowTemplate.AddCondition("av_submissiontypeid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id);
+                        filterWorkflowTemplate.AddCondition("av_displayorder", ConditionOperator.Equal, 1);
+                        filterWorkflowTemplate.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        List<Entity> firstDisposition = FilterValidityRange(FetchMultipleRecords("av_workflowtemplate", filterWorkflowTemplate, new ColumnSet(new string[] { "av_workflowid", "av_processstageid" }), service), 
+                            "av_validfrom", "av_validuntil", tracer);
+                        if (firstDisposition.Count() >0)
+                        {
+                            entity["processid"] = firstDisposition[0].GetAttributeValue<EntityReference>("av_workflowid").Id;
+                            entity["stageid"] = firstDisposition[0].GetAttributeValue<EntityReference>("av_processstageid").Id;
+                        }
+                    }
+                    // end 5695
                 }
 
                 if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create")
