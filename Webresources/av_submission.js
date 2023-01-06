@@ -5,13 +5,25 @@ var parentXrmPageContext = null;
 var userId = null;
 var entityName = "";
 var entityId = "";
-
+var formType = null;
+var FORM_TYPE_CREATE = 1;
+var FORM_TYPE_UPDATE = 2;
+var FORM_TYPE_READ_ONLY = 3;
+var FORM_TYPE_DISABLED = 4;
+var FORM_TYPE_QUICK_CREATE = 5;
+var FORM_TYPE_BULK_EDIT = 6;
 
 // end 5374
 
 
 function SwitchBPF(executionContext) {
     debugger;
+    // 5695 Only run in edit mode
+    formType = parentXrmPage.ui.getFormType();
+    if (formType != FORM_TYPE_UPDATE) {
+        return;
+    }
+
     // 5374
     LoadFormContext(executionContext);
     entityName = parentXrmPage.data.entity.getEntityName();
@@ -23,20 +35,28 @@ function SwitchBPF(executionContext) {
 
     if (submissionRecord.length > 0) {//4883
         let processId = removeCurlyBrackets(submissionRecord[0]["processid"]);
+        processId = processId.toUpperCase();
+
         if (parentXrmPage.data.process.getActiveProcess()) {
-            //NOT USED   let activeProcessId = parentXrmPage.data.process.getActiveProcess().getId();
-            if (processId) {
+            let activeProcessId = parentXrmPage.data.process.getActiveProcess().getId();
+            activeProcessId = activeProcessId.toUpperCase();
+            // 5695 Only run if needed
+            if (processId != activeProcessId) {
                 parentXrmPage.data.process.setActiveProcess(processId, callbackFunction);
             }
         }
+        else {
+            // 5695 Actual activation for those without an active process
+            parentXrmPage.data.process.setActiveProcess(processId, callbackFunction);
+        }
     }//4883
-} 
+}
 
-function callbackFunction(result){
-    if(result =="success"){
+function callbackFunction(result) {
+    if (result == "success") {
         console.log("SwitchBPF - Success");
     }
-    else{
+    else {
         console.log("SwitchBPF - Failed");
     }
 }
