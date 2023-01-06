@@ -294,6 +294,47 @@ namespace WorkflowStep
 
                                     }
                                 }
+                                // 5695 - Set active process
+                                Entity activeProcessUnique = new Entity();
+                                string activeProcessName = "";
+                                tracer.Trace("BPF Activation started: {0}", DateTime.UtcNow);
+
+                                RetrieveProcessInstancesRequest bpfInstanceRequest = new RetrieveProcessInstancesRequest()
+                                {
+                                    EntityId = submissionReference.Id,
+                                    EntityLogicalName = "av_submission"
+                                };
+                                RetrieveProcessInstancesResponse bpfInstanceResponse = (RetrieveProcessInstancesResponse)service.Execute(bpfInstanceRequest);
+                                tracer.Trace("BPF Instances: {0}", bpfInstanceResponse.Processes.Entities.Count);
+                                if (bpfInstanceResponse != null && bpfInstanceResponse.Processes != null && bpfInstanceResponse.Processes.Entities.Count > 0)
+                                {
+                                    tracer.Trace("BPF Instance found");
+                                    Entity activeProcess = bpfInstanceResponse.Processes.Entities[0];
+                                    activeProcessName = activeProcess.GetAttributeValue<string>("name");
+                                    tracer.Trace(activeProcessName);
+                                    FilterExpression filterActiveProcess = new FilterExpression();
+                                    filterActiveProcess.AddCondition("name", ConditionOperator.Equal, activeProcessName);
+                                    activeProcessUnique = FetchMultipleRecords("workflow", filterActiveProcess, new ColumnSet(new string[] { "uniquename" }), service).FirstOrDefault();
+                                    if (activeProcessUnique != null && activeProcessUnique.Id != workflowId.Id)
+                                    {
+                                        tracer.Trace("Deleting {0}", activeProcess.Id);
+                                        service.Delete(activeProcessUnique.GetAttributeValue<string>("uniquename"), activeProcess.Id);
+                                    }
+
+                                }
+
+                                SetProcessRequest bpfRequest = new SetProcessRequest();
+                                bpfRequest.Target = new EntityReference("av_submission", submissionReference.Id);
+                                bpfRequest.NewProcess = new EntityReference("workflow", workflowId.Id);
+                                tracer.Trace("About to run SetProcessRequest");
+                                SetProcessResponse bpfResponse = (SetProcessResponse)service.Execute(bpfRequest);
+                                foreach (var singleResult in bpfResponse.Results)
+                                {
+                                    tracer.Trace("{0}:{1}", singleResult.Key, singleResult.Value);
+                                }
+
+
+                                // end 5695
                             }
                             // end 1264
                         }
