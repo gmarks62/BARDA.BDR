@@ -157,8 +157,8 @@ function techwatch_setFieldsOnChange() {
 }
 function onRelatedEzBaaAOIChange() {
  
-  var isYesChecked = $("#avtex_doesrelatetoactiveezbaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
+  var isYesChecked = $("#avtex_doesrelatetoactiveezbaa_aoi").is(":checked");
+  if (isYesChecked == false){
     addRequiredValidator("avtex_areaofinterestezbaa");
     $("#avtex_areaofinterestezbaa_label").parents('td').show();   
   }
@@ -171,8 +171,8 @@ function onRelatedEzBaaAOIChange() {
 }
 function onRelatedBaaAOIChange() {
  
-  var isYesChecked = $("#avtex_doesrelatetoactivebaaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
+  var isYesChecked = $("#avtex_doesrelatetoactivebaaa_aoi").is(":checked");
+  if (isYesChecked == false){
     addRequiredValidator("avtex_areaofinterestbaa");
     $("#avtex_areaofinterestbaa_label").parents('td').show();
   }
