@@ -551,6 +551,23 @@ function loading() {
         if($("#avtex_proposaltype").val() == "857220003")
         {
             funding_setFieldsOnChange();
+            var solicitationText= "<div id='solicitationText'> ";
+            solicitationText+= "</br>";
+            solicitationText+= "<h5>BAA-22-100-SOL-00003</h5>";
+            solicitationText+= "<ul>";
+            solicitationText+= "<li><strong>Primary solicitation - this option should be selected for all initial submissions.</strong>";
+            solicitationText+= "<li>Awards may not exceed $750,000 USG funding.";
+            solicitationText+= "</ul>";
+            solicitationText+= "<h5>BAA-22-100-SOL-00003 Plus</h5>";
+            solicitationText+= "<ul>";
+            solicitationText+= "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
+            solicitationText+= "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
+            solicitationText+= "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
+            solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA are anticipated to be in the $2 to $12 million range.";
+            solicitationText+= "</ul>";
+            solicitationText+= "</br>"; 
+            solicitationText+= "</div>";  
+             $("#avtex_solicitation_label").after(solicitationText);
         }
 
         
