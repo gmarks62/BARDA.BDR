@@ -35,7 +35,7 @@ $(document).ready(function () {
         });
 
         //Only show if there are records:
-        if($(this).children(".view-grid").find("tr[data-entity='avtex_portalsubmission']").length > 0)
+        if($("#closedWhitePapers").find(".view-grid").find("tr[data-entity='avtex_portalsubmission']").length > 0)
         {
             $("#closedWhitePapers").show();
         }
