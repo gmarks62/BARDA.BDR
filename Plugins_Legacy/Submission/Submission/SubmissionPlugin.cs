@@ -316,24 +316,29 @@ namespace Submission
                     }
                     // 787 - Create private documents
                     // 
-                    Entity newCostProposal = new Entity("avtex_costproposal");
-                    newCostProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
                     var submissionName = string.IsNullOrEmpty(entity.GetAttributeValue<string>("av_name")) ? "" : entity.GetAttributeValue<string>("av_name");
-                    newCostProposal["avtex_name"] = string.Format("Cost Proposal - {0}", submissionName);
-                    service.Create(newCostProposal);
-                    tracer.Trace("Created cost proposal");
+                    if (submissionTypeName != "BAA (White Paper)" && submissionTypeName != "BAA (Market Research Abstract)")//5944
+                    {
+                        Entity newCostProposal = new Entity("avtex_costproposal");
+                        newCostProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
+                        
+                        newCostProposal["avtex_name"] = string.Format("Cost Proposal - {0}", submissionName);
+                        service.Create(newCostProposal);
+                        tracer.Trace("Created cost proposal");
+                        //
+                        Entity newIGCE = new Entity("avtex_igcedocument");
+                        newIGCE["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
+                        newIGCE["avtex_name"] = string.Format("IGCE Document - {0}", submissionName);
+                        service.Create(newIGCE);
+                        tracer.Trace("Created IGCE document");
+                    }
                     //
                     Entity newtechnicalProposal = new Entity("avtex_technicaldocument");
                     newtechnicalProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
                     newtechnicalProposal["avtex_name"] = string.Format("Technical Proposal - {0}", submissionName);
                     service.Create(newtechnicalProposal);
                     tracer.Trace("Created tech proposal");
-                    //
-                    Entity newIGCE = new Entity("avtex_igcedocument");
-                    newIGCE["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
-                    newIGCE["avtex_name"] = string.Format("IGCE Document - {0}", submissionName);
-                    service.Create(newIGCE);
-                    tracer.Trace("Created IGCE document");
+
                     // 2235 - Make sure to create sequence ONLY if new submission is not cloned
                     // Call workflow
                     if (!entity.Contains("avtex_whitepaper") || entity["avtex_whitepaper"] == null)
