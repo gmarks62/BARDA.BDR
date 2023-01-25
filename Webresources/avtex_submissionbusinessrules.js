@@ -208,10 +208,11 @@ function showHideSubGridsBasedOnProposalType(formContext){
 	LoadFormContext(formContext);
 	
 	var proposalType = parentXrmPage.getAttribute("avtex_proposaltype");
+    var proposalTypeLabel = proposalType.getText();
 	if (proposalType != null){
 		var proposalTypeValue = proposalType.getValue();
 		if (proposalTypeValue != null){
-			if (proposalTypeValue === 857220000){ //Equals White Paper
+			if (proposalTypeLabel === "White Paper" || proposalTypeLabel === "Market Research Abstract"){ //5944 Added Market Research Abstract
 				parentXrmPage.getControl('CostProposals').setVisible(false);//Hide
 				parentXrmPage.getControl('IGCE_Documents').setVisible(false);//Hide
 			}else{
@@ -224,7 +225,7 @@ function showHideSubGridsBasedOnProposalType(formContext){
 			if (thisTab != null){
 				var sectionObj = thisTab.sections.get("WorkSiteList");//Worksite Locations container
 				if (sectionObj != null){
-					if (proposalTypeValue != 857220001){//Not Equal full-proposal
+					if (proposalTypeLabel != "Full Proposal"){
 						//hide the section Worksite locations
 						sectionObj.setVisible(false);//Hide
 					}else{
@@ -247,6 +248,7 @@ function showHideWorkSiteLocationsBasedOnProposalType(formContext){
 	LoadFormContext(formContext);
 	
 	var proposalType = parentXrmPage.getAttribute("avtex_proposaltype");
+    var proposalTypeLabel = proposalType.getText();
 	if (proposalType != null){
 		var proposalTypeValue = proposalType.getValue();
 		if (proposalTypeValue != null){		
@@ -255,7 +257,7 @@ function showHideWorkSiteLocationsBasedOnProposalType(formContext){
 			if (thisTab != null){
 				var sectionObj = thisTab.sections.get("WorkSiteList");//Worksite Locations container
 				if (sectionObj != null){
-					if (proposalTypeValue != 857220001){//Not Equal full-proposal
+					if (proposalTypeLabel != "Full Proposal"){
 						//hide the section Worksite locations
 						sectionObj.setVisible(false);//Hide
 					}else{
