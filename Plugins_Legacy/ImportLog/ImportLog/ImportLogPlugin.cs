@@ -124,6 +124,7 @@ namespace ImportLog
 
             // Parse CSV
             var parsedCSV = entity.GetAttributeValue<string>("avtex_body").Split(new[] { '\r', '\n' });
+            
             for (var i = 1; i < parsedCSV.Length; i++)
             {
                 filterUniqueId = new FilterExpression();
@@ -180,11 +181,11 @@ namespace ImportLog
                         tracer.Trace("About to start mapping {0} record", retrievedHeader.GetAttributeValue<string>("avtex_entityname"));
                         foreach (var singleColumn in parsedLine)
                         {
-                            if (singleColumn.Key == "Organization Import ID")
+                            if (singleColumn.Key == "Ordered By Import ID")
                             {
                                 OrganizationId = singleColumn.Key;
                             }
-                            //executionLog.AppendLine(string.Format("{0}: {1}", singleColumn.Key, singleColumn.Value));
+                            tracer.Trace("Mapping---> {0}", singleColumn.Key);
                             MapColumn(upsertedFromImportLog, singleColumn, retrievedHeader, fetchedMappings, entityResponse, tracer, uniqueIdFields, filterUniqueId, service);
                         }
                        
@@ -405,12 +406,11 @@ namespace ImportLog
             string targetColumnType = "";
             // Get column in Dynamics
             bool singleMapping = (singleColumn.Key.IndexOf("+") == -1); // No plus sign in source field
-            var targetColumnRecord = fetchedMappings.Where(x => x.GetAttributeValue<string>("avtex_sourcecolumn") == singleColumn.Key).Select(x => x).FirstOrDefault();
+            var targetColumnRecord = fetchedMappings.Where(x => x.GetAttributeValue<string>("avtex_sourcecolumn").Equals(singleColumn.Key)).Select(x => x).FirstOrDefault();
             if (targetColumnRecord != null || !singleMapping)
             {
                 if (targetColumnRecord != null)
                 {
-
                     if (targetColumnRecord.Contains("avtex_targetcolumn") && targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn") != "")
                     {
                         targetColumnType = entityResponse.EntityMetadata.Attributes.Where(x => x.LogicalName == targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")).Select(x => x.AttributeType.Value.ToString().ToLower()).FirstOrDefault();
@@ -586,7 +586,7 @@ namespace ImportLog
                         if (uniqueIdField.Length > 0 && !string.IsNullOrEmpty(singleColumn.Key))
                         {
                             tracer.Trace("Populating uniqueId filter - Key: {0} Value: {1}", singleColumn.Key, singleColumn.Value);
-                            tracer.Trace("uniqueIdField={0}", uniqueIdField);
+                            //tracer.Trace("uniqueIdField={0}", uniqueIdField);
                             if (Array.IndexOf(uniqueIdField, singleColumn.Key) >= 0)
                             {
                                 if (targetColumnRecord.Contains("avtex_targetcolumn") && !string.IsNullOrEmpty(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")) && upsertedImportLog.Contains(targetColumnRecord.GetAttributeValue<string>("avtex_targetcolumn")))
