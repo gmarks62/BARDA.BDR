@@ -186,8 +186,9 @@ namespace ProductLot
                         //    }
                         //}
                         List<string> columnsToInit = new List<string>();
-                        if (entity.Contains("avtex_quantityinlot"))
+                        if (entity.Contains("avtex_quantityinlot") && entity.GetAttributeValue<int>("avtex_quantityinlot") >0)
                         {
+                            tracer.Trace("Init avtex_quantityinlot");
                             columnsToInit = new List<string>();
                             columnsToInit.Add("avtex_quantityshipped");
                             columnsToInit.Add("avtex_quantityreallocated");
@@ -200,8 +201,9 @@ namespace ProductLot
                                 }
                             }
                         }
-                        if (entity.Contains("avtex_treatmentcoursesinlot"))
+                        if (entity.Contains("avtex_treatmentcoursesinlot") && entity.GetAttributeValue<int>("avtex_treatmentcoursesinlot") >0)
                         {
+                            tracer.Trace("Init avtex_treatmentcoursesinlot");
                             columnsToInit = new List<string>();
                             columnsToInit.Add("avtex_treatmentcoursesshipped");
                             columnsToInit.Add("avtex_treatmentcoursesreallocated");
@@ -214,8 +216,9 @@ namespace ProductLot
                                 }
                             }
                         }
-                        if (entity.Contains("avtex_dosesinlot"))
+                        if (entity.Contains("avtex_dosesinlot") && entity.GetAttributeValue<int>("avtex_dosesinlot") >0)
                         {
+                            tracer.Trace("Iinit avtex_dosesinlot");
                             columnsToInit = new List<string>();
                             columnsToInit.Add("avtex_shippedquantityrollup");
                             columnsToInit.Add("avtex_totaldosesreallocatedrollup");
@@ -428,6 +431,7 @@ namespace ProductLot
                             || entity.Contains("avtex_treatmentcoursesreceived")
                             || entity.Contains("avtex_treatmentcoursesaccepted")
                             || entity.Contains("avtex_predeliveryapprovedbycocor")
+                            || entity.Contains("avtex_dosesinlot") //5602
                             )//
                         {
                             updateRollups = true;
@@ -445,6 +449,8 @@ namespace ProductLot
                         int treatmentcoursesShippedTotal_Product = 0;
                         int treatmentcoursesReceivedTotal_Product = 0;
                         int treatmentcoursesAcceptedTotal_Product = 0;
+                        int? dosesAuthorizedForShipment;// 5602
+                        int? dosesTotal;// 5602
 
                         // Fetch all ProductLots for selected product
                         FilterExpression filterLots = new FilterExpression();
@@ -465,7 +471,7 @@ namespace ProductLot
                             ProductLotList.AddRange(FetchMultipleRecords("avtex_productlotreview", filterLots,
                             new ColumnSet(new string[] { "avtex_acceptedquantityrollup", "avtex_shippedquantityrollup", "avtex_receivedquantityrollup"
                             , "avtex_treatmentcoursesinlot", "avtex_treatmentcoursesshipped", "avtex_treatmentcoursesreceived"
-                            , "avtex_treatmentcoursesaccepted", "avtex_predeliveryapprovedbycocor"}
+                            , "avtex_treatmentcoursesaccepted", "avtex_predeliveryapprovedbycocor", "avtex_dosesinlot"}
                             ),
                             service, currentPagingInfo, out areThereMoreRecords, out pagingCookie));
                             currentPage++;
@@ -479,26 +485,64 @@ namespace ProductLot
                         treatmentcoursesShippedTotal_Product = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesshipped"));
                         treatmentcoursesReceivedTotal_Product = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesreceived"));
                         treatmentcoursesAcceptedTotal_Product = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesaccepted"));
+                        // 5602
+                        dosesTotal = ProductLotList.Sum(x => x.GetAttributeValue<int>("avtex_dosesinlot"));
+                        dosesAuthorizedForShipment = ProductLotList.Where(x => x.GetAttributeValue<bool>("avtex_predeliveryapprovedbycocor")).Sum(x => x.GetAttributeValue<int>("avtex_dosesinlot"));
                         //
                         Entity updatedProduct = new Entity("avtex_product");
                         updatedProduct.Id = parentProduct.Id;
-                        updatedProduct.Attributes.Add("avtex_acceptedquantityrollup", acceptedTotal_Product);
-                        tracer.Trace("Updated product accepted: {0}", acceptedTotal_Product);
-                        updatedProduct.Attributes.Add("avtex_shippedquantityrollup", shippedTotal_Product);
-                        tracer.Trace("Updated product shipped: {0}", shippedTotal_Product);
-                        updatedProduct.Attributes.Add("avtex_receivedquantityrollup", receivedTotal_Product);
-                        tracer.Trace("Updated product received: {0}", receivedTotal_Product);
+                        if (acceptedTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_acceptedquantityrollup", acceptedTotal_Product);
+                            tracer.Trace("Updated product accepted: {0}", acceptedTotal_Product);
+                        }
+                        if (shippedTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_shippedquantityrollup", shippedTotal_Product);
+                            tracer.Trace("Updated product shipped: {0}", shippedTotal_Product);
+                        }
+                        if (receivedTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_receivedquantityrollup", receivedTotal_Product);
+                            tracer.Trace("Updated product received: {0}", receivedTotal_Product);
+                        }
                         // 3743
-                        updatedProduct.Attributes.Add("avtex_treatmentcoursesauthorizedforshipment", treatmentcoursesAuthorizedForShipmentTotal_Product);
-                        tracer.Trace("Treatment Courses Auth for Shipment: {0}", treatmentcoursesAuthorizedForShipmentTotal_Product);
-                        updatedProduct.Attributes.Add("avtex_treatmentcoursestotal", treatmentcoursesTotal_Product);
-                        tracer.Trace("Treatment Courses Total", treatmentcoursesTotal_Product);
-                        updatedProduct.Attributes.Add("avtex_treatmentcoursesshipped", treatmentcoursesShippedTotal_Product);
-                        tracer.Trace("Treatment Courses Shipped", treatmentcoursesShippedTotal_Product);
-                        updatedProduct.Attributes.Add("avtex_treatmentcoursesreceived", treatmentcoursesReceivedTotal_Product);
-                        tracer.Trace("Treatment Courses Received", treatmentcoursesReceivedTotal_Product);
-                        updatedProduct.Attributes.Add("avtex_treatmentcoursesaccepted", treatmentcoursesAcceptedTotal_Product);
-                        tracer.Trace("Treatment Courses Accepted", treatmentcoursesAcceptedTotal_Product);
+                        if (treatmentcoursesAuthorizedForShipmentTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_treatmentcoursesauthorizedforshipment", treatmentcoursesAuthorizedForShipmentTotal_Product);
+                            tracer.Trace("Treatment Courses Auth for Shipment: {0}", treatmentcoursesAuthorizedForShipmentTotal_Product);
+                        }
+                        if (treatmentcoursesTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_treatmentcoursestotal", treatmentcoursesTotal_Product);
+                            tracer.Trace("Treatment Courses Total", treatmentcoursesTotal_Product);
+                        }
+                        if (treatmentcoursesShippedTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_treatmentcoursesshipped", treatmentcoursesShippedTotal_Product);
+                            tracer.Trace("Treatment Courses Shipped", treatmentcoursesShippedTotal_Product);
+                        }
+                        if (treatmentcoursesReceivedTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_treatmentcoursesreceived", treatmentcoursesReceivedTotal_Product);
+                            tracer.Trace("Treatment Courses Received", treatmentcoursesReceivedTotal_Product);
+                        }
+                        if (treatmentcoursesAcceptedTotal_Product != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_treatmentcoursesaccepted", treatmentcoursesAcceptedTotal_Product);
+                            tracer.Trace("Treatment Courses Accepted", treatmentcoursesAcceptedTotal_Product);
+                        }
+                        // 5602
+                        if (dosesTotal.HasValue)
+                        {
+                            updatedProduct.Attributes.Add("avtex_dosestotalrollup", dosesTotal.Value);
+                            tracer.Trace("Doses Total", dosesTotal.Value);
+                        }
+                        if (dosesAuthorizedForShipment.HasValue)
+                        {
+                            updatedProduct.Attributes.Add("avtex_dosesauthorizedforshipmentrollup", dosesAuthorizedForShipment.Value);
+                            tracer.Trace("Doses Authorized for Shipment", dosesAuthorizedForShipment.Value);
+                        }
                         //
                         UpdateRequest productRequest = new UpdateRequest();
                         productRequest.Target = updatedProduct;
