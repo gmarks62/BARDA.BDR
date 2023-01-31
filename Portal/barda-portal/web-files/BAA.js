@@ -39,9 +39,9 @@ $(document).ready(function () {
         }
         pageTitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
     }
-    else if($("#avtex_proposaltype").val() == "857220004")
+    else if($("#avtex_proposaltype").val() == "857220000")
     {
-        pageTitle = 'Market Research Abstract : ' + $("#avtex_name").val();
+        pageTitle = 'White Paper : ' + $("#avtex_name").val();
     }
 
     $("li.active").text(pageTitle);
@@ -74,7 +74,7 @@ $(document).ready(function () {
         //window.location.replace("https://" + window.location.hostname + "/ez-baa/");
         if($("#avtex_proposaltype").val() == "857220003")
             window.location.replace("https://" + window.location.hostname + "/ez-baa/");
-        else if($("#avtex_proposaltype").val() == "857220004")
+        else if($("#avtex_proposaltype").val() == "857220000")
             window.location.replace("https://" + window.location.hostname + "/baa/");
     }
 
@@ -103,7 +103,7 @@ $(document).ready(function () {
 	$("input[name='overwrite']").attr("checked", false);
 	$("input[name='overwrite']").closest(".form-group").hide();
 	
-	$("#avtex_submitforreview").attr("checked", false);
+	
 
 });
 
@@ -378,7 +378,7 @@ function loading() {
     {
         summaryTabIndex = 8;
     }
-    else if($("#avtex_proposaltype").val() == "857220004")
+    else if($("#avtex_proposaltype").val() == "857220000")
     {
         summaryTabIndex = 6;
     }
@@ -451,22 +451,22 @@ function loading() {
         site_setFieldsOnChange();
     }
 	
-	if (currentStage == "3" && $("#avtex_proposaltype").val() == "857220004") {
+	if (currentStage == "3" && $("#avtex_proposaltype").val() == "857220000") {
 
         site_setFieldsOnChange();
     }
 
-    if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220004") {
+    if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220000") {
 
         setAddFilesDialogue();
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>Market Research Abstract Document Templates</h3></div>")
+        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>White Paper Document Templates</h3></div>")
         //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
         // var link2 = "<li><a href='../EZBAA_Sample_Cost_Estimate.pdf' target='_blank'>EZ-BAA Sample Cost Estimate</a></li>";
         // var link3 = "<li><a href='../DRIVe_Therapeutic_WBS_Reference_Template.pdf' target='_blank'>DRIVe Therapeutic WBS Reference Template</a></li>";
         // var link4 = "<li><a href='../DRIVe_Diagnostics_and_Device_WBS_Reference_Template.pdf' target='_blank'>DRIVe Diagnostics and Device WBS Reference Template</a></li>";
         $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.phe.gov/about/amcg/BARDA-BAA/Pages/barda-baa-toolkit.aspx'>BARDA BAA Toolkit</a></div>");
-        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and Market Research Abstract, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, Market Research Abstract not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
+        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and White Paper, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, White Paper not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
         docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
         docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
@@ -475,7 +475,7 @@ function loading() {
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
 
-    if ((currentStage == "6" && $("#avtex_proposaltype").val() == "857220003") || (currentStage == "4" && $("#avtex_proposaltype").val() == "857220004")) {
+    if ((currentStage == "6" && $("#avtex_proposaltype").val() == "857220003") || (currentStage == "4" && $("#avtex_proposaltype").val() == "857220000")) {
 
         $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
         countWordDescriptionFields();
@@ -497,7 +497,7 @@ function loading() {
         $("#avtex_totalprojectcost").change(amountOnChange);
         $("#avtex_producttypeid").change(onProductTypeOnChange);
         onProductTypeOnChange();
-		
+
     }
 	
 	if((currentStage == "6" && $("#avtex_proposaltype").val() == "857220003"))
@@ -551,6 +551,23 @@ function loading() {
         if($("#avtex_proposaltype").val() == "857220003")
         {
             funding_setFieldsOnChange();
+            var solicitationText= "<div id='solicitationText'> ";
+            solicitationText+= "</br>";
+            solicitationText+= "<h5>BAA-22-100-SOL-00003</h5>";
+            solicitationText+= "<ul>";
+            solicitationText+= "<li><strong>Primary solicitation - this option should be selected for all initial submissions.</strong>";
+            solicitationText+= "<li>Awards may not exceed $750,000 USG funding.";
+            solicitationText+= "</ul>";
+            solicitationText+= "<h5>BAA-22-100-SOL-00003 Plus</h5>";
+            solicitationText+= "<ul>";
+            solicitationText+= "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
+            solicitationText+= "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
+            solicitationText+= "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
+            solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA are anticipated to be in the $2 to $12 million range.";
+            solicitationText+= "</ul>";
+            solicitationText+= "</br>"; 
+            solicitationText+= "</div>";  
+             $("#avtex_solicitation_label").after(solicitationText);
         }
 
         
@@ -889,7 +906,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T11:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
     }
 }
 
@@ -1768,7 +1785,7 @@ function onProductTypeOnChange() {
 }
 
 function containCharacters(name) {
-    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[]/
+    var pattern = /[~"#%&\*:<>\?\/\\{|}!$^']/
     if (name.match(pattern)) {
         return true;
     }
@@ -1785,7 +1802,7 @@ function titleOnChange() {
             $("#titleError").show();
         }
         else {
-            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ [ ] . '</span>");
+            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ '</span>");
         }
     }
     else {

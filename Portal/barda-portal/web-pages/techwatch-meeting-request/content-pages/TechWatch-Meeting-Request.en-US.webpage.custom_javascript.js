@@ -153,31 +153,33 @@ function techwatch_setFieldsOnChange() {
 }
 function onRelatedEzBaaAOIChange() {
  
-  var isYesChecked = $("#avtex_doesrelatetoactiveezbaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
+  var isNAChecked = $("#avtex_doesrelatetoactiveezbaa_aoi").is(":checked");
+  if (isNAChecked == false){
     addRequiredValidator("avtex_areaofinterestezbaa");
     $("#avtex_areaofinterestezbaa_label").parents('td').show();   
   }
   else {
     removeRequiredValidator("avtex_areaofinterestezbaa");
    //lookup - #avtex_areaofinterestezbaa_name
+   //remove existing value
+   $("#avtex_areaofinterestezbaa").val("");
    //rendered as dropdown - #avtex_areaofinterestezbaa_label
     $("#avtex_areaofinterestezbaa_label").parents('td').hide(); 
   }
 }
 function onRelatedBaaAOIChange() {
  
-  var isYesChecked = $("#avtex_doesrelatetoactivebaaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
+  var isNAChecked = $("#avtex_doesrelatetoactivebaaa_aoi").is(":checked");
+  if (isNAChecked == false){
     addRequiredValidator("avtex_areaofinterestbaa");
     $("#avtex_areaofinterestbaa_label").parents('td').show();
   }
   else {
     removeRequiredValidator("avtex_areaofinterestbaa");
+    $("#avtex_areaofinterestbaa").val("");
     $("#avtex_areaofinterestbaa_label").parents('td').hide();
   }
 }
-
 
 //PRODUCT
 function product_addSubGridValidation(gridProductSubType, gridThreatArea) {   
@@ -298,7 +300,8 @@ function onProductTypeChange() {
     switch (sel.options[sel.selectedIndex].value) {
         case "20c0b69f-7874-ec11-8f8e-001dd801e3d4": //<option value="20c0b69f-7874-ec11-8f8e-001dd801e3d4">Vaccine</option>
             //show Proposed Indication for Use
-            $('[data-name="tab_Step5_section_Indication"]').parent().show();
+            $('[data-name="tab_Step5_section_Indication"]').parent().show();jquery
+
             //show Route of Administration
             $('[data-name="tab_Step5_section_Route"]').parent().show();
             //show Efficacy

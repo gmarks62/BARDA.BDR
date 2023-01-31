@@ -409,8 +409,7 @@ if (currentStage == "3") {
     $("#avtex_amountrequestedfromdrive").change(amountOnChage);
     setRequiredFieldsTab3();
     onProductTypeOnChange();
-
-    var solicitationText= "<div id='solicitationText'> ";
+ var solicitationText= "<div id='solicitationText'> ";
  solicitationText+= "</br>";
 solicitationText+= "<h5>BAA-22-100-SOL-00003</h5>";
 solicitationText+= "<ul>";
@@ -427,6 +426,8 @@ solicitationText+= "</ul>";
 solicitationText+= "</br>"; 
 solicitationText+= "</div>";  
  $("#avtex_solicitation_label").after(solicitationText);
+
+
 }
 
 if (currentStage == "4") {
