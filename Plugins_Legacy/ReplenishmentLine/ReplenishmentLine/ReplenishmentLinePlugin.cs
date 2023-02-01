@@ -150,7 +150,9 @@ namespace ReplenishmentLine
                     }
                     if (context.MessageName == "Update")
                     {
-                        if (entity.Contains("avtex_treatmentcoursesordered"))
+                        if (entity.Contains("avtex_treatmentcoursesordered") ||
+                            entity.Contains("avtex_orderquantityindoses")//5602
+                            )
                         {
                             if (!entity.Contains("avtex_crudsource") || string.IsNullOrEmpty(entity.GetAttributeValue<string>("avtex_crudsource")))//4454
                             {
@@ -170,6 +172,7 @@ namespace ReplenishmentLine
                         tracer.Trace("Process Began at: {0}", DateTime.Now);
                         tracer.Trace("Parent PK: {0}", parentProduct.Id);
                         int treatmentCoursesOrdered = 0;
+                        int? dosesOrdered;//5602
                         int currentPage = 1;
                         // Fetch all ProductLotReallocations for selected ProductLot
                         FilterExpression filterProduct = new FilterExpression();
@@ -188,15 +191,27 @@ namespace ReplenishmentLine
                             tracer.Trace("Page: {0}", currentPage);
                             currentPagingInfo.Count = 5000;
                             ReplenishmentList.AddRange(FetchMultipleRecords(context.PrimaryEntityName, filterProduct,
-                            new ColumnSet(new string[] { "avtex_treatmentcoursesordered" }),
+                            new ColumnSet(new string[] { "avtex_treatmentcoursesordered",
+                            "avtex_orderquantityindoses"}),
                             service, currentPagingInfo, out areThereMoreRecords, out pagingCookie));
                             currentPage++;
                         }
                         treatmentCoursesOrdered = ReplenishmentList.Sum(x => x.GetAttributeValue<int>("avtex_treatmentcoursesordered"));
+                        dosesOrdered = ReplenishmentList.Sum(x => x.GetAttributeValue<int>("avtex_orderquantityindoses"));//5602
                         Entity updatedProduct = new Entity("avtex_product");
                         updatedProduct.Id = parentProduct.Id;
-                        updatedProduct.Attributes.Add("avtex_treatmentcoursesordered", treatmentCoursesOrdered);
-                        tracer.Trace("Updated Treatment Courses Ordered: {0}", treatmentCoursesOrdered);
+                        if (treatmentCoursesOrdered != 0)
+                        {
+                            updatedProduct.Attributes.Add("avtex_treatmentcoursesordered", treatmentCoursesOrdered);
+                            tracer.Trace("Updated Treatment Courses Ordered: {0}", treatmentCoursesOrdered);
+                        }
+                        // 5602
+                        if(dosesOrdered.HasValue)
+                        {
+                            updatedProduct.Attributes.Add("avtex_dosesorderedrollup", dosesOrdered.Value);
+                            tracer.Trace("Updated Doses Ordered: {0}", dosesOrdered.Value);
+                        }
+                        //
                         UpdateRequest replenishmentLineRequest = new UpdateRequest();
                         replenishmentLineRequest.Target = updatedProduct;
                         service.Execute(replenishmentLineRequest);
