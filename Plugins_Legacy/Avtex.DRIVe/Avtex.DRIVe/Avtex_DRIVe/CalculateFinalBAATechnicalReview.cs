@@ -46,59 +46,141 @@ namespace Avtex.DRIVe
             IOrganizationService service = serviceFactory.CreateOrganizationService(context.UserId);
             try
             {
+                // 5947
+                Entity preimage = new Entity();
+                Entity entity = new Entity();
+                if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is Entity)
+                {
+                    entity = (Entity)context.InputParameters["Target"];
+                }
+                if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
+                {
+                    if (context.MessageName == "Update")
+                    {
+                        preimage = (from x in context.PreEntityImages
+                                    select x.Value).FirstOrDefault();
+                    }
+                    string baaName = "";
+                    if (entity.Contains("avtex_name"))
+                    {
+                        baaName = entity.GetAttributeValue<string>("avtex_name");
+                    }
+                    else if (preimage.Contains("avtex_name"))
+                    {
+                        baaName = preimage.GetAttributeValue<string>("avtex_name");
+                    }
+                    if (!string.IsNullOrEmpty(baaName))
+                    {
+                        int? baaRelevance = null;
+                        int? baaTechMerits = null;
+                        int? baaOfferorCapabilities = null;
+                        if (entity.Contains("avtex_postrelevancescore"))
+                        {
+                            baaRelevance = entity.GetAttributeValue<OptionSetValue>("avtex_postrelevancescore").Value;
+                        }
+                        else if (preimage.Contains("avtex_postrelevancescore"))
+                        {
+                            baaRelevance = entity.GetAttributeValue<OptionSetValue>("avtex_postrelevancescore").Value;
+                        }
+                        if (baaRelevance.HasValue && baaRelevance.Value > 0 && !entity.Contains("avtex_relevancescore") && !preimage.Contains("avtex_relevancescore"))
+                        {
+                            // Initialize pre only if pre has no previous value
+                            entity["avtex_relevancescore"] = new OptionSetValue() { Value = baaRelevance.Value };
+                        }
+                        //
+                        if (entity.Contains("avtex_postmeritscore"))
+                        {
+                            baaTechMerits = entity.GetAttributeValue<OptionSetValue>("avtex_postmeritscore").Value;
+                        }
+                        else if (preimage.Contains("avtex_postmeritscore"))
+                        {
+                            baaTechMerits = entity.GetAttributeValue<OptionSetValue>("avtex_postmeritscore").Value;
+                        }
+                        if (baaTechMerits.HasValue && baaTechMerits.Value > 0 && !entity.Contains("avtex_technicalmeritscore") && !preimage.Contains("avtex_technicalmeritscore"))
+                        {
+                            // Initialize pre only if pre has no previous value
+                            entity["avtex_technicalmeritscore"] = new OptionSetValue() { Value = baaTechMerits.Value };
+                        }
+                        //
+                        if (entity.Contains("avtex_postcapabilityscore"))
+                        {
+                            baaOfferorCapabilities = entity.GetAttributeValue<OptionSetValue>("avtex_postcapabilityscore").Value;
+                        }
+                        else if (preimage.Contains("avtex_postcapabilityscore"))
+                        {
+                            baaOfferorCapabilities = entity.GetAttributeValue<OptionSetValue>("avtex_postcapabilityscore").Value;
+                        }
+                        if (baaOfferorCapabilities.HasValue && baaOfferorCapabilities.Value > 0 && !entity.Contains("avtex_offerorcapabilitiesscore") && !preimage.Contains("avtex_offerorcapabilitiesscore"))
+                        {
+                            // Initialize pre only if pre has no previous value
+                            entity["avtex_offerorcapabilitiesscore"] = new OptionSetValue() { Value = baaOfferorCapabilities.Value };
+                        }
+
+                    }
+                }
+
+                // end 5947
+
                 if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create"))
                 {
-                    if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is Entity entity)
+
+                    tracingService.Trace($"Begin Execution");
+
+                    if (context.Depth > 1)
                     {
-                        tracingService.Trace($"Begin Execution");
-
-                        if (context.Depth > 1)
-                        {
-                            tracingService.Trace($"Depth is {context.Depth}. exiting");
-                            return;
-                        }
+                        tracingService.Trace($"Depth is {context.Depth}. exiting");
+                        return;
+                    }
 
 
-                        tracingService.Trace($"Depth: {context.Depth} caller: {context.InitiatingUserId}");
+                    tracingService.Trace($"Depth: {context.Depth} caller: {context.InitiatingUserId}");
 
-                        //return;
+                    //return;
 
-                        if (entity.LogicalName != "avtex_baatechnicalreview")
-                        {
-                            tracingService.Trace($"Entity must be 'avtex_baatechnicalreview'");
-                            return;
-                        }
+                    if (entity.LogicalName != "avtex_baatechnicalreview")
+                    {
+                        tracingService.Trace($"Entity must be 'avtex_baatechnicalreview'");
+                        return;
+                    }
 
-                        if (!entity.Contains("avtex_isfinalreview"))
-                        {
-                            tracingService.Trace($"Error: Cannot find 'avtex_isfinalreview' field");
-                            return;
-                        }
+                    if (!entity.Contains("avtex_isfinalreview"))
+                    {
+                        tracingService.Trace($"Error: Cannot find 'avtex_isfinalreview' field");
+                        return;
+                    }
 
-                        if (!entity.Contains("avtex_submissionid"))
-                        {
-                            tracingService.Trace($"Error: Cannot find 'avtex_submissionid' field");
-                            return;
-                        }
+                    if (!entity.Contains("avtex_submissionid"))
+                    {
+                        tracingService.Trace($"Error: Cannot find 'avtex_submissionid' field");
+                        return;
+                    }
 
-                        var parentSubmission = (EntityReference)entity["avtex_submissionid"];
+                    var parentSubmission = (EntityReference)entity["avtex_submissionid"];
 
-                        if (parentSubmission == null)
-                        {
-                            tracingService.Trace($"Error: parentSubmission is null");
-                        }
+                    if (parentSubmission == null)
+                    {
+                        tracingService.Trace($"Error: parentSubmission is null");
+                    }
 
-                        var isFinalValue = (bool)entity["avtex_isfinalreview"];
+                    var isFinalValue = (bool)entity["avtex_isfinalreview"];
 
-                        if (!isFinalValue)
-                        {
-                            tracingService.Trace($"avtex_isfinalreview is false.");
-                            return;
-                        }
-
-                        var callingUserId = context.InitiatingUserId;
-                        tracingService.Trace($"calling User Id:{callingUserId}");
-                        tracingService.Trace($"Parent Submission Id:{parentSubmission.Id}");
+                    if (!isFinalValue)
+                    {
+                        tracingService.Trace($"avtex_isfinalreview is false.");
+                        return;
+                    }
+                    var callingUserId = context.InitiatingUserId;
+                    tracingService.Trace($"calling User Id:{callingUserId}");
+                    tracingService.Trace($"Parent Submission Id:{parentSubmission.Id}");
+                    // 5947
+                    // Get submission type
+                    var submissionRecord = service.Retrieve("av_submission", entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id, new ColumnSet(new string[] { "av_submissiontypeid" }));
+                    var submissionTypeRecord = service.Retrieve("av_submissiontype", submissionRecord.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
+                    if (submissionTypeRecord.GetAttributeValue<string>("av_name") == "BAA (White Paper)" ||
+                        submissionTypeRecord.GetAttributeValue<string>("av_name") == "BAA (Full Proposal)" ||
+                        submissionTypeRecord.GetAttributeValue<string>("av_name") == "BAA (Proposal)")
+                    {
+                        //
                         // 5428
                         FilterExpression filterTepChairType = new FilterExpression();
                         filterTepChairType.AddCondition("av_name", ConditionOperator.Equal, "TEP Chair");
@@ -122,19 +204,43 @@ namespace Avtex.DRIVe
                             throw new InvalidPluginExecutionException("Invalid configuration: TEP Chair assignment type is missing.");
                         }
                         // end 5428
-                        // COI Validation
-                        // 
-                        // First check if current user is excluded from COI
-                        bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId },
-                            parentSubmission.Id, tracingService, service);
-                        if (!isExcluded)
+                    }
+                    if (submissionTypeRecord.GetAttributeValue<string>("av_name") == "BAA (Market Research Abstract)")
+                    {
+                        FilterExpression filterPBC_or_POType = new FilterExpression();
+                        filterPBC_or_POType.AddCondition("av_name", ConditionOperator.In, new string[] { "Program Branch Chief/Designee", "Program Officer" });
+                        var pbc_or_poType = FetchMultipleRecords("av_assignmenttype", filterPBC_or_POType, new ColumnSet(false), service);
+                        Guid[] pbc_or_poTypes = new Guid[pbc_or_poType.Count()];// Assumption that said assignment types exist
+                        for (var i = 0; i < pbc_or_poType.Count(); i++)
                         {
-                            var callingUserCOIQuery = new QueryExpression
-                            {
-                                EntityName = "av_coiassessment",
-                                NoLock = true,
-                                ColumnSet = new ColumnSet(new string[] { "avtex_overallstatus" }),
-                                Criteria =
+                            pbc_or_poTypes[i] = pbc_or_poType[i].Id;
+                        }
+                        FilterExpression filterPBC_or_PO = new FilterExpression();
+                        filterPBC_or_PO.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                        filterPBC_or_PO.AddCondition("av_assignedtouserid", ConditionOperator.Equal, callingUserId);
+                        filterPBC_or_PO.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, pbc_or_poTypes));
+                        var pbc_or_poMatch = FetchMultipleRecords("av_workflowstepassignment", filterPBC_or_PO, new ColumnSet(false), service).FirstOrDefault();
+                        if (pbc_or_poMatch == null)
+                        {
+                            tracingService.Trace($"Error: PBC or PO is not calling user");
+                            throw new InvalidPluginExecutionException("You must be the 'Program Branch Chief/Designee' or 'Program Officer' to create the Final Technical Review.");
+                        }
+
+                    }
+                    // 5947
+                    // COI Validation
+                    // 
+                    // First check if current user is excluded from COI
+                    bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId },
+                    parentSubmission.Id, tracingService, service);
+                    if (!isExcluded)
+                    {
+                        var callingUserCOIQuery = new QueryExpression
+                        {
+                            EntityName = "av_coiassessment",
+                            NoLock = true,
+                            ColumnSet = new ColumnSet(new string[] { "avtex_overallstatus" }),
+                            Criteria =
                     {
                         Filters =
                         {
@@ -150,224 +256,223 @@ namespace Avtex.DRIVe
                         }
 
                     }
-                            };
-                            var COIResults = service.RetrieveMultiple(callingUserCOIQuery)?.Entities;
+                        };
+                        var COIResults = service.RetrieveMultiple(callingUserCOIQuery)?.Entities;
 
-                            if (COIResults == null || COIResults.Count != 1)
-                            {
-                                tracingService.Trace($"no matching COI record for caller");
-                                throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
-                            }
-
-                            var COIResult = COIResults[0];
-                            if (!COIResult.Contains("avtex_overallstatus"))
-                            {
-                                tracingService.Trace($"no overall status on COI Asssessment");
-                                throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
-                            }
-
-                            var COIStatus = (OptionSetValue)COIResult["avtex_overallstatus"];
-                            tracingService.Trace($"COIStatus {COIStatus}");
-
-                            //av_coiassessment.avtex_overallstatus
-
-                            //Status must be no conflict or override conflict to proceed
-                            var coiStatusLabel = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", COIStatus.Value, service);
-                            if (coiStatusLabel != "No Conflict" && coiStatusLabel != "Override Conflict")
-                            {
-                                tracingService.Trace($"COI Asssessment has the wrong overall status");
-                                throw new InvalidPluginExecutionException("Error: The Conflict Of Interest Assessment must be completed and indicate no conflict before proceeding.");
-                            }
-                        }
-                        // Create exception list for all Technical Review Observers
-                        Guid[] excludedReviewers = new Guid[0];
-                        FilterExpression filterSubmissionAssignmentType = new FilterExpression();
-                        filterSubmissionAssignmentType.AddCondition("av_name", ConditionOperator.Equal, "Technical Review Observer");
-                        var observerType = FetchMultipleRecords("av_assignmenttype", filterSubmissionAssignmentType, new ColumnSet(false), service).FirstOrDefault();
-                        if (observerType != null)
+                        if (COIResults == null || COIResults.Count != 1)
                         {
-                            tracingService.Trace("Assignmenty type found: Technical Review Observer");
-                            FilterExpression filterSubmissionAssignments = new FilterExpression();
-                            filterSubmissionAssignments.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                            filterSubmissionAssignments.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, observerType.Id);
-                            excludedReviewers = FetchMultipleRecords("av_workflowstepassignment", filterSubmissionAssignments, new ColumnSet(new string[] { "av_assignedtouserid" }), service).Select(x => x.GetAttributeValue<EntityReference>("av_assignedtouserid").Id).ToArray();
+                            tracingService.Trace($"no matching COI record for caller");
+                            throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
                         }
 
-
-                        FilterExpression filterBAA = new FilterExpression();
-                        filterBAA.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                        if (excludedReviewers.Count() > 0)
+                        var COIResult = COIResults[0];
+                        if (!COIResult.Contains("avtex_overallstatus"))
                         {
-                            filterBAA.AddCondition(new ConditionExpression("ownerid", ConditionOperator.NotIn, excludedReviewers));
-                            foreach (var singleUser in excludedReviewers)
-                            {
-                                tracingService.Trace("Excluded user id: {0}", singleUser);
-                            }
+                            tracingService.Trace($"no overall status on COI Asssessment");
+                            throw new InvalidPluginExecutionException("Error: Unable to find a valid COI Assessment record");
                         }
 
+                        var COIStatus = (OptionSetValue)COIResult["avtex_overallstatus"];
+                        tracingService.Trace($"COIStatus {COIStatus}");
 
-                        //Technical Review Score (Global Optionset):
-                        //Poor = 1
-                        //Fair = 2
-                        //Good = 3
-                        //Excellent = 4
+                        //av_coiassessment.avtex_overallstatus
 
-                        //
-
-
-                        //1. Average the final scores
-                        //2. Concatenate the multiline text fields
-
-
-                        //list of fields (by logical name) that will be concatenated on the final review
-                        var concatFields = new List<TextSummary>();
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_relevancestrengths" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_relevanceweaknesses" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_relevancedeficiencies" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_relevancediscussion" });
-
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritstrengths" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritweaknesses" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritdeficiencies" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritdiscussion" });
-
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_offerorstrengths" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_offerorweaknesses" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_offerordeficiencies" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_offerordiscussion" });
-
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_reviewsummary" });
-                        concatFields.Add(new TextSummary { LogicalName = "avtex_responsefeedback" });
-
-                        //list of fields (by logical name) that will be averaged on the final review
-                        var averageFields = new List<ScoreSummary>();
-                        //pre-meeting
-                        averageFields.Add(new ScoreSummary { LogicalName = "avtex_relevancescore" });
-                        averageFields.Add(new ScoreSummary { LogicalName = "avtex_technicalmeritscore" });
-                        averageFields.Add(new ScoreSummary { LogicalName = "avtex_offerorcapabilitiesscore" });
-                        //post-meeting
-                        averageFields.Add(new ScoreSummary { LogicalName = "avtex_postrelevancescore" });
-                        averageFields.Add(new ScoreSummary { LogicalName = "avtex_postmeritscore" });
-                        averageFields.Add(new ScoreSummary { LogicalName = "avtex_postcapabilityscore" });
-
-                        //var technicalReviewsResults = service.RetrieveMultiple(technicalReviewsQuery)?.Entities;
-                        var technicalReviewsResults = FetchMultipleRecords("avtex_baatechnicalreview", filterBAA, new ColumnSet(true), service);
-
-                        if (technicalReviewsResults == null || technicalReviewsResults.Count == 0)
+                        //Status must be no conflict or override conflict to proceed
+                        var coiStatusLabel = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", COIStatus.Value, service);
+                        if (coiStatusLabel != "No Conflict" && coiStatusLabel != "Override Conflict")
                         {
-                            tracingService.Trace($"no results found for technical reviews");
-                            throw new InvalidPluginExecutionException("Error: Cannot create the final review: No existing reviews found.");
+                            tracingService.Trace($"COI Asssessment has the wrong overall status");
+                            throw new InvalidPluginExecutionException("Error: The Conflict Of Interest Assessment must be completed and indicate no conflict before proceeding.");
                         }
+                    }
+                    // Create exception list for all Technical Review Observers
+                    Guid[] excludedReviewers = new Guid[0];
+                    FilterExpression filterSubmissionAssignmentType = new FilterExpression();
+                    filterSubmissionAssignmentType.AddCondition("av_name", ConditionOperator.Equal, "Technical Review Observer");
+                    var observerType = FetchMultipleRecords("av_assignmenttype", filterSubmissionAssignmentType, new ColumnSet(false), service).FirstOrDefault();
+                    if (observerType != null)
+                    {
+                        tracingService.Trace("Assignmenty type found: Technical Review Observer");
+                        FilterExpression filterSubmissionAssignments = new FilterExpression();
+                        filterSubmissionAssignments.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                        filterSubmissionAssignments.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, observerType.Id);
+                        excludedReviewers = FetchMultipleRecords("av_workflowstepassignment", filterSubmissionAssignments, new ColumnSet(new string[] { "av_assignedtouserid" }), service).Select(x => x.GetAttributeValue<EntityReference>("av_assignedtouserid").Id).ToArray();
+                    }
 
 
-                        foreach (var review in technicalReviewsResults)
+                    FilterExpression filterBAA = new FilterExpression();
+                    filterBAA.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                    if (excludedReviewers.Count() > 0)
+                    {
+                        filterBAA.AddCondition(new ConditionExpression("ownerid", ConditionOperator.NotIn, excludedReviewers));
+                        foreach (var singleUser in excludedReviewers)
                         {
-                            tracingService.Trace("Processing {0}", review.Id);
-                            var owner = (EntityReference)review["owninguser"];
-                            var ownerRecord = service.Retrieve("systemuser", owner.Id, new ColumnSet(new string[] { "fullname", "internalemailaddress" }));
-                            var ownerFullName = ownerRecord["fullname"];
-                            var ownerEmail = ownerRecord["internalemailaddress"];
-
-                            if (review.Contains("avtex_isfinalreview") && (bool)review["avtex_isfinalreview"] == true)
-                            {
-                                tracingService.Trace($"final review exists");
-                                throw new InvalidPluginExecutionException("Error: The final review record has already been created.");
-                            }
+                            tracingService.Trace("Excluded user id: {0}", singleUser);
+                        }
+                    }
 
 
-                            if (!review.Contains("avtex_reviewstatus"))
-                            {
-                                tracingService.Trace($"avtex_reviewstatus field does not exist");
-                                return;
-                            }
+                    //Technical Review Score (Global Optionset):
+                    //Poor = 1
+                    //Fair = 2
+                    //Good = 3
+                    //Excellent = 4
 
-                            var reviewStatus = ((OptionSetValue)review["avtex_reviewstatus"])?.Value;
-                            if (reviewStatus == null || reviewStatus != 3)
-                            {
-                                tracingService.Trace($"unfinished reviews exist");
-                                throw new InvalidPluginExecutionException($"Error: The final review cannot be started until all post-meeting scores have been recorded.");
-                            }
+                    //
 
-                            //concatenate each review field
-                            foreach (var summaryField in concatFields)
-                            {
-                                if (!review.Contains(summaryField.LogicalName))
-                                {
-                                    continue;
-                                }
 
-                                summaryField.Data += $"{ownerFullName} ({ownerEmail})\n{(string)review[summaryField.LogicalName]}\n\n";
-                            }
+                    //1. Average the final scores
+                    //2. Concatenate the multiline text fields
 
-                            //add up each score
 
-                            foreach (var scoreField in averageFields)
-                            {
-                                //score fields are required
-                                if (!review.Contains(scoreField.LogicalName))
-                                {
-                                    tracingService.Trace($"Fatal error: Review is missing the score field '{scoreField.LogicalName}'");
-                                    throw new InvalidPluginExecutionException($"Fatal Error: The Review with ID '{review.Id}' is missing the scoring field '{scoreField.LogicalName}'.");
-                                }
+                    //list of fields (by logical name) that will be concatenated on the final review
+                    var concatFields = new List<TextSummary>();
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_relevancestrengths" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_relevanceweaknesses" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_relevancedeficiencies" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_relevancediscussion" });
 
-                                scoreField.TotalScore += ((OptionSetValue)review[scoreField.LogicalName]).Value;
-                                scoreField.TotalEntries++;
-                            }
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritstrengths" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritweaknesses" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritdeficiencies" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_technicalmeritdiscussion" });
 
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_offerorstrengths" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_offerorweaknesses" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_offerordeficiencies" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_offerordiscussion" });
+
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_reviewsummary" });
+                    concatFields.Add(new TextSummary { LogicalName = "avtex_responsefeedback" });
+
+                    //list of fields (by logical name) that will be averaged on the final review
+                    var averageFields = new List<ScoreSummary>();
+                    //pre-meeting
+                    averageFields.Add(new ScoreSummary { LogicalName = "avtex_relevancescore" });
+                    averageFields.Add(new ScoreSummary { LogicalName = "avtex_technicalmeritscore" });
+                    averageFields.Add(new ScoreSummary { LogicalName = "avtex_offerorcapabilitiesscore" });
+                    //post-meeting
+                    averageFields.Add(new ScoreSummary { LogicalName = "avtex_postrelevancescore" });
+                    averageFields.Add(new ScoreSummary { LogicalName = "avtex_postmeritscore" });
+                    averageFields.Add(new ScoreSummary { LogicalName = "avtex_postcapabilityscore" });
+
+                    //var technicalReviewsResults = service.RetrieveMultiple(technicalReviewsQuery)?.Entities;
+                    var technicalReviewsResults = FetchMultipleRecords("avtex_baatechnicalreview", filterBAA, new ColumnSet(true), service);
+
+                    if (technicalReviewsResults == null || technicalReviewsResults.Count == 0)
+                    {
+                        tracingService.Trace($"no results found for technical reviews");
+                        throw new InvalidPluginExecutionException("Error: Cannot create the final review: No existing reviews found.");
+                    }
+
+
+                    foreach (var review in technicalReviewsResults)
+                    {
+                        tracingService.Trace("Processing {0}", review.Id);
+                        var owner = (EntityReference)review["owninguser"];
+                        var ownerRecord = service.Retrieve("systemuser", owner.Id, new ColumnSet(new string[] { "fullname", "internalemailaddress" }));
+                        var ownerFullName = ownerRecord["fullname"];
+                        var ownerEmail = ownerRecord["internalemailaddress"];
+
+                        if (review.Contains("avtex_isfinalreview") && (bool)review["avtex_isfinalreview"] == true)
+                        {
+                            tracingService.Trace($"final review exists");
+                            throw new InvalidPluginExecutionException("Error: The final review record has already been created.");
                         }
 
-                        //update the final review to include the data from the concatenated text fieldss
+
+                        if (!review.Contains("avtex_reviewstatus"))
+                        {
+                            tracingService.Trace($"avtex_reviewstatus field does not exist");
+                            return;
+                        }
+
+                        var reviewStatus = ((OptionSetValue)review["avtex_reviewstatus"])?.Value;
+                        if (reviewStatus == null || reviewStatus != 3)
+                        {
+                            tracingService.Trace($"unfinished reviews exist");
+                            throw new InvalidPluginExecutionException($"Error: The final review cannot be started until all post-meeting scores have been recorded.");
+                        }
+
+                        //concatenate each review field
                         foreach (var summaryField in concatFields)
                         {
-                            if (summaryField.Data.Length <= 0)
+                            if (!review.Contains(summaryField.LogicalName))
                             {
                                 continue;
                             }
-                            entity[summaryField.LogicalName] = summaryField.Data.Substring(0, summaryField.Data.Length - 2);
+
+                            summaryField.Data += $"{ownerFullName} ({ownerEmail})\n{(string)review[summaryField.LogicalName]}\n\n";
                         }
 
-                        //update the final review to include the data from the averaged scores
+                        //add up each score
+
                         foreach (var scoreField in averageFields)
                         {
-                            entity[scoreField.LogicalName] = new OptionSetValue(scoreField.AverageScore);
+                            //score fields are required
+                            if (!review.Contains(scoreField.LogicalName))
+                            {
+                                tracingService.Trace($"Fatal error: Review is missing the score field '{scoreField.LogicalName}'");
+                                throw new InvalidPluginExecutionException($"Fatal Error: The Review with ID '{review.Id}' is missing the scoring field '{scoreField.LogicalName}'.");
+                            }
+
+                            scoreField.TotalScore += ((OptionSetValue)review[scoreField.LogicalName]).Value;
+                            scoreField.TotalEntries++;
                         }
 
-                        tracingService.Trace($"end");
-
                     }
+
+                    //update the final review to include the data from the concatenated text fieldss
+                    foreach (var summaryField in concatFields)
+                    {
+                        if (summaryField.Data.Length <= 0)
+                        {
+                            continue;
+                        }
+                        entity[summaryField.LogicalName] = summaryField.Data.Substring(0, summaryField.Data.Length - 2);
+                    }
+
+                    //update the final review to include the data from the averaged scores
+                    foreach (var scoreField in averageFields)
+                    {
+                        entity[scoreField.LogicalName] = new OptionSetValue(scoreField.AverageScore);
+                    }
+
+                    tracingService.Trace($"end");
+
+
                 }
 
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create"))
                 {
-                    if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is Entity entity)
+
+                    tracingService.Trace("POST Create BaaTechRev");
+                    if (entity.Contains("avtex_submissionid"))
                     {
-                        tracingService.Trace("POST Create BaaTechRev");
-                        if (entity.Contains("avtex_submissionid"))
+                        // 1661
+                        // 5261
+                        FilterExpression filterSharedRoles = new FilterExpression();
+                        filterSharedRoles.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        filterSharedRoles.AddCondition("av_name", ConditionOperator.In,
+                            new string[] { "Program Branch Chief/Designee", "SSEB", "SSA" });
+                        Guid[] sharedRoles = FetchMultipleRecords("av_assignmenttype", filterSharedRoles, new ColumnSet(false), service).Select(x => x.Id).ToArray();
+                        FilterExpression filterReviewTeam = new FilterExpression();
+                        filterReviewTeam.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
+                        filterReviewTeam.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, sharedRoles));
+                        List<EntityReference> shareCandidates = FetchMultipleRecords("av_workflowstepassignment", filterReviewTeam, new ColumnSet(new string[] { "av_assignedtouserid" }), service).Select(x => x.GetAttributeValue<EntityReference>("av_assignedtouserid")).ToList();
+                        // end 5261
+                        tracingService.Trace("Submission {0}", entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
+
+                        tracingService.Trace("Candidates found: {0}", shareCandidates.Count);
+                        foreach (var singleCandidate in shareCandidates)
                         {
-                            // 1661
-                            // 5261
-                            FilterExpression filterSharedRoles = new FilterExpression();
-                            filterSharedRoles.AddCondition("statecode", ConditionOperator.Equal, 0);
-                            filterSharedRoles.AddCondition("av_name", ConditionOperator.In,
-                                new string[] {"Program Branch Chief/Designee", "SSEB", "SSA"});
-                            Guid[] sharedRoles = FetchMultipleRecords("av_assignmenttype", filterSharedRoles, new ColumnSet(false), service).Select(x=>x.Id).ToArray();
-                            FilterExpression filterReviewTeam = new FilterExpression();
-                            filterReviewTeam.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
-                            filterReviewTeam.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, sharedRoles));
-                            List<EntityReference> shareCandidates = FetchMultipleRecords("av_workflowstepassignment", filterReviewTeam, new ColumnSet(new string[] { "av_assignedtouserid" }), service).Select(x=>x.GetAttributeValue<EntityReference>("av_assignedtouserid")).ToList();
-                            // end 5261
-                            tracingService.Trace("Submission {0}", entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
-                           
-                            tracingService.Trace("Candidates found: {0}", shareCandidates.Count);
-                            foreach(var singleCandidate in shareCandidates)
+                            if (VerifyUserCOI(singleCandidate, entity.GetAttributeValue<EntityReference>("avtex_submissionid"), service, tracingService))
                             {
-                                if (VerifyUserCOI(singleCandidate, entity.GetAttributeValue<EntityReference>("avtex_submissionid"), service, tracingService))
-                                {
-                                    ShareRecord(context.PrimaryEntityId, singleCandidate, service, tracingService);
-                                }
+                                ShareRecord(context.PrimaryEntityId, singleCandidate, service, tracingService);
                             }
                         }
                     }
+
                 }
             }
             catch (Exception e)
