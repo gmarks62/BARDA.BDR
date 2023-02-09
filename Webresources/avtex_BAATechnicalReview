@@ -31,6 +31,10 @@ function Initialize(executionContext)
         var finalLock = false;
         if(formContext.getAttribute("avtex_postscorelock") != null)
             finalLock = formContext.getAttribute("avtex_postscorelock").getValue();
+        
+        var finalreviewLock = false;
+        if(formContext.getAttribute("avtex_finalreviewfinalizelock") != null)
+            finalreviewLock = formContext.getAttribute("avtex_finalreviewfinalizelock").getValue();    
 
         //final recommendation is set--lock everything
         if(finalLock == true)
@@ -38,8 +42,19 @@ function Initialize(executionContext)
             LockPreFields(executionContext);
             LockPostFields(executionContext);
             LockEverything(executionContext);
+            LockFinalReviewFields(executionContext);
             return;
         }
+
+        if(finalreviewLock == true)
+        {
+            LockPreFields(executionContext);
+            LockPostFields(executionContext);
+            LockEverything(executionContext);
+            LockFinalReviewFields(executionContext);
+            return;
+        }
+
     }
     else 
     {
@@ -52,12 +67,26 @@ function Initialize(executionContext)
         if(formContext.getAttribute("avtex_postscorelock") != null)
             finalLock = formContext.getAttribute("avtex_postscorelock").getValue();
 
+        var finalreviewLock = false;//5428 Protect against nulls
+        if(formContext.getAttribute("avtex_finalreviewfinalizelock") != null)
+            finalreviewLock = formContext.getAttribute("avtex_finalreviewfinalizelock").getValue();
+
         //final recommendation is set--lock everything
         if(finalLock == true)
         {
             LockPreFields(executionContext);
             LockPostFields(executionContext);
             LockEverything(executionContext);
+            LockFinalReviewFields(executionContext);
+            return;
+        }
+
+        if(finalreviewLock == true)
+        {
+            LockPreFields(executionContext);
+            LockPostFields(executionContext);
+            LockEverything(executionContext);
+            LockFinalReviewFields(executionContext);
             return;
         }
 
@@ -204,6 +233,40 @@ function LockPostFields(executionContext)
     for(var i=0; i<postFields.length; i++)
     {
         var nextFieldName = postFields[i];
+        formContext.getControl(nextFieldName).setDisabled(true);
+    }
+
+}
+
+
+
+function LockFinalReviewFields(executionContext)
+{
+    var formContext = executionContext.getFormContext();
+    var finalreviewFields = 
+    ["avtex_fr_relevancescore",
+    "avtex_fr_relevancestrength",
+    "avtex_fr_relevanceweakness",
+    "avtex_fr_relevancedeficiency",
+    "avtex_fr_relevancediscussion",
+    "avtex_fr_postmeritscore",
+    "avtex_fr_technicalstrength",
+    "avtex_fr_technicalweakness",
+    "avtex_fr_technicaldeficiency",
+    "avtex_fr_technicaldiscussion",
+    "avtex_fr_capabilityscore",
+    "avtex_fr_offerorstrength",
+    "avtex_fr_offerorweakness",
+    "avtex_fr_offerordeficiency",
+    "avtex_fr_offerordiscussion",
+    "avtex_reviewsummary",
+    "avtex_responsefeedback",
+    "avtex_finalrecommendation",
+    "avtex_finalrecommendationdate"];
+
+    for(var i=0; i<finalreviewFields.length; i++)
+    {
+        var nextFieldName = finalreviewFields[i];
         formContext.getControl(nextFieldName).setDisabled(true);
     }
 
@@ -364,7 +427,52 @@ function ConfirmFinalRecommendation(executionContext) {
 
 
 
+function ConfirmFinalReviewRecommendation(executionContext) {
+    console.log("ConfirmFinalReviewRecommendation");
+    var formContext = executionContext.getFormContext();
 
+    //if option selected = Acceptable or Unacceptable
+    var recommendation = null; // 5428 Protect against nulls
+    var recommendationLabel = "";
+    if(formContext.getAttribute("avtex_finalrecommendation") != null){
+        recommendation = formContext.getAttribute("avtex_finalrecommendation").getValue();
+        recommendationLabel = formContext.getAttribute("avtex_finalrecommendation").getText();
+    }
+    
+    if (recommendation != null)
+    {
+        //confirm that the user has completed the soft-required final review fields
+        if(!IsFinalRecommendationValid(executionContext))
+        {
+            formContext.getControl("avtex_finalrecommendation").setNotification("Error: Please provide a value for all review scores.");
+            formContext.getAttribute("avtex_finalrecommendation").setValue(null);
+            return;
+        }
+        formContext.getControl("avtex_finalrecommendation").clearNotification();
+
+        var confirmStrings = { text: "Press OK to confirm your final recommendation of " + recommendationLabel + ". This will lock your final feedback and should only be confirmed after the review meeting.", title: "Confirm Final Recommendation" };
+        var confirmOptions = { height: 200, width: 450 };
+        Xrm.Navigation.openConfirmDialog(confirmStrings, confirmOptions).then(
+            function (success) {
+                if (success.confirmed) {
+                    //set the recommendation date
+                    var today = new Date();
+                    today.setDate(today.getDate());
+                    formContext.getAttribute("avtex_finalrecommendationdate").setValue(today);
+                    formContext.getAttribute("avtex_reviewstatus").setValue(3);//set status to Final Recommendation Complete
+                    SaveAndRefresh(executionContext);
+                }
+                else
+                {
+                    formContext.getAttribute("avtex_finalrecommendation").setValue(null);
+                    formContext.getAttribute("avtex_finalrecommendationdate").setValue(null);
+                    formContext.getAttribute("avtex_finalreviewfinalizelock").setValue(false);
+                    SaveAndRefresh(executionContext);
+                }
+            }
+        );
+    }
+}
 
 
 
