@@ -84,7 +84,7 @@ function removeRequiredValidator(fieldName) {
 
             for (i = 0; i < Page_Validators.length; i++) {
                 if (Page_Validators[i].id == "RequiredFieldValidator" + fieldName) {
-                    Page_Validators.splice(i);
+                    Page_Validators.splice(i,1);
                 }
             }
         }
