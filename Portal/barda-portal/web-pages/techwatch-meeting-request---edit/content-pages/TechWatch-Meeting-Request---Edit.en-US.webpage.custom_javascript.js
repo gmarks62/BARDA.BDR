@@ -40,7 +40,7 @@ $(document).ready(function () {
             
             });
 
-      countCharacterDescriptionFields();
+      //countCharacterDescriptionFields();
 
       techwatch_setFieldsOnChange();
 
