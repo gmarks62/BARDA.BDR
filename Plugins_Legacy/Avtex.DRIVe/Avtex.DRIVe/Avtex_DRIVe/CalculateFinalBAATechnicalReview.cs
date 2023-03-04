@@ -327,6 +327,12 @@ namespace Avtex.DRIVe
 
                     //list of fields (by logical name) that will be concatenated on the final review
                     var concatFields = new List<TextSummary>();
+                    // 6174
+                    if (submissionTypeRecord.GetAttributeValue<string>("av_name") == "BAA (Market Research Abstract)" || submissionTypeRecord.GetAttributeValue<string>("av_name") == "BAA (Proposal)")
+                    {
+                        concatFields.Add(new TextSummary { LogicalName = "avtex_additionalcommentscontinuation" });
+                    }
+                    // end 6174
                     concatFields.Add(new TextSummary { LogicalName = "avtex_relevancestrengths" });
                     concatFields.Add(new TextSummary { LogicalName = "avtex_relevanceweaknesses" });
                     concatFields.Add(new TextSummary { LogicalName = "avtex_relevancedeficiencies" });
