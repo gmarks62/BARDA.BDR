@@ -41,6 +41,7 @@ $(document).ready(function () {
 });  
 function addRequiredValidator(fieldName) {
     try {
+        
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).prop("required", true);
             $("#" + fieldName).closest(".control").prev().addClass("required"); // adds the '*'           
@@ -74,6 +75,7 @@ function addRequiredValidator(fieldName) {
 }
 function removeRequiredValidator(fieldName) {
     try {
+        
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).closest(".control").prev().removeClass("required"); 
             $("#" + fieldName).prop("required", false);
@@ -361,6 +363,8 @@ function countCharacterDescriptionFields() {
     $('#avtex_iuedescription').before("<span id='word_count_iuedescription' class='badge alert-success'>0</span> characters</p>");
 
     var text = $('#avtex_iuedescription').val();
+    if(nbrChar)
+    {
     var nbrChar = text.length;
     setCharacterCount('span#word_count_iuedescription', nbrChar, 100);
 
@@ -368,6 +372,7 @@ function countCharacterDescriptionFields() {
         var text = $(this).val();
         setCharacterCount('span#word_count_iuedescription', text.length, 100);
     });
+    }
 }
 
 
