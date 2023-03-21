@@ -85,12 +85,8 @@ function bpfStageChange(executionContext){
 	debugger;
 	var formContext = executionContext.getFormContext();	
 	setReadyForLeadershipReviewToggle(formContext);
+	setCOCORReview(formContext);//6198
 }
-
-//avtex_readyforcocorresearch
-//avtex_requesttasktype
-//avtex_readyforcocorreview
-//formContext.getControl("avtex_readyforcocorreview1")._controlDescriptor.Visible = false;
 
 function setReadyForLeadershipReviewToggle(formContext){
 	if (formContext.getAttribute("avtex_requesttasktype") != null){
@@ -104,10 +100,10 @@ function setReadyForLeadershipReviewToggle(formContext){
 					if (activeStage != null){
 						if (activeStage._stageStep != null){
 							var desc = activeStage._stageStep.description;
-							if (desc == "CMA Review" ||
-								desc == "CO/COR Review" ||
-								desc == "Gatekeeper Review" ||
-								desc == "Vendor Review"){
+							if (desc.includes("CMA Review") ||
+								desc.includes("CO/COR Review") ||
+								desc.includes("Gatekeeper Review") ||
+								desc.includes("Vendor Review")){
 								leadershipToggle.setDisabled(false);
 							}else{
 								leadershipToggle.setDisabled(true);
@@ -115,9 +111,58 @@ function setReadyForLeadershipReviewToggle(formContext){
 						}
 					}
 				}
+			}else{
+				var leadershipToggle = formContext.getControl("avtex_readyforleadershipreview");
+				if (leadershipToggle != null){
+					leadershipToggle.setDisabled(true);
+				}
 			}
 		}
 	}
+}
+
+function setCOCORReview(formContext){
+	
+	//6198
+	var formName = formContext.ui.formSelector.getCurrentItem().getLabel().toLowerCase();
+	var ctrl = formContext.getControl("avtex_readyforcocorreview");
+	var ctrl1 = formContext.getControl("avtex_readyforcocorreview1");
+	if (formName.includes("admin")){
+		ctrl.setDisabled(false);
+		ctrl1.setDisabled(false);
+	}else{
+		var isConsultationDocuments = false;
+		if (formContext.getAttribute("avtex_requesttasktype") != null){
+			if (formContext.getAttribute("avtex_requesttasktype").getValue() != null){
+				var taskType = formContext.getAttribute("avtex_requesttasktype").getValue()[0].name;
+				if (taskType == "Consultation Documents"){
+					isConsultationDocuments = true;
+				}
+			}
+		}		
+		
+		var activeStage = formContext.data.process.getActiveStage();
+		
+		if (activeStage != null){
+			if (activeStage._stageStep != null){
+				var desc = activeStage._stageStep.description;
+				if (desc.includes("Vendor Review") || desc.includes("CO/COR Review") || desc.includes("Leadership Review")){
+					ctrl.setDisabled(false);
+					ctrl1.setDisabled(false);
+				}else{
+					if (!isConsultationDocuments){
+						ctrl.setDisabled(true);
+						ctrl1.setDisabled(true);
+					}
+					else{
+						ctrl.setDisabled(false);
+						ctrl1.setDisabled(false);
+					}
+				}
+			}
+		}		
+	}
+	//6198	
 }
 
 function enableDisableLeaderReviewFlag(executionContext){
@@ -125,5 +170,6 @@ function enableDisableLeaderReviewFlag(executionContext){
 	formContext.data.process.addOnStageChange(bpfStageChange);
 	setReadyForLeadershipReviewToggle(formContext);
 	reorderActionSteps(formContext);//6074
+	setCOCORReview(formContext);//6198
 }
 //4217
