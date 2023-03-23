@@ -81,10 +81,10 @@ function removeRequiredValidator(fieldName) {
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).closest(".control").prev().removeClass("required"); 
             $("#" + fieldName).prop("required", false);
-
+            
             for (i = 0; i < Page_Validators.length; i++) {
                 if (Page_Validators[i].id == "RequiredFieldValidator" + fieldName) {
-                    Page_Validators.splice(i);
+                    Page_Validators.splice(i,1);
                 }
             }
         }
@@ -157,27 +157,30 @@ function techwatch_setFieldsOnChange() {
 }
 function onRelatedEzBaaAOIChange() {
  
-  var isYesChecked = $("#avtex_doesrelatetoactiveezbaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
+  var isNAChecked = $("#avtex_doesrelatetoactiveezbaa_aoi").is(":checked");
+  if (isNAChecked == false){
     addRequiredValidator("avtex_areaofinterestezbaa");
     $("#avtex_areaofinterestezbaa_label").parents('td').show();   
   }
   else {
     removeRequiredValidator("avtex_areaofinterestezbaa");
    //lookup - #avtex_areaofinterestezbaa_name
+   //remove existing value
+   $("#avtex_areaofinterestezbaa").val("");
    //rendered as dropdown - #avtex_areaofinterestezbaa_label
     $("#avtex_areaofinterestezbaa_label").parents('td').hide(); 
   }
 }
 function onRelatedBaaAOIChange() {
  
-  var isYesChecked = $("#avtex_doesrelatetoactivebaaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
+  var isNAChecked = $("#avtex_doesrelatetoactivebaaa_aoi").is(":checked");
+  if (isNAChecked == false){
     addRequiredValidator("avtex_areaofinterestbaa");
     $("#avtex_areaofinterestbaa_label").parents('td').show();
   }
   else {
     removeRequiredValidator("avtex_areaofinterestbaa");
+    $("#avtex_areaofinterestbaa").val("");
     $("#avtex_areaofinterestbaa_label").parents('td').hide();
   }
 }

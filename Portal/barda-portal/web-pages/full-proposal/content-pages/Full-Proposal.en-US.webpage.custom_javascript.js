@@ -92,7 +92,7 @@ window.setInterval(function () {
     var companyCostSum = 0;
     $("#sum-company").val(companyCostSum);
     $("table[data-name='budgetcategories'] td[data-attribute='avtex_companycost']").each(function () {
-        var rowDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+        var rowDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
         companyCostSum += parseFloat(rowDollarAmount);
         $("#sum-company").val(companyCostSum.toFixed(2));
     });
@@ -107,7 +107,7 @@ window.setInterval(function () {
     $("#sum-drive").val(driveCostSum);
     $("table[data-name='budgetcategories'] td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_budgetcategory") {
-            var rowDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+            var rowDriveDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
             driveCostSum += parseFloat(rowDriveDollarAmount);
             $("#sum-drive").val(driveCostSum.toFixed(2));
         }
@@ -122,7 +122,7 @@ window.setInterval(function () {
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
-        var rowSubDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+        var rowSubDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
         subcontractorsCompanyCostSum += parseFloat(rowSubDollarAmount);
         $("#sum-subcontractors-company").val(subcontractorsCompanyCostSum);
     });
@@ -136,7 +136,7 @@ window.setInterval(function () {
     var subcontractorsDriveCostSum = 0;
     $("td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_submissionsubcontractor") {
-            var rowSubDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+            var rowSubDriveDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
             subcontractorsDriveCostSum += parseFloat(rowSubDriveDollarAmount);
             $("#sum-subcontractors-drive").val(subcontractorsDriveCostSum);
         }
@@ -214,17 +214,16 @@ function makeRequired(fieldName) {
             Requiredvalidator.style.display = "none";
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
-            Requiredvalidator.errormessage =
-              "&lt;a href='#" +
-              fieldName +
-              "_label'&gt;" + label +
-              " is a required field.&lt;/a&gt;";
+            Requiredvalidator.errormessage = (fieldName == "avtex_registeredsam" ?
+              "&lt;a href='#" + fieldName + "_label'&gt; Is your organization registered in SAM? A “Yes” response is a required field for full proposal submissions. &lt;/a&gt;" 
+              : "&lt;a href='#" + fieldName + "_label'&gt;" + label + " is a required field.&lt;/a&gt;");
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
                 if (fieldName == "avtex_registeredsam") {
                     if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
+                        $("#" + fieldName + "_label").text("Is your organization registered in SAM? A “Yes” response is a required field for full proposal submissions.")
                         return true;
                     }
                     else {
@@ -410,6 +409,25 @@ if (currentStage == "3") {
     $("#avtex_amountrequestedfromdrive").change(amountOnChage);
     setRequiredFieldsTab3();
     onProductTypeOnChange();
+ var solicitationText= "<div id='solicitationText'> ";
+ solicitationText+= "</br>";
+solicitationText+= "<h5>BAA-22-100-SOL-00003</h5>";
+solicitationText+= "<ul>";
+solicitationText+= "<li><strong>Primary solicitation - this option should be selected for all initial submissions.</strong>";
+solicitationText+= "<li>Awards may not exceed $750,000 USG funding.";
+solicitationText+= "</ul>";
+solicitationText+= "<h5>BAA-22-100-SOL-00003 Plus</h5>";
+solicitationText+= "<ul>";
+solicitationText+= "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
+solicitationText+= "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
+solicitationText+= "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
+solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA are anticipated to be in the $2 to $12 million range.";
+solicitationText+= "</ul>";
+solicitationText+= "</br>"; 
+solicitationText+= "</div>";  
+ $("#avtex_solicitation_label").after(solicitationText);
+
+
 }
 
 if (currentStage == "4") {
@@ -716,11 +734,11 @@ function validateSubmission() {
         }
         //Stage 2
         makeRequired("avtex_organization");
-        makeRequired("avtex_primaryworksitestreet1");
-        makeRequired("avtex_primaryworksitecity");
-        makeRequired("avtex_primaryworksitestateprovince");
-        makeRequired("avtex_primaryworksitezippostalcode");
-        makeRequired("avtex_primaryworksitecountry");   
+        //makeRequired("avtex_primaryworksitestreet1");
+        //makeRequired("avtex_primaryworksitecity");
+        //makeRequired("avtex_primaryworksitestateprovince");
+       // makeRequired("avtex_primaryworksitezippostalcode");
+        //makeRequired("avtex_primaryworksitecountry");   
         makeRequired("avtex_organizationtype");
         if ($("#avtex_organizationtype option:selected").text().toLowerCase().indexOf("other") > -1) {
             makeRequired("avtex_otherorganizationtype");
@@ -934,7 +952,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
     }
 }
 
@@ -1415,7 +1433,7 @@ function checkFile() {
                     $("#errorFileType").show();
                 }
                 else {
-                    var msg2 = "Invalid file type. Only file types listed below are allowed: <ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul></ul>";
+                    var msg2 = "Invalid file type. Only file types listed below are allowed: <ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul></ul><p>Files have a maximum upload limit of 100MB.</p>";
                     $('div').find('.form-horizontal.add-file').before("<div id='errorFileType' class='alert alert-block alert-danger error clearfix'>" + msg2 + "</div>")
                 }
                 }
@@ -1514,7 +1532,7 @@ function monthDiff(d1, d2) {
 }
 
 function amountOnChage() {
-    debugger;
+    //debugger;
     var driveAmount = $("#avtex_amountrequestedfromdrive").val();
     var shareAmount = $("#avtex_costshareamount").val();
     if (driveAmount == "" && shareAmount == "") {
@@ -1585,7 +1603,7 @@ $("#titleError").hide();
 
 function makeRequiredSubgrid(subgrid, fieldName, labelDesc){
  try {
-     debugger;
+     //debugger;
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).prop("required", true);
             var label = $("#" + fieldName + "_label").html();
