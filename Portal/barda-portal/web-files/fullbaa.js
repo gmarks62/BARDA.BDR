@@ -216,7 +216,7 @@ function loading() {
         $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>BAA Proposal Document Templates</h3></div>")
         //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
        
-        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.phe.gov/about/amcg/BARDA-BAA/Pages/barda-baa-toolkit.aspx'>BARDA BAA Toolkit</a></div>");
+        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>The Proposal must be prepared in two separate Volumes as follows: Volume I Technical Proposal and Volume II Cost Proposal. ";
         docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Proposal.";
         docTitle += "</br></br>Submission file format for the electronic copy: Each volume of the proposal must be submitted as a separate and searchable Portable Document File (PDF) compatible with Adobe Acrobat version 11 or earlier. Each individual file shall not exceed 10 megabytes of storage space."
@@ -886,7 +886,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
     }
 }
 

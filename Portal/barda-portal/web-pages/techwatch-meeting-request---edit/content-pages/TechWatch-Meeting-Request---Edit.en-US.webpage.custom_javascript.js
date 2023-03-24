@@ -40,7 +40,9 @@ $(document).ready(function () {
             
             });
 
-      countCharacterDescriptionFields();
+      //countCharacterDescriptionFields();
+
+      techwatch_setFieldsOnChange();
 
 });  
 function addRequiredValidator(fieldName) {
@@ -56,10 +58,10 @@ function addRequiredValidator(fieldName) {
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;
             Requiredvalidator.controltovalidate = fieldName;
             Requiredvalidator.errormessage =
-              "&lt;a href='#" +
+              "<a href='#" +
               fieldName +
-              "_label'&gt;" + label +
-              " is a required field.&lt;/a&gt;";
+              "_label'>" + label +
+              " is a required field.</a>";
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
               var value = $("#" + fieldName).val();
@@ -84,7 +86,7 @@ function removeRequiredValidator(fieldName) {
 
             for (i = 0; i < Page_Validators.length; i++) {
                 if (Page_Validators[i].id == "RequiredFieldValidator" + fieldName) {
-                    Page_Validators.splice(i);
+                    Page_Validators.splice(i,1);
                 }
             }
         }
