@@ -96,6 +96,8 @@ namespace SubmissionAssignment
                                     }
                                     // 2120 (spreadsheet)
                                     ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                    //
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
                                     break;
                                 case "Contracting Branch Chief":
                                     // # 2032
@@ -181,6 +183,7 @@ namespace SubmissionAssignment
                                         }
                                     }
                                     // end 5290
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
                                     break;
                                 case "SME":
                                     // 2274
@@ -203,6 +206,7 @@ namespace SubmissionAssignment
                                         }
                                     }
                                     // end 5290
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
                                     break;
                             }
                             //
