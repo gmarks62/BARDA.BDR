@@ -450,8 +450,11 @@ namespace COIAssessment
                                 // get all reviewer roles
                                 FilterExpression filterTEPReviewer = new FilterExpression();
                                 filterTEPReviewer.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                // cost reviewers should have access as per #824, pbc,sseb, ssa #1614//  "Technical Review Observer" for #1702
+                                // 6373 added 3rd line for missing roles
                                 filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
-                                    "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", "Technical Review Observer" });// cost reviewers should have access as per #824, pbc,sseb, ssa #1614//  "Technical Review Observer" for #1702
+                                "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", "Technical Review Observer",
+                                "Contracting Officer", "Contracting Branch Chief", "Program Officer", "Contract Specialist", "SME"});
                                 var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
                                 //
                                 if (tepReviewerId.Count() > 0)
@@ -529,7 +532,8 @@ namespace COIAssessment
                                 // Get "TEP Chair" lookup value
                                 FilterExpression filterTEPChair = new FilterExpression();
                                 filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
-                                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer" });
+                                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer",
+                                "Contracting Branch Chief", "Contract Specialist"});
                                 var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
                                 //
                                 if (tepChairId.Count() > 0)
