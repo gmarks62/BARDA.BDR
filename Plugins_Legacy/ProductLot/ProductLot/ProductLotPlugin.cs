@@ -186,7 +186,7 @@ namespace ProductLot
                         //    }
                         //}
                         List<string> columnsToInit = new List<string>();
-                        if (entity.Contains("avtex_quantityinlot") && entity.GetAttributeValue<int>("avtex_quantityinlot") >0)
+                        if (entity.Contains("avtex_quantityinlot") && entity.GetAttributeValue<int>("avtex_quantityinlot") >=0)
                         {
                             tracer.Trace("Init avtex_quantityinlot");
                             columnsToInit = new List<string>();
@@ -201,7 +201,7 @@ namespace ProductLot
                                 }
                             }
                         }
-                        if (entity.Contains("avtex_treatmentcoursesinlot") && entity.GetAttributeValue<int>("avtex_treatmentcoursesinlot") >0)
+                        if (entity.Contains("avtex_treatmentcoursesinlot") && entity.GetAttributeValue<int>("avtex_treatmentcoursesinlot") >=0)
                         {
                             tracer.Trace("Init avtex_treatmentcoursesinlot");
                             columnsToInit = new List<string>();
@@ -216,7 +216,7 @@ namespace ProductLot
                                 }
                             }
                         }
-                        if (entity.Contains("avtex_dosesinlot") && entity.GetAttributeValue<int>("avtex_dosesinlot") >0)
+                        if (entity.Contains("avtex_dosesinlot") && entity.GetAttributeValue<int>("avtex_dosesinlot") >=0)
                         {
                             tracer.Trace("Iinit avtex_dosesinlot");
                             columnsToInit = new List<string>();
@@ -275,7 +275,7 @@ namespace ProductLot
                             {
                                 initialTreatmentCoursesInLot = preimagePre.GetAttributeValue<int>("avtex_treatmentcoursesinlot");
                             }
-                            if (initialTreatmentCoursesInLot.HasValue && initialTreatmentCoursesInLot.Value > 0)
+                            if (initialTreatmentCoursesInLot.HasValue && initialTreatmentCoursesInLot.Value >= 0)
                             {
                                 entity["avtex_treatmentcoursesshipped"] = 0;
                             }
@@ -292,7 +292,7 @@ namespace ProductLot
                             {
                                 initialQuantityInLot = preimagePre.GetAttributeValue<int>("avtex_quantityinlot");
                             }
-                            if (initialQuantityInLot.HasValue && initialQuantityInLot.Value > 0)
+                            if (initialQuantityInLot.HasValue && initialQuantityInLot.Value >= 0)
                             {
                                 entity["avtex_quantityshipped"] = 0;
                             }
@@ -309,7 +309,7 @@ namespace ProductLot
                             {
                                 initialDosesInLot = preimagePre.GetAttributeValue<int>("avtex_dosesinlot");
                             }
-                            if (initialDosesInLot.HasValue && initialDosesInLot.Value > 0)
+                            if (initialDosesInLot.HasValue && initialDosesInLot.Value >= 0)
                             {
                                 entity["avtex_shippedquantityrollup"] = 0;
                             }
@@ -329,7 +329,7 @@ namespace ProductLot
                             {
                                 initialTreatmentCoursesInLot = preimagePre.GetAttributeValue<int>("avtex_treatmentcoursesinlot");
                             }
-                            if (initialTreatmentCoursesInLot.HasValue && initialTreatmentCoursesInLot.Value > 0)
+                            if (initialTreatmentCoursesInLot.HasValue && initialTreatmentCoursesInLot.Value >= 0)
                             {
                                 entity["avtex_treatmentcoursesreallocated"] = 0;
                                 entity["avtex_totaltreatmentcoursesreallocateddeduct"] = 0;
@@ -348,7 +348,7 @@ namespace ProductLot
                             {
                                 initialQuantityInLot = preimagePre.GetAttributeValue<int>("avtex_quantityinlot");
                             }
-                            if (initialQuantityInLot.HasValue && initialQuantityInLot.Value > 0)
+                            if (initialQuantityInLot.HasValue && initialQuantityInLot.Value >= 0)
                             {
                                 entity["avtex_quantityreallocated"] = 0;
                             }
@@ -365,7 +365,7 @@ namespace ProductLot
                             {
                                 initialDosesInLot = preimagePre.GetAttributeValue<int>("avtex_dosesinlot");
                             }
-                            if (initialDosesInLot.HasValue && initialDosesInLot.Value > 0)
+                            if (initialDosesInLot.HasValue && initialDosesInLot.Value >= 0)
                             {
                                 entity["avtex_totaldosesreallocatedrollup"] = 0;
                                 entity["avtex_totaldosesreallocateddeductrollup"] = 0;
