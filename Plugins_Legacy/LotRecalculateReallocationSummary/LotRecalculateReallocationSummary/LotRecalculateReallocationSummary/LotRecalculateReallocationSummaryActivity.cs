@@ -18,8 +18,11 @@ namespace LotRecalculateReallocationSummary
 
             try
             {
+                // 6358 Fetch target columns to skip them  in case they have data. Last line
                 Entity entity = service.Retrieve(context.PrimaryEntityName, context.PrimaryEntityId, new ColumnSet(new string[] { "avtex_quantityinlot",
-                    "avtex_treatmentcoursesinlot", "avtex_dosesinlot" }));
+                    "avtex_treatmentcoursesinlot", "avtex_dosesinlot",
+                    "avtex_quantityshipped", "avtex_quantityreallocated", "avtex_totalquanityreallocateddeductrollup", "avtex_treatmentcoursesshipped", "avtex_treatmentcoursesreallocated", "avtex_totaltreatmentcoursesreallocateddeduct", "avtex_shippedquantityrollup", "avtex_totaldosesreallocatedrollup", "avtex_totaldosesreallocateddeductrollup"
+                }));
 
                 List<string> columnsToInit = new List<string>();
                 tracer.Trace("Init avtex_quantityinlot");
@@ -27,7 +30,7 @@ namespace LotRecalculateReallocationSummary
                 columnsToInit.Add("avtex_quantityshipped");
                 columnsToInit.Add("avtex_quantityreallocated");
                 columnsToInit.Add("avtex_totalquanityreallocateddeductrollup");
-                if (entity.Contains("avtex_quantityinlot") && entity.GetAttributeValue<int>("avtex_quantityinlot") > 0)
+                if (entity.Contains("avtex_quantityinlot") && entity.GetAttributeValue<int>("avtex_quantityinlot") >= 0)
                 {
                     foreach (var singleColumn in columnsToInit)
                     {
@@ -42,10 +45,9 @@ namespace LotRecalculateReallocationSummary
 
                     foreach (var singleColumn in columnsToInit)
                     {
-                        if (!entity.Contains(singleColumn))
-                        {
-                            entity[singleColumn] = null;
-                        }
+
+                        entity[singleColumn] = null;
+
                     }
                 }
                 tracer.Trace("Init avtex_treatmentcoursesinlot");
@@ -53,7 +55,7 @@ namespace LotRecalculateReallocationSummary
                 columnsToInit.Add("avtex_treatmentcoursesshipped");
                 columnsToInit.Add("avtex_treatmentcoursesreallocated");
                 columnsToInit.Add("avtex_totaltreatmentcoursesreallocateddeduct");
-                if (entity.Contains("avtex_treatmentcoursesinlot") && entity.GetAttributeValue<int>("avtex_treatmentcoursesinlot") > 0)
+                if (entity.Contains("avtex_treatmentcoursesinlot") && entity.GetAttributeValue<int>("avtex_treatmentcoursesinlot") >= 0)
                 {
                     foreach (var singleColumn in columnsToInit)
                     {
@@ -67,10 +69,9 @@ namespace LotRecalculateReallocationSummary
                 {
                     foreach (var singleColumn in columnsToInit)
                     {
-                        if (!entity.Contains(singleColumn))
-                        {
-                            entity[singleColumn] = null;
-                        }
+
+                        entity[singleColumn] = null;
+
                     }
                 }
                 tracer.Trace("Iinit avtex_dosesinlot");
@@ -78,7 +79,7 @@ namespace LotRecalculateReallocationSummary
                 columnsToInit.Add("avtex_shippedquantityrollup");
                 columnsToInit.Add("avtex_totaldosesreallocatedrollup");
                 columnsToInit.Add("avtex_totaldosesreallocateddeductrollup");
-                if (entity.Contains("avtex_dosesinlot") && entity.GetAttributeValue<int>("avtex_dosesinlot") > 0)
+                if (entity.Contains("avtex_dosesinlot") && entity.GetAttributeValue<int>("avtex_dosesinlot") >= 0)
                 {
                     foreach (var singleColumn in columnsToInit)
                     {
@@ -92,10 +93,9 @@ namespace LotRecalculateReallocationSummary
                 {
                     foreach (var singleColumn in columnsToInit)
                     {
-                        if (!entity.Contains(singleColumn))
-                        {
-                            entity[singleColumn] = null;
-                        }
+
+                        entity[singleColumn] = null;
+
                     }
                 }
                 service.Update(entity);
