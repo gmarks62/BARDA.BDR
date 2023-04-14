@@ -30,75 +30,76 @@ namespace CostProposal
             try
             {
                 Entity entity = (Entity)context.InputParameters["Target"];
-                if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create" && entity.Contains("avtex_submissionid"))
-                {
-                    var parentSubmission = entity.GetAttributeValue<EntityReference>("avtex_submissionid");
-                    // get Reviewer connectionrole
-                    FilterExpression filterConnectionRole = new FilterExpression();
-                    filterConnectionRole.AddCondition("name", ConditionOperator.Equal, "Reviewer");
-                    var reviewerConnectionRole = FetchMultipleRecords("connectionrole", filterConnectionRole, new ColumnSet(false), service).FirstOrDefault();
+                // As per 4205 & 6291, the following block should not run since 1) Cost Proposals are only for BAA (Full Proposal) or BAA (Proposal) 2) Dispositions #3 or #5 will not have been completed when the Cost Proposal header is created
+                //if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create" && entity.Contains("avtex_submissionid"))
+                //{
+                //    var parentSubmission = entity.GetAttributeValue<EntityReference>("avtex_submissionid");
+                //    // get Reviewer connectionrole
+                //    FilterExpression filterConnectionRole = new FilterExpression();
+                //    filterConnectionRole.AddCondition("name", ConditionOperator.Equal, "Reviewer");
+                //    var reviewerConnectionRole = FetchMultipleRecords("connectionrole", filterConnectionRole, new ColumnSet(false), service).FirstOrDefault();
 
-                    FilterExpression filterTEPChair = new FilterExpression();
-                    filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
-                    // #2032 added Contracting Branch Chief - #2033 added "Contract Specialist"
-                    filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer",
-                        "Contracting Branch Chief", "Contract Specialist" });
-                    var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
-                    //
-                    if (tepChairId.Count() > 0)
-                    {
-                        tracer.Trace("Contracting Officer, Cost Reviewer, Sub - Cost Reviewer, Contracting Branch Chief, Contract Specialist");
-                        FilterExpression filterAssignment = new FilterExpression();
-                        //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
-                        filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                        Guid[] costReviewerIds = new Guid[tepChairId.Count()];
-                        for (var i = 0; i < tepChairId.Count(); i++)
-                        {
-                            costReviewerIds[i] = tepChairId[i].Id;
-                        }
-                        filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, costReviewerIds));
-                        filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
-                        var tepAssignments = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
-                        if (tepAssignments.Count() > 0)
-                        {
-                            foreach (var singleAuthorization in tepAssignments)
-                            {
-                                var user = singleAuthorization.GetAttributeValue<EntityReference>("av_assignedtouserid");
-                                bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = user.Id }, parentSubmission.Id, tracer, service);
-                                if (COIVerified(user.Id, parentSubmission.Id, service, tracer) || isExcluded)
-                                {
-                                    tracer.Trace("Contracting Officer/Sub-Cost Reviewer/.. Submission Assignment found");
-                                    // first check if the connection already exist
-                                    var alreadyConnectedChair = false;
-                                    FilterExpression filterChairConnection = new FilterExpression();
-                                    filterChairConnection.AddCondition("record1id", ConditionOperator.Equal, context.PrimaryEntityId);
-                                    filterChairConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
-                                    if (reviewerConnectionRole != null)
-                                    {
-                                        filterChairConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
-                                    }
-                                    var oldChairConnection = FetchMultipleRecords("connection", filterChairConnection, new ColumnSet(false), service).FirstOrDefault();
-                                    if (oldChairConnection != null)
-                                    {
-                                        alreadyConnectedChair = true;
-                                    }
-                                    if (!alreadyConnectedChair)
-                                    //
-                                    {
-                                        Entity newChairConnection = new Entity("connection");
-                                        newChairConnection["record1id"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
-                                        newChairConnection["record2id"] = user;
-                                        if (reviewerConnectionRole != null)
-                                        {
-                                            newChairConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
-                                        }
-                                        service.Create(newChairConnection);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                //    FilterExpression filterTEPChair = new FilterExpression();
+                //    filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
+                //    // #2032 added Contracting Branch Chief - #2033 added "Contract Specialist"
+                //    filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "Cost Reviewer", "Sub-Cost Reviewer",
+                //        "Contracting Branch Chief", "Contract Specialist" });
+                //    var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
+                //    //
+                //    if (tepChairId.Count() > 0)
+                //    {
+                //        tracer.Trace("Contracting Officer, Cost Reviewer, Sub - Cost Reviewer, Contracting Branch Chief, Contract Specialist");
+                //        FilterExpression filterAssignment = new FilterExpression();
+                //        //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                //        filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                //        Guid[] costReviewerIds = new Guid[tepChairId.Count()];
+                //        for (var i = 0; i < tepChairId.Count(); i++)
+                //        {
+                //            costReviewerIds[i] = tepChairId[i].Id;
+                //        }
+                //        filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, costReviewerIds));
+                //        filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                //        var tepAssignments = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                //        if (tepAssignments.Count() > 0)
+                //        {
+                //            foreach (var singleAuthorization in tepAssignments)
+                //            {
+                //                var user = singleAuthorization.GetAttributeValue<EntityReference>("av_assignedtouserid");
+                //                bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = user.Id }, parentSubmission.Id, tracer, service);
+                //                if (COIVerified(user.Id, parentSubmission.Id, service, tracer) || isExcluded)
+                //                {
+                //                    tracer.Trace("Contracting Officer/Sub-Cost Reviewer/.. Submission Assignment found");
+                //                    // first check if the connection already exist
+                //                    var alreadyConnectedChair = false;
+                //                    FilterExpression filterChairConnection = new FilterExpression();
+                //                    filterChairConnection.AddCondition("record1id", ConditionOperator.Equal, context.PrimaryEntityId);
+                //                    filterChairConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
+                //                    if (reviewerConnectionRole != null)
+                //                    {
+                //                        filterChairConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
+                //                    }
+                //                    var oldChairConnection = FetchMultipleRecords("connection", filterChairConnection, new ColumnSet(false), service).FirstOrDefault();
+                //                    if (oldChairConnection != null)
+                //                    {
+                //                        alreadyConnectedChair = true;
+                //                    }
+                //                    if (!alreadyConnectedChair)
+                //                    //
+                //                    {
+                //                        Entity newChairConnection = new Entity("connection");
+                //                        newChairConnection["record1id"] = new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId };
+                //                        newChairConnection["record2id"] = user;
+                //                        if (reviewerConnectionRole != null)
+                //                        {
+                //                            newChairConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
+                //                        }
+                //                        service.Create(newChairConnection);
+                //                    }
+                //                }
+                //            }
+                //        }
+                //    }
+                //}
                 if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Update")
                 {
                     if (entity.Contains("avtex_filename"))
