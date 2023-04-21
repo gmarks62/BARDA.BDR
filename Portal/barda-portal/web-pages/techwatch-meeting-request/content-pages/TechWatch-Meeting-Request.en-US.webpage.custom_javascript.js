@@ -102,6 +102,18 @@ function setOrganization(id, name) {
     $("#avtex_organization_entityname").attr("value", "account");
     setCookie('tw_organization_id', id, 10);
 }
+
+function setBehalfOfOrganization(id, name){
+    if (name != null){
+        $("#avtex_onbehalfoforganization_name").attr("value", name);
+    }
+    if (id != null){
+        $("#avtex_onbehalfoforganization").attr("value", id);
+    }
+    $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
+
+}
+
 function about_SetFieldsOnChange(){ 
  $("#avtex_submittingonbehalfofanothercompany").change(onBehalfOfChange);
  onBehalfOfChange();

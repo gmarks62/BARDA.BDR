@@ -1,6 +1,6 @@
 //Conditional Required Fields
 var onBehalfOfRequiredFields = [
-  "avtex_onbehalfof_organizationname",
+  "avtex_onbehalfoforganization",
   "avtex_onbehalfof_firstname",
   "avtex_onbehalfof_lastname",
   "avtex_onbehalfof_email",
@@ -38,7 +38,8 @@ $('#avtex_technologyreadinesslevel_entityname').parents('.control').after("<a hr
   techwatch_setFieldsOnChange();
   summary_SetFieldsOnChange();
   //Add Organization Link
-   $('#avtex_organization').parents('.input-group').after("<a href='#' id='new_org_link' target='popup' onclick=\"window.open('../new-techwatch-org','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
+   $('#avtex_organization').parents('.input-group').after("<a href='#' id='new_org_link' target='popup' onclick=\"window.open('../techwatch-new-org?type=about','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
+   $('#avtex_onbehalfoforganization').parents('.input-group').after("<a href='#' id='new_org_link2' target='popup' onclick=\"window.open('../techwatch-new-org?type=behalfof','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
    
   //Summary_Funding_ThisProduct
    $('[data-name="Summary_Funding_ThisProduct"]').parent().hide();
