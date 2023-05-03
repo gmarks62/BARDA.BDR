@@ -877,7 +877,7 @@ function validateSubmission() {
         $("#avtex_submitteddate_datepicker_description")[0].value = getTodayDate("mdy");
         $("#avtex_submitteddate")[0].value = getTodayDate();
 
-        localStorage.setItem('saveclose', '1');
+        //localStorage.setItem('saveclose', '1');
         /*  $("#avtex_submittedbycontactid").val('{{ user.id}}');
           $("#avtex_submittedbycontactid_name").val('{{ user.fullname}}');
           $("#avtex_submittedbycontactid_entityname").val("contact");*/
