@@ -785,7 +785,7 @@ function validateSubmission() {
         $("#avtex_submissionstatus").val('1');
         $("#avtex_submitteddate_datepicker_description")[0].value = getTodayDate("mdy");
         $("#avtex_submitteddate")[0].value = getTodayDate();
-        localStorage.setItem('saveclose', '1');
+        //localStorage.setItem('saveclose', '1');
     }
 }
 $(function () {
