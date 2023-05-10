@@ -1,0 +1,71 @@
+variables:
+  - name: Solutions
+    value: Barda1CodeBase,Barda2DataModel,Barda3Security,Barda4Workflows,Barda5ModernFlows,Barda6EvironmentVariables,Barda7EmailTemplates,Barda8Reports,Barda9DuplicateDetection
+
+resources:
+  repositories:
+  - repository: self
+    type: git
+    ref: refs/heads/WyattCarnes
+    
+jobs:
+- job: Job_1
+  displayName: Get Solutions to Import
+  pool:
+    vmImage: windows-2019
+  steps:
+  - checkout: self
+    fetchDepth: 5
+  - powershell: |
+      $paths = git -C $(System.DefaultWorkingDirectory) diff --dirstat=files,0 HEAD^ | ForEach-Object { $_.Split(" ")[-1] }
+        $paths = $paths | Where-Object { $_ -like "*/UnpackedSolutions/*" }
+        if ($paths.Count -eq 0) {
+          Write-Host "No changes to UnpackedSolutions directories found."
+        } else {
+          $subfolders = foreach ($path in $paths) {
+            $subfolders = $path -split "/"
+            $subfolders[2]
+          }
+          $changeddirectories = $subfolders -join ","
+          Write-Host "##vso[task.setvariable variable=changeddirectories;isoutput=true]$changeddirectories"
+        }
+    name: GetChangedDirectories
+    displayName: Set Changed Solutions
+  - powershell: |
+        "Write-Host $env:GETCHANGEDDIRECTORIES_CHANGEDDIRECTORIES"
+    displayName: Set Changed Solutions
+
+- job: Job_2
+  displayName: Pack and Import Solutions
+  dependsOn: Job_1
+  variables:
+    solution_list: $[ dependencies.Job_1.outputs['GetChangedDirectories.changeddirectories'] ]  
+  steps:
+  - powershell: |
+      Write-Host "$(solution_list)"
+    displayName: Solutions To Import
+  - task: PowerPlatformToolInstaller@2
+    inputs:
+      DefaultVersion: true
+  - ${{ each sln in split(variables['Solutions'], ',') }}:
+    - task: PowerPlatformPackSolution@2
+      displayName: 'Pack Solution - ${{ sln }}'
+      condition: contains(variables['solution_list'], '${{ sln }}')
+      inputs:
+        SolutionSourceFolder: Dynamics/UnpackedSolutions/${{ sln }}/src
+        #Need to tag zips with build # later
+        SolutionOutputFile: Dynamics/Solutions/${{ sln }}/${{ sln }}.zip
+    - task: PowerPlatformImportSolution@2
+      displayName: 'Import Solution - ${{ sln }}'
+      condition: contains(variables['solution_list'], '${{ sln }}')
+      inputs:
+        authenticationType: PowerPlatformSPN
+        PowerPlatformSPN: Test - Sprint Deploy
+        Environment: ${{ variables.Environment }}
+        SolutionInputFile: Dynamics/Solutions/${{ sln }}/${{ sln }}.zip
+        UseDeploymentSettingsFile: true
+        DeploymentSettingsFile: Dynamics/DeploymentSettings/${{ sln }}.json
+        PublishCustomizationChanges: true
+    
+
+
