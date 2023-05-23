@@ -1,0 +1,154 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_119c2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_TechWatch_Meeting_Request_row_is_Modified": {
+          "metadata": {
+            "operationMetadataId": "d2068364-c092-4fba-9e6f-97753c2decdf"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_techwatchsubmission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_smerating",
+              "subscriptionRequest/filterexpression": "(avtex_smerating eq 721380000) or (avtex_smerating eq 721380001)",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "description": "Trigger OnChange of Overall SME Rating. If Invited to Full or Light TechWatch Meeting and Contract Review Decision is still NULL "
+        }
+      },
+      "actions": {
+        "Condition": {
+          "actions": {
+            "Update_a_row:_Set_Internal_Status_to_Contract_Review": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "58906364-04c9-47bf-b406-90cf15e41f0f"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_techwatchsubmissions",
+                  "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                  "item/avtex_techwatchinternalstatus": 10
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "description": "This will set the Internal Status to Contract Review. This will Trigger the TechWatch Submission: Set Due Dates based on Internal Status value Flow in order to set the next Due Date"
+            }
+          },
+          "runAfter": {},
+          "else": {
+            "actions": {
+              "Condition:_If_Contract_Review_Does_Not_Equal_Rejected": {
+                "actions": {
+                  "Update_a_row:_Set_Internal_Status_to_Invite_to_TechWatch_Meeting": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "d5ebcbec-68b1-4f62-b783-e3ba2d035d8b"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "avtex_techwatchsubmissions",
+                        "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                        "item/avtex_techwatchinternalstatus": 5
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Run_a_Child_Flow": {
+                    "runAfter": {
+                      "Update_a_row:_Set_Internal_Status_to_Invite_to_TechWatch_Meeting": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "3d31d8b8-0158-4d71-98f7-9605631a6d8c"
+                    },
+                    "type": "Workflow",
+                    "inputs": {
+                      "host": {
+                        "workflowReferenceName": "e167c36c-6a84-ec11-8d20-001dd801a6bf"
+                      },
+                      "body": {
+                        "text": "@outputs('Update_a_row:_Set_Internal_Status_to_Invite_to_TechWatch_Meeting')?['body/avtex_techwatchsubmissionid']"
+                      }
+                    }
+                  }
+                },
+                "runAfter": {},
+                "expression": {
+                  "not": {
+                    "equals": [
+                      "@triggerOutputs()?['body/avtex_contractreviewdecision']",
+                      2
+                    ]
+                  }
+                },
+                "metadata": {
+                  "operationMetadataId": "65e8aa3a-1ee4-4e25-af0d-a3be2f2c8c29"
+                },
+                "type": "If"
+              }
+            }
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/avtex_contractreviewdecision']",
+              "@null"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ab6cb13b-8710-4008-b377-78efd10271a1"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

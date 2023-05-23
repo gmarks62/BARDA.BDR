@@ -1,0 +1,230 @@
+<html><head>
+    <title>Submission History</title>
+    <style>
+        table {
+            border: none;
+            border-collapse: collapse;
+            font-family: Segoe\000020UI;
+            font-size: 14px;
+        }
+
+            table th {
+                font-weight: normal;
+                color: #045999;
+                line-height: 25px;
+            }
+
+                table th:first-child {
+                    border-left: none;
+                }
+
+                table th:last-child {
+                    border-right: none;
+                }
+
+            table td {
+                padding-left: 4px;
+                text-align: left;
+            }
+
+            table th {
+                padding-left: 3px;
+                text-align: left;
+                font-weight: bold;
+            }
+
+            table tr {
+                line-height: 25px;
+            }
+
+        td:hover {
+            background-color: #c4c4c4;
+            color: #000000;
+        }
+
+        button:hover {
+            background-color: rgb(16, 110, 190) !important;
+            border: 1px solid rgb(16, 110, 190) !important;
+            color: rgb(255, 255, 255) !important;
+        }
+
+        tr:nth-child(even) {
+            background-color: white;
+        }
+
+        div.sticky {
+            position: -webkit-sticky;
+            top: 0;
+            background-color: white;
+            padding: 0px;
+            font-size: 14px;
+        }
+      .loading {
+          font-family: "Arial Black", "Arial Bold", Gadget, sans-serif;
+          text-transform:uppercase;
+  
+          width:150px;
+          text-align:center;
+          line-height:50px;
+  
+          position:absolute;
+          left:0;right:0;top:50%;
+          margin:auto;
+          transform:translateY(-50%);
+        }
+
+        .loading span {
+          position:relative;
+          z-index:999;
+          color:white;
+        }
+        .loading:before {
+          content:'';
+          background:grey;
+          width:128px;
+          height:36px;
+          display:block;
+          position:absolute;
+          top:0;left:0;right:0;bottom:0;
+          margin:auto;
+  
+          animation:2s loadingBefore infinite ease-in-out;
+        }
+
+        @keyframes loadingBefore {
+          0%   {transform:translateX(-14px);}
+          50%  {transform:translateX(14px);}
+          100% {transform:translateX(-14px);}
+        }
+
+
+        .loading:after {
+          content:'';
+          background:green;
+          width:14px;
+          height:60px;
+          display:block;
+          position:absolute;
+          top:0;left:0;right:0;bottom:0;
+          margin:auto;
+          opacity:.5;
+  
+          animation:2s loadingAfter infinite ease-in-out;
+        }
+
+        @keyframes loadingAfter {
+          0%   {transform:translateX(-50px);}
+          50%  {transform:translateX(50px);}
+          100% {transform:translateX(-50px);}
+        }
+
+    </style>
+<meta></head>
+<body>
+    <div id="loader" class="loading"><span id="loadMessage">Loading ...</span>
+    </div>
+    <script>
+        // 9.0 conversion
+        var parentXrmPage = null;
+        var parentXrmPageContext = null;
+        var userId = null;
+        // jQuery hack
+        if (typeof ($) === 'undefined') {
+            $ = window.parent.$;
+            jQuery = window.parent.jQuery;
+        }
+        //Page_Load
+        $(document).ready(function () {
+            LoadFormContext();
+            FetchScript("avtex_LaunchSubmissionChildPanel.js");
+            populatePanel();
+        });
+        //
+        function FetchScript(scriptName) {
+            var req = new XMLHttpRequest();
+            req.open("GET", getClientUrl() + "/api/data/v9.2/webresourceset?$select=content&$filter=name eq '" + scriptName + "'", false);
+            req.setRequestHeader("OData-MaxVersion", "4.0");
+            req.setRequestHeader("OData-Version", "4.0");
+            req.setRequestHeader("Accept", "application/json");
+            req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+            req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+            req.onreadystatechange = function () {
+                if (this.readyState === 4) {
+                    req.onreadystatechange = null;
+                    if (this.status === 200) {
+                        var results = JSON.parse(this.response);
+                        for (var i = 0; i < results.value.length; i++) {
+                            // since webresources cannot have duplicated names, this will allegedly run only once
+                            var content = atob(results.value[i]["content"]);
+                            window.eval(content); // just load script
+                        }
+                    }
+                    else {
+                        alert(this.statusText);
+                    }
+                }
+            };
+            req.send();
+        }
+        function getClientUrl() {
+            //Get the organization URL
+            return parentXrmPageContext.getClientUrl();
+        }
+
+        function LoadFormContext(formContext) {
+            if (parentXrmPage == null) {
+                // For 9.0 and webresources
+                if (typeof formContext != "undefined") {
+                    if (typeof formContext.getFormContext != "undefined") {
+                        parentXrmPage = formContext.getFormContext();
+                    } else {
+                        parentXrmPage = formContext;
+                    }
+                } else if (typeof parent.Xrm != "undefined") {
+                    parentXrmPage = parent.Xrm.Page;
+                } else {
+                    parentXrmPage = window.top.opener.Xrm.Page;
+                }
+                if (typeof parent.Xrm != "undefined" &&
+                    typeof parent.Xrm.Utility != "undefined" &&
+                    typeof parent.Xrm.Utility.getGlobalContext != "undefined") {
+                    // 9.0 +
+                    parentXrmPageContext = parent.Xrm.Utility.getGlobalContext();
+                    userId = parentXrmPageContext.userSettings.userId;
+                } else if (parentXrmPage.context) {
+                    //pre 9.0
+                    parentXrmPageContext = parentXrmPage.context;
+                    userId = parentXrmPageContext.getUserId();
+                }
+            }
+        }
+    </script>
+    <div id="globalPanel">
+        <div class="sticky" style="padding: 0px;">
+            <table id="SubmissionHistoryGridHeader" style="width: 100%; font-size: 14px; padding: 0px; border-spacing: 0px;">
+                <thead>
+                    <tr>
+                        <th style="width: 5%" title="Icon"></th>
+                        <th style="width: 65%" title="Disposition">Disposition</th>
+                        <th style="width: 30%" title="Response">Response</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
+        <div>
+            <table id="SubmissionChildPanel" style="width: 100%; font-size: 14px; padding: 0px; border-spacing: 0px;">
+                <tbody></tbody>
+            </table>
+        </div>
+        <div>
+            <div id="TableButtons" style="width: 50%; border: none; margin-right: 0px; margin-left: auto;">
+
+                <button id="saveButton" onclick="savePanel();" style="outline: transparent; position: relative; -webkit-font-smoothing: antialiased; font-size: 14px; font-weight: 400; box-sizing: border-box; border: 1px solid rgb(0, 120, 212); display: inline-block; text-decoration: none; text-align: center; cursor: pointer; padding: 0px 16px; border-radius: 2px; min-width: 80px; height: 32px; background-color: rgb(73, 121, 178); color: rgb(255, 255, 255); user-select: none;">Save</button>
+                <button id="cancelButton" onclick="window.close()" style="outline: transparent; position: relative; -webkit-font-smoothing: antialiased; font-size: 14px; font-weight: 400; box-sizing: border-box; border: 1px solid rgb(0, 120, 212); display: inline-block; text-decoration: none; text-align: center; cursor: pointer; padding: 0px 16px; border-radius: 2px; min-width: 80px; height: 32px; background-color: rgb(255, 255, 255); color: rgb(73, 121, 178); user-select: none;">Cancel</button>
+
+            </div>
+        </div>
+    </div>
+
+
+</body></html>

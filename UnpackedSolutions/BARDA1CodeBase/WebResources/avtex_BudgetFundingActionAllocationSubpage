@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/WebResources/avtex_bootstrap_min.css">
+	
+    <title></title>	
+	<script>
+	function onLoad() {
+		debugger;
+		
+		var allocation = window.parent.Xrm.Page.getAttribute("avtex_allocation");
+		var fundingAction = window.parent.Xrm.Page.data.entity.getId();
+		
+		if (fundingAction != null){
+			var fundingActionId = fundingAction;
+			fundingActionId = fundingActionId.substring(1, fundingActionId.length - 1);
+		}
+			
+		if (allocation != null && allocation.getValue() != null){
+			
+			var allocationId = allocation.getValue()[0].id;
+			allocationId = allocationId.substring(1, allocationId.length - 1);		
+			
+			// Create our number formatter.
+			const formatter = new Intl.NumberFormat('en-US', {
+				style: 'currency',
+				currency: 'USD',
+				currencySign: 'accounting',
+				negative: 'parenthesis',
+				// These options are needed to round to whole numbers if that's what you want.
+				minimumFractionDigits: 2, // (this suffices for whole numbers, but will print 2500.10 as $2,500.1)
+				maximumFractionDigits: 2, // (causes 2500.99 to be printed as $2,501)
+			});
+			
+			var totalPlanExistingAmount = getAllocationTotal("avtex_planexistingamount", allocationId);
+			var totalPlanNewAmount = getAllocationTotal("avtex_plannewamount", allocationId);		
+			var totalPlanIncrementalAmount = getAllocationTotal("avtex_planincrementalamount", allocationId);
+			
+			document.getElementById("divTotalPlanExistingAmountLeft").innerHTML = formatter.format(totalPlanExistingAmount);	
+			document.getElementById("divTotalPlanExistingAmountRight").innerHTML = formatter.format(totalPlanExistingAmount);						
+			if (totalPlanExistingAmount < 0){
+				document.getElementById("divTotalPlanExistingAmountLeft").className = "currencyValue negativeCurrencyColor";
+				document.getElementById("divTotalPlanExistingAmountRight").className = "currencyValue negativeCurrencyColor";							
+			}else{
+				document.getElementById("divTotalPlanExistingAmountLeft").className = "currencyValue positiveCurrencyColor";
+				document.getElementById("divTotalPlanExistingAmountRight").className = "currencyValue positiveCurrencyColor";
+			}	
+
+			document.getElementById("divTotalPlanNewAmountLeft").innerHTML = formatter.format(totalPlanNewAmount);	
+			document.getElementById("divTotalPlanNewAmountRight").innerHTML = formatter.format(totalPlanNewAmount);						
+			if (totalPlanNewAmount < 0){
+				document.getElementById("divTotalPlanNewAmountLeft").className = "currencyValue negativeCurrencyColor";
+				document.getElementById("divTotalPlanNewAmountRight").className = "currencyValue negativeCurrencyColor";							
+			}else{
+				document.getElementById("divTotalPlanNewAmountLeft").className = "currencyValue positiveCurrencyColor";
+				document.getElementById("divTotalPlanNewAmountRight").className = "currencyValue positiveCurrencyColor";
+			}	
+
+			document.getElementById("divTotalPlanIncrementalAmount").innerHTML = formatter.format(totalPlanIncrementalAmount);	
+			if (totalPlanIncrementalAmount < 0){
+				document.getElementById("divTotalPlanIncrementalAmount").className = "currencyValue negativeCurrencyColor";
+			}else{
+				document.getElementById("divTotalPlanIncrementalAmount").className = "currencyValue positiveCurrencyColor";
+			}				
+
+			var req = new XMLHttpRequest();
+			req.open("GET", window.parent.Xrm.Page.context.getClientUrl() + "/api/data/v9.2/avtex_allocations("+allocationId+")?$select=avtex_percentplannedofplancramount,avtex_plancramount,avtex_plancramountcopy,avtex_remainingplancramount,avtex_fundingactionobligatedamountsum,avtex_fundingactionplanannualamountsum,avtex_fundingactionplanexistingamountsum,avtex_fundingactionplanincrementalamountsum,avtex_fundingactionplannewamountsum", false);
+			req.setRequestHeader("OData-MaxVersion", "4.0");
+			req.setRequestHeader("OData-Version", "4.0");
+			req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+			req.setRequestHeader("Accept", "application/json");
+			req.setRequestHeader("Prefer", "odata.include-annotations=*");
+			req.onreadystatechange = function() {
+				if (this.readyState === 4) {
+					req.onreadystatechange = null;
+					if (this.status === 200) {
+						var result = JSON.parse(this.response);
+					
+						var avtex_plancramountcopy = result["avtex_plancramountcopy"];
+						var avtex_plancramountcopy_formatted = result["avtex_plancramountcopy@OData.Community.Display.V1.FormattedValue"];
+						document.getElementById("divPlanCRAmountCopy").innerHTML = avtex_plancramountcopy_formatted;						
+						document.getElementById("divPlanCRAmountCopyRight").innerHTML = avtex_plancramountcopy_formatted;						
+						if (avtex_plancramountcopy < 0){
+							document.getElementById("divPlanCRAmountCopy").className = "currencyValue negativeCurrencyColor";
+							document.getElementById("divPlanCRAmountCopyRight").className = "currencyValue negativeCurrencyColor";							
+						}else{
+							document.getElementById("divPlanCRAmountCopy").className = "currencyValue positiveCurrencyColor";
+							document.getElementById("divPlanCRAmountCopyRight").className = "currencyValue positiveCurrencyColor";
+						}
+						
+						var avtex_remainingplancramount = result["avtex_remainingplancramount"];
+						var avtex_remainingplancramount_formatted = result["avtex_remainingplancramount@OData.Community.Display.V1.FormattedValue"];
+						document.getElementById("divRemainingPlanCRAmount").innerHTML = avtex_remainingplancramount_formatted;						
+						if (avtex_remainingplancramount < 0){
+							document.getElementById("divRemainingPlanCRAmount").className = "currencyValue negativeCurrencyColor";
+						}else{
+							document.getElementById("divRemainingPlanCRAmount").className = "currencyValue positiveCurrencyColor";
+						}
+						
+						if (avtex_plancramountcopy == 0.0){
+							document.getElementById("divPercentPlannedOfPlanCRAmount").innerHTML = "---";	
+							document.getElementById("divPercentPlannedOfPlanCRAmount").className = "currencyValue positiveCurrencyColor";
+						}else{
+							var avtex_percentplannedofplancramount = result["avtex_percentplannedofplancramount"];
+							var avtex_percentplannedofplancramount_formatted = result["avtex_percentplannedofplancramount@OData.Community.Display.V1.FormattedValue"];
+							if (avtex_percentplannedofplancramount == null){
+								document.getElementById("divPercentPlannedOfPlanCRAmount").innerHTML = "---";	
+								document.getElementById("divPercentPlannedOfPlanCRAmount").className = "currencyValue positiveCurrencyColor";							
+							}else{
+								document.getElementById("divPercentPlannedOfPlanCRAmount").innerHTML = avtex_percentplannedofplancramount_formatted ;						
+								if (avtex_percentplannedofplancramount < 0){
+									document.getElementById("divPercentPlannedOfPlanCRAmount").className = "currencyValue negativeCurrencyColor";
+								}else{
+									document.getElementById("divPercentPlannedOfPlanCRAmount").className = "currencyValue positiveCurrencyColor";
+								}
+							}
+						}
+						
+					} else {
+						Xrm.Utility.alertDialog(this.statusText);
+					}
+				}
+			};
+			req.send();
+		}
+		
+	}
+
+	function getAllocationTotal(plan, allocationId){
+		var totalAmount = 0.00;
+		var req = new XMLHttpRequest();
+		req.open("GET", window.parent.Xrm.Page.context.getClientUrl() + "/api/data/v9.2/avtex_fundingactions?$select="+plan+"&$filter=_avtex_allocation_value eq " + allocationId + " and statecode eq 0", false);
+		req.setRequestHeader("OData-MaxVersion", "4.0");
+		req.setRequestHeader("OData-Version", "4.0");
+		req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+		req.setRequestHeader("Accept", "application/json");
+		req.setRequestHeader("Prefer", "odata.include-annotations=*");
+		req.onreadystatechange = function () {
+			if (this.readyState === 4) {
+				req.onreadystatechange = null;
+				if (this.status === 200) {
+					var results = JSON.parse(this.response);
+					console.log(results);
+					var odata_count = results["@odata.count"];
+					for (var i = 0; i < results.value.length; i++) {
+						var result = results.value[i];
+						// Columns
+						var avtex_allocationid = result["avtex_allocationid"]; // Guid
+						var avtex_planamount = result[plan]; // Currency
+						if (avtex_planamount != null){
+							totalAmount += avtex_planamount;
+						}
+					}
+				} else {
+					console.log(this.responseText);
+				}
+			}
+		};
+		req.send();	
+		return totalAmount;
+	}	
+	</script>	
+	<style>
+	.currencyLabel
+	{
+		font-family: SegoeUI, "Segoe UI";
+		border: 0;
+		margin: 0;
+		padding: 1;
+		text-align: inherit;
+		line-height: 1.5em;
+		overflow-wrap: break-word;
+		word-break: break-word;
+		font-weight: 400;
+		white-space: normal;
+		font-size: 0.9rem;
+		color: rgb(68, 68, 68);	
+	}
+	
+	.negativeCurrencyColor{
+		-webkit-text-fill-color: rgb(255, 255, 255);
+		background-color: rgb(192, 0, 0);
+		color: rgb(255, 255, 255);
+	}
+	
+	.positiveCurrencyColor{
+		-webkit-text-fill-color: rgb(51, 51, 51);
+		background-color: rgb(242, 242, 242);
+		color: rgb(51, 51, 51);
+	}	
+	
+	div:hover{
+		border-color: black;
+	}
+	
+	.currencyValue{
+		outline: none;		
+		border-color: transparent;
+		line-height: 2rem;
+		height: 2rem;
+		padding-right: 0.5rem;
+		padding-left: 0.5rem;
+		border-width: 1px;
+		padding-top: 0px;
+		padding-bottom: 0px;		
+		font-style: normal;
+		font-variant: normal;
+		font-size: 14px;	
+		width:100%;
+		font-weight: 600;
+		border-style: solid;		
+		opacity: 1;
+		cursor: default;
+		text-overflow: ellipsis;
+		font-family: "Segoe UI Regular", SegoeUI, "Segoe UI";	
+		margin-right: 0px;
+		margin-left: 0px;
+		box-sizing: border-box;
+		text-decoration: none;			
+	}	
+	</style>
+</head>
+
+<body onload="onLoad()">
+
+	<script src="/WebResources/avtex_jquery_331_slim_min.js"></script>
+	<script src="/WebResources/avtex_popper_min.js"></script>
+	<script src="/WebResources/avtex_bootstrap_min.js"></script>
+	<div class="container-fluid">
+		<div class="row" style="padding-top:5px;">
+			<div class="col-sm-2">Plan CR Amount | Allocation</div>                
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divPlanCRAmountCopy">
+				</div>
+			</div>	
+
+			<div class="col-sm-2">Plan CR Amount | Allocation</div>        
+				<div class="col-sm-4">
+					<div class="currencyValue"  id="divPlanCRAmountCopyRight">
+					</div>	
+			</div>
+		</div>		
+		
+		<div class="row" style="padding-top:5px;"> 					
+			<div class="col-sm-2">Total Plan Existing Amount | Funding Action</div>        
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divTotalPlanExistingAmountLeft">
+				</div>            
+			</div>
+			
+			<div class="col-sm-2">Total Plan Existing Amount | Funding Action</div>        
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divTotalPlanExistingAmountRight">
+				</div>
+			</div>		
+		</div>
+		
+		<div class="row" style="padding-top:5px;">					
+
+			<div class="col-sm-2">Total Plan New Amount | Funding Action</div>        
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divTotalPlanNewAmountLeft">
+				</div>
+			</div>	
+			
+			<div class="col-sm-2">Total Plan New Amount | Funding Action</div>        
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divTotalPlanNewAmountRight">
+				</div>
+			</div>			
+		</div>		
+		
+		<div class="row" style="padding-top:5px;">					
+
+			<div class="col-sm-2">Remaining Plan CR Amount | Allocation</div>        
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divRemainingPlanCRAmount">
+				</div>
+			</div>	
+			
+			<div class="col-sm-2">Total Plan Incremental Amount | Funding Action</div>        
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divTotalPlanIncrementalAmount">
+				</div>
+			</div>			
+		</div>		
+
+		<div class="row" style="padding-top:5px;">					
+
+			<div class="col-sm-2">&nbsp;</div>        
+			<div class="col-sm-4">
+				<div>
+					&nbsp;
+				</div>
+			</div>	
+			
+			<div class="col-sm-2">Percent Planned of Plan CR Amount | Allocation (%)</div>        
+			<div class="col-sm-4">
+				<div class="currencyValue" id="divPercentPlannedOfPlanCRAmount">
+				</div>
+			</div>			
+		</div>			
+	</div>				
+</body>
+</html>
