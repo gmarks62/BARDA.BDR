@@ -1,0 +1,171 @@
+
+<html>
+    <head>
+        <meta charset="utf-8">
+        <style>
+            #link{
+            cursor: pointer; 
+            color: #080808; 
+            font-family: Segoe UI Regular, SegoeUI, Segoe UI;
+            font-size: 18px;
+            font-weight: bold;
+			width: 100%;
+            }
+            #link:hover{
+            text-decoration: underline;
+            }
+        </style>
+        <script>
+			var linkTitle = "";
+			var url = ""
+			var winHeight = 0;
+			document.addEventListener("DOMContentLoaded", function(event) {
+				//setName();
+			});
+
+			function openLink() {
+				debugger;
+				var w = 700;
+				var h = 850;
+				if (winHeight != 0) {
+					h = winHeight;
+				}
+
+				//5693
+				if (window.parent.Xrm.Page.getAttribute("avtex_submissionid") != null && window.parent.Xrm.Page.getAttribute("avtex_submissionid").getValue() != null){
+					//get submission and proposal type
+					var submissionId = window.parent.Xrm.Page.getAttribute("avtex_submissionid").getValue();
+					var thisSubmission = "";
+					
+					if (submissionId.length > 0){
+						thisSubmission = submissionId[0].id;
+						thisSubmission = thisSubmission.substring(1, thisSubmission.length - 1);
+					}
+					
+					var isAbstract = false;
+					var req = new XMLHttpRequest();
+					req.open("GET", window.parent.Xrm.Page.context.getClientUrl() + "/api/data/v9.2/av_submissions("+thisSubmission+")?$select=avtex_proposaltype", false);
+					req.setRequestHeader("OData-MaxVersion", "4.0");
+					req.setRequestHeader("OData-Version", "4.0");
+					req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+					req.setRequestHeader("Accept", "application/json");
+					req.setRequestHeader("Prefer", "odata.include-annotations=*");
+					req.onreadystatechange = function () {
+						if (this.readyState === 4) {
+							req.onreadystatechange = null;
+							if (this.status === 200) {
+								var result = JSON.parse(this.response);
+								console.log(result);
+								// Columns
+								var av_submissionid = result["av_submissionid"]; // Guid
+								var avtex_proposaltype = result["avtex_proposaltype"]; // Choice
+								var avtex_proposaltype_formatted = result["avtex_proposaltype@OData.Community.Display.V1.FormattedValue"];
+								
+								if (avtex_proposaltype == 857220004)//market research abstract value
+									isAbstract = true;
+							} else {
+								console.log(this.responseText);
+							}
+						}
+					};
+					req.send();					
+					
+					if (!url.includes("marketresearchabstractreview_overview.html") && !url.includes("baareview_overview_modern.html")){					
+						if (isAbstract == true){
+							if (!url.includes("abstract_"))
+								url = "abstract_" + url;
+						}
+					}
+				}
+
+				//5693
+				
+				// Fixes dual-screen position 
+				var dualScreenLeft = window.screenLeft != undefined ? window.screenLeft : screen.left;
+				var dualScreenTop = window.screenTop != undefined ? window.screenTop : screen.top;
+
+				var width = window.innerWidth ? window.innerWidth : document.documentElement.clientWidth ? document.documentElement.clientWidth : screen.width;
+				var height = window.innerHeight ? window.innerHeight : document.documentElement.clientHeight ? document.documentElement.clientHeight : screen.height;
+
+				var left = 0;
+				var top = 5;
+
+				left = ((width / 2) - (w / 2)) + dualScreenLeft + 500;
+				// top = ((height / 2) - (h / 2)) + dualScreenTop;
+
+				var linkUrl = "/webresources/avtex_/html/" + url;
+				var newWindow = window.open(linkUrl, linkTitle, 'directories=no,titlebar=no,toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes' + ', width=' + w + ', height=' + h + ', top=' + top + ', left=' + left);
+
+				// Puts focus on the newWindow
+				if (window.focus) {
+					newWindow.focus();
+				}
+
+			}
+
+			function setName() {
+				if (document.getElementById("link") != null && linkTitle != "") {
+					document.getElementById("link").innerText = linkTitle;
+				} else {
+					// alert('no link');
+				}
+			}
+
+			document.onreadystatechange = function() {
+				if (document.readyState == "complete") {
+					getDataParam();
+					setName();
+				}
+			}
+
+			function getDataParam() {
+				//Get the any query string parameters and load them
+				//into the vals array
+
+				var vals = new Array();
+				if (location.search != "") {
+					vals = location.search.substr(1).split("&");
+					for (var i in vals) {
+						vals[i] = vals[i].replace(/\+/g, " ").split("=");
+					}
+					//look for the parameter named ‘data’
+					for (var i in vals) {
+						if (vals[i][0].toLowerCase() == "data") {
+							parseDataValue(vals[i][1]);
+							found = true;
+							break;
+						}
+					}
+				}
+			}
+
+			function parseDataValue(datavalue) {
+				if (datavalue != "") {
+					var vals = new Array();
+
+					vals = decodeURIComponent(datavalue).split("&");
+					for (var i in vals) {
+						vals[i] = vals[i].replace(/\+/g, " ").split("=");
+					}
+
+
+					//Loop through vals and create rows for the table
+					for (var i in vals) {
+						if (vals[i][0] == "name") {
+							linkTitle = vals[i][1];
+						} else if (vals[i][0] == "url") {
+							url = vals[i][1];
+						} else if (vals[i][0] == "height") {
+							winHeight = vals[i][1];
+						} 
+					}
+				}
+			}
+            
+        </script>
+
+    </head>
+    <body onfocusout="parent.setEmailRange();" style="overflow-wrap: break-word;">
+        <p onclick="openLink()" id="link" title="Click to view instructions"></p>
+    </body>
+</html>

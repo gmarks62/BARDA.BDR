@@ -1,0 +1,223 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_6a570"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_Programmatic_Activity:_Programmatic_Activity_value_is_modified": {
+          "metadata": {
+            "operationMetadataId": "1b0828cc-81c1-4428-b081-5797aba75c4b"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_programmaticactivity",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_name",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "List_Spend_Line_Group_rows_related_to_Programmatic_Activity": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "06d6ec96-fe07-4ded-aaaf-b134165a857d"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_spendlinegroups",
+              "$filter": "_avtex_programmaticactivityid_value eq @{triggerOutputs()?['body/avtex_programmaticactivityid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Spend_Line_Group_row": {
+          "foreach": "@outputs('List_Spend_Line_Group_rows_related_to_Programmatic_Activity')?['body/value']",
+          "actions": {
+            "Update_Spend_Line_Group_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "42aeda3e-88fe-414c-b5a2-bebc27f74743"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_spendlinegroups",
+                  "recordId": "@items('Apply_to_each_Spend_Line_Group_row')?['avtex_spendlinegroupid']",
+                  "item/avtex_refrunnamechange": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_Appropriation_rows_related_to_Spend_Line_Group": {
+              "runAfter": {
+                "Update_Spend_Line_Group_row": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c80b08d2-e2f7-43c1-9072-f69693edc7b5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_appropriations",
+                  "$filter": "_avtex_spendlinegroupid_value eq @{outputs('Update_Spend_Line_Group_row')?['body/avtex_spendlinegroupid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_Appropriation_row": {
+              "foreach": "@outputs('List_Appropriation_rows_related_to_Spend_Line_Group')?['body/value']",
+              "actions": {
+                "Update_Appropriation_row": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "27a17efd-d651-434d-8224-70b7c3cd0045"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_appropriations",
+                      "recordId": "@items('Apply_to_each_Appropriation_row')?['avtex_appropriationid']",
+                      "item/avtex_refrunnamechange": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_Allocation_rows_related_to_Appropriation": {
+                  "runAfter": {
+                    "Update_Appropriation_row": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "7a283ed4-e325-4321-879e-8d0a885d66f1"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_allocations",
+                      "$filter": "_avtex_appropriationid_value eq @{outputs('Update_Appropriation_row')?['body/avtex_appropriationid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each_Allocation_row": {
+                  "foreach": "@outputs('List_Allocation_rows_related_to_Appropriation')?['body/value']",
+                  "actions": {
+                    "Update_Allocation_row": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "358b108c-7155-41db-b080-be6971c99171"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_allocations",
+                          "recordId": "@items('Apply_to_each_Allocation_row')?['avtex_allocationid']",
+                          "item/avtex_refrunnamechange": "@utcNow()"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_Allocation_rows_related_to_Appropriation": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "7fab71a3-d573-4cef-83c3-85350f9ddf6e"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_Appropriation_rows_related_to_Spend_Line_Group": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8d4cfe46-6f11-470a-8703-90f3abc86d7d"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_Spend_Line_Group_rows_related_to_Programmatic_Activity": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "404cab9b-cd64-4cc4-b162-1f2aec20b2bb"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

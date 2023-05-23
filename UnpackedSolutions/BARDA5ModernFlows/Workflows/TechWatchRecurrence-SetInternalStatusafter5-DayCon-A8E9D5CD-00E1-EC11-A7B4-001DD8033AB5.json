@@ -1,0 +1,131 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_119c2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BARDA Digital Resources User GUID (avtex_BARDADigitalResourcesUserGUID)": {
+          "defaultValue": "988d8c6a-42be-eb11-8236-001dd802dd2c",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDADigitalResourcesUserGUID",
+            "description": "The local GUID for the BARDA Digital Resources User"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "2022-06-01T05:30:00Z"
+          },
+          "metadata": {
+            "operationMetadataId": "5e87c125-2bf9-4e79-8e14-c57a9d4a394b"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "List_rows:_All_TechWatch_Meeting_Requests_in_Contract_Review_Past_Due_Date": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "114be032-f72b-4cc8-9a56-3f4727b00c7c"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_techwatchsubmissions",
+              "$select": "avtex_contractreviewdecision, avtex_techwatchinternalstatus, avtex_contractnotes, avtex_techwatchsubmissionid",
+              "$filter": "(avtex_techwatchinternalstatus eq 10) and (Microsoft.Dynamics.CRM.Yesterday(PropertyName='avtex_contractreviewdeadline')) and (avtex_contractreviewdecision eq null)"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each:_For_each_TechWatch_Submission_returned_from_the_query_above": {
+          "foreach": "@outputs('List_rows:_All_TechWatch_Meeting_Requests_in_Contract_Review_Past_Due_Date')?['body/value']",
+          "actions": {
+            "Update_a_row:_Set_Internal_Status_to_Invite_to_TechWatch_Meeting": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f1163486-91df-45d2-9a6e-b5a823c9bd93"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_techwatchsubmissions",
+                  "recordId": "@items('Apply_to_each:_For_each_TechWatch_Submission_returned_from_the_query_above')?['avtex_techwatchsubmissionid']",
+                  "item/avtex_contractnotes": "System auto-approved following holding period.",
+                  "item/avtex_ContractReviewerId@odata.bind": "/systemusers/@{parameters('BARDA Digital Resources User GUID (avtex_BARDADigitalResourcesUserGUID)')}",
+                  "item/avtex_contractreviewdate": "@utcNow()",
+                  "item/avtex_contractreviewdecision": 1,
+                  "item/avtex_techwatchinternalstatus": 5
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Run_a_Child_Flow": {
+              "runAfter": {
+                "Update_a_row:_Set_Internal_Status_to_Invite_to_TechWatch_Meeting": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "06068e04-4f78-4105-b223-2e914be2eb23"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "e167c36c-6a84-ec11-8d20-001dd801a6bf"
+                },
+                "body": {
+                  "text": "@outputs('Update_a_row:_Set_Internal_Status_to_Invite_to_TechWatch_Meeting')?['body/avtex_techwatchsubmissionid']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_All_TechWatch_Meeting_Requests_in_Contract_Review_Past_Due_Date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "90c28077-3d33-4ef1-af49-0772f61f546c"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

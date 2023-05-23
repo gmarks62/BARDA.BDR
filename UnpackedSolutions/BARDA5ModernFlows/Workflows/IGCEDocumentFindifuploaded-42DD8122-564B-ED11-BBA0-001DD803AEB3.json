@@ -1,0 +1,468 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_5a3e4"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "2ac95340-a3f6-4614-a0f1-b0c221551369"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "SubmissionId": {
+                  "type": "string"
+                }
+              }
+            },
+            "method": "POST"
+          }
+        }
+      },
+      "actions": {
+        "List_rows:_IGCE_Documents": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b3e13bba-7dee-43d7-b153-cf7032b7a5a6"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_igcedocuments",
+              "$select": "avtex_igcedocumentid,avtex_name",
+              "$filter": "_avtex_submissionid_value eq '@{triggerBody()?['SubmissionId']}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_IGCE_Documents')?['body/value']",
+          "actions": {
+            "Set_variable:_Clean_GUID": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "40e89436-a71d-4faa-b858-1c8c76f4df9b"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Clean GUID",
+                "value": "@{concat(items('Apply_to_each')?['avtex_name'],'_',toUpper(replace(items('Apply_to_each')?['avtex_igcedocumentid'],'-','')))}"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Response": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "31e34596-0c2c-470b-a79b-624e880086a9"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          }
+        },
+        "Initialize_variable:_Clean_GUID": {
+          "runAfter": {
+            "List_rows:_IGCE_Documents": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "92d1cc69-cbfb-4278-8a15-ccdb030a7eb8"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Clean GUID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Empty_String": {
+          "runAfter": {
+            "Initialize_variable:_Clean_GUID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "04254e00-c5d1-4a22-a140-1e6f6c5a4f3f"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty String",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Response": {
+          "runAfter": {
+            "Initialize_variable:_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "88b19d46-61aa-43f8-824b-8c12b311972b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Response",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Condition": {
+          "actions": {
+            "Send_an_HTTP_request_to_SharePoint:_Find_folder": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f48e97b5-954d-45a7-a7d1-695f0a5ee627"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                  "parameters/method": "GET",
+                  "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('avtex_igcedocument/', encodeUriComponent(variables('Clean GUID')))}')"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Parse_JSON_2": {
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Find_folder": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f8f7b91a-b20f-43be-9461-f7f4a10a9945"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Send_an_HTTP_request_to_SharePoint:_Find_folder')",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "d": {
+                      "type": "object",
+                      "properties": {
+                        "__metadata": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "Files": {
+                          "type": "object",
+                          "properties": {
+                            "__deferred": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "ListItemAllFields": {
+                          "type": "object",
+                          "properties": {
+                            "__deferred": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "ParentFolder": {
+                          "type": "object",
+                          "properties": {
+                            "__deferred": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Properties": {
+                          "type": "object",
+                          "properties": {
+                            "__deferred": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "StorageMetrics": {
+                          "type": "object",
+                          "properties": {
+                            "__deferred": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Folders": {
+                          "type": "object",
+                          "properties": {
+                            "__deferred": {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Exists": {
+                          "type": "boolean"
+                        },
+                        "IsWOPIEnabled": {
+                          "type": "boolean"
+                        },
+                        "ItemCount": {
+                          "type": "integer"
+                        },
+                        "Name": {
+                          "type": "string"
+                        },
+                        "ProgID": {},
+                        "ServerRelativeUrl": {
+                          "type": "string"
+                        },
+                        "TimeCreated": {
+                          "type": "string"
+                        },
+                        "TimeLastModified": {
+                          "type": "string"
+                        },
+                        "UniqueId": {
+                          "type": "string"
+                        },
+                        "WelcomePage": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Response_fail": {
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Find_folder": [
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3c40637f-622c-4048-a7bc-617567210dcd"
+              },
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "FileUploaded": false
+                }
+              }
+            },
+            "Condition_2": {
+              "actions": {
+                "Response": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "ed809b47-2114-4aa9-82a4-7c5581411b44"
+                  },
+                  "type": "Response",
+                  "kind": "Http",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "FileUploaded": true
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "FileUploaded": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_JSON_2": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Response_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "ed809b47-2114-4aa9-82a4-7c5581411b44"
+                    },
+                    "type": "Response",
+                    "kind": "Http",
+                    "inputs": {
+                      "statusCode": 200,
+                      "body": {
+                        "FileUploaded": false
+                      },
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "FileUploaded": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "greater": [
+                  "@body('Parse_JSON_2')?['d']?['ItemCount']",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "64f172a2-33d0-41a4-8efb-61e8d232100b"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Response_fail_2": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "3c40637f-622c-4048-a7bc-617567210dcd"
+                },
+                "type": "Response",
+                "kind": "Http",
+                "inputs": {
+                  "statusCode": 200,
+                  "body": {
+                    "FileUploaded": false
+                  }
+                }
+              }
+            }
+          },
+          "expression": {
+            "not": {
+              "equals": [
+                "@variables('Clean GUID')",
+                "@variables('Empty String')"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "52d2618c-40b6-4461-9426-e35041e649d7"
+          },
+          "type": "If"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

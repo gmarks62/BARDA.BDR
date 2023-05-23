@@ -1,0 +1,446 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_119c2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_TechWatch_Submission_Internal_Status_value_is_Modified": {
+          "metadata": {
+            "operationMetadataId": "d1dba51a-4f72-41f9-baf1-1291d81d644f"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_techwatchsubmission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_techwatchinternalstatus",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Condition_-_If_Internal_Status_=_Triage": {
+          "actions": {
+            "Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Triage": {
+              "foreach": "@outputs('List_rows_-_TechWatch_SME_Review_Assignment_Configuration')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Triage": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c2e7d453-d023-4843-a18e-c2f4f462bd78"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsmereviewassignmentconfigs",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_SMEAssignmentConfigSetDueDateinBizDays",
+                      "recordId": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Triage')?['avtex_techwatchsmereviewassignmentconfigid']",
+                      "item/DueDateOffset": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Triage')?['avtex_triagedays']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row_-_TechWatch_Submission_-_Triage": {
+                  "runAfter": {
+                    "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Triage": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a22ceee2-1aa7-4596-976b-befe40530ec0"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                      "item/avtex_triagedueon": "@outputs('Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Triage')?['body/DueDate']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "50107382-d2ba-4139-96b5-df4faad8fbdd"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_TechWatch_SME_Review_Assignment_Configuration": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/avtex_techwatchinternalstatus']",
+              2
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8e2f1ede-4df1-46bf-ba8e-507552948f26"
+          },
+          "type": "If"
+        },
+        "List_rows_-_TechWatch_SME_Review_Assignment_Configuration": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "4d99bd03-6720-465f-8296-79d63ec4e67a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_techwatchsmereviewassignmentconfigs",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Condition_-_If_Internal_Status_=_SME_Review": {
+          "actions": {
+            "Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_SME_Review": {
+              "foreach": "@outputs('List_rows_-_TechWatch_SME_Review_Assignment_Configuration')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_SME_Review": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c2e7d453-d023-4843-a18e-c2f4f462bd78"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsmereviewassignmentconfigs",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_SMEAssignmentConfigSetDueDateinBizDays",
+                      "recordId": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_SME_Review')?['avtex_techwatchsmereviewassignmentconfigid']",
+                      "item/DueDateOffset": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_SME_Review')?['avtex_smereviewdays']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row_-_TechWatch_Submission_-_SME_Review": {
+                  "runAfter": {
+                    "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_SME_Review": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b5cbdf17-c184-49b5-8588-6957ed4d8be6"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                      "item/avtex_smereviewdueon": "@outputs('Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_SME_Review')?['body/DueDate']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "50107382-d2ba-4139-96b5-df4faad8fbdd"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_TechWatch_SME_Review_Assignment_Configuration": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/avtex_techwatchinternalstatus']",
+              3
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8e2f1ede-4df1-46bf-ba8e-507552948f26"
+          },
+          "type": "If"
+        },
+        "Condition_-_If_Internal_Status_=_Invite_to_Meeting": {
+          "actions": {
+            "Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Invite_to_Meeting": {
+              "foreach": "@outputs('List_rows_-_TechWatch_SME_Review_Assignment_Configuration')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Invite_to_Meeting": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c2e7d453-d023-4843-a18e-c2f4f462bd78"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsmereviewassignmentconfigs",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_SMEAssignmentConfigSetDueDateinBizDays",
+                      "recordId": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Invite_to_Meeting')?['avtex_techwatchsmereviewassignmentconfigid']",
+                      "item/DueDateOffset": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Invite_to_Meeting')?['avtex_meatinginvitedays']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row_-_TechWatch_Submission_-_Invite_to_Meeting": {
+                  "runAfter": {
+                    "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Invite_to_Meeting": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ec006e04-ad1d-452c-a4f3-e11892292588"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                      "item/avtex_invitedtomeetingdueon": "@outputs('Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Invite_to_Meeting')?['body/DueDate']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "50107382-d2ba-4139-96b5-df4faad8fbdd"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_TechWatch_SME_Review_Assignment_Configuration": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/avtex_techwatchinternalstatus']",
+              5
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8e2f1ede-4df1-46bf-ba8e-507552948f26"
+          },
+          "type": "If"
+        },
+        "Condition_-_If_Internal_Status_=_Pending_Summary": {
+          "actions": {
+            "Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Pending_Summary": {
+              "foreach": "@outputs('List_rows_-_TechWatch_SME_Review_Assignment_Configuration')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Pending_Summary": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c2e7d453-d023-4843-a18e-c2f4f462bd78"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsmereviewassignmentconfigs",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_SMEAssignmentConfigSetDueDateinBizDays",
+                      "recordId": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Pending_Summary')?['avtex_techwatchsmereviewassignmentconfigid']",
+                      "item/DueDateOffset": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Pending_Summary')?['avtex_pendingsummarydays']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row_-_TechWatch_Submission_-_Pending_Summary": {
+                  "runAfter": {
+                    "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Pending_Summary": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6a0bb2e4-4ea0-4f42-a18f-63aa3bf7f292"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                      "item/avtex_pendingsummarydueon": "@outputs('Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Pending_Summary')?['body/DueDate']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "50107382-d2ba-4139-96b5-df4faad8fbdd"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_TechWatch_SME_Review_Assignment_Configuration": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/avtex_techwatchinternalstatus']",
+              7
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8e2f1ede-4df1-46bf-ba8e-507552948f26"
+          },
+          "type": "If"
+        },
+        "Condition_-_If_Internal_Status_=_Contract_Review": {
+          "actions": {
+            "Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Contract_Review": {
+              "foreach": "@outputs('List_rows_-_TechWatch_SME_Review_Assignment_Configuration')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Contract_Review": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c2e7d453-d023-4843-a18e-c2f4f462bd78"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsmereviewassignmentconfigs",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_SMEAssignmentConfigSetDueDateinBizDays",
+                      "recordId": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Contract_Review')?['avtex_techwatchsmereviewassignmentconfigid']",
+                      "item/DueDateOffset": "@items('Apply_to_each_SME_Review_Assignment_Config_(only_1)_-_Contract_Review')?['avtex_contractreviewdays']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row_-_TechWatch_Submission_-_Contract_Review": {
+                  "runAfter": {
+                    "Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Contract_Review": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6a0bb2e4-4ea0-4f42-a18f-63aa3bf7f292"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                      "item/avtex_contractreviewdeadline": "@outputs('Perform_a_bound_action_-_Calculate_Due_Date_Offset_-_Contract_Review')?['body/DueDate']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "50107382-d2ba-4139-96b5-df4faad8fbdd"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_TechWatch_SME_Review_Assignment_Configuration": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/avtex_techwatchinternalstatus']",
+              10
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "60ab34db-abe9-465e-958a-86a4090b4dda"
+          },
+          "type": "If"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

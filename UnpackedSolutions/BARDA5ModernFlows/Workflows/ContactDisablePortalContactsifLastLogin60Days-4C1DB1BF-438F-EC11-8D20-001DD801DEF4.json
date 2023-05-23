@@ -1,0 +1,214 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_119c2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Contracts Web Role GUID (avtex_ContractsWebRoleGUID)": {
+          "defaultValue": "e6a5f87c-5588-ec11-8d20-001dd800a9c3",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ContractsWebRoleGUID",
+            "description": "The GUID of the Contracts Web Role for use in automating Assignment of Contract Partners "
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "2022-02-17T05:15:00Z"
+          },
+          "metadata": {
+            "operationMetadataId": "f75ca145-6204-4291-b3dd-cd472aa7a110"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "List_rows_-_Contacts_with_Number_of_Days_Since_Last_Login_GE_60": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "c926e128-3047-4c73-b955-e0c6dcf6d7b6"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "contacts",
+              "$select": "avtex_numberofdayssincelastlogin, contactid",
+              "$filter": "avtex_numberofdayssincelastlogin ge 60"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Contact_returned_from_the_List_Rows_step_above": {
+          "foreach": "@outputs('List_rows_-_Contacts_with_Number_of_Days_Since_Last_Login_GE_60')?['body/value']",
+          "actions": {
+            "List_rows_-_Correlated_Contract_Partner_Record": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "b3e617ab-9ae3-48bf-9ba6-fa45574fbadb"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_contractpartners",
+                  "$filter": "_avtex_contactid_value eq @{items('Apply_to_each_Contact_returned_from_the_List_Rows_step_above')?['contactid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_Contract_Partner_returned_from_the_List_Rows_step_above": {
+              "foreach": "@outputs('List_rows_-_Correlated_Contract_Partner_Record')?['body/value']",
+              "actions": {
+                "Get_the_Contact_Row_by_ID_from_the_Contract_Partner_record": {
+                  "runAfter": {
+                    "Update_a_row:_Deactivate_the_Contract_Partner_Record": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "76a02b7f-9668-42df-87ee-4c573e3281b2"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "contacts",
+                      "recordId": "@outputs('Update_a_row:_Deactivate_the_Contract_Partner_Record')?['body/_avtex_contactid_value']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Unrelate_rows_-_Remove_the_Contract_Partner_Web_Role": {
+                  "runAfter": {
+                    "Update_a_row:_Clear_Contact_value_and_set_the_Disabled_Contact_value": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4d02f5f2-c57d-45cc-ad9a-a81818544973"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "DisassociateEntities",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "contacts",
+                      "recordId": "@outputs('Get_the_Contact_Row_by_ID_from_the_Contract_Partner_record')?['body/contactid']",
+                      "associationEntityRelationship": "adx_webrole_contact",
+                      "$id": "@parameters('Contracts Web Role GUID (avtex_ContractsWebRoleGUID)')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row:_Deactivate_the_Contract_Partner_Record": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "2a9dda0d-ffe6-4e41-8e60-234511987892"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_contractpartners",
+                      "recordId": "@items('Apply_to_each_Contract_Partner_returned_from_the_List_Rows_step_above')?['avtex_contractpartnerid']",
+                      "item/statecode": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row:_Clear_Contact_value_and_set_the_Disabled_Contact_value": {
+                  "runAfter": {
+                    "Get_the_Contact_Row_by_ID_from_the_Contract_Partner_record": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "cc72c640-53d8-40ff-81bf-a692642aab54"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_contractpartners",
+                      "recordId": "@items('Apply_to_each_Contract_Partner_returned_from_the_List_Rows_step_above')?['avtex_contractpartnerid']",
+                      "item/avtex_ContactId@odata.bind": "@null",
+                      "item/avtex_DisabledContactId@odata.bind": "/contacts/@{items('Apply_to_each_Contract_Partner_returned_from_the_List_Rows_step_above')?['_avtex_contactid_value']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Correlated_Contract_Partner_Record": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7952ca30-d890-403f-9d6b-b70add4792a7"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Contacts_with_Number_of_Days_Since_Last_Login_GE_60": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "05036f24-d351-436b-ad54-d7a4666b2297"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
