@@ -1,19 +1,32 @@
 parameters:
-- name: models
+- name: PowerPlatformSPN
+  displayName: Power Platform SPN
+  type: string
+  default: Test - SprintDeploy
+- name: AddComponentParams
   type: object
   default:
-  - name: model1
-    image_name: image1
-  - name: model2
-    image_name: image2
+  - SolutionName: TargetBaseSolution1
+    ComponentName: ComponentName1
+    ComponentType: ComponentType1
+  - SolutionName: TargetBaseSolution2
+    ComponentName: ComponentName2
+    ComponentType: ComponentType2
 
 stages:
-  - ${{each model in parameters.models}}:
-    - ${{ each modelcontent in model }}:
-      - ${{ if eq(modelcontent.Key, 'name') }}:
-        - stage: '${{ modelcontent.Value }}'
-          jobs:
-            - job:
-              steps:
-              - script: echo Hello, world!
-                displayName: 'Run a one-line script'
+  - ${{each Component in parameters.AddComponentParams}}:
+    - ${{ each ComponentContent in Component }}: 
+      - stage: '${{ ComponentContent.SolutionName }}'
+        jobs:
+          - job:
+            steps:
+            - task: microsoft-IsvExpTools.PowerPlatform-BuildTools.add-solution-component.PowerPlatformAddSolutionComponent@2
+              displayName: 'Power Platform Add Solution Component '
+              inputs:
+                # make auth type and power platform spn variables
+                authenticationType: PowerPlatformSPN
+                PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }} 
+                SolutionName: ${{ ComponentContent.SolutionName }}
+                Component: ${{ ComponentContent.ComponentName }}
+                ComponentType: ${{ ComponentContent.ComponentTypes }}
+                AddRequiredComponents: false
