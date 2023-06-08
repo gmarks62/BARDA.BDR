@@ -27,7 +27,7 @@ resources:
     ref: refs/heads/Development
 
 jobs:
-- job: Job_1
+- job: Export_CheckIn_Named_Solution
   steps:
   - checkout: self
     persistCredentials: true
@@ -73,6 +73,20 @@ jobs:
         git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.BranchName }}"
     condition: eq('${{ parameters.CheckInExistingBranch }}', 'false')
 
+  - task: CmdLine@2
+    displayName: Commit to git
+    inputs:
+      script: |
+        cd $(Build.SourcesDirectory)
+        git add --all
+        git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
+        git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
+
+- job: Import_Move_Components
+  steps:
+  - checkout: self
+    persistCredentials: true
+
   - task: PowerPlatformImportSolution@2
     displayName: 'Import Solution - ${{ parameters.SolutionName }}'
     inputs:
@@ -82,8 +96,6 @@ jobs:
       SolutionInputFile: Solutions/${{ parameters.SolutionName }}.zip
       PublishCustomizationChanges: true  
 
-- job: Job_2
-  steps:
   - ${{each Component in parameters.AddComponentParams}}:
     - task: PowerPlatformToolInstaller@2
       displayName: 'Power Platform Tool Installer'
