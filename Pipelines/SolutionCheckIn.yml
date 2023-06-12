@@ -136,13 +136,34 @@ jobs:
         SolutionTargetFolder: $(Build.ArtifactStagingDirectory)/${{ parameters.SolutionsToCommit }}.zip
 
   - task: CmdLine@2
-    displayName: Commit to git
+    displayName: Check-In Exisiting 
     inputs:
       script: |
         cd $(Build.SourcesDirectory)
         git config user.email "noreply@build.avtex.com"
         git config user.name "Azure DevOps Build Agent"
+        git fetch
+        git checkout ${{ parameters.BranchName }} 
+    condition: eq('${{ parameters.CheckInExistingBranch }}', 'true')
+
+  - task: CmdLine@2
+    displayName: Check-In & Create
+    inputs:
+      script: |
+        cd $(Build.SourcesDirectory)
+        git config user.email "noreply@build.avtex.com"
+        git config user.name "Azure DevOps Build Agent"
+        git fetch
+        git checkout $(Build.SourceBranchName)
+        git checkout -b "${{ parameters.BranchName }}"
+        git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.BranchName }}"
+    condition: eq('${{ parameters.CheckInExistingBranch }}', 'false')
+
+  - task: CmdLine@2
+    displayName: Commit to git
+    inputs:
+      script: |
+        cd $(Build.SourcesDirectory)
         git add --all
         git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
         git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
-
