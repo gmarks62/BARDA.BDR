@@ -1,0 +1,170 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "EventLog_Created": {
+          "metadata": {
+            "operationMetadataId": "c6eed82e-0c4d-434f-9813-7b39424ebc17"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "avtex_eventlog",
+              "subscriptionRequest/scope": 4
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Get_Event_Type": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "221b2187-fbd0-4b6b-ad32-f054b678effc"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_eventlogtypes",
+              "recordId": "@triggerOutputs()?['body/_avtex_eventlogtypeid_value']",
+              "$select": "avtex_name,avtex_eventlogtypeid"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Fetch_all_connected_users": {
+          "runAfter": {
+            "Get_Event_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "52bc1ea6-80a3-45f2-a2d0-9c4feb332a69"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "connections",
+              "$select": "_record2id_value",
+              "$filter": "_record1id_value eq '@{outputs('Get_Event_Type')?['body/avtex_eventlogtypeid']}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('Fetch_all_connected_users')?['body/value']",
+          "actions": {
+            "Create_a_new_Email": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "9a016ff7-b514-42f4-bf9c-38c1c5a4881b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "emails",
+                  "item/activitypointer_activity_parties": [
+                    {
+                      "participationtypemask": 2,
+                      "partyid@odata.bind": "/systemusers/@{items('Apply_to_each')?['_record2id_value']}"
+                    },
+                    {
+                      "participationtypemask": 1,
+                      "partyid@odata.bind": "/systemusers/@{triggerOutputs()?['body/_ownerid_value']}"
+                    }
+                  ],
+                  "item/description": "@triggerOutputs()?['body/avtex_message']",
+                  "item/activityid": "@guid()",
+                  "item/deliveryattempts": 0,
+                  "item/subject": "@{outputs('Get_Event_Type')?['body/avtex_name']} @{triggerOutputs()?['body/avtex_filename']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Perform_a_bound_action:_Actual_email_send": {
+              "runAfter": {
+                "Create_a_new_Email": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ea1b3f6d-994a-4e11-9c37-78ead92611bc"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformBoundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "emails",
+                  "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                  "recordId": "@outputs('Create_a_new_Email')?['body/activityid']",
+                  "item/IssueSend": true
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Fetch_all_connected_users": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "02b9266d-0fc1-4df7-8151-0d18387f45bc"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

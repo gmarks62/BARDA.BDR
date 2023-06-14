@@ -1,0 +1,171 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "22252063-8638-4b2b-afcb-dde4c7162446"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows:_Product_Lots": {
+          "runAfter": {},
+          "limit": {
+            "timeout": "P1D"
+          },
+          "metadata": {
+            "operationMetadataId": "9721a920-1aa0-49f9-951f-efb6db5a3a5c"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_productlotreviews",
+              "$select": "avtex_productlotreviewid",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Product_Lots')?['body/value']",
+          "actions": {
+            "List_rows:_Product_Lot_Shipment": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "930cce68-b77f-4b74-a469-5f214c69aeb4"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotshipments",
+                  "$select": "avtex_productlotshipmentid",
+                  "$filter": "_avtex_productlot_value eq '@{items('Apply_to_each')?['avtex_productlotreviewid']}'",
+                  "$top": 1
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Condition": {
+              "actions": {
+                "Apply_to_each_2": {
+                  "foreach": "@outputs('List_rows:_Product_Lot_Shipment')?['body/value']",
+                  "actions": {
+                    "Perform_a_bound_action": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "32a4434a-06a4-4aa3-b4a1-61dcb5e345ec"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "PerformBoundAction",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_productlotshipments",
+                          "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotShipmentManualRollupRecalculation",
+                          "recordId": "@items('Apply_to_each_2')?['avtex_productlotshipmentid']"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "01f2a569-bed4-4c37-8481-0845ca4aa05a"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_rows:_Product_Lot_Shipment": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "greater": [
+                  "@length(outputs('List_rows:_Product_Lot_Shipment')?['body/value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "5526ea6b-d5e1-4270-ad7f-10ac25a54f08"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Product_Lots": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "96264381-d0d2-4d1b-95fb-6b98c016c438"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
