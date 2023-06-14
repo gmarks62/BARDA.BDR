@@ -1,0 +1,578 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser1"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDAStagingASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        },
+        "Allowed File Extensions (avtex_AllowedFileExtensions)": {
+          "defaultValue": "[  {    \"FileType\": \"PDF\"  },  {    \"FileType\": \"XLS\"  },  {    \"FileType\": \"XLSX\"  },  {    \"FileType\": \"DOC\"  },  {    \"FileType\": \"DOCX\"  },  {    \"FileType\": \"XLT\"  },  {    \"FileType\": \"XLTX\"  },  {    \"FileType\": \"DOT\"  },  {    \"FileType\": \"DOTX\"  },  {    \"FileType\": \"PNG\"  },  {    \"FileType\": \"JPEG\"  },  {    \"FileType\": \"JPG\"  },  {    \"FileType\": \"GIF\"  },  {    \"FileType\": \"BMP\"  },  {    \"FileType\": \"PPT\"  } ]",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_AllowedFileExtensions"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_file_is_created_(properties_only)": {
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "a65d74d9-b8bf-4b39-8401-02dc3ff86b93"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline_1",
+              "operationId": "GetOnNewFileItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "6b06030e-ddd6-44c9-87b4-39712554c0f0",
+              "folderPath": "/avtex_technicaldocument"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Condition": {
+          "actions": {
+            "Set_variable:_Extension": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6314be3f-629c-4b22-88e8-0ec839c74050"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Extension",
+                "value": "@{substring(triggerOutputs()?['body/{FilenameWithExtension}'],add(1,indexOf(triggerOutputs()?['body/{FilenameWithExtension}'],'.')))}"
+              }
+            },
+            "Parse_JSON": {
+              "runAfter": {
+                "Set_variable:_Extension": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7de9465b-d8c1-44de-872b-abe03a1535e0"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@parameters('Allowed File Extensions (avtex_AllowedFileExtensions)')",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "FileType": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "FileType"
+                    ]
+                  }
+                }
+              }
+            },
+            "Apply_to_each": {
+              "foreach": "@body('Parse_JSON')",
+              "actions": {
+                "Append_to_array_variable": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "f3bb9b33-78ef-4b4c-8646-a037a23ca125"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "ExtensionArray",
+                    "value": "@toLower(items('Apply_to_each')['FileType'])"
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_JSON": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0d64c745-d14d-4ad1-8f19-c94a3a28b1c0"
+              },
+              "type": "Foreach"
+            },
+            "Condition_2": {
+              "actions": {},
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Delete_file": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "76de63ca-8ca4-44c0-8765-2114da634ef2"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_sharepointonline_1",
+                        "operationId": "DeleteFile",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                      },
+                      "parameters": {
+                        "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                        "id": "@triggerOutputs()?['body/{Identifier}']"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Add_a_new_row:_Task": {
+                    "runAfter": {
+                      "Apply_to_each_2": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "65581947-5b82-4631-9e97-5ede65c6f5ac"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "CreateRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "tasks",
+                        "item/subject": "File Upload on Submission: Threat Eliminated (@{triggerOutputs()?['body/{FullPath}']})",
+                        "item/description": "File Eliminated: @{triggerOutputs()?['body/{FilenameWithExtension}']}",
+                        "item/percentcomplete": 100,
+                        "item/prioritycode": 0
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Find_recycled_record": {
+                    "runAfter": {
+                      "Delete_file": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "9d84421c-c50d-4a9e-a5db-74631080e9ca"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_sharepointonline_1",
+                        "operationId": "HttpRequest",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                      },
+                      "parameters": {
+                        "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                        "parameters/method": "GET",
+                        "parameters/uri": "_api/web/recyclebin"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Parse_JSON_2": {
+                    "runAfter": {
+                      "Find_recycled_record": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "a88e946f-59a2-49b7-867d-71d6c521c1da"
+                    },
+                    "type": "ParseJson",
+                    "inputs": {
+                      "content": "@body('Find_recycled_record')",
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "d": {
+                            "type": "object",
+                            "properties": {
+                              "results": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "__metadata": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "type": "string"
+                                        },
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "Author": {
+                                      "type": "object",
+                                      "properties": {
+                                        "__deferred": {
+                                          "type": "object",
+                                          "properties": {
+                                            "uri": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "DeletedBy": {
+                                      "type": "object",
+                                      "properties": {
+                                        "__deferred": {
+                                          "type": "object",
+                                          "properties": {
+                                            "uri": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "AuthorEmail": {
+                                      "type": "string"
+                                    },
+                                    "AuthorName": {
+                                      "type": "string"
+                                    },
+                                    "DeletedByEmail": {
+                                      "type": "string"
+                                    },
+                                    "DeletedByName": {
+                                      "type": "string"
+                                    },
+                                    "DeletedDate": {
+                                      "type": "string"
+                                    },
+                                    "DeletedDateLocalFormatted": {
+                                      "type": "string"
+                                    },
+                                    "DirName": {
+                                      "type": "string"
+                                    },
+                                    "DirNamePath": {
+                                      "type": "object",
+                                      "properties": {
+                                        "__metadata": {
+                                          "type": "object",
+                                          "properties": {
+                                            "type": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "DecodedUrl": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "Id": {
+                                      "type": "string"
+                                    },
+                                    "ItemState": {
+                                      "type": "integer"
+                                    },
+                                    "ItemType": {
+                                      "type": "integer"
+                                    },
+                                    "LeafName": {
+                                      "type": "string"
+                                    },
+                                    "LeafNamePath": {
+                                      "type": "object",
+                                      "properties": {
+                                        "__metadata": {
+                                          "type": "object",
+                                          "properties": {
+                                            "type": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "DecodedUrl": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "Size": {
+                                      "type": "string"
+                                    },
+                                    "Title": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "__metadata",
+                                    "Author",
+                                    "DeletedBy",
+                                    "AuthorEmail",
+                                    "AuthorName",
+                                    "DeletedByEmail",
+                                    "DeletedByName",
+                                    "DeletedDate",
+                                    "DeletedDateLocalFormatted",
+                                    "DirName",
+                                    "DirNamePath",
+                                    "Id",
+                                    "ItemState",
+                                    "ItemType",
+                                    "LeafName",
+                                    "LeafNamePath",
+                                    "Size",
+                                    "Title"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Apply_to_each_2": {
+                    "foreach": "@body('Parse_JSON_2')?['d']?['results']",
+                    "actions": {
+                      "Condition_3": {
+                        "actions": {
+                          "Set_variable:_Recycle_Id": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "7c727b0f-ca36-4346-9634-96b19bdfa60c"
+                            },
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Recycle Id",
+                              "value": "@items('Apply_to_each_2')?['__metadata']?['id']"
+                            }
+                          },
+                          "Send_an_HTTP_request_to_SharePoint:_Delete_Recycled_Record": {
+                            "runAfter": {
+                              "Set_variable:_Recycle_Id": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "170d8ef0-0a85-416e-846d-dc58b0e06f6a"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_sharepointonline_1",
+                                "operationId": "HttpRequest",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                              },
+                              "parameters": {
+                                "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                                "parameters/method": "DELETE",
+                                "parameters/uri": "@replace(variables('Recycle Id'),parameters('Sharepoint URL (avtex_SharepointURL)'),'')",
+                                "parameters/headers": {
+                                  "Accept": "application/json;odata=verbose",
+                                  "Content-Type": "application/json;odata=verbose",
+                                  "IF-MATCH": "*"
+                                }
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        },
+                        "runAfter": {},
+                        "expression": {
+                          "and": [
+                            {
+                              "contains": [
+                                "@items('Apply_to_each_2')?['DirName']",
+                                "@substring(triggerOutputs()?['body/{Path}'],0,sub(length(triggerOutputs()?['body/{Path}']),1))"
+                              ]
+                            },
+                            {
+                              "equals": [
+                                "@items('Apply_to_each_2')?['Title']",
+                                "@triggerOutputs()?['body/{FilenameWithExtension}']"
+                              ]
+                            }
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "679743b6-35b4-4cf8-a77d-5fa0d829a655"
+                        },
+                        "type": "If"
+                      }
+                    },
+                    "runAfter": {
+                      "Parse_JSON_2": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "4985fabe-b80b-4540-a4c1-5f5633feb1e0"
+                    },
+                    "type": "Foreach",
+                    "runtimeConfiguration": {
+                      "concurrency": {
+                        "repetitions": 1
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "contains": [
+                  "@variables('ExtensionArray')",
+                  "@toLower(variables('Extension'))"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8572936c-ffea-4303-835c-1562f457b7d2"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Recycle_Id": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "contains": [
+              "@triggerOutputs()?['body/{FilenameWithExtension}']",
+              "."
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8f3effbd-0a16-4f24-9940-dd15d8792a59"
+          },
+          "type": "If"
+        },
+        "Initialize_variable:_Extension": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "5952c271-56a4-4e4f-b5ba-9b7728ecf396"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Extension",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_KeepFile": {
+          "runAfter": {
+            "Initialize_variable:_Extension": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "baad02e9-bd59-40ad-be6b-d9dbb34fdcb6"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "KeepFile",
+                "type": "boolean",
+                "value": true
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_ExtensionArray": {
+          "runAfter": {
+            "Initialize_variable:_KeepFile": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "affb5ae3-87e9-47be-b96f-570511394f91"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ExtensionArray",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Recycle_Id": {
+          "runAfter": {
+            "Initialize_variable:_ExtensionArray": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "74ec47f9-480c-4fdd-88b6-3a975f9c8e0b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Recycle Id",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
