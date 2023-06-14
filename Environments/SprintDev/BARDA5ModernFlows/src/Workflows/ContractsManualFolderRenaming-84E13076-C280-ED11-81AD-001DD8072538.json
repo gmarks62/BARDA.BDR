@@ -1,0 +1,316 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "invoker",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_9bb9a"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_765b3"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDACollaboration_SprintDev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDAInternalSharepoint",
+            "description": "BARDA Internal Sharepoint"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "1b36f6d4-c6cd-4433-9733-34d70eeb3fa9"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Contract ID",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your contract id",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "Folder Name",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your folder name",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "Old String",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter string to change",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_3": {
+                  "title": "New String",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter string replacement",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2",
+                "text_3"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_New_Folder_Name": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "5ad459bc-8c28-4315-be5a-f4929603d4b1"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "New Folder Name",
+                "type": "string",
+                "value": "@{replace(triggerBody()['text_1'],triggerBody()['text_2'],triggerBody()['text_3'])}"
+              }
+            ]
+          }
+        },
+        "Send_an_HTTP_request_to_SharePoint:_Rename_Collaboration_Folder": {
+          "runAfter": {
+            "Send_an_HTTP_request_to_SharePoint:_Rename_Dynamics_Folder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "28718aad-46c1-4318-a34a-d64da535433a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "HttpRequest",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{outputs('Get_a_row_by_ID:_Contract')?['body/avtex_contractnumber']}",
+              "parameters/method": "POST",
+              "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('Files/@{triggerBody()['text_1']}')/ListItemAllFields",
+              "parameters/headers": {
+                "ACCEPT": "application/json;odata=verbose",
+                "X-HTTP-METHOD": "MERGE",
+                "If-Match": "*"
+              },
+              "parameters/body": "{\n\"FileLeafRef\":\"@{variables('New Folder Name')}\"\n}"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Get_a_row_by_ID:_Contract": {
+          "runAfter": {
+            "Initialize_variable:_Dynamics_Parent_Folder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "aeca9772-3928-48a8-a1dc-8d92e9100bbe"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_contracts",
+              "recordId": "@triggerBody()['text']",
+              "$select": "avtex_contractnumber,avtex_name"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "List_rows:_Sharepoint_Sites": {
+          "runAfter": {
+            "Get_a_row_by_ID:_Contract": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fe828a1c-3de6-4d9c-ac14-3ac05df39ab5"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "sharepointsites",
+              "$select": "absoluteurl",
+              "$filter": "isdefault eq true",
+              "$top": 1
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Initialize_variable:_Dynamics_Sharepoint_Site": {
+          "runAfter": {
+            "Initialize_variable:_New_Folder_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c49847b8-89c5-4638-b7a9-66e45e05aa29"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dynamics Sharepoint Site",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Sharepoint_Sites')?['body/value']",
+          "actions": {
+            "Set_variable": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "96e42cfc-7faf-43f9-a637-d1109bf0ab35"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Dynamics Sharepoint Site",
+                "value": "@items('Apply_to_each')?['absoluteurl']"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Sharepoint_Sites": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "64c79f50-9928-4d09-9073-fac67fee3f24"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable:_Dynamics_Parent_Folder": {
+          "runAfter": {
+            "Initialize_variable:_Dynamics_Sharepoint_Site": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7d19579b-3b61-4831-96bf-6ff537fa736e"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dynamics ParentFolder",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Set_variable:_Dynamics_Parent_Folder": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9c0719c1-7a84-4aa7-b82e-c20beefd4e24"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Dynamics ParentFolder",
+            "value": "@{concat(outputs('Get_a_row_by_ID:_Contract')?['body/avtex_name'],'_',toUpper(replace(triggerBody()['text'],'-','')))}"
+          }
+        },
+        "Send_an_HTTP_request_to_SharePoint:_Rename_Dynamics_Folder": {
+          "runAfter": {
+            "Set_variable:_Dynamics_Parent_Folder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6d46d9b2-cc17-476e-b315-167422911261"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "HttpRequest",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@variables('Dynamics Sharepoint Site')",
+              "parameters/method": "POST",
+              "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('avtex_contract/@{variables('Dynamics ParentFolder')}/@{triggerBody()['text_1']}')/ListItemAllFields",
+              "parameters/headers": {
+                "ACCEPT": "application/json;odata=verbose",
+                "X-HTTP-METHOD": "MERGE",
+                "If-Match": "*"
+              },
+              "parameters/body": "{\n\"FileLeafRef\":\"@{variables('Dynamics ParentFolder')}/@{variables('New Folder Name')}\"\n}"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

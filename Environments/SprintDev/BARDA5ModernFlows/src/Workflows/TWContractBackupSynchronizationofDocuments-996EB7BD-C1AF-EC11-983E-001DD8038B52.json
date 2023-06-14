@@ -1,0 +1,942 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_609a0"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_5a3e4"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        },
+        "BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDACollaboration_SprintDev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDAInternalSharepoint",
+            "description": "BARDA Internal Sharepoint"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Hour",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "startTime": "2022-03-29T14:00:00Z"
+          },
+          "metadata": {
+            "operationMetadataId": "b577aae1-5b7d-4e65-a80b-aa57b7ee0b48"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "List_rows:_Document_Logs": {
+          "runAfter": {
+            "Initialize_variable:_CopyFirstAttemptSuccess": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "78d4aaeb-356e-47b7-a1ed-19c4ad5a2b32"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_documentlogs",
+              "$filter": "avtex_processedon eq null and avtex_entityname eq 'avtex_contract'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_DocumentLog": {
+          "foreach": "@outputs('List_rows:_Document_Logs')?['body/value']",
+          "actions": {
+            "List_rows:_Contract": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2da0a17e-e386-4f82-9c29-85563cc8412a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_contracts",
+                  "$select": "avtex_name,avtex_contractnumber",
+                  "$filter": "avtex_contractid eq '@{items('Apply_to_each_DocumentLog')?['avtex_entityid']}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "description": "Could've use Get By RowId but it fails if the contract has been deleted"
+            },
+            "Apply_to_each": {
+              "foreach": "@outputs('List_rows:_Contract')?['body/value']",
+              "actions": {
+                "Set_variable:_MainFolder": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "1d9b5661-f2db-4801-9294-f65ec06d9819"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "MainFolder",
+                    "value": "@{items('Apply_to_each')?['avtex_name']}_@{toUpper(replace(items('Apply_to_each_DocumentLog')?['avtex_entityid'],'-',''))}"
+                  }
+                },
+                "Set_variable:_InternalFolder": {
+                  "runAfter": {
+                    "Set_variable:_MainFolder": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "127cc22f-ec8a-4c7b-9e18-6051a51207a6"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "InternalFolder",
+                    "value": "@items('Apply_to_each')?['avtex_name']"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Contract": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6bddcef4-8c80-418a-9a52-fe3eb21f2257"
+              },
+              "type": "Foreach"
+            },
+            "Condition": {
+              "actions": {
+                "Parse_JSON": {
+                  "runAfter": {
+                    "Send_an_HTTP_request_to_SharePoint:_Get_File": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "49dc355b-1cca-48eb-9cad-07a95776b2ab"
+                  },
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_File')",
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "d": {
+                          "type": "object",
+                          "properties": {
+                            "__metadata": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "uri": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "Author": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "CheckedOutByUser": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "EffectiveInformationRightsManagementSettings": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "InformationRightsManagementSettings": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "ListItemAllFields": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "LockedByUser": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "ModifiedBy": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "Properties": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "VersionEvents": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "Versions": {
+                              "type": "object",
+                              "properties": {
+                                "__deferred": {
+                                  "type": "object",
+                                  "properties": {
+                                    "uri": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "CheckInComment": {
+                              "type": "string"
+                            },
+                            "CheckOutType": {
+                              "type": "integer"
+                            },
+                            "ContentTag": {
+                              "type": "string"
+                            },
+                            "CustomizedPageStatus": {
+                              "type": "integer"
+                            },
+                            "ETag": {
+                              "type": "string"
+                            },
+                            "Exists": {
+                              "type": "boolean"
+                            },
+                            "IrmEnabled": {
+                              "type": "boolean"
+                            },
+                            "Length": {
+                              "type": "string"
+                            },
+                            "Level": {
+                              "type": "integer"
+                            },
+                            "LinkingUri": {},
+                            "LinkingUrl": {
+                              "type": "string"
+                            },
+                            "MajorVersion": {
+                              "type": "integer"
+                            },
+                            "MinorVersion": {
+                              "type": "integer"
+                            },
+                            "Name": {
+                              "type": "string"
+                            },
+                            "ServerRelativeUrl": {
+                              "type": "string"
+                            },
+                            "TimeCreated": {
+                              "type": "string"
+                            },
+                            "TimeLastModified": {
+                              "type": "string"
+                            },
+                            "Title": {},
+                            "UIVersion": {
+                              "type": "integer"
+                            },
+                            "UIVersionLabel": {
+                              "type": "string"
+                            },
+                            "UniqueId": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "Apply_to_each_2": {
+                  "foreach": "@outputs('List_rows:_Contract')?['body/value']",
+                  "actions": {
+                    "Copy_file": {
+                      "runAfter": {
+                        "Set_variable:_CopyFirstAttemptSuccess": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "292e79ae-a9eb-4631-9cfb-956938b8a86e"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline",
+                          "operationId": "CopyFileAsync",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
+                        "parameters": {
+                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/sourceFileId": "@concat('avtex_contract/',variables('MainFolder'),'/',items('Apply_to_each_DocumentLog')?['avtex_foldername'],items('Apply_to_each_DocumentLog')?['avtex_filename'])",
+                          "parameters/destinationDataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_2')?['avtex_contractnumber']}",
+                          "parameters/destinationFolderPath": "@substring(concat('Files/',items('Apply_to_each_DocumentLog')?['avtex_foldername']),0,sub(length(concat('Files/',items('Apply_to_each_DocumentLog')?['avtex_foldername'])),1))",
+                          "parameters/nameConflictBehavior": 1
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "description": "old file to copy: concat('avtex_contract/',variables('MainFolder'),'/',items('Apply_to_each_DocumentLog')?['avtex_foldername'],variables('Encoded_Filename'))"
+                    },
+                    "Set_variable:_CopyFirstAttemptSuccess": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "a1b6355d-2f31-4452-89c2-264eb6ed5d7e"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CopyFirstAttemptSuccess",
+                        "value": true
+                      }
+                    },
+                    "Set_variable:_CopyFirstAttemptSuccess_to_False_if_previous_fails": {
+                      "runAfter": {
+                        "Copy_file": [
+                          "Failed"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "2ed3bb9e-2aa8-44d0-9c34-294f1db21984"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "CopyFirstAttemptSuccess",
+                        "value": false
+                      }
+                    },
+                    "Check_if_we_need_to_overwrite_fault_tolerance": {
+                      "actions": {
+                        "Delay_5_seconds": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "c9c6ddc5-cffc-4f26-bfc9-73947a1f1a75"
+                          },
+                          "type": "Wait",
+                          "inputs": {
+                            "interval": {
+                              "count": 2,
+                              "unit": "Second"
+                            }
+                          }
+                        },
+                        "Send_an_HTTP_request:_Check_if_file_was_in_fact_copied": {
+                          "runAfter": {
+                            "Delay_5_seconds": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3cae0e12-2166-4de4-a42f-84b5c6fa9ef8"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_2')?['avtex_contractnumber']}",
+                              "parameters/method": "GET",
+                              "parameters/uri": "_api/Web/GetFileByServerRelativePath(decodedurl='@{variables('TargetFilePath')}')",
+                              "parameters/headers": {
+                                "Accept": "application/json;odata=verbose",
+                                "Content-Type": "application/json;odata=verbose"
+                              }
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Parse_JSON_-_Verify_File_Copy": {
+                          "runAfter": {
+                            "Send_an_HTTP_request:_Check_if_file_was_in_fact_copied": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "cab0d64b-4609-427f-9cc0-eee281eda066"
+                          },
+                          "type": "ParseJson",
+                          "inputs": {
+                            "content": "@body('Send_an_HTTP_request:_Check_if_file_was_in_fact_copied')",
+                            "schema": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "integer"
+                                },
+                                "message": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "errors": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Condition_2": {
+                          "actions": {
+                            "Override_Failure": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "d6f18a79-0794-4dcd-905e-01a36ccf2c2e"
+                              },
+                              "type": "SetVariable",
+                              "inputs": {
+                                "name": "CopyFirstAttemptSuccess",
+                                "value": true
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "Parse_JSON_-_Verify_File_Copy": [
+                              "Succeeded"
+                            ]
+                          },
+                          "expression": {
+                            "and": [
+                              {
+                                "not": {
+                                  "equals": [
+                                    "@body('Parse_JSON_-_Verify_File_Copy')?['status']",
+                                    400
+                                  ]
+                                }
+                              },
+                              {
+                                "not": {
+                                  "equals": [
+                                    "@body('Parse_JSON_-_Verify_File_Copy')?['status']",
+                                    404
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "919da203-e95f-4c70-a393-b524aeed7f93"
+                          },
+                          "type": "If"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable:_TargetFilePath": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": {
+                        "equals": [
+                          "@variables('CopyFirstAttemptSuccess')",
+                          false
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "5ceb7eb4-dea2-4eed-8bc8-e918914f4fa1"
+                      },
+                      "type": "If"
+                    },
+                    "Set_variable:_TargetFilePath": {
+                      "runAfter": {
+                        "Set_variable:_CopyFirstAttemptSuccess_to_False_if_previous_fails": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "3f7ea053-5d76-4d3e-8e0d-5676ce259e76"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "TargetFilePath",
+                        "value": "@{uriPath(concat(parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)'),'/',items('Apply_to_each_2')?['avtex_contractnumber']))}/@{concat('Files/',items('Apply_to_each_DocumentLog')?['avtex_foldername'])}@{variables('Encoded_Filename')}"
+                      }
+                    },
+                    "Condition_3": {
+                      "actions": {
+                        "Send_an_HTTP_request_to_SharePoint": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "3cae0e12-2166-4de4-a42f-84b5c6fa9ef8"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_2')?['avtex_contractnumber']}",
+                              "parameters/method": "POST",
+                              "parameters/uri": "_api/Web/GetFileByServerRelativePath(decodedurl='@{variables('TargetFilePath')}')/ListItemAllFields",
+                              "parameters/headers": {
+                                "Accept": "application/json;odata=verbose",
+                                "Content-Type": "application/json;odata=verbose",
+                                "X-HTTP-Method": "PATCH",
+                                "If-Match": "*"
+                              },
+                              "parameters/body": "{\n'__metadata':{'type':'SP.ListItem'} , \n'Documents_x0020_Uploaded_x0020_By': '@{items('Apply_to_each_DocumentLog')?['avtex_uploadedby']}' \n}"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Check_if_we_need_to_overwrite_fault_tolerance": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": {
+                        "equals": [
+                          "@variables('CopyFirstAttemptSuccess')",
+                          true
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d4a451a6-7160-4987-a341-afa7d9d3f891"
+                      },
+                      "type": "If"
+                    }
+                  },
+                  "runAfter": {
+                    "Parse_JSON": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "dc703d55-f3c0-4ad5-84fa-2af13e12d3de"
+                  },
+                  "type": "Foreach",
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": 1
+                    }
+                  }
+                },
+                "Set_variable:_Encoded_Filename": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "61f1c24e-ca73-448f-b90e-0c908efdc23c"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Encoded_Filename",
+                    "value": "@{replace(items('Apply_to_each_DocumentLog')?['avtex_filename'],variables('SingleQuote'),concat(variables('SingleQuote'),variables('SingleQuote')))}"
+                  }
+                },
+                "Send_an_HTTP_request_to_SharePoint:_Get_File": {
+                  "runAfter": {
+                    "Set_variable:_Encoded_Filename": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d2b4af08-0f28-4a14-bf66-0e5a50ccb9a4"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "HttpRequest",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                      "parameters/method": "GET",
+                      "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('avtex_contract/@{variables('MainFolder')}/@{items('Apply_to_each_DocumentLog')?['avtex_foldername']}')/Files('@{variables('Encoded_Filename')}')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Condition_4": {
+                  "actions": {
+                    "Clear_MainFolder": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "3d672ff9-3671-417b-b535-a9aeb233a810"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "MainFolder",
+                        "value": "@variables('EmptyString')"
+                      }
+                    },
+                    "Update_a_row:_DocumentLog_set_processed_date": {
+                      "runAfter": {
+                        "Clear_MainFolder": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "bbc0f938-a07f-414d-af8a-b05440dda677"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_documentlogs",
+                          "recordId": "@items('Apply_to_each_DocumentLog')?['avtex_documentlogid']",
+                          "item/avtex_processedon": "@utcNow()"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Apply_to_each_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "equals": [
+                      "@variables('CopyFirstAttemptSuccess')",
+                      true
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c3b96950-348a-45ad-91a4-497a16afaae2"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@empty(variables('MainFolder'))",
+                    true
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "a89f13a3-fd8d-4c24-aee7-9b8442fc3375"
+              },
+              "type": "If"
+            },
+            "Delay_-_1_second": {
+              "runAfter": {
+                "Condition": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "edb2dbd6-0083-4418-bfda-a2b1391d6ebf"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 1,
+                  "unit": "Second"
+                }
+              },
+              "description": "Force a max of 60 synchronizations per minute. 5K backlog would resolve in about 2 hours"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Document_Logs": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ddab961a-f50f-4f78-ba56-4aa8d545a509"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          }
+        },
+        "Initialize_variable:_MainFolder": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "757ae99c-fc63-4cd8-98b9-b01d6e44c0c8"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "MainFolder",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_EmptyString": {
+          "runAfter": {
+            "Initialize_variable:_InternalFolder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c2c43bd1-01c9-416f-80e8-215c68e7bda7"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "EmptyString",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_InternalFolder": {
+          "runAfter": {
+            "Initialize_variable:_MainFolder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e982d4f6-e4cc-42b5-8f60-0df4a04ef049"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "InternalFolder",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_TargetFilePath": {
+          "runAfter": {
+            "Initialize_variable:_EmptyString": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1bc713c6-2ff7-4c5f-86f3-0112323c54cc"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "TargetFilePath",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Encoded_Filename": {
+          "runAfter": {
+            "Initialize_variable:_TargetFilePath": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9e8cf1fd-c6c4-4db5-9342-5d54d8f8371b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Encoded_Filename",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_SingleQuote": {
+          "runAfter": {
+            "Initialize_variable:_Encoded_Filename": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "634f2a0b-8ccb-40f6-ac6b-dee74523f834"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "SingleQuote",
+                "type": "string",
+                "value": "'"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_CopyFirstAttemptSuccess": {
+          "runAfter": {
+            "Initialize_variable:_SingleQuote": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4d181ecf-e027-4993-b808-4b50645de367"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "CopyFirstAttemptSuccess",
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "Variable to address SharePoint issue with copy file. Sometimes, it claims that it failed when in reality it succeeded."
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
