@@ -1,0 +1,433 @@
+{
+  "properties": {
+    "connectionReferences": {},
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "dd990b67-c667-42d4-ada1-a3f70c62ae49"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "method": "POST"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Message_Name": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f53ff611-e06b-4b5b-8b10-faf1c167bf44"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Message Name",
+                "type": "string",
+                "value": "@{triggerBody()?['MessageName']}"
+              }
+            ]
+          }
+        },
+        "Apply_to_each_Input_Parameter": {
+          "foreach": "@triggerBody()?['InputParameters']",
+          "actions": {
+            "Switch": {
+              "runAfter": {},
+              "cases": {
+                "Case": {
+                  "case": "Target",
+                  "actions": {
+                    "Set_variable:_Target_Name": {
+                      "runAfter": {},
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Target Name",
+                        "value": "@{items('Apply_to_each_Input_Parameter')?['value']?['LogicalName']}"
+                      }
+                    },
+                    "Is_a_FOIA_Request": {
+                      "actions": {
+                        "Set_variable:_FOIA_Request_ID": {
+                          "runAfter": {},
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "FOIA Request ID",
+                            "value": "@{items('Apply_to_each_Input_Parameter')?['value']?['Id']}"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable:_Target_Name": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": {
+                        "equals": [
+                          "@variables('Target Name')",
+                          "avtex_foiarequest"
+                        ]
+                      },
+                      "type": "If"
+                    }
+                  }
+                },
+                "Case_2": {
+                  "case": "Relationship",
+                  "actions": {
+                    "Set_variable:_Relationship_Name": {
+                      "runAfter": {},
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Relationship Name",
+                        "value": "@{items('Apply_to_each_Input_Parameter')?['value']?['SchemaName']}"
+                      }
+                    }
+                  }
+                },
+                "Case_3": {
+                  "case": "RelatedEntities",
+                  "actions": {
+                    "Apply_to_each_Related_Entity": {
+                      "foreach": "@items('Apply_to_each_Input_Parameter')?['value']",
+                      "actions": {
+                        "Set_variable:_Entity_Name": {
+                          "runAfter": {},
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Entity Name",
+                            "value": "@{items('Apply_to_each_Related_Entity')?['LogicalName']}"
+                          }
+                        },
+                        "Condition": {
+                          "actions": {
+                            "Set_variable:_Related_Entities": {
+                              "runAfter": {},
+                              "type": "SetVariable",
+                              "inputs": {
+                                "name": "Related Entities",
+                                "value": "@variables('Entity Name')"
+                              }
+                            },
+                            "Is_Relationship_to_User": {
+                              "actions": {
+                                "Set_variable:_System_User_ID": {
+                                  "runAfter": {},
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "System User ID",
+                                    "value": "@{items('Apply_to_each_Related_Entity')?['Id']}"
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "Set_variable:_Related_Entities": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "expression": {
+                                "equals": [
+                                  "@variables('Related Entities')",
+                                  "systemuser"
+                                ]
+                              },
+                              "type": "If"
+                            }
+                          },
+                          "runAfter": {
+                            "Set_variable:_Entity_Name": [
+                              "Succeeded"
+                            ]
+                          },
+                          "expression": {
+                            "equals": [
+                              "@variables('Entity Name')",
+                              "systemuser"
+                            ]
+                          },
+                          "type": "If"
+                        }
+                      },
+                      "runAfter": {},
+                      "type": "Foreach"
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              },
+              "expression": "@items('Apply_to_each_Input_Parameter')?['key']",
+              "metadata": {
+                "operationMetadataId": "c4a740e9-6dd2-462a-83ca-4310f30e6a99"
+              },
+              "type": "Switch"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Output": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fdac0259-793e-408b-be7a-faab435f9ba5"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable:_Target_Name": {
+          "runAfter": {
+            "Initialize_variable:_Message_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5881cd00-a52d-4eb5-afd4-da0e2c3fd2af"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Target Name",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Relationship_Name": {
+          "runAfter": {
+            "Initialize_variable:_Target_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "634d91da-d7a3-4b3b-9c1f-0715d38dc4c7"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Relationship Name",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Related_Entities": {
+          "runAfter": {
+            "Initialize_variable:_Relationship_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "59887602-52a5-4d09-a2a7-56fce0bab062"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Related Entities",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_FOIA_Request_ID": {
+          "runAfter": {
+            "Initialize_variable:_Related_Entities": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1ea57c15-0931-4921-8696-249c33f4b5df"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FOIA Request ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_System_User_ID": {
+          "runAfter": {
+            "Initialize_variable:_FOIA_Request_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "821dc13e-4722-409a-9045-3043f27b0415"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "System User ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Entity_Name": {
+          "runAfter": {
+            "Initialize_variable:_System_User_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3f0c042a-b7a8-48f4-8999-27aebbd6d4be"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Entity Name",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Output": {
+          "runAfter": {
+            "Initialize_variable:_Entity_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "38167d81-e74f-40f9-8e10-66b34a1a0f94"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Output",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Set_variable:_Output": {
+          "runAfter": {
+            "Apply_to_each_Input_Parameter": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "197cd006-fe83-49de-b8be-f27567d1e7ab"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Output",
+            "value": "{\n  \"Action\": @{variables('Message Name')},\n  \"Target\": @{variables('Target Name')},\n  \"RelationshipName\": @{variables('Relationship Name')},\n  \"Related\": @{variables('Related Entities')},\n  \"TargetId\": @{variables('FOIA Request ID')},\n  \"UserID\": @{variables('System User ID')}\n}"
+          }
+        },
+        "Are_we_on_target": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "fb927327-4e3e-4290-81fc-8f6486ec73fc"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "f846bac8-26e5-ed11-a7c6-001dd8070a7e"
+                },
+                "body": {
+                  "text": "@variables('System User ID')",
+                  "text_1": "@variables('FOIA Request ID')",
+                  "text_2": "@variables('Relationship Name')",
+                  "text_3": "@variables('Message Name')"
+                }
+              }
+            },
+            "Response": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c79d6021-7c5b-4049-a7cd-0b02cc1545d2"
+              },
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 200,
+                "body": "SUCCESS"
+              }
+            }
+          },
+          "runAfter": {
+            "Set_variable:_Output": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Terminate": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "15e60808-c05c-451c-a0ec-d32739619010"
+                },
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Cancelled"
+                }
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@variables('Target Name')",
+                  "avtex_foiarequest"
+                ]
+              },
+              {
+                "equals": [
+                  "@variables('Related Entities')",
+                  "systemuser"
+                ]
+              },
+              {
+                "or": [
+                  {
+                    "equals": [
+                      "@variables('Relationship Name')",
+                      "avtex_foiarequest_NN_systemuser_CO"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@variables('Relationship Name')",
+                      "avtex_foiarequest_NN_systemuser_COR"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4f124e94-73c8-457a-8dda-ce2a4ca7e2e2"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
