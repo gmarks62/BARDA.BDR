@@ -39,23 +39,17 @@ namespace SecurityRole
                 List<string> allowedRoles = new List<string>();
 
                 string rolesAllowed = GetConfigDataString(_pluginConfiguration, "Roles_Allowed");
-                if (!string.IsNullOrEmpty(rolesAllowed))
+                string[] roles = rolesAllowed.Split(',');
+                if (roles.Length > 0)
                 {
-                    string[] roles = rolesAllowed.Split(',');
-                    if (roles.Length > 0)
+                    foreach (string role in roles)
                     {
-                        foreach (string role in roles)
-                        {
-                            allowedRoles.Add(role);
-                        }
+                        allowedRoles.Add(role);
                     }
                 }
-                else
-                {
-                    //6351
-                    allowedRoles.Add("BARDA DocS Admin Add-on Role");
-                    allowedRoles.Add("BARDA RQA User");
-                }
+                //    //6351
+                //    allowedRoles.Add("BARDA DocS Admin Add-on Role");
+                //    allowedRoles.Add("BARDA RQA User");
 
                 string currentRole = "";
                 // 6353 
