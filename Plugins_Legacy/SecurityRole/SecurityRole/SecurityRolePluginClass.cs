@@ -2,6 +2,7 @@
 using Microsoft.Xrm.Sdk.Query;
 using System;
 using System.Collections.Generic;
+using System.Xml; //6302
 
 namespace SecurityRole
 {
@@ -11,10 +12,18 @@ namespace SecurityRole
         private string _secureConfig = null;
         private string _unsecureConfig = null;
 
+        //6302
+        private XmlDocument _pluginConfiguration;
+
         public SecurityRolePluginClass(string unsecureConfig, string secureConfig)
         {
             _secureConfig = secureConfig;
             _unsecureConfig = unsecureConfig;
+
+            //6302
+            _pluginConfiguration = new XmlDocument();
+            _pluginConfiguration.LoadXml(unsecureConfig);
+            //6302
         }
         #endregion
         public void Execute(IServiceProvider serviceProvider)
@@ -28,8 +37,26 @@ namespace SecurityRole
             {
                 // 6351 - Add new role to track
                 List<string> allowedRoles = new List<string>();
-                allowedRoles.Add("BARDA DocS Admin Add-on Role");
-                allowedRoles.Add("BARDA RQA User");
+
+                string rolesAllowed = GetConfigDataString(_pluginConfiguration, "Roles_Allowed");
+                if (!string.IsNullOrEmpty(rolesAllowed))
+                {
+                    string[] roles = rolesAllowed.Split(',');
+                    if (roles.Length > 0)
+                    {
+                        foreach (string role in roles)
+                        {
+                            allowedRoles.Add(role);
+                        }
+                    }
+                }
+                else
+                {
+                    //6351
+                    allowedRoles.Add("BARDA DocS Admin Add-on Role");
+                    allowedRoles.Add("BARDA RQA User");
+                }
+
                 string currentRole = "";
                 // 6353 
                 Entity entity = new Entity();
@@ -105,5 +132,21 @@ namespace SecurityRole
         }
 
         #endregion
+
+        //6302
+        public static string GetConfigDataString(XmlDocument doc, string label)
+        {
+            return GetValueNode(doc, label);
+        }
+        private static string GetValueNode(XmlDocument doc, string key)
+        {
+            XmlNode node = doc.SelectSingleNode(String.Format("Settings/setting[@name='{0}']", key));
+            if (node != null)
+            {
+                return node.SelectSingleNode("value").InnerText;
+            }
+            return string.Empty;
+        }
+        //6302
     }
 }
