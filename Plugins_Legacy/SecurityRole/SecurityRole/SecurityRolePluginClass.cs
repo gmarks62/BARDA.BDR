@@ -38,6 +38,7 @@ namespace SecurityRole
                 // 6351 - Add new role to track
                 List<string> allowedRoles = new List<string>();
 
+                //6302
                 string rolesAllowed = GetConfigDataString(_pluginConfiguration, "Roles_Allowed");
                 string[] roles = rolesAllowed.Split(',');
                 if (roles.Length > 0)
@@ -46,7 +47,9 @@ namespace SecurityRole
                     {
                         allowedRoles.Add(role);
                     }
-                }
+                }                
+                //6302
+
                 //    //6351
                 //    allowedRoles.Add("BARDA DocS Admin Add-on Role");
                 //    allowedRoles.Add("BARDA RQA User");
@@ -54,7 +57,7 @@ namespace SecurityRole
                 string currentRole = "";
                 // 6353 
                 Entity entity = new Entity();
-                Entity newSecurityRoleAssociation = new Entity("avtex_securityroleassociation");
+                //Entity newSecurityRoleAssociation = new Entity("avtex_securityroleassociation"); //6302
                 if ((context.MessageName == "Associate" || context.MessageName == "Disassociate") && context.Stage == (int)PluginStages.PostOperation)
                 {
                     tracer.Trace("Started Security Role Operation: {0}", context.MessageName);
@@ -71,38 +74,49 @@ namespace SecurityRole
                             string relationshipName = ((Relationship)context.InputParameters["Relationship"]).SchemaName;
                             if (((EntityReferenceCollection)context.InputParameters["RelatedEntities"]).Count > 0)
                             {
-
-                                EntityReference relatedEntityReference = ((EntityReferenceCollection)context.InputParameters["RelatedEntities"])[0];
-                                tracer.Trace("Relates to: {0}", relatedEntityReference.LogicalName);
-                                if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is EntityReference
-                                    && relatedEntityReference.LogicalName == "role")
+                                foreach(EntityReference relatedEntityReferenceTest in ((EntityReferenceCollection)context.InputParameters["RelatedEntities"]))
                                 {
-                                    entity = service.Retrieve(relatedEntityReference.LogicalName, relatedEntityReference.Id, new ColumnSet(new string[] { "name" }));
-                                    foreach(var singleRole in allowedRoles)
-                                    {
-                                        if (entity.GetAttributeValue<string>("name").IndexOf(singleRole)>-1)
-                                        {
-                                            currentRole = singleRole;
-                                            break;
-                                        }
-                                    }
+                                    tracer.Trace("Testing Multiple");
 
-                                    if (relationshipName == "systemuserroles_association" && !string.IsNullOrEmpty(currentRole))
+                                    tracer.Trace("Relates to: {0}", relatedEntityReferenceTest.LogicalName);
+                                }
+
+                                foreach (EntityReference relatedEntityReference in ((EntityReferenceCollection)context.InputParameters["RelatedEntities"]))
+                                {
+                                    //EntityReference relatedEntityReference = ((EntityReferenceCollection)context.InputParameters["RelatedEntities"])[0];
+                                    tracer.Trace("Relates to: {0}", relatedEntityReference.LogicalName);
+                                    if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is EntityReference
+                                        && relatedEntityReference.LogicalName == "role")
                                     {
-                                        tracer.Trace("User added to '{0}'", currentRole);
-                                        newSecurityRoleAssociation.Attributes.Add("subject", string.Format("Role: '{1}'  a user was {0}d.", context.MessageName, currentRole));
-                                        newSecurityRoleAssociation.Attributes.Add("avtex_userid", new EntityReference() {LogicalName= targetEntityReference.LogicalName, Id= targetEntityReference.Id });
-                                        newSecurityRoleAssociation.Attributes.Add("avtex_securityroleid", new EntityReference() { LogicalName = relatedEntityReference.LogicalName, Id = relatedEntityReference.Id });
-                                        if (context.MessageName == "Associate")
+                                        entity = service.Retrieve(relatedEntityReference.LogicalName, relatedEntityReference.Id, new ColumnSet(new string[] { "name" }));
+                                        foreach (var singleRole in allowedRoles)
                                         {
-                                            newSecurityRoleAssociation.Attributes.Add("avtex_wasadded", true);
+                                            if (entity.GetAttributeValue<string>("name").IndexOf(singleRole) > -1)
+                                            {
+                                                currentRole = singleRole;
+                                                break;
+                                            }
                                         }
-                                        else
+
+                                        if (relationshipName == "systemuserroles_association" && !string.IsNullOrEmpty(currentRole))
                                         {
-                                            newSecurityRoleAssociation.Attributes.Add("avtex_wasadded", false);
+                                            Entity newSecurityRoleAssociation = new Entity("avtex_securityroleassociation");//6302
+
+                                            tracer.Trace("User added to '{0}'", currentRole);
+                                            newSecurityRoleAssociation.Attributes.Add("subject", string.Format("Role: '{1}'  a user was {0}d.", context.MessageName, currentRole));
+                                            newSecurityRoleAssociation.Attributes.Add("avtex_userid", new EntityReference() { LogicalName = targetEntityReference.LogicalName, Id = targetEntityReference.Id });
+                                            newSecurityRoleAssociation.Attributes.Add("avtex_securityroleid", new EntityReference() { LogicalName = relatedEntityReference.LogicalName, Id = relatedEntityReference.Id });
+                                            if (context.MessageName == "Associate")
+                                            {
+                                                newSecurityRoleAssociation.Attributes.Add("avtex_wasadded", true);
+                                            }
+                                            else
+                                            {
+                                                newSecurityRoleAssociation.Attributes.Add("avtex_wasadded", false);
+                                            }
+                                            service.Create(newSecurityRoleAssociation);
+                                            tracer.Trace("Trigger created.");
                                         }
-                                        service.Create(newSecurityRoleAssociation);
-                                        tracer.Trace("Trigger created.");
                                     }
                                 }
                             }
