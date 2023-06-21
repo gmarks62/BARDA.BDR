@@ -81,9 +81,10 @@ namespace SecurityRole
                                     tracer.Trace("Relates to: {0}", relatedEntityReferenceTest.LogicalName);
                                 }
 
+                                //6302
                                 foreach (EntityReference relatedEntityReference in ((EntityReferenceCollection)context.InputParameters["RelatedEntities"]))
                                 {
-                                    //EntityReference relatedEntityReference = ((EntityReferenceCollection)context.InputParameters["RelatedEntities"])[0];
+                                    //EntityReference relatedEntityReference = ((EntityReferenceCollection)context.InputParameters["RelatedEntities"])[0]; //6302
                                     tracer.Trace("Relates to: {0}", relatedEntityReference.LogicalName);
                                     if (context.InputParameters.Contains("Target") && context.InputParameters["Target"] is EntityReference
                                         && relatedEntityReference.LogicalName == "role")
