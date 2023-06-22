@@ -16,7 +16,6 @@ namespace FOIA_GetGatekeeperLead
     {
         #region Input Parameters        
         [Input("Default Gatekeeper Lead ID")]
-        [ReferenceTarget("avtex_defaultGatekeeperLeadID")]
         [RequiredArgument]
         public InArgument<string> DefaultGatekeeperLeadID { get; set; }
 
