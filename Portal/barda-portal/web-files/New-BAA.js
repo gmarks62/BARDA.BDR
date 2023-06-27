@@ -37,8 +37,16 @@ $(document).ready(function () {
 	makeRequired("avtex_firstname");
 	makeRequired("avtex_lastname");
 	makeRequired("avtex_emailaddress");
+    makeRequired("avtex_telephone1");
 	makeRequired("avtex_uscitizenship");
 	makeRequired("avtex_organization");
+	
+	markRequiredField("avtex_firstname");
+	markRequiredField("avtex_lastname");
+	markRequiredField("avtex_emailaddress");
+    markRequiredField("avtex_telephone1");
+	markRequiredField("avtex_uscitizenship");
+	markRequiredField("avtex_organization");
 	
 	
 });
@@ -179,4 +187,11 @@ function makeRequired(fieldName) {
     } catch (error) {
         errorHandler(error);
     }
+}
+
+function markRequiredField(fieldName) {
+    $("#" + fieldName)
+        .closest(".control")
+        .prev()
+        .addClass("required");
 }

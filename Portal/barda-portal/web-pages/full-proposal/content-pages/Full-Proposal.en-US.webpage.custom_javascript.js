@@ -92,7 +92,7 @@ window.setInterval(function () {
     var companyCostSum = 0;
     $("#sum-company").val(companyCostSum);
     $("table[data-name='budgetcategories'] td[data-attribute='avtex_companycost']").each(function () {
-        var rowDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+        var rowDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
         companyCostSum += parseFloat(rowDollarAmount);
         $("#sum-company").val(companyCostSum.toFixed(2));
     });
@@ -107,7 +107,7 @@ window.setInterval(function () {
     $("#sum-drive").val(driveCostSum);
     $("table[data-name='budgetcategories'] td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_budgetcategory") {
-            var rowDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+            var rowDriveDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
             driveCostSum += parseFloat(rowDriveDollarAmount);
             $("#sum-drive").val(driveCostSum.toFixed(2));
         }
@@ -122,7 +122,7 @@ window.setInterval(function () {
     var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
-        var rowSubDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+        var rowSubDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
         subcontractorsCompanyCostSum += parseFloat(rowSubDollarAmount);
         $("#sum-subcontractors-company").val(subcontractorsCompanyCostSum);
     });
@@ -136,7 +136,7 @@ window.setInterval(function () {
     var subcontractorsDriveCostSum = 0;
     $("td[data-attribute='avtex_drivecost']").each(function () {
         if (this.parentNode.getAttribute("data-entity") == "avtex_submissionsubcontractor") {
-            var rowSubDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
+            var rowSubDriveDollarAmount = $(this).text().split('$')[1].replace(/,/g, '');
             subcontractorsDriveCostSum += parseFloat(rowSubDriveDollarAmount);
             $("#sum-subcontractors-drive").val(subcontractorsDriveCostSum);
         }
@@ -214,17 +214,16 @@ function makeRequired(fieldName) {
             Requiredvalidator.style.display = "none";
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
-            Requiredvalidator.errormessage =
-              "&lt;a href='#" +
-              fieldName +
-              "_label'&gt;" + label +
-              " is a required field.&lt;/a&gt;";
+            Requiredvalidator.errormessage = (fieldName == "avtex_registeredsam" ?
+              "&lt;a href='#" + fieldName + "_label'&gt; Is your organization registered in SAM? A “Yes” response is a required field for full proposal submissions. &lt;/a&gt;" 
+              : "&lt;a href='#" + fieldName + "_label'&gt;" + label + " is a required field.&lt;/a&gt;");
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
                 if (fieldName == "avtex_registeredsam") {
                     if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
+                        $("#" + fieldName + "_label").text("Is your organization registered in SAM? A “Yes” response is a required field for full proposal submissions.")
                         return true;
                     }
                     else {
@@ -232,6 +231,17 @@ function makeRequired(fieldName) {
                         return false;
                     }
                 }
+                //validation for radio buttons
+				else if($("input[id^='" + fieldName + "']").attr("type") == "radio")
+				{
+					if($("input[id^='" + fieldName + "']:checked").length == 0){
+                        $("#" + fieldName + "_label").addClass("required-error");
+                        return false;
+                    } else {
+                        $("#" + fieldName + "_label").removeClass("required-error");
+                        return true;
+                    }
+				}
                 else {
                     if (value == null || value == "") {
                         $("#" + fieldName + "_label").addClass("required-error");
@@ -410,6 +420,24 @@ if (currentStage == "3") {
     $("#avtex_amountrequestedfromdrive").change(amountOnChage);
     setRequiredFieldsTab3();
     onProductTypeOnChange();
+
+    var solicitationText= "<div id='solicitationText'> ";
+ solicitationText+= "</br>";
+solicitationText+= "<h5>BAA-22-100-SOL-00003</h5>";
+solicitationText+= "<ul>";
+solicitationText+= "<li><strong>Primary solicitation - this option should be selected for all initial submissions.</strong>";
+solicitationText+= "<li>Awards may not exceed $750,000 USG funding.";
+solicitationText+= "</ul>";
+solicitationText+= "<h5>BAA-22-100-SOL-00003 Plus</h5>";
+solicitationText+= "<ul>";
+solicitationText+= "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
+solicitationText+= "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
+solicitationText+= "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
+solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA are anticipated to be in the $2 to $12 million range.";
+solicitationText+= "</ul>";
+solicitationText+= "</br>"; 
+solicitationText+= "</div>";  
+ $("#avtex_solicitation_label").after(solicitationText);
 }
 
 if (currentStage == "4") {
@@ -611,6 +639,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_name");
     makeNotRequired("avtex_primarycontact");
     makeNotRequired("avtex_technicalpoc");
+    makeNotRequired("avtex_hadmarketresearchcall");
     makeNotRequired("avtex_proposaldescription");
     makeNotRequired("avtex_amountrequestedfromdrive");
     makeNotRequired("avtex_costshareamount");
@@ -674,6 +703,7 @@ function validateSubmission() {
         makeRequired("avtex_primarycontact");
         makeRequired("avtex_technicalpoc");
         addFieldLengthValidation("avtex_proposaldescription", "Proposal Description", 100);
+        makeRequired("avtex_hadmarketresearchcall");
         makeRequired("avtex_proposaldescription");
         makeRequired("avtex_amountrequestedfromdrive");
         makeRequired("avtex_costshareamount");
@@ -767,7 +797,7 @@ function validateSubmission() {
         $("#avtex_submissionstatus").val('1');
         $("#avtex_submitteddate_datepicker_description")[0].value = getTodayDate("mdy");
         $("#avtex_submitteddate")[0].value = getTodayDate();
-        localStorage.setItem('saveclose', '1');
+        //localStorage.setItem('saveclose', '1');
     }
 }
 $(function () {
@@ -917,6 +947,7 @@ function setRequiredFieldsTab3() {
     markRequiredField("avtex_primarycontact");
     markRequiredField("avtex_proposedperiodofperformancestartdate");
     markRequiredField("avtex_proposedperiodsofperformanceenddate");
+    markRequiredField("avtex_hadmarketresearchcall");
     markRequiredField("avtex_proposaldescription");
     markRequiredField("avtex_keypersonnel");
     markRequiredField("avtex_keyorganizations");
@@ -934,7 +965,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
     }
 }
 
@@ -1457,16 +1488,16 @@ function setNoGovFundingSource() {
 
 function markRequiredField(fieldName) {
     $("#" + fieldName)
-     .closest(".control")
-     .prev()
-     .addClass("required");
+        .closest(".control")
+        .prevAll(".info")
+        .addClass("required");
 }
 
 function markNotRequiredField(fieldName) {
     $("#" + fieldName)
-      .closest(".control")
-      .prev()
-      .removeClass("required");
+        .closest(".control")
+        .prevAll("info")
+        .removeClass("required");
 }
 
 function setCurrencyField(fieldName) {
@@ -1514,7 +1545,7 @@ function monthDiff(d1, d2) {
 }
 
 function amountOnChage() {
-    debugger;
+    //debugger;
     var driveAmount = $("#avtex_amountrequestedfromdrive").val();
     var shareAmount = $("#avtex_costshareamount").val();
     if (driveAmount == "" && shareAmount == "") {
@@ -1585,7 +1616,7 @@ $("#titleError").hide();
 
 function makeRequiredSubgrid(subgrid, fieldName, labelDesc){
  try {
-     debugger;
+     //debugger;
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).prop("required", true);
             var label = $("#" + fieldName + "_label").html();
