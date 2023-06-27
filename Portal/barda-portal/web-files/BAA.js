@@ -259,6 +259,17 @@ function makeRequired(fieldName) {
                         return false;
                     }
                 }
+				//validation for radio buttons
+				else if($("input[id^='" + fieldName + "']").attr("type") == "radio")
+				{
+					if($("input[id^='" + fieldName + "']:checked").length == 0){
+                        $("#" + fieldName + "_label").addClass("required-error");
+                        return false;
+                    } else {
+                        $("#" + fieldName + "_label").removeClass("required-error");
+                        return true;
+                    }
+				}
                 else {
                     if (value == null || value == "") {
                         $("#" + fieldName + "_label").addClass("required-error");
@@ -280,7 +291,6 @@ function makeRequired(fieldName) {
 
 function makeRequiredSubgrid(subgrid, fieldName, labelDesc) {
     try {
-        debugger;
         if ($("#" + fieldName) != undefined && $("#" + fieldName).length > 0) {
             $("#" + fieldName).prop("required", true);
             var label = $("#" + fieldName + "_label").html();
@@ -706,6 +716,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_proposaldescription");
     makeNotRequired("avtex_fundingimpact");
     makeNotRequired("avtex_iptype");
+	makeNotRequired("avtex_hadmarketresearchcall");
     makeNotRequired("avtex_majorprojectdeliverable");
     makeNotRequired("avtex_projectdescription");
     makeNotRequired("avtex_projectcosts");
@@ -880,7 +891,7 @@ function validateSubmission() {
         }
             
         makeRequired("avtex_iptype");
-        
+        makeRequired("avtex_hadmarketresearchcall");
         
 
         makeRequiredSubgrid("KeyPersonnel", "avtex_keypersonnel", "Please provide a list of key personnel that would be involved in this project, if awarded");
@@ -900,7 +911,7 @@ function validateSubmission() {
         $("#avtex_submitteddate_datepicker_description")[0].value = getTodayDate("mdy");
         $("#avtex_submitteddate")[0].value = getTodayDate();
 
-        localStorage.setItem('saveclose', '1');
+        //localStorage.setItem('saveclose', '1');
         /*  $("#avtex_submittedbycontactid").val('{{ user.id}}');
           $("#avtex_submittedbycontactid_name").val('{{ user.fullname}}');
           $("#avtex_submittedbycontactid_entityname").val("contact");*/
@@ -1663,14 +1674,14 @@ function monthDiff(d1, d2) {
 function markRequiredField(fieldName) {
     $("#" + fieldName)
         .closest(".control")
-        .prev()
+        .prevAll(".info")
         .addClass("required");
 }
 
 function markNotRequiredField(fieldName) {
     $("#" + fieldName)
         .closest(".control")
-        .prev()
+        .prevAll("info")
         .removeClass("required");
 }
 
@@ -1732,6 +1743,7 @@ function setRequiredFieldsTab6() {
     markRequiredField("avtex_projectcosts");
     markRequiredField("avtex_keypersonnel");
     markRequiredField("avtex_keyorganizations");
+	markRequiredField("avtex_hadmarketresearchcall");
 }
 
 function setRequiredFieldsTab8() {
