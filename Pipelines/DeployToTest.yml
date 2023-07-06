@@ -1,0 +1,40 @@
+variables:
+  - name: Solutions
+    value: Barda1CodeBase,Barda2DataModel,Barda3Security,Barda4Workflows,Barda5ModernFlows,Barda6EvironmentVariables,Barda7EmailTemplates,Barda8Reports,Barda9DuplicateDetection
+
+resources:
+  repositories:
+  - repository: self
+    type: git
+    ref: refs/heads/Development
+    
+jobs:
+- job: Job_1
+  displayName: Import Solutions
+  pool:
+    vmImage: windows-2019  
+  steps:
+  - task: PowerPlatformToolInstaller@2
+    inputs:
+      DefaultVersion: true
+  - ${{ each sln in split(variables['Solutions'], ',') }}:
+    - task: PowerPlatformPackSolution@2
+      displayName: 'Pack Solution - ${{ sln }}'
+      inputs:
+        SolutionSourceFolder: UnpackedSolutions/${{ sln }}
+        #Need to tag zips with build # later
+        SolutionOutputFile: Solutions/${{ sln }}/${{ sln }}.zip
+    - task: PowerPlatformImportSolution@2
+      displayName: 'Import Solution - ${{ sln }}'
+      inputs:
+        authenticationType: PowerPlatformSPN
+        PowerPlatformSPN: Test - Sprint Deploy
+        # Environment: ${{ variables.Environment }}
+        SolutionInputFile: Solutions/${{ sln }}/${{ sln }}.zip
+        # ${{ if eq(${{ sln }}, BARDA10CustomControls) }}:
+        #   HoldingSolution: true
+        # ${{ else }}:
+        HoldingSolution: false 
+        UseDeploymentSettingsFile: true
+        DeploymentSettingsFile: DeploymentSettings/${{ sln }}.json
+        PublishCustomizationChanges: true
