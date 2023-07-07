@@ -30,6 +30,26 @@ namespace AbstractTechnicalReview
             try
             {
                 Entity entity = (Entity)context.InputParameters["Target"];
+                // 6367
+                if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Create")
+                {
+                    if (entity.Contains("avtex_submissionid") && entity["avtex_submissionid"] != null)
+                    {
+                        Entity submissionRecord = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_submissionid").LogicalName, 
+                            entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id, new ColumnSet(new string[] {"avtex_organizationid","avtex_submissionid"}));
+                        if (submissionRecord.Contains("avtex_organizationid") && submissionRecord["avtex_organizationid"] != null)
+                        { 
+                            entity["avtex_organization"] = new EntityReference(){LogicalName = submissionRecord.GetAttributeValue<EntityReference>("avtex_organizationid").LogicalName,
+                            Id = submissionRecord.GetAttributeValue<EntityReference>("avtex_organizationid").Id};
+                        }
+                        if (submissionRecord.Contains("avtex_submissionid") && submissionRecord["avtex_submissionid"] != null)
+                        {
+                            entity["avtex_submissionidtext"] = submissionRecord.GetAttributeValue<string>("avtex_submissionid");
+                        }
+                    }
+
+                }
+                // end 6367
                 if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create")
                 {
                     // 2274
