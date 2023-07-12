@@ -1,0 +1,213 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_609a0"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "df60b59b-f94c-4a3b-bca1-a1469c4890d7"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "AbstractId": {
+                  "type": "string"
+                },
+                "FullProposalId": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows:_PricipalObjectAccess": {
+          "runAfter": {
+            "Apply_to_each_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d802ab06-45ce-4bf4-a565-ce3db9abaa31"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "principalobjectaccessset",
+              "$select": "principalid",
+              "$filter": "objecttypecode eq 'av_submission' and objectid eq '@{triggerBody()?['AbstractId']}' and principaltypecode eq 'systemuser' and accessrightsmask eq 23"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_PricipalObjectAccess')?['body/value']",
+          "actions": {
+            "Perform_an_unbound_action": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "b770f016-b545-47b2-8b7b-eb47e96fcabe"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "actionName": "GrantAccess",
+                  "item/Target": "av_submissions(@{triggerBody()?['FullProposalId']})",
+                  "item/PrincipalAccess": {
+                    "Principal": {
+                      "systemuserid": "@{items('Apply_to_each')?['principalid']}",
+                      "@@odata.type": "Microsoft.Dynamics.CRM.systemuser"
+                    },
+                    "AccessMask": "ReadAccess,WriteAccess,AppendAccess,AppendToAccess"
+                  }
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_PricipalObjectAccess": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e51dc8e1-0aab-4feb-9a8a-d4e764dd892d"
+          },
+          "type": "Foreach"
+        },
+        "Response_success": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a83919a8-e7a5-4a26-a417-d0f14a268b51"
+          },
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "result": "success"
+            }
+          }
+        },
+        "Response_failure": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "07a2ef54-d8c9-4b05-94de-f20fc3565dd8"
+          },
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 400,
+            "body": {
+              "result": "failure"
+            }
+          }
+        },
+        "List_rows:_AbstractTech_Review": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "9d70b6c7-038a-4a86-89e0-5cd6a3fe6a18"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_abstracttechnicalreviews",
+              "$select": "_avtex_submissionid_value,avtex_name,_ownerid_value",
+              "$filter": "_avtex_submissionid_value eq '@{triggerBody()?['AbstractId']}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_2": {
+          "foreach": "@outputs('List_rows:_AbstractTech_Review')?['body/value']",
+          "actions": {
+            "Add_a_new_row:_Full_Proposal_Tech_Review": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "548294b1-abc5-4249-9709-17ac857eba84"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fullproposaltechnicalreviews",
+                  "item/avtex_SubmissionId@odata.bind": "av_submissions(@{triggerBody()?['FullProposalId']})",
+                  "item/avtex_name": "@concat('Full Proposal Review - ',items('Apply_to_each_2')?['_avtex_submissionid_value@OData.Community.Display.V1.FormattedValue'])",
+                  "item/ownerid@odata.bind": "systemusers(@{items('Apply_to_each_2')?['_ownerid_value']})"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_AbstractTech_Review": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7b32a5d8-0a61-4169-94c8-abd694b37003"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

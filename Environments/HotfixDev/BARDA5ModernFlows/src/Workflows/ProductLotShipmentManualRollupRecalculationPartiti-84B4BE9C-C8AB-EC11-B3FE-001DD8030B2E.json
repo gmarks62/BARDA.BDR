@@ -1,0 +1,284 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_609a0"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "406d06d4-0890-43a6-abff-7d2330517cfa"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Page_Number": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "e3450ed8-505e-4ed1-8371-3f2af4b05606"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Page Number",
+                "type": "integer",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Last_Page": {
+          "runAfter": {
+            "Initialize_variable:_Page_Number": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e8b80386-0a1a-4d00-a837-cf4c83ba966f"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Last Page",
+                "type": "integer",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "Do_until": {
+          "actions": {
+            "Check_if_anything_was_returned": {
+              "actions": {},
+              "runAfter": {
+                "List_rows:_Product_Lot_Shipment_2": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Set_variable": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "2a791c43-a9db-421b-9f93-bacc82010b6b"
+                    },
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Page Number",
+                      "value": 0
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "greater": [
+                  "@length(outputs('List_rows:_Product_Lot_Shipment_2')?['body/value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2299c264-1df5-4d34-994b-829e70cc026b"
+              },
+              "type": "If"
+            },
+            "Apply_to_each": {
+              "foreach": "@outputs('List_rows:_Product_Lot_Shipment')?['body/value']",
+              "actions": {
+                "Update_Product_Lot_Shipment:_Doses_Shipped-Received": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "bb1f44c3-97cf-4a84-92b9-3312a82db402"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_productlotshipments",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotShipmentManualRollupRecalculation",
+                      "recordId": "@items('Apply_to_each')?['avtex_productlotshipmentid']"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Product_Lot_Shipment": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "50ecda11-88ea-457f-8508-23cb9f5aa479"
+              },
+              "type": "Foreach",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 50
+                }
+              }
+            },
+            "Apply_to_each_2": {
+              "foreach": "@outputs('List_rows:_Product_Lot_Shipment')?['body/value']",
+              "actions": {
+                "Recalculate_Total_Doses_Accepted": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "2d826145-853c-4cca-b698-2a955b9e7cb2"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_productlotshipments",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotShipmentTotalDosesAcceptedRecal",
+                      "recordId": "@items('Apply_to_each_2')?['avtex_productlotshipmentid']"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "906962c5-d16e-49dc-a07c-125e0b2536ef"
+              },
+              "type": "Foreach",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 50
+                }
+              }
+            },
+            "Increment_variable": {
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12d55c6d-278d-4e90-91ff-a757df01775b"
+              },
+              "type": "IncrementVariable",
+              "inputs": {
+                "name": "Page Number",
+                "value": 1
+              }
+            },
+            "List_rows:_Product_Lot_Shipment_2": {
+              "runAfter": {
+                "Increment_variable": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1336a4b3-5ef8-47cf-981d-2e8dbebaac91"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotshipments",
+                  "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\" page=\"@{variables('Page Number')}\">\n  <entity name=\"avtex_productlotshipment\">\n    <attribute name=\"avtex_productlotshipmentid\" />\n    <filter type=\"and\">\n      <condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />\n      <condition attribute=\"avtex_productlot\" operator=\"not-null\"/>\n    </filter>\n  </entity>\n</fetch>"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "List_rows:_Product_Lot_Shipment": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "1336a4b3-5ef8-47cf-981d-2e8dbebaac91"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotshipments",
+                  "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\" page=\"@{variables('Page Number')}\">\n  <entity name=\"avtex_productlotshipment\">\n    <attribute name=\"avtex_productlotshipmentid\" />\n    <filter type=\"and\">\n      <condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />\n      <condition attribute=\"avtex_productlot\" operator=\"not-null\"/>\n    </filter>\n  </entity>\n</fetch>"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Last_Page": [
+              "Succeeded"
+            ]
+          },
+          "expression": "@or(equals(variables('Page Number'), 0), greater(variables('Page Number'), variables('Last Page')))",
+          "limit": {
+            "count": 5000,
+            "timeout": "P3D"
+          },
+          "metadata": {
+            "operationMetadataId": "59fdc93d-9c5e-4882-a9ca-b329159587bf"
+          },
+          "type": "Until"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

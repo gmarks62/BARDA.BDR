@@ -1,0 +1,232 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_6a570"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_DataverseConnectionReference-Dodd"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_Product:_Product_Name_value_is_modified": {
+          "metadata": {
+            "operationMetadataId": "ccf18043-b36d-4caa-82f2-9062d0fe9378"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_product",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_name",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "List_Funding_Action_Groups_rows_related_to_Product": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b7b02eca-1cf6-4ef1-ae6a-6332da2d7ac5"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_fundingactiongroups",
+              "$filter": "_avtex_productid_value eq @{triggerOutputs()?['body/avtex_productid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Funding_Action_Group_row": {
+          "foreach": "@outputs('List_Funding_Action_Groups_rows_related_to_Product')?['body/value']",
+          "actions": {
+            "Update_Funding_Action_Group_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "5ce44807-a404-4650-a74e-64f3875a986f"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fundingactiongroups",
+                  "recordId": "@items('Apply_to_each_Funding_Action_Group_row')?['avtex_fundingactiongroupid']",
+                  "item/avtex_refrunnamechange": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Funding_Action_Groups_rows_related_to_Product": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "70d45e42-c777-4307-b5b5-d31baf463b7c"
+          },
+          "type": "Foreach"
+        },
+        "List_Funding_Action_to_Product_rows_related_to_Product": {
+          "runAfter": {
+            "Apply_to_each_Funding_Action_Group_row": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ee74f3e6-c40b-4c3e-8f24-1e6a958ef19b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_fundingactiontoproducts",
+              "$filter": "_avtex_product_value eq @{triggerOutputs()?['body/avtex_productid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Funding_Action_to_Product_row": {
+          "foreach": "@outputs('List_Funding_Action_to_Product_rows_related_to_Product')?['body/value']",
+          "actions": {
+            "Update_Funding_Action_to_Product_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "709c39a5-8973-4429-a856-4db125835f01"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fundingactiontoproducts",
+                  "recordId": "@items('Apply_to_each_Funding_Action_to_Product_row')?['avtex_fundingactiontoproductid']",
+                  "item/avtex_refrunnamechange": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Funding_Action_to_Product_rows_related_to_Product": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "490fa8b8-5589-42af-a2dd-b54c6a920499"
+          },
+          "type": "Foreach"
+        },
+        "List_Product_to_Budget_Product_Type_rows_related_to_Product": {
+          "runAfter": {
+            "Apply_to_each_Funding_Action_to_Product_row": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c6eda9c8-24d3-4424-a3fd-5ec53ed117b8"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_producttobudgetproducttypes",
+              "$filter": "_avtex_productid_value eq @{triggerOutputs()?['body/avtex_productid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Product_to_Budget_Product_Type_row": {
+          "foreach": "@outputs('List_Product_to_Budget_Product_Type_rows_related_to_Product')?['body/value']",
+          "actions": {
+            "Update_Product_to_Budget_Product_Type_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "328eb22e-d6fd-4d17-9efe-983788932601"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_producttobudgetproducttypes",
+                  "recordId": "@items('Apply_to_each_Product_to_Budget_Product_Type_row')?['avtex_producttobudgetproducttypeid']",
+                  "item/avtex_refrunnamechange": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Product_to_Budget_Product_Type_rows_related_to_Product": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "182174af-2b60-4f70-8234-ffa613857849"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

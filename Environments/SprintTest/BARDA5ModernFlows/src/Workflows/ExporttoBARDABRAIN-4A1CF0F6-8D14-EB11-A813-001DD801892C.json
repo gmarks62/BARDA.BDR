@@ -1,0 +1,157 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_box_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedbox_1d1b6"
+        },
+        "api": {
+          "name": "shared_box"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Export Folder (avtex_ExportFolder)": {
+          "defaultValue": "/crm_to_bb/test",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ExportFolder",
+            "description": "Export Folder Location (Box)"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_record_is_created,_updated_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "99d03de5-3979-4488-8635-0f137989cebd"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "avtex_exportlog",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filterexpression": "avtex_body ne null and _avtex_parentorganizationid_value ne null",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Create_file": {
+          "runAfter": {},
+          "metadata": {
+            "/crm_to_bb/dev": "dev",
+            "operationMetadataId": "f32c63dc-2e5f-412a-8809-931836fb6589"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_box_1",
+              "operationId": "CreateFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_box"
+            },
+            "parameters": {
+              "folderPath": "@parameters('Export Folder (avtex_ExportFolder)')",
+              "name": "@triggerOutputs()?['body/avtex_filename']",
+              "body": "@triggerOutputs()?['body/avtex_body']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Get_type_'Export_Data'": {
+          "runAfter": {
+            "Create_file": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c4a35761-742f-4793-b850-7891f327ebaa"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_eventlogtypes",
+              "$filter": "avtex_name eq 'Export Data'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('Get_type_''Export_Data''')?['body/value']",
+          "actions": {
+            "Create_a_new_Event_Log": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "77745274-1a7b-4dae-ac8a-8f912f593df0"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogs",
+                  "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each')?['avtex_eventlogtypeid']}",
+                  "item/avtex_filename": "@outputs('Create_file')?['body/Name']",
+                  "item/avtex_message": "This is an automated message from the BARDA Dynamics 365 system to alert you that an export has failed. <br><br><span style=\"font-weight:bold;\">Dynamics Trace Log Message:</span>@{triggerOutputs()?['body/exceptiondetails']}",
+                  "item/avtex_name": "Export Data Failed: @{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Get_type_'Export_Data'": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7940783-a3ec-429a-a763-28e7d99a224a"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
