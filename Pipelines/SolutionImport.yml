@@ -1,12 +1,16 @@
 variables:
   - name: Solutions
-    value: Barda1CodeBase,Barda2DataModel,Barda3Security,Barda4Workflows,Barda5ModernFlows,Barda6EvironmentVariables,Barda7EmailTemplates,Barda8Reports,Barda9DuplicateDetection
+    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA6EvironmentVariables,BARDA7EmailTemplates,BARDA8Reports,BARDA9DuplicateDetection
+  - name: EnvironmentName
+    value: TestDeploy
+  - name: Environment
+    value: https://temptestdeploy.crm9.dynamics.com
 
 resources:
   repositories:
   - repository: self
     type: git
-    ref: refs/heads/WyattCarnes
+    ref: refs/heads/Development
     
 jobs:
 - job: Job_1
@@ -24,7 +28,7 @@ jobs:
         } else {
           $subfolders = foreach ($path in $paths) {
             $subfolders = $path -split "/"
-            $subfolders[2]
+            $subfolders[1]
           }
           $changeddirectories = $subfolders -join ","
           Write-Host "##vso[task.setvariable variable=changeddirectories;isoutput=true]$changeddirectories"
@@ -52,9 +56,8 @@ jobs:
       displayName: 'Pack Solution - ${{ sln }}'
       condition: contains(variables['solution_list'], '${{ sln }}')
       inputs:
-        SolutionSourceFolder: UnpackedSolutions/${{ sln }}
-        #Need to tag zips with build # later
-        SolutionOutputFile: Solutions/${{ sln }}/${{ sln }}.zip
+        SolutionSourceFolder: UnpackedSolutions/${{ sln }}/src
+        SolutionOutputFile: Solutions/${{ sln }}/${{ sln }}_$(Build.BuildNumber).zip
     - task: PowerPlatformImportSolution@2
       displayName: 'Import Solution - ${{ sln }}'
       condition: contains(variables['solution_list'], '${{ sln }}')
@@ -64,5 +67,5 @@ jobs:
         Environment: ${{ variables.Environment }}
         SolutionInputFile: Solutions/${{ sln }}/${{ sln }}.zip
         UseDeploymentSettingsFile: true
-        DeploymentSettingsFile: DeploymentSettings/${{ sln }}.json
+        DeploymentSettingsFile: DeploymentSettings/${{ variables.EnvironmentName }}.json
         PublishCustomizationChanges: true
