@@ -3,7 +3,7 @@ function LimitFileInputCharacters(){
     {
         var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ",", "@", "^", ")", "$", "=", "(", "+", "'", "[", "]"]
         var nomorethanoneinvalidCharacters = ["."];
-        $(".margin-addfile > .col-sm-9").prepend("<div>Please ensure files do not include any of the following invalid characters (" + invalidCharacters.join(' ') + ") and a single period.</div>");
+        $(".margin-addfile > .col-sm-9").prepend("<div><b>WARNING:</b> File names may not include periods or the following special characters " + invalidCharacters.join(' ') + "</div>");
         
 
         setInterval(() => {
@@ -50,7 +50,7 @@ function LimitFolderInputCharacters(){
         
 
         var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ".", ",", "@", "^", ")", "$", "=", "(", "+", "'", "[", "]"]
-        $("#FolderName").parent().prepend("<div>Please ensure folder name does not include any of the following invalid characters (" + invalidCharacters.join(' ') + ") and does not end with a space.</div>");
+        $("#FolderName").parent().prepend("<div><div><b>WARNING:</b> Folder names may not include periods or the following special characters " + invalidCharacters.join(' ') + "</div>");
         var showError = false;
 
         $("#FolderName").keyup(function(){
