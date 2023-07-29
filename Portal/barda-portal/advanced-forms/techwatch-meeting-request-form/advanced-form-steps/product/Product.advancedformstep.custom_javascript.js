@@ -10,7 +10,7 @@ $(document).ready(function () {
 
 //MCM links
 $('#TechWatch_Product_ThreatAreas').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/Request-BARDA-TechWatch-Meeting#twevaluation' id='trl_link' target='popup'>Active BARDA TechWatch Evaluation Areas</a>");
-$('#avtex_technologyreadinesslevel_entityname').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/trl' id='trl_link' target='popup'>Technical Readiness Level (TRL) Descriptions</a>");
+//$('#avtex_technologyreadinesslevel_entityname').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/trl' id='trl_link' target='popup'>Technical Readiness Level (TRL) Descriptions</a>");
 
   addFilters("avtex_mainproducttypeid", "TechWatch_ProductSubTypes", "avtex_producttypeid");
 addFilters("avtex_threatareagroupid", "TechWatch_Product_ThreatAreas", "avtex_threatareagroupid");

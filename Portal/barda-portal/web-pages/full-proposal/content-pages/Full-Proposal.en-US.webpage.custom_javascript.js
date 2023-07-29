@@ -231,17 +231,6 @@ function makeRequired(fieldName) {
                         return false;
                     }
                 }
-                //validation for radio buttons
-				else if($("input[id^='" + fieldName + "']").attr("type") == "radio")
-				{
-					if($("input[id^='" + fieldName + "']:checked").length == 0){
-                        $("#" + fieldName + "_label").addClass("required-error");
-                        return false;
-                    } else {
-                        $("#" + fieldName + "_label").removeClass("required-error");
-                        return true;
-                    }
-				}
                 else {
                     if (value == null || value == "") {
                         $("#" + fieldName + "_label").addClass("required-error");
@@ -420,8 +409,7 @@ if (currentStage == "3") {
     $("#avtex_amountrequestedfromdrive").change(amountOnChage);
     setRequiredFieldsTab3();
     onProductTypeOnChange();
-
-    var solicitationText= "<div id='solicitationText'> ";
+ var solicitationText= "<div id='solicitationText'> ";
  solicitationText+= "</br>";
 solicitationText+= "<h5>BAA-22-100-SOL-00003</h5>";
 solicitationText+= "<ul>";
@@ -438,6 +426,8 @@ solicitationText+= "</ul>";
 solicitationText+= "</br>"; 
 solicitationText+= "</div>";  
  $("#avtex_solicitation_label").after(solicitationText);
+
+
 }
 
 if (currentStage == "4") {
@@ -639,7 +629,6 @@ function clearRequiredFields() {
     makeNotRequired("avtex_name");
     makeNotRequired("avtex_primarycontact");
     makeNotRequired("avtex_technicalpoc");
-    makeNotRequired("avtex_hadmarketresearchcall");
     makeNotRequired("avtex_proposaldescription");
     makeNotRequired("avtex_amountrequestedfromdrive");
     makeNotRequired("avtex_costshareamount");
@@ -703,7 +692,6 @@ function validateSubmission() {
         makeRequired("avtex_primarycontact");
         makeRequired("avtex_technicalpoc");
         addFieldLengthValidation("avtex_proposaldescription", "Proposal Description", 100);
-        makeRequired("avtex_hadmarketresearchcall");
         makeRequired("avtex_proposaldescription");
         makeRequired("avtex_amountrequestedfromdrive");
         makeRequired("avtex_costshareamount");
@@ -797,7 +785,7 @@ function validateSubmission() {
         $("#avtex_submissionstatus").val('1');
         $("#avtex_submitteddate_datepicker_description")[0].value = getTodayDate("mdy");
         $("#avtex_submitteddate")[0].value = getTodayDate();
-        //localStorage.setItem('saveclose', '1');
+        localStorage.setItem('saveclose', '1');
     }
 }
 $(function () {
@@ -947,7 +935,6 @@ function setRequiredFieldsTab3() {
     markRequiredField("avtex_primarycontact");
     markRequiredField("avtex_proposedperiodofperformancestartdate");
     markRequiredField("avtex_proposedperiodsofperformanceenddate");
-    markRequiredField("avtex_hadmarketresearchcall");
     markRequiredField("avtex_proposaldescription");
     markRequiredField("avtex_keypersonnel");
     markRequiredField("avtex_keyorganizations");
@@ -1488,16 +1475,16 @@ function setNoGovFundingSource() {
 
 function markRequiredField(fieldName) {
     $("#" + fieldName)
-        .closest(".control")
-        .prevAll(".info")
-        .addClass("required");
+     .closest(".control")
+     .prev()
+     .addClass("required");
 }
 
 function markNotRequiredField(fieldName) {
     $("#" + fieldName)
-        .closest(".control")
-        .prevAll("info")
-        .removeClass("required");
+      .closest(".control")
+      .prev()
+      .removeClass("required");
 }
 
 function setCurrencyField(fieldName) {
