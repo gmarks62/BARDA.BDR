@@ -465,7 +465,7 @@ function loading() {
         // var link2 = "<li><a href='../EZBAA_Sample_Cost_Estimate.pdf' target='_blank'>EZ-BAA Sample Cost Estimate</a></li>";
         // var link3 = "<li><a href='../DRIVe_Therapeutic_WBS_Reference_Template.pdf' target='_blank'>DRIVe Therapeutic WBS Reference Template</a></li>";
         // var link4 = "<li><a href='../DRIVe_Diagnostics_and_Device_WBS_Reference_Template.pdf' target='_blank'>DRIVe Diagnostics and Device WBS Reference Template</a></li>";
-        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.phe.gov/about/amcg/BARDA-BAA/Pages/barda-baa-toolkit.aspx'>BARDA BAA Toolkit</a></div>");
+        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and White Paper, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, White Paper not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
         docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
         docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
@@ -877,7 +877,7 @@ function validateSubmission() {
         $("#avtex_submitteddate_datepicker_description")[0].value = getTodayDate("mdy");
         $("#avtex_submitteddate")[0].value = getTodayDate();
 
-        localStorage.setItem('saveclose', '1');
+        //localStorage.setItem('saveclose', '1');
         /*  $("#avtex_submittedbycontactid").val('{{ user.id}}');
           $("#avtex_submittedbycontactid_name").val('{{ user.fullname}}');
           $("#avtex_submittedbycontactid_entityname").val("contact");*/
