@@ -40,9 +40,7 @@ $(document).ready(function () {
             
             });
 
-      //countCharacterDescriptionFields();
-
-      techwatch_setFieldsOnChange();
+      countCharacterDescriptionFields();
 
 });  
 function addRequiredValidator(fieldName) {
@@ -58,10 +56,10 @@ function addRequiredValidator(fieldName) {
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;
             Requiredvalidator.controltovalidate = fieldName;
             Requiredvalidator.errormessage =
-              "<a href='#" +
+              "&lt;a href='#" +
               fieldName +
-              "_label'>" + label +
-              " is a required field.</a>";
+              "_label'&gt;" + label +
+              " is a required field.&lt;/a&gt;";
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
               var value = $("#" + fieldName).val();
@@ -83,7 +81,7 @@ function removeRequiredValidator(fieldName) {
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).closest(".control").prev().removeClass("required"); 
             $("#" + fieldName).prop("required", false);
-
+            
             for (i = 0; i < Page_Validators.length; i++) {
                 if (Page_Validators[i].id == "RequiredFieldValidator" + fieldName) {
                     Page_Validators.splice(i,1);
@@ -106,6 +104,19 @@ function setOrganization(id, name) {
     $("#avtex_organization_entityname").attr("value", "account");
     setCookie('tw_organization_id', id, 10);
 }
+
+function setBehalfOfOrganization(id, name){
+    if (name != null){
+        $("#avtex_onbehalfoforganization_name").attr("value", name);
+    }
+    if (id != null){
+        $("#avtex_onbehalfoforganization").attr("value", id);
+    }
+    $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
+
+}
+
+
 function about_SetFieldsOnChange(){ 
  $("#avtex_submittingonbehalfofanothercompany").change(onBehalfOfChange);
  onBehalfOfChange();
