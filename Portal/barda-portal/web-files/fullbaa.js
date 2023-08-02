@@ -9,7 +9,7 @@ var headerTxt = "";
 var organizationId = getUrlParameter('org');
 //Document Ready
 $(document).ready(function () {
-    var pageTitle = 'BAA Full Proposal : ' + $("#avtex_name").val();
+    var pageTitle = 'BAA Proposal : ' + $("#avtex_name").val();
     $("li.active").text(pageTitle);
     loading();
     $('#UpdateButton').before("<button class='save-button btn-default btn' type='button'>Save & Close</button>");
@@ -106,7 +106,7 @@ function loading() {
     {
         summaryTabIndex = 8;
     }
-    else if($("#avtex_proposaltype").val() == "857220001")
+    else if($("#avtex_proposaltype").val() == "857220005")
     {
         summaryTabIndex = 7;
     }
@@ -167,7 +167,7 @@ function loading() {
         site_setFieldsOnChange();       
         setRequiredFieldsTab3();
     }
-     //FULL PROPOSAL
+     //PROPOSAL
     if (currentStage == "4" ) {
 
         setRequiredFieldsTab4();
@@ -213,12 +213,12 @@ function loading() {
 
         setAddFilesDialogue();
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>BAA Full Proposal Document Templates</h3></div>")
+        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>BAA Proposal Document Templates</h3></div>")
         //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
        
-        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.phe.gov/about/amcg/BARDA-BAA/Pages/barda-baa-toolkit.aspx'>BARDA BAA Toolkit</a></div>");
-        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>The Full Proposal must be prepared in two separate Volumes as follows: Volume I Technical Proposal and Volume II Cost Proposal. ";
-        docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Full Proposal.";
+        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
+        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>The Proposal must be prepared in two separate Volumes as follows: Volume I Technical Proposal and Volume II Cost Proposal. ";
+        docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Proposal.";
         docTitle += "</br></br>Submission file format for the electronic copy: Each volume of the proposal must be submitted as a separate and searchable Portable Document File (PDF) compatible with Adobe Acrobat version 11 or earlier. Each individual file shall not exceed 10 megabytes of storage space."
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
 		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
@@ -464,7 +464,7 @@ function makeRequired(fieldName) {
                 "<a href='#" +
                 fieldName +
                 "_label'>" + label +
-                " A Yes response is required for Full Proposal submissions.</a>";
+                " A Yes response is required for Proposal submissions.</a>";
             }
             else{
                 Requiredvalidator.errormessage =
@@ -886,7 +886,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
     }
 }
 

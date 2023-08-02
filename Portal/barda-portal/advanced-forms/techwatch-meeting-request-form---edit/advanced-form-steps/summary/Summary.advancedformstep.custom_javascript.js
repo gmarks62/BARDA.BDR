@@ -27,7 +27,7 @@ $(document).ready(function () {
 
 //MCM links
 $('#Summary_ThreatAreas').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/Request-BARDA-TechWatch-Meeting#twevaluation' id='trl_link' target='popup'>Active BARDA TechWatch Evaluation Areas</a>");
-//$('#avtex_technologyreadinesslevel_entityname').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/App/Restricted/TRLGrid.html' id='trl_link' target='popup'>Technical Readiness Level (TRL) Descriptions</a>");
+$('#avtex_technologyreadinesslevel_entityname').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/App/Restricted/TRLGrid.html' id='trl_link' target='popup'>Technical Readiness Level (TRL) Descriptions</a>");
 
   summary_about_SetFieldsOnChange();
   summary_funding_SetFieldsOnChange();
@@ -35,7 +35,7 @@ $('#Summary_ThreatAreas').parents('.control').after("<a href='https://www.medica
   product_setOtherCheckboxOnChange();
   product_setExistingIndicationOnChange();
   product_addSubGridValidation("#Summary_ProductSubTypes","#Summary_Threat_Areas");
-  techwatch_setFieldsOnChange();
+  
   summary_SetFieldsOnChange();
   //Add Organization Link
    $('#avtex_organization').parents('.input-group').after("<a href='#' id='new_org_link' target='popup' onclick=\"window.open('../new-techwatch-org','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
