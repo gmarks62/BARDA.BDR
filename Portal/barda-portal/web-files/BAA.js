@@ -34,14 +34,18 @@ $(document).ready(function () {
     }
     else if ($("#avtex_proposaltype").val() == "857220003") {
         if ($("#avtex_submissionstatus").val() != "857220005") {
-            var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
-            window.location.replace("https://" + window.location.hostname + "/abstract-submitted?" + query);//rec="+'{{request.params.rec}}');
+            //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
+            window.location.replace("https://" + window.location.hostname + "/ez-baa");//rec="+'{{request.params.rec}}');
         }
         pageTitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
     }
     else if($("#avtex_proposaltype").val() == "857220004")
     {
         pageTitle = 'Market Research Abstract : ' + $("#avtex_name").val();
+		if ($("#avtex_submissionstatus").val() != "857220005") {
+            //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
+            window.location.replace("https://" + window.location.hostname + "/baa");//rec="+'{{request.params.rec}}');
+        }
     }
 
     $("li.active").text(pageTitle);
@@ -144,6 +148,7 @@ $(document).ready(function () {
     }
 	
 	$("#avtex_submitforreview").attr("checked", false);
+	$("#avtex_durationinmonths").attr("placeholder", "Calculated..");
 
 });
 
@@ -454,7 +459,14 @@ function loading() {
         }
 
         $("#UpdateButton").on("mouseover", function () {
-            $('#avtex_currentstep').val(currentStageInt + 1);
+            //Hack when removing the contact form, need to do this until updates are made for abstract as well!
+            if($("#avtex_proposaltype").val() == "857220004" && currentStageInt == 1)
+            {
+                $('#avtex_currentstep').val(currentStageInt + 2);
+            }
+            else{
+                $('#avtex_currentstep').val(currentStageInt + 1);
+            }
         });
         
 
@@ -475,6 +487,12 @@ function loading() {
         onOrganizationChange();
         setRequiredFieldsTab1();
 
+        //Hack for BAA until Abstract is updated
+        if($("#avtex_proposaltype").val() == "857220004")
+        {
+            contact_setFieldsOnChange();
+            setRequiredFieldsTab2();
+        }
     }
 
     if (currentStage == "2") {
