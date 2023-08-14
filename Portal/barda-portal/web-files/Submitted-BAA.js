@@ -50,9 +50,15 @@ $(document).ready(function () {
     if (currentStep == "1") {
         hideshowsteps(1);
     }
-    $('fieldset:visible legend').hide();
-    $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
-    $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
+    //$('fieldset:visible legend').hide();
+    
+    setTimeout(() => {
+        $("#avtex_keypersonnel").closest('.control').remove();
+        $("#avtex_potentialcoi").closest('.control').remove();
+        $("#avtex_keyorganizations").closest('.control').remove();    
+    }, 1000);
+    
+
 });
 // Control of all chevrons
 /*
