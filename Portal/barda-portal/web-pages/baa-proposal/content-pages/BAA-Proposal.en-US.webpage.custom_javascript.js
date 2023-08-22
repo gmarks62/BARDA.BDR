@@ -1,5 +1,8 @@
 $(document).ready(function () {
 
+    $("#avtex_costproposalhasfile").closest('tr').hide();
+    $("#avtex_technicalproposalhasfile").closest('tr').hide();
+
     // Select the target node.
     $("#SPDocuments").find(".add-folder").hide();  
 
@@ -25,6 +28,18 @@ $(document).ready(function () {
             $("#SPDocuments").find(".add-file").show();
         }
         $(".sp-item[data-foldername='\"/\"']").find(".sharepoint-custom-underline").html("<span>Up to All Folders</span>")
+
+        if($(".sharepoint-data").find("tr").length >= 3)
+        {
+            if($(".sharepoint-breadcrumbs").html().indexOf("Cost Proposal") > -1)
+            {
+                $("#avtex_costproposalhasfile input").eq(1).attr('checked', true)
+            }
+            else if($(".sharepoint-breadcrumbs").html().indexOf("Technical Proposal") > -1)
+            {
+                $("#avtex_technicalproposalhasfile input").eq(1).attr('checked', true)
+            }
+        }
     });
 
     // Pass in the target node, as well as the observer options.

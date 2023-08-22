@@ -148,7 +148,7 @@ $(document).ready(function () {
     }
 	
 	$("#avtex_submitforreview").attr("checked", false);
-	$("#avtex_durationinmonths").attr("placeholder", "Calculated..");
+	//$("#avtex_durationinmonths").attr("placeholder", "Calculated..");
 
 });
 
@@ -246,16 +246,28 @@ function makeRequired(fieldName) {
             Requiredvalidator.style.display = "none";
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
-            Requiredvalidator.errormessage =
+            
+            if(fieldName == "avtex_technicalproposalhasfile")
+			{
+				Requiredvalidator.errormessage =
+                "<a href='#SPDocuments'>" +
+                " At least one document must be added within the technical proposal folder under the document upload section.</a>";
+			}
+            else{
+                Requiredvalidator.errormessage =
+
                 "<a href='#" +
                 fieldName +
                 "_label'>" + label +
                 " is a required field.</a>";
+            }
+            
+            
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
-                if (fieldName == "avtex_registeredsam") {
-                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
+                if (fieldName == "avtex_registeredsam" || fieldName == "avtex_technicalproposalhasfile") {
+                    if ($("#" + fieldName + " input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
                         return true;
                     }
@@ -424,6 +436,14 @@ function loading() {
 
     var currentStage = $('#avtex_currentstep option:selected').val();
     var currentStageInt = parseInt(currentStage);
+    
+    //Fix any legacy forms to ensure an empty screen is not shown
+    if(currentStageInt == 2 && $("#avtex_proposaltype").val() == "857220004")
+        currentStageInt = 1;
+
+    if(currentStageInt == 5 && $("#avtex_proposaltype").val() == "857220003")
+        currentStageInt = 4;
+
 
     //Show and hide as needed
     var array = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
@@ -464,6 +484,10 @@ function loading() {
             {
                 $('#avtex_currentstep').val(currentStageInt + 2);
             }
+            else if($("#avtex_proposaltype").val() == "857220003" && currentStageInt == 4)
+            {
+                $('#avtex_currentstep').val(currentStageInt + 2);
+            }
             else{
                 $('#avtex_currentstep').val(currentStageInt + 1);
             }
@@ -486,16 +510,6 @@ function loading() {
         }
         onOrganizationChange();
         setRequiredFieldsTab1();
-
-        //Hack for BAA until Abstract is updated
-        if($("#avtex_proposaltype").val() == "857220004")
-        {
-            contact_setFieldsOnChange();
-            setRequiredFieldsTab2();
-        }
-    }
-
-    if (currentStage == "2") {
         contact_setFieldsOnChange();
         setRequiredFieldsTab2();
     }
@@ -506,22 +520,14 @@ function loading() {
         //  setCurrencyField("avtex_hascurrentbardacontracttotalvalue");
         // addMaskNumber('avtex_hascurrentbardacontracttotalvalue');
         setRequiredFieldsTab3();
+        site_setFieldsOnChange();
     }
+
 
     if (currentStage == "4" && $("#avtex_proposaltype").val() == "857220003") {
 
         funding_setFieldsOnChange();
         setRequiredFieldsTab4();
-    }
-
-    if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220003") {
-
-        site_setFieldsOnChange();
-    }
-	
-	if (currentStage == "3" && $("#avtex_proposaltype").val() == "857220004") {
-
-        site_setFieldsOnChange();
     }
 
     if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220004") {
@@ -582,11 +588,11 @@ function loading() {
         solicitationText+= "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
         solicitationText+= "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
         solicitationText+= "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
-        solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA are anticipated to be in the $2 to $12 million range.";
+        solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA areÂ anticipated to be in the $2 to $12 million range.";
         solicitationText+= "</ul>";
-        solicitationText+= "</br>"; 
-        solicitationText+= "</div>";  
-         $("#avtex_solicitation_label").after(solicitationText);
+        solicitationText+= "</br>";
+        solicitationText+= "</div>";
+        $("#avtex_solicitation_label").after(solicitationText);
 	}
 
 
@@ -763,6 +769,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_othergovernmententities");
     makeNotRequired("avtex_keypersonnel");
     makeNotRequired("avtex_keyorganizations");
+	makeNotRequired("avtex_technicalproposalhasfile");
 }
 function validateSubmission() {
 
@@ -896,6 +903,8 @@ function validateSubmission() {
         makeRequired("avtex_totalprojectcost");
         makeRequired("avtex_proposedperiodofperformancestartdate");
         makeRequired("avtex_proposedperiodsofperformanceenddate");
+
+        makeRequired("avtex_technicalproposalhasfile");
 
         if ($("#avtex_proposaltype").val() == "857220003") {
             makeRequired("avtex_fundingimpact");
@@ -1865,4 +1874,3 @@ function titleOnChange() {
     }
 
 }
-
