@@ -52,6 +52,10 @@ $(document).ready(function () {
 
     //autoSave();
 
+    $("#KeyPersonnel").find(".modal-title").html($("#KeyPersonnel").find(".modal-title").html().replace("Create", "Key Personnel"));
+    $("#COIpersonnel").find(".modal-title").html($("#COIpersonnel").find(".modal-title").html().replace("Create", "COI Personnel"));
+    $("#KeyOrganizations").find(".modal-title").html($("#KeyOrganizations").find(".modal-title").html().replace("Create", "Key Organizations"));
+
 });
 /*
 function autoSave() {
