@@ -18,7 +18,7 @@ step1Load();
    var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
    docTitle += ("</div></br>");
    $('table[data-name="document_templates"]').before(docTitle);
-     $('fieldset:visible legend').hide();
+    //  $('fieldset:visible legend').hide();
          $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
 });
@@ -212,6 +212,10 @@ function step1Load() {
     $('.step-six').removeClass('current');
     $('.step-seven').removeClass('current');
     $('.step-eight').removeClass('current');
+    contactTypeOnChange();
+    onDriveAcceleratorOnChange();
+    onScientificConferenceOnChange();
+    onScientificPublicationOnChange();
 }
 
 function step2Load() {
