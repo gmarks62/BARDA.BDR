@@ -12,9 +12,12 @@ step1Load();
    docTitle += "</br><p>Only file types listed below are allowed:</p> <ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
    docTitle += ("</div></br>");
    $('table[data-name="document_templates"]').before(docTitle);
-     $('fieldset:visible legend').hide();
-    $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
-    $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
+     //$('fieldset:visible legend').hide();
+    setTimeout(() => {
+        $("#avtex_keypersonnel").closest('.control').remove();
+        $("#avtex_potentialcoi").closest('.control').remove();
+        $("#avtex_keyorganizations").closest('.control').remove();    
+    }, 1000);
      // showiFrameDoc();
 
 
