@@ -480,7 +480,7 @@ function loading() {
 
         $("#UpdateButton").on("mouseover", function () {
             //Hack when removing the contact form, need to do this until updates are made for abstract as well!
-            if($("#avtex_proposaltype").val() == "857220004" && currentStageInt == 1)
+            if( currentStageInt == 1)
             {
                 $('#avtex_currentstep').val(currentStageInt + 2);
             }
@@ -588,7 +588,7 @@ function loading() {
         solicitationText+= "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
         solicitationText+= "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
         solicitationText+= "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
-        solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA areÂ anticipated to be in the $2 to $12 million range.";
+        solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA areÃ‚ anticipated to be in the $2 to $12 million range.";
         solicitationText+= "</ul>";
         solicitationText+= "</br>";
         solicitationText+= "</div>";
@@ -976,7 +976,8 @@ function funding_setFieldsOnChange() {
      $("#avtex_fundingsource_dod_otherdodtext_label").hide();
      $("#avtex_fundingsource_otherdepartmenttext_label").hide();*/
     $("#avtex_fundingsource").hide();
-    $("#avtex_fundingsource_label").attr("class", "custom-section");
+    //$("#avtex_fundingsource_label").attr("class", "custom-section");
+    $("#avtex_fundingsource_label").attr("style", "margin-left:-30px");
     $('table[data-name="fundingsource"]').attr("style", "margin-left:30px");
 
 

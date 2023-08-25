@@ -975,7 +975,8 @@ function getTodayDate(format) {
 
 function funding_setFieldsOnChanage() {
     $("#avtex_fundingsource").hide();
-    $("#avtex_fundingsource_label").attr("class", "custom-section");
+    //$("#avtex_fundingsource_label").attr("class", "custom-section");
+    $("#avtex_fundingsource_label").attr("style", "margin-left:-30px");
     $('table[data-name="fundingsource"]').attr("style", "margin-left:30px");
 
 

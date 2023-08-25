@@ -13,11 +13,8 @@ step1Load();
    docTitle += ("</div></br>");
    $('table[data-name="document_templates"]').before(docTitle);
      //$('fieldset:visible legend').hide();
-    setTimeout(() => {
-        $("#avtex_keypersonnel").closest('.control').remove();
-        $("#avtex_potentialcoi").closest('.control').remove();
-        $("#avtex_keyorganizations").closest('.control').remove();    
-    }, 1000);
+    $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
+    $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
      // showiFrameDoc();
 
 
@@ -37,6 +34,19 @@ step1Load();
         childList: true,
         characterData: true
     });
+
+    setTimeout(() => {
+        $("#avtex_keypersonnel").closest('.control').remove();
+        $("#avtex_potentialcoi").closest('.control').remove();
+        $("#avtex_keyorganizations").closest('.control').remove();    
+    }, 1000);
+
+    $("#avtex_fundingsource").hide();
+    //$("#avtex_fundingsource_label").attr("class", "custom-section");
+    $("#avtex_fundingsource_label").attr("style", "margin-left:-30px");
+    $('table[data-name="fundingsource"]').attr("style", "margin-left:30px");
+
+    conditionalShowHides();
 });
 // Control of all chevrons
 /*
@@ -47,6 +57,20 @@ $("div[data-name='Step4']").hide();
 $("div[data-name='Step5']").hide();
 $("div[data-name='Step6']").hide();
 $("div[data-name='Step7']").hide();*/
+
+function conditionalShowHides(){
+	if ($("#avtex_priorgovernmentawards3years input[type='radio']:checked").val() == 1) {//true
+        $("#avtex_contractorgrantname").parents('td').show();
+        $("#avtex_governmententities").parents('td').show();
+    }
+    else {
+        $("#avtex_contractorgrantname").parents('td').hide();
+        $("#avtex_governmententities").parents('td').hide();
+        $("#avtex_governmententitiessubtype").parents('td').hide();
+        $("#avtex_othergovernmententities").parents('td').hide();
+    }
+	
+}
 
 window.setInterval(function() {
 
