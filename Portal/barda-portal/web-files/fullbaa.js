@@ -65,7 +65,7 @@ $(document).ready(function () {
         };
 		getHelpButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '/resources';
+			$('<a href="/resources" target="blank"></a>')[0].click(); 
             return false;
         };
     });
@@ -347,7 +347,10 @@ function step10Load() {
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
         localStorage.removeItem("newCOI");
-        $("#COIpersonnel a.btn:first-child").on('click');
+		setTimeout(function(){
+				$("#COIpersonnel a.btn:first-child").on('click');
+		}, 700)
+        
     }
 }
 
@@ -355,14 +358,20 @@ function openNewCOI() {
 function openNewKeyOrganization() {
     if (localStorage.getItem("newKO") != null) {
         localStorage.removeItem("newKO");
-        $("#KeyOrganizations a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyOrganizations a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 
 function openNewKeyPersonnel() {
     if (localStorage.getItem("newKP") != null) {
         localStorage.removeItem("newKP");
-        $("#KeyPersonnel a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyPersonnel a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 

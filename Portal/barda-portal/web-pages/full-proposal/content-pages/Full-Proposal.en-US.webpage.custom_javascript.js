@@ -52,9 +52,7 @@ $(document).ready(function () {
 
     //autoSave();
 
-    $("#KeyPersonnel").find(".modal-title").html($("#KeyPersonnel").find(".modal-title").html().replace("Create", "Key Personnel"));
-    $("#COIpersonnel").find(".modal-title").html($("#COIpersonnel").find(".modal-title").html().replace("Create", "COI Personnel"));
-    $("#KeyOrganizations").find(".modal-title").html($("#KeyOrganizations").find(".modal-title").html().replace("Create", "Key Organizations"));
+    
 
 });
 /*
@@ -73,7 +71,10 @@ function autoSave() {
 function openNewCOI(){
  if(localStorage.getItem("newCOI") != null){
         localStorage.removeItem("newCOI");
-         $("#COIpersonnel a.btn:first-child").click();
+         setTimeout(function(){
+				$("#COIpersonnel a.btn:first-child").click();
+		}, 700)
+         
     }
 }
 
@@ -81,14 +82,20 @@ function openNewCOI(){
 function openNewKeyOrganization(){
  if(localStorage.getItem("newKO") != null){
         localStorage.removeItem("newKO");
-         $("#KeyOrganizations a.btn:first-child").click();
+         
+         setTimeout(function(){
+				$("#KeyOrganizations a.btn:first-child").click();
+		}, 700)
     }
 }
 
 function openNewKeyPersonnel(){
         if(localStorage.getItem("newKP") != null){
         localStorage.removeItem("newKP");
-         $("#KeyPersonnel a.btn:first-child").click();
+         
+         setTimeout(function(){
+				$("#KeyPersonnel a.btn:first-child").click();
+		}, 700)
     }
 }
 
