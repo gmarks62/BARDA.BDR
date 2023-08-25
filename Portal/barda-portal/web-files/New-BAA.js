@@ -29,7 +29,7 @@ $(document).ready(function () {
         };
 		getHelpButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '/resources';
+			$('<a href="/resources" target="blank"></a>')[0].click(); 
             return false;
         };
     });
