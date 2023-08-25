@@ -87,9 +87,16 @@ $(document).ready(function () {
         resizeIframe(this);
         var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
+		var helpButton = webresource.getElementsByClassName('get-help')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
             window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+            return false;
+        };
+		
+		helpButton.onclick = function (e) {
+            e.preventDefault();
+            $('<a href="/resources" target="blank"></a>')[0].click(); 
             return false;
         };
 		
@@ -155,7 +162,10 @@ $(document).ready(function () {
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
         localStorage.removeItem("newCOI");
-        $("#COIpersonnel a.btn:first-child").on('click');
+		setTimeout(function(){
+				$("#COIpersonnel a.btn:first-child").on('click');
+		}, 700)
+        
     }
 }
 
@@ -163,14 +173,20 @@ function openNewCOI() {
 function openNewKeyOrganization() {
     if (localStorage.getItem("newKO") != null) {
         localStorage.removeItem("newKO");
-        $("#KeyOrganizations a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyOrganizations a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 
 function openNewKeyPersonnel() {
     if (localStorage.getItem("newKP") != null) {
         localStorage.removeItem("newKP");
-        $("#KeyPersonnel a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyPersonnel a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 
