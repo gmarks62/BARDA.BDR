@@ -52,23 +52,27 @@ $(document).ready(function () {
 
     //autoSave();
 
-    $("#WebResource_NewSubmissionOptions").load(function () {
-        var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
-        resizeIframe(this);
-		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
-        var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
-        var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
-        findOrgButton.onclick = function (e) {
-            e.preventDefault();
-            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
-            return false;
-        };
-		getHelpButton.onclick = function (e) {
-            e.preventDefault();
-			$('<a href="/resources" target="blank"></a>')[0].click(); 
-            return false;
-        };
-    });
+    $("#WebResource_NewSubmissionOptions").on("load", function(){
+        $("#WebResource_NewSubmissionOptions").load(function () {
+            var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
+            resizeIframe(this);
+            var getHelpButton = webresource.getElementsByClassName('get-help')[0];
+            var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
+            var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
+            findOrgButton.onclick = function (e) {
+                e.preventDefault();
+                window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+                return false;
+            };
+            getHelpButton.onclick = function (e) {
+                e.preventDefault();
+                $('<a href="/resources" target="blank"></a>')[0].click(); 
+                return false;
+            };
+        });
+    })
+
+    
 	
 	//For non-admins this was firing before things were rendered!
 	setTimeout(function(){
