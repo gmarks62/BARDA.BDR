@@ -82,25 +82,27 @@ $(document).ready(function () {
             window.location.replace("https://" + window.location.hostname + "/baa/");
     }
 
-    $("#WebResource_NewSubmissionOptions").load(function () {
+    $("#WebResource_NewSubmissionOptions").on("load", function(){
         var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
-        resizeIframe(this);
-        var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
-        var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
-		var helpButton = webresource.getElementsByClassName('get-help')[0];
-        findOrgButton.onclick = function (e) {
-            e.preventDefault();
-            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
-            return false;
-        };
-		
-		helpButton.onclick = function (e) {
-            e.preventDefault();
-            $('<a href="/resources" target="blank"></a>')[0].click(); 
-            return false;
-        };
-		
-    });
+            resizeIframe(this);
+            var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
+            var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
+            var helpButton = webresource.getElementsByClassName('get-help')[0];
+            findOrgButton.onclick = function (e) {
+                e.preventDefault();
+                window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+                return false;
+            };
+            
+            helpButton.onclick = function (e) {
+                e.preventDefault();
+                $('<a href="/resources" target="blank"></a>')[0].click(); 
+                return false;
+            };
+    })
+
+   
+    
 
     $("#avtex_proposedperiodofperformancestartdate").next().on("dp.change", function (e) {
     performanceDateOnChange();
