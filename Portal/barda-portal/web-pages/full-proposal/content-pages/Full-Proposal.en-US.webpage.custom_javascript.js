@@ -52,7 +52,10 @@ $(document).ready(function () {
 
     //autoSave();
 
-    
+     if ($("#avtex_submissionstatus").val() != "857220005") {
+            //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
+            window.location.replace("https://" + window.location.hostname + "/ez-baa");//rec="+'{{request.params.rec}}');
+        }
 
 });
 /*
