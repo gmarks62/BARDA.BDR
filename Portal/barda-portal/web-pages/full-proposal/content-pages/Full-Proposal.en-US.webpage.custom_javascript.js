@@ -52,7 +52,10 @@ $(document).ready(function () {
 
     //autoSave();
 
-    
+    if ($("#avtex_submissionstatus").val() != "857220005") {
+            //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
+            window.location.replace("https://" + window.location.hostname + "/ez-baa");//rec="+'{{request.params.rec}}');
+        }
 
 });
 /*
@@ -679,7 +682,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_womanownedbusiness");  
     makeNotRequired("avtex_othersocioeconomicstatus");
     makeNotRequired("avtex_organizationlegaltype");    
-    makeNotRequired("avtex_hasdriveappliedoptions");
+    //makeNotRequired("avtex_hasdriveappliedoptions");
     makeNotRequired("avtex_registeredsam");
     //makeNotRequired("avtex_duns");
     //makeNotRequired("avtex_cage");
@@ -789,7 +792,7 @@ function validateSubmission() {
         if ($("#avtex_organizationlegaltype option:selected").text().toLowerCase().indexOf("other") > -1) {
             makeRequired("avtex_organizationlegaltypenote");
         }
-         makeRequired("avtex_hasdriveappliedoptions");  
+         //makeRequired("avtex_hasdriveappliedoptions");  
 
         addValidationBudget_CompanyAmount();
         addValidationBudget_DriveAmount();
@@ -935,7 +938,7 @@ function setRequiredFieldsTab2() {
     markRequiredField("avtex_primaryworksitezippostalcode");
     markRequiredField("avtex_primaryworksitecountry");    
     markRequiredField("avtex_registeredsam");
-    markRequiredField("avtex_hasdriveappliedoptions");
+    //markRequiredField("avtex_hasdriveappliedoptions");
  //   markRequiredField("avtex_naicscodeid");
     markRequiredField("avtex_organizationtype");
     markRequiredField("avtex_annualrevenue");
@@ -1156,7 +1159,7 @@ function organization_setFieldsOnChanage() {
     $("#avtex_organizationtype").change(onOrganizationTypeChange);
     onOrganizationTypeChange();
 
-    $("#avtex_hasdriveappliedoptions").change(onHasDriveAppliedOptionsChange);
+    //$("#avtex_hasdriveappliedoptions").change(onHasDriveAppliedOptionsChange);
 
     $("#avtex_registeredsam").change(samregisteredOnChange);
     samregisteredOnChange();
