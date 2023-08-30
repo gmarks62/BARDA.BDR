@@ -606,7 +606,7 @@ function loading() {
         solicitationText+= "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
         solicitationText+= "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
         solicitationText+= "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
-        solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA areÃ‚ anticipated to be in the $2 to $12 million range.";
+        solicitationText+= "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA area‚ anticipated to be in the $2 to $12 million range.";
         solicitationText+= "</ul>";
         solicitationText+= "</br>";
         solicitationText+= "</div>";
