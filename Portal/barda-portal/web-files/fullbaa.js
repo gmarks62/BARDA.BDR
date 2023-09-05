@@ -9,7 +9,7 @@ var headerTxt = "";
 var organizationId = getUrlParameter('org');
 //Document Ready
 $(document).ready(function () {
-    var pageTitle = 'BAA Full Proposal : ' + $("#avtex_name").val();
+    var pageTitle = 'BAA Proposal : ' + $("#avtex_name").val();
     $("li.active").text(pageTitle);
     loading();
     $('#UpdateButton').before("<button class='save-button btn-default btn' type='button'>Save & Close</button>");
@@ -52,23 +52,27 @@ $(document).ready(function () {
 
     //autoSave();
 
-    $("#WebResource_NewSubmissionOptions").load(function () {
-        var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
-        resizeIframe(this);
-		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
-        var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
-        var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
-        findOrgButton.onclick = function (e) {
-            e.preventDefault();
-            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
-            return false;
-        };
-		getHelpButton.onclick = function (e) {
-            e.preventDefault();
-            window.location.href = '/resources';
-            return false;
-        };
-    });
+    $("#WebResource_NewSubmissionOptions").on("load", function(){
+        $("#WebResource_NewSubmissionOptions").load(function () {
+            var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
+            resizeIframe(this);
+            var getHelpButton = webresource.getElementsByClassName('get-help')[0];
+            var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
+            var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
+            findOrgButton.onclick = function (e) {
+                e.preventDefault();
+                window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+                return false;
+            };
+            getHelpButton.onclick = function (e) {
+                e.preventDefault();
+                $('<a href="/resources" target="blank"></a>')[0].click(); 
+                return false;
+            };
+        });
+    })
+
+    
 	
 	//For non-admins this was firing before things were rendered!
 	setTimeout(function(){
@@ -98,6 +102,10 @@ function loading() {
     var currentStage = $('#avtex_currentstep option:selected').val();
     var currentStageInt = parseInt(currentStage);
 
+    //Fix any legacy forms to ensure an empty screen is not shown
+    if(currentStageInt == 2)
+        currentStageInt = 1;
+
     //Show and hide as needed
     var array = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
     
@@ -106,7 +114,7 @@ function loading() {
     {
         summaryTabIndex = 8;
     }
-    else if($("#avtex_proposaltype").val() == "857220001")
+    else if($("#avtex_proposaltype").val() == "857220005")
     {
         summaryTabIndex = 7;
     }
@@ -132,7 +140,12 @@ function loading() {
         }
 
         $("#UpdateButton").on("mouseover", function () {
-            $('#avtex_currentstep').val(currentStageInt + 1);
+            if(currentStageInt == 1)
+            {
+                $('#avtex_currentstep').val(currentStageInt + 2);
+            }
+            else
+                $('#avtex_currentstep').val(currentStageInt + 1);
         });
         
 
@@ -153,6 +166,10 @@ function loading() {
         onOrganizationChange();
         setRequiredFieldsTab1();
 
+        //For old contact tab:
+        contact_setFieldsOnChange();
+        setRequiredFieldsTab2();
+
     }
      //CONTACT
     if (currentStage == "2") {
@@ -167,7 +184,7 @@ function loading() {
         site_setFieldsOnChange();       
         setRequiredFieldsTab3();
     }
-     //FULL PROPOSAL
+     //PROPOSAL
     if (currentStage == "4" ) {
 
         setRequiredFieldsTab4();
@@ -213,12 +230,12 @@ function loading() {
 
         setAddFilesDialogue();
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>BAA Full Proposal Document Templates</h3></div>")
+        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>BAA Proposal Document Templates</h3></div>")
         //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
        
         $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
-        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>The Full Proposal must be prepared in two separate Volumes as follows: Volume I Technical Proposal and Volume II Cost Proposal. ";
-        docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Full Proposal.";
+        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>The Proposal must be prepared in two separate Volumes as follows: Volume I Technical Proposal and Volume II Cost Proposal. ";
+        docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Proposal.";
         docTitle += "</br></br>Submission file format for the electronic copy: Each volume of the proposal must be submitted as a separate and searchable Portable Document File (PDF) compatible with Adobe Acrobat version 11 or earlier. Each individual file shall not exceed 10 megabytes of storage space."
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
 		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
@@ -334,7 +351,10 @@ function step10Load() {
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
         localStorage.removeItem("newCOI");
-        $("#COIpersonnel a.btn:first-child").on('click');
+		setTimeout(function(){
+				$("#COIpersonnel a.btn:first-child").on('click');
+		}, 700)
+        
     }
 }
 
@@ -342,14 +362,20 @@ function openNewCOI() {
 function openNewKeyOrganization() {
     if (localStorage.getItem("newKO") != null) {
         localStorage.removeItem("newKO");
-        $("#KeyOrganizations a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyOrganizations a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 
 function openNewKeyPersonnel() {
     if (localStorage.getItem("newKP") != null) {
         localStorage.removeItem("newKP");
-        $("#KeyPersonnel a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyPersonnel a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 
@@ -464,8 +490,19 @@ function makeRequired(fieldName) {
                 "<a href='#" +
                 fieldName +
                 "_label'>" + label +
-                " A Yes response is required for Full Proposal submissions.</a>";
+                " A Yes response is required for Proposal submissions.</a>";
             }
+            else if(fieldName == "avtex_costproposalhasfile")
+			{
+				Requiredvalidator.errormessage =
+                "<a href='#SPDocuments'>" +
+                " At least one document must be added within the cost proposal folder under the document upload section</a>";
+			}
+			else if(fieldName == "avtex_technicalproposalhasfile"){
+				Requiredvalidator.errormessage =
+                "<a href='#SPDocuments'>" +
+                " At least one document must be added within the technical proposal folder under the document upload section.</a>";
+			}
             else{
                 Requiredvalidator.errormessage =
                 "<a href='#" +
@@ -478,8 +515,8 @@ function makeRequired(fieldName) {
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
-                if (fieldName == "avtex_registeredsam") {
-                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
+                if (fieldName == "avtex_registeredsam"  || fieldName == "avtex_technicalproposalhasfile"  || fieldName == "avtex_costproposalhasfile") {
+                    if ($("#" + fieldName + " input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
                         return true;
                     }
@@ -681,6 +718,9 @@ function clearRequiredFields() {
     makeNotRequired("avtex_othergovernmententities");
     makeNotRequired("avtex_keypersonnel");
     makeNotRequired("avtex_keyorganizations");
+	makeNotRequired("avtex_keyorganizations");
+	makeNotRequired("avtex_technicalproposalhasfile");
+	makeNotRequired("avtex_costproposalhasfile");
 }
 function validateSubmission() {
 
@@ -827,6 +867,9 @@ function validateSubmission() {
         }
             
         makeRequired("avtex_iptype");
+
+        makeRequired("avtex_technicalproposalhasfile");
+		makeRequired("avtex_costproposalhasfile");
         
         
 
@@ -886,7 +929,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
     }
 }
 
