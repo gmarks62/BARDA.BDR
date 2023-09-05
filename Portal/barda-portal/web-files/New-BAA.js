@@ -29,7 +29,7 @@ $(document).ready(function () {
         };
 		getHelpButton.onclick = function (e) {
             e.preventDefault();
-			$('<a href="/resources" target="blank"></a>')[0].click(); 
+            window.location.href = '/resources';
             return false;
         };
     });
@@ -48,84 +48,8 @@ $(document).ready(function () {
 	markRequiredField("avtex_uscitizenship");
 	markRequiredField("avtex_organization");
 	
-	contact_setFieldsOnChange();
-	
 	
 });
-
-function contact_setFieldsOnChange() {
-    $("#avtex_referralsource_driveaccelerator_label").hide();
-    $("#avtex_referralsource_scientificconferencetext_label").hide();
-    $("#avtex_referralsource_scientificpublicationtext_label").hide();
-    $("#avtex_referralsource_driveaccelerator_selected").change(onDriveAcceleratorOnChange);
-    onDriveAcceleratorOnChange();
-    $("#avtex_referralsource_scientificconference").change(onScientificConferenceOnChange);
-    onScientificConferenceOnChange();
-    $("#avtex_referralsource_scientificpublication").change(onScientificPublicationOnChange);
-    onScientificPublicationOnChange();
-    $("#avtex_contacttype").change(contactTypeOnChange);
-    contactTypeOnChange();
-
-    $("#avtex_referralsource_label").attr("class", "custom-section");
-    $('table[data-name="referral"]').attr("style", "margin-left:30px");
-    $("#avtex_referralsource").hide();
-    $("input[id*='avtex_referralsource_']").change(setReferralSouce);
-}
-
-function setReferralSouce() {
-
-    if ($("input[id*='avtex_referralsource_']").is(":checked")) {
-        $("#avtex_referralsource").val('OK');
-
-    }
-    else {
-        $("#avtex_referralsource").val('');
-    }
-}
-
-function onDriveAcceleratorOnChange() {
-    if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
-        $("#avtex_accelerators").parents('td').show();
-        markRequiredField("avtex_accelerators");
-    }
-    else {
-        $("#avtex_accelerators").parents('td').hide();
-        markNotRequiredField("avtex_accelerators");
-    }
-}
-
-function onScientificConferenceOnChange() {
-    if ($('#avtex_referralsource_scientificconference').is(":checked")) {
-        $("#avtex_referralsource_scientificconferencetext").parents('td').show();
-        markRequiredField("avtex_referralsource_scientificconferencetext");
-    }
-    else {
-        $("#avtex_referralsource_scientificconferencetext").parents('td').hide();
-        markNotRequiredField("avtex_referralsource_scientificconferencetext");
-    }
-}
-
-function onScientificPublicationOnChange() {
-    if ($('#avtex_referralsource_scientificpublication').is(":checked")) {
-        $("#avtex_referralsource_scientificpublicationtext").parents('td').show();
-        markRequiredField("avtex_referralsource_scientificpublicationtext");
-    }
-    else {
-        $("#avtex_referralsource_scientificpublicationtext").parents('td').hide();
-        markNotRequiredField("avtex_referralsource_scientificpublicationtext");
-    }
-}
-
-function contactTypeOnChange() {
-    if ($('#avtex_contacttype').val() == "a67800be-dc5b-e911-a96e-001dd80081ad") {
-        $("#avtex_contacttypenote").parents('td').show();
-        markRequiredField("avtex_contacttypenote");
-    }
-    else {
-        $("#avtex_contacttypenote").parents('td').hide();
-        markNotRequiredField("avtex_contacttypenote");
-    }
-}
 
 
 function resizeIframe(obj) {
@@ -270,11 +194,4 @@ function markRequiredField(fieldName) {
         .closest(".control")
         .prev()
         .addClass("required");
-}
-
-function markNotRequiredField(fieldName) {
-    $("#" + fieldName)
-        .closest(".control")
-        .prevAll("info")
-        .removeClass("required");
 }

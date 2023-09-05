@@ -4,9 +4,6 @@ $("#InsertButton").after("<button class='submit-btn btn btn-primary form-action-
 makeNotRequired("avtex_keypersonnel");
     makeRequired("avtex_keypersonnel");
     markRequiredField("avtex_keypersonnel");
-
-    
-    
 });
 
 

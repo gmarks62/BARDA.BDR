@@ -46,11 +46,11 @@ function addFilters(dropdownId, gridId, columnFilter)
 
 
 function addOverlay(gridId){
-  $("#" + gridId).closest(".control").css("position", "relative");
-  $("#" + gridId).closest(".control").prepend("<div class='overlay' style='background-color: rgba(255, 255, 255, 0.85);position: absolute;left: 0;right: 0;top: 0;bottom: 0;z-index: 1;text-align: center;padding: 5px;font-style: italic;'>Please wait while existing subtypes are removed...</div>")
+  //$("#" + gridId).closest(".control").css("position", "relative");
+  //$("#" + gridId).closest(".control").prepend("<div class='overlay' style='background-color: rgba(255, 255, 255, 0.85);position: absolute;left: 0;right: 0;top: 0;bottom: 0;z-index: 1;text-align: center;padding: 5px;font-style: italic;'>Please wait while existing subtypes are removed...</div>")
 }
 
 function removeOverlay(){
-  $("#" + gridId).closest(".control").css("position", "");
-  $("#" + gridId).closest(".control").find(".overlay").remove();
+  //$("#" + gridId).closest(".control").css("position", "");
+  //$("#" + gridId).closest(".control").find(".overlay").remove();
 }

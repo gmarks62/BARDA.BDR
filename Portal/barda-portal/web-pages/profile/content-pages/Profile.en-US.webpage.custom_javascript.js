@@ -12,8 +12,6 @@ $(document).ready(function () {
     $(this).keypress(function (e) {
         idleTime = 0;
     });
-
-    
 });
 function timerIncrement() {
     idleTime = idleTime + 1;

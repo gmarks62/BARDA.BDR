@@ -47,6 +47,7 @@ function doInactive() {
 	
 }
  
+ //Setup timers
 function setupTimers () {
 	/*
     document.addEventListener("mousemove", resetTimer, false);
@@ -120,5 +121,5 @@ function setIdleTimeX(minX){
 }
 
 function signOut(){
-	window.location.href = '/';
+	window.location.href = '../Account/Login/LogOff';
 }
