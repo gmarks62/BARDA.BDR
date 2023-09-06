@@ -1537,7 +1537,7 @@ $("div.control").find("[id*='avtex_proposedperiodsofperformanceenddate']").paren
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {
-        var month = "";
+        var month = "0";
         var startDate = $("#avtex_proposedperiodofperformancestartdate_datepicker_description").val();
         var endDate = $("#avtex_proposedperiodsofperformanceenddate_datepicker_description").val();
 
