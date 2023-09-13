@@ -18,7 +18,6 @@ $('#TechWatch_Product_ThreatAreas').parents('.control').after("<a href='https://
     product_setProductTypeOnChange();
     product_setOtherCheckboxOnChange();
     product_setExistingIndicationOnChange();
-    
     product_addSubGridValidation("#TechWatch_ProductSubTypes","#TechWatch_Product_ThreatAreas");
     
     addFilters("avtex_mainproducttypeid", "TechWatch_ProductSubTypes", "avtex_producttypeid");
