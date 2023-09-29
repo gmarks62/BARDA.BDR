@@ -1,81 +1,6 @@
-function GetSelectedFile() {
-    if ($("input[name='file']")) {
-        var fileNumber = $("input[name='file']")[0].files.length;
-        var fileList = [];
-
-        for (var i = 0; i < fileNumber; i++) {
-            fileList.push($("input[name='file']")[0].files[i].name);
-        }
-
-        var value = $("input[name='file']").val() === "" ? "Undefined" : $("input[name='file']").val();
-        var sourceinfo = "";
-        var entityName = "";
-        var entityId = "";
-        var folderName = "";
-
-        if (value.indexOf("\\") != -1) {
-            value = value.substring(value.lastIndexOf("\\") + 1);
-            if ($("p.form-control-static-addfile.destination-folder")) {
-                folderName = $("p.form-control-static-addfile.destination-folder").text();
-                folderName = folderName.replace("/", "");
-            }
-
-            if ($("div.form-horizontal.add-file")) {
-                sourceinfo = $("div.form-horizontal.add-file").attr("data-target");
-                if (sourceinfo != "") {
-                    var sourceParsed = JSON.parse(sourceinfo);
-                    entityName = sourceParsed.LogicalName;
-                    entityId = sourceParsed.Id;
-                }
-            }
-        }
-
-        var uploaderName = '{{user.fullname}}';
-        var flowUrl = "{{settings['FLOW/DocumentLogCreateEntry']}}";
-
-        var payload = {};
-        payload["entityname"] = entityName;
-        payload["entityid"] = entityId;
-        payload["folder"] = folderName;
-        payload["uploadedby"] = uploaderName;
-
-        for (var i = 0; i < fileNumber; i++) {
-            payload["filename"] = fileList[i];
-            LaunchWebhook(flowUrl, payload, true);
-        }
-    }
-}
-
-function LaunchWebhook(url, data, runasync) {
-
-    var req = new XMLHttpRequest();
-    req.open("POST", url, runasync);
-    req.setRequestHeader("OData-MaxVersion", "4.0");
-    req.setRequestHeader("OData-Version", "4.0");
-    req.setRequestHeader("Accept", "application/json");
-    req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
-    req.onreadystatechange = function () {
-
-        if (this.readyState === 4) {
-            req.onreadystatechange = null;
-            if (this.status === 200 || this.status === 204) {
-                // NOTHING returned
-                console.log("Flow called successfully");
-            }
-            else {
-                var result = JSON.parse(this.response);
-                console.log("Flow FAILED!!");
-                console.log(this.statusText + result.error.message);
-            }
-        }
-    };
-    req.send(JSON.stringify(data));
-}
-
 $(document).ready(function () {
 
     // Select the target node.
-
     $("#SharePointPortalDocuments").find(".add-folder").hide();
     $("#UpdateButton").hide();
 
@@ -83,8 +8,9 @@ $(document).ready(function () {
 
     // Create an observer instance.
     var observer = new MutationObserver(function (mutations) {
-
+        
         //Remove the delete button and since that was the only option, delete the full action dropdown
+
         var index = $(".delete-link").closest("td").index();
         $(".delete-link").closest("td").each(function () {
             $(this).remove()
@@ -101,6 +27,7 @@ $(document).ready(function () {
             $("#SharePointPortalDocuments").find(".add-folder").show();
             $("#SharePointPortalDocuments").find(".add-file").show();
         }
+
         $(".sp-item[data-foldername='\"/\"']").find(".sharepoint-custom-underline").html("<span>Up to All Folders</span>")
     });
 
@@ -116,7 +43,82 @@ $(document).ready(function () {
         $(".btn-primary[title='Add files']").on("click", function () { GetSelectedFile(); })
     }
 
-    
+    function GetSelectedFile() {
+
+        if ($("input[name='file']")) {
+            var fileNumber = $("input[name='file']")[0].files.length;
+            var fileList = [];
+            for (var i = 0; i < fileNumber; i++) {
+                fileList.push($("input[name='file']")[0].files[i].name);
+            }
+            
+            var value = $("input[name='file']").val() === "" ? "Undefined" : $("input[name='file']").val();
+            var sourceinfo = "";
+            var entityName = "";
+            var entityId = "";
+            var folderName = "";
+            
+            if (value.indexOf("\\") != -1) {
+                value = value.substring(value.lastIndexOf("\\") + 1);
+                
+                if ($("p.form-control-static-addfile.destination-folder")) {
+                    folderName = $("p.form-control-static-addfile.destination-folder").text();
+                    folderName = folderName.replace("/", "");
+                }
+
+                if ($("div.form-horizontal.add-file")) {
+                    sourceinfo = $("div.form-horizontal.add-file").attr("data-target");
+                    
+                    if (sourceinfo != "") {
+                        var sourceParsed = JSON.parse(sourceinfo);
+                        entityName = sourceParsed.LogicalName;
+                        entityId = sourceParsed.Id;
+                    }
+                }
+            }
+
+
+            var uploaderName = '{{user.fullname}}';
+            var flowUrl = "{{settings['FLOW/DocumentLogCreateEntry']}}";
+            var payload = {};
+            payload["entityname"] = entityName;
+            payload["entityid"] = entityId;
+            payload["folder"] = folderName;
+            payload["uploadedby"] = uploaderName;
+            
+            for (var i = 0; i < fileNumber; i++) {
+                payload["filename"] = fileList[i];
+                LaunchWebhook(flowUrl, payload, true);
+            }
+        }
+    }
+
+    function LaunchWebhook(url, data, runasync) {
+
+        var req = new XMLHttpRequest();
+        req.open("POST", url, runasync);
+        req.setRequestHeader("OData-MaxVersion", "4.0");
+        req.setRequestHeader("OData-Version", "4.0");
+        req.setRequestHeader("Accept", "application/json");
+        req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+        req.onreadystatechange = function () {
+
+            if (this.readyState === 4) {
+                req.onreadystatechange = null;
+                
+                if (this.status === 200 || this.status === 204) {
+                    console.log("Flow called successfully");
+                }
+                else {
+                    var result = JSON.parse(this.response);
+                    console.log("Flow FAILED!!");
+                    console.log(this.statusText + result.error.message);
+                }
+            }
+        };
+
+        req.send(JSON.stringify(data));
+    }
 
     if ($("input[name='overwrite']:checked").attr("checked")) {
         $("input[name='overwrite']:checked").attr("checked", false);
@@ -126,4 +128,3 @@ $(document).ready(function () {
     $("input[name='overwrite']").parent().hide();
 
 });
-
