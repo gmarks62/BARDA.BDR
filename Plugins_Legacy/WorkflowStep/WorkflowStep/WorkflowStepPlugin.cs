@@ -117,7 +117,7 @@ namespace WorkflowStep
                 if (context.Stage == (int)PluginStages.PostOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
                     tracer.Trace("Post {0} for WorkflowStep", context.MessageName);
-                   
+
                     //
                     EntityReference parentSubmission = new EntityReference();
                     if (!entity.Contains("av_submissionid") || entity.GetAttributeValue<EntityReference>("av_submissionid") == null)
@@ -130,7 +130,7 @@ namespace WorkflowStep
                         tracer.Trace("Got submission id from entity");
                         parentSubmission = entity.GetAttributeValue<EntityReference>("av_submissionid");
                     }
-                    
+
                     // Completed Status
                     //tracer.Trace("Completion Check - Depth: {0}", context.Depth);
                     if (context.MessageName == "Update" && entity.Contains("av_iscompleted") &&
@@ -138,7 +138,18 @@ namespace WorkflowStep
                     {
                         string completedStatus = GetOptionSetValueLabel("av_workflowstep", "av_iscompleted", entity.GetAttributeValue<OptionSetValue>("av_iscompleted").Value, service);
                         // 2604 - Enforce team membership
-                        Guid templatedId = preimagePost.GetAttributeValue<EntityReference>("av_workflowtemplateid").Id;
+                        // 7494 
+                        Guid templatedId = new Guid();
+                        if (preimagePost.Contains("av_workflowtemplateid") && preimagePost.GetAttributeValue<EntityReference>("av_workflowtemplateid") != null)
+                        {
+                            templatedId = preimagePost.GetAttributeValue<EntityReference>("av_workflowtemplateid").Id;
+                            tracer.Trace("Original wTemplate fetch: {0}", templatedId);
+                        }
+                        else
+                        {
+                            templatedId = FetchWorkflowTemplate(parentSubmission.Id, preimagePost.GetAttributeValue<string>("av_name"), service).Id;
+                            tracer.Trace("Restored wTemplate fetch: {0}", templatedId);
+                        }
                         FilterExpression filterAuthorization = new FilterExpression();
                         filterAuthorization.AddCondition("av_workflowtemplateid", ConditionOperator.Equal, templatedId);
                         bool isAuthorized = false;
@@ -146,20 +157,21 @@ namespace WorkflowStep
                         if (authorizationList.Count == 0)
                         {
                             isAuthorized = true;
-                        } else
+                        }
+                        else
                         {
                             tracer.Trace("Disposition has authorization teams");
                             // verify user's team membership and authorized answer.
                             FilterExpression filterMembership = new FilterExpression();
                             filterMembership.AddCondition("systemuserid", ConditionOperator.Equal, context.InitiatingUserId);
                             var teamMembershipList = FetchMultipleRecords("teammembership", filterMembership, new ColumnSet(new string[] { "teamid" }), service);
-                            foreach(var teamMembership in teamMembershipList)
+                            foreach (var teamMembership in teamMembershipList)
                             {
                                 if (isAuthorized)
                                 {
                                     break;
                                 }
-                                foreach(var singleAuthorization in authorizationList)
+                                foreach (var singleAuthorization in authorizationList)
                                 {
                                     string allowedResponse = GetOptionSetValueLabel("av_authorization", "av_dispositionstatus", singleAuthorization.GetAttributeValue<OptionSetValue>("av_dispositionstatus").Value, service);
                                     if (allowedResponse == completedStatus && singleAuthorization.GetAttributeValue<EntityReference>("av_teamid").Id == teamMembership.GetAttributeValue<Guid>("teamid"))
@@ -179,40 +191,40 @@ namespace WorkflowStep
                         //bool areRequiredQuestionsAnswered = VerifyRequiredQuestionsAnswered(context, tracer, service);
                         //if (areRequiredQuestionsAnswered)
                         //{
-                            tracer.Trace("Either no required questions or all required questions answered");
-                            tracer.Trace("Post Op - Iteration {0}", context.Depth.ToString());
-                            if (entity.GetAttributeValue<OptionSetValue>("av_iscompleted") == null)
-                            {
-                                tracer.Trace("av_iscompleted is null");
-                            }
-                            else
-                            {
-                                tracer.Trace("Completion status = {0}", entity.GetAttributeValue<OptionSetValue>("av_iscompleted").Value.ToString());
-                            }
-                            
+                        tracer.Trace("Either no required questions or all required questions answered");
+                        tracer.Trace("Post Op - Iteration {0}", context.Depth.ToString());
+                        if (entity.GetAttributeValue<OptionSetValue>("av_iscompleted") == null)
+                        {
+                            tracer.Trace("av_iscompleted is null");
+                        }
+                        else
+                        {
+                            tracer.Trace("Completion status = {0}", entity.GetAttributeValue<OptionSetValue>("av_iscompleted").Value.ToString());
+                        }
 
-                            if (completedStatus == "Acceptable" || completedStatus == "Yes")
+
+                        if (completedStatus == "Acceptable" || completedStatus == "Yes")
+                        {
+                            // Step was completed
+                            tracer.Trace("Step was completed");
+                            // Find next step in sequence
+                            var nextStep = preimagePost.GetAttributeValue<int>("av_nextstep");
+                            // Initialize share variable that indicates that any changes created here should not be evaluated against the read-only verification routine
+                            MoveToNextStep(tracer, service, preimagePost, nextStep);
+
+                        }
+                        else if (completedStatus == "Unacceptable" || completedStatus == "No")
+                        {
+                            // step was rejected
+                            tracer.Trace("Step was rejected");
+                            // verify if there's a step to go to when rejected
+                            if (preimagePost.Contains("av_nextsteponrejection") && preimagePost.GetAttributeValue<int>("av_nextsteponrejection") != 0)
                             {
-                                // Step was completed
-                                tracer.Trace("Step was completed");
-                                // Find next step in sequence
-                                var nextStep = preimagePost.GetAttributeValue<int>("av_nextstep");
+                                var nextStepOnRejection = preimagePost.GetAttributeValue<int>("av_nextsteponrejection");
                                 // Initialize share variable that indicates that any changes created here should not be evaluated against the read-only verification routine
-                                MoveToNextStep(tracer, service, preimagePost, nextStep);
-
+                                MoveToNextStep(tracer, service, preimagePost, nextStepOnRejection);
                             }
-                            else if (completedStatus == "Unacceptable" || completedStatus == "No")
-                            {
-                                // step was rejected
-                                tracer.Trace("Step was rejected");
-                                // verify if there's a step to go to when rejected
-                                if (preimagePost.Contains("av_nextsteponrejection") && preimagePost.GetAttributeValue<int>("av_nextsteponrejection") != 0)
-                                {
-                                    var nextStepOnRejection = preimagePost.GetAttributeValue<int>("av_nextsteponrejection");
-                                    // Initialize share variable that indicates that any changes created here should not be evaluated against the read-only verification routine
-                                    MoveToNextStep(tracer, service, preimagePost, nextStepOnRejection);
-                                }
-                            }
+                        }
                         //}
                         //else
                         //{
@@ -389,7 +401,7 @@ namespace WorkflowStep
             filterSteps.AddCondition("statecode", ConditionOperator.Equal, 0);
             var steps = FetchMultipleRecords("av_workflowstep", filterSteps, new ColumnSet(new string[] { "av_maximumduration" }), service);
             var totalDuration = 0;
-            foreach(var singleStep in steps)
+            foreach (var singleStep in steps)
             {
                 totalDuration += singleStep.GetAttributeValue<int>("av_maximumduration");
             }
@@ -584,7 +596,7 @@ namespace WorkflowStep
                                 tracer.Trace("Crash & Burn: {0}", targetEntityName);
                                 break;
                         }
-                        
+
                     }
                 }
             }
@@ -604,7 +616,7 @@ namespace WorkflowStep
             if (submissionBpfInstanceResponse.Processes.Entities.Count > 0 && nextStepRecord != null && nextStepRecord.Contains("av_workflowid") && nextStepRecord["av_workflowid"] != null)
             {
                 int activeBpfIndex = 0;
-                foreach(var activeBpf in submissionBpfInstanceResponse.Processes.Entities)
+                foreach (var activeBpf in submissionBpfInstanceResponse.Processes.Entities)
                 {
                     tracer.Trace("Comparing {0}, {1}", activeBpf.GetAttributeValue<EntityReference>("processid").Id, nextStepRecord.GetAttributeValue<EntityReference>("av_workflowid").Id);
                     if (activeBpf.GetAttributeValue<EntityReference>("processid").Id == nextStepRecord.GetAttributeValue<EntityReference>("av_workflowid").Id)
@@ -631,7 +643,7 @@ namespace WorkflowStep
                 if (nextStepRecord != null && currentStageId != nextStepRecord.GetAttributeValue<EntityReference>("av_processstageid").Id)
                 {
                     tracer.Trace("New stage found - Need to advance BPF");
-                 
+
                     Entity updatedBPF = service.Retrieve(instanceLogicalName, instanceId, new ColumnSet(new string[] { "activestageid" }));
                     var stageLogicalName = updatedBPF.GetAttributeValue<EntityReference>("activestageid").LogicalName;
                     tracer.Trace("Stage entity: {0}", stageLogicalName);
@@ -673,7 +685,7 @@ namespace WorkflowStep
                             tracer.Trace("Crash & Burn: {0}", targetEntityName);
                             break;
                     }
-                    
+
                 }
             }
             //
@@ -931,6 +943,22 @@ namespace WorkflowStep
                 LaunchWorkflow(workflowId, entityId, crmService);
             }
             return workflowRequest;
+        }
+
+        // 7494
+        public EntityReference FetchWorkflowTemplate(Guid submissionId, string description, IOrganizationService service)
+        {
+            EntityReference workflowTemplate = new EntityReference();
+            Entity submissionType = service.Retrieve("av_submission", submissionId, new ColumnSet(new string[] { "av_submissiontypeid" }));
+            FilterExpression filterWorkflowTemplate = new FilterExpression();
+            filterWorkflowTemplate.AddCondition("av_name", ConditionOperator.Equal, description);
+            filterWorkflowTemplate.AddCondition("av_submissiontypeid", ConditionOperator.Equal, submissionType.GetAttributeValue<EntityReference>("av_submissiontypeid").Id);
+            var fetchedTemplate = FetchMultipleRecords("av_workflowtemplate", filterWorkflowTemplate, new ColumnSet(false), service).FirstOrDefault();
+            if (fetchedTemplate != null)
+            {
+                workflowTemplate = new EntityReference() { LogicalName = "av_workflowtemplate", Id = fetchedTemplate.Id };
+            }
+            return workflowTemplate;
         }
 
         public enum PluginStages
