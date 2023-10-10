@@ -128,6 +128,8 @@ namespace Submission
                                         context.SharedVariables.Add("InheritedSSEB", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
                                         context.SharedVariables.Add("InheritedContractBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief"));
                                         context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid")); // 4206
+                                        context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));//7477
+                                        context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 7432
                                         break;
                                 }
                                 tracer.Trace("AOI Available");
@@ -165,9 +167,9 @@ namespace Submission
                         filterWorkflowTemplate.AddCondition("av_submissiontypeid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id);
                         filterWorkflowTemplate.AddCondition("av_displayorder", ConditionOperator.Equal, 1);
                         filterWorkflowTemplate.AddCondition("statecode", ConditionOperator.Equal, 0);
-                        List<Entity> firstDisposition = FilterValidityRange(FetchMultipleRecords("av_workflowtemplate", filterWorkflowTemplate, new ColumnSet(new string[] { "av_workflowid", "av_processstageid" }), service), 
+                        List<Entity> firstDisposition = FilterValidityRange(FetchMultipleRecords("av_workflowtemplate", filterWorkflowTemplate, new ColumnSet(new string[] { "av_workflowid", "av_processstageid" }), service),
                             "av_validfrom", "av_validuntil", tracer);
-                        if (firstDisposition.Count() >0)
+                        if (firstDisposition.Count() > 0)
                         {
                             entity["processid"] = firstDisposition[0].GetAttributeValue<EntityReference>("av_workflowid").Id;
                             entity["stageid"] = firstDisposition[0].GetAttributeValue<EntityReference>("av_processstageid").Id;
@@ -349,7 +351,7 @@ namespace Submission
                     {
                         Entity newCostProposal = new Entity("avtex_costproposal");
                         newCostProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
-                        
+
                         newCostProposal["avtex_name"] = string.Format("Cost Proposal - {0}", submissionName);
                         service.Create(newCostProposal);
                         tracer.Trace("Created cost proposal");
@@ -904,7 +906,7 @@ namespace Submission
                 if (rolesList.Count > 0)
                 {
                     EntityReferenceCollection relatedEntities = new EntityReferenceCollection();
-                    foreach(var singleRole in rolesList)
+                    foreach (var singleRole in rolesList)
                     {
                         relatedEntities.Add(new EntityReference() { LogicalName = "av_assignmenttype", Id = singleRole.GetAttributeValue<Guid>("av_assignmenttypeid") });
                     }
