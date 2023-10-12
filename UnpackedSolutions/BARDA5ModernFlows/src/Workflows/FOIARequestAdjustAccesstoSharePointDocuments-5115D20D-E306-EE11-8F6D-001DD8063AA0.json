@@ -4,7 +4,7 @@
       "shared_commondataserviceforapps": {
         "runtimeSource": "embedded",
         "connection": {
-          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_e1a88"
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_c439c"
         },
         "api": {
           "name": "shared_commondataserviceforapps"
@@ -31,7 +31,16 @@
       "shared_commondataserviceforapps_1": {
         "runtimeSource": "embedded",
         "connection": {
-          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_d8359"
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_c439c"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_commondataserviceforapps_2": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_c439c"
         },
         "api": {
           "name": "shared_commondataserviceforapps"
@@ -1678,7 +1687,7 @@
             }
           },
           "runAfter": {
-            "Initialize_variable:_Full_Name": [
+            "Initialize_variable:_Error_Message": [
               "Succeeded"
             ]
           },
@@ -1709,19 +1718,114 @@
         },
         "Catch_Dataverse_and_or_SharePoint_failure": {
           "actions": {
-            "Terminate:_Dataverse_or_SharePoint_Failure": {
+            "Compose:_Get_Execution_Info": {
               "runAfter": {},
               "metadata": {
-                "operationMetadataId": "09ac5dcf-925c-4c13-80ce-eed02f85b74a"
+                "operationMetadataId": "e58ebe68-cbf5-4605-a67d-4f8115977b29"
               },
-              "type": "Terminate",
+              "type": "Compose",
+              "inputs": "@workflow()"
+            },
+            "Filter_array:_Just_Failed_or_Timed_Out": {
+              "runAfter": {
+                "Compose:_Get_Execution_Info": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e2448a1b-e9d4-40bc-99fc-92813b243ecf"
+              },
+              "type": "Query",
               "inputs": {
-                "runStatus": "Failed",
-                "runError": {
-                  "code": "1",
-                  "message": "Adjust Access to SharePoint Documents failed"
-                }
+                "from": "@result('Try_to_setup_SharePoint_Folder_Permissions_on_this_FOIA_Request')",
+                "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
               }
+            },
+            "Apply_to_each:_Concatenate_Errors": {
+              "foreach": "@body('Filter_array:_Just_Failed_or_Timed_Out')",
+              "actions": {
+                "Append_to_string_variable:_Error_Message": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "736a6f3a-8190-46c6-9e56-53fceb4955aa"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Error Message",
+                    "value": "@concat(items('Apply_to_each:_Concatenate_Errors')?['error']?['message'], ' * ')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Filter_array:_Just_Failed_or_Timed_Out": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9de4b21e-ffc9-4063-bad8-a2910fcacd98"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Event_Log_Type": {
+              "runAfter": {
+                "Apply_to_each:_Concatenate_Errors": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e1f317fa-21eb-4582-9f8b-ab59f7356c7f"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$select": "avtex_eventlogtypeid",
+                  "$filter": "avtex_name eq 'Flow Failure'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each": {
+              "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
+              "actions": {
+                "Add_a_new_row:_Event_Log": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "d2a9ac74-2d4b-4ec2-8f87-b87f690a7b75"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_2",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogs",
+                      "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('Apply_to_each')?['avtex_eventlogtypeid']})",
+                      "item/avtex_filename": "@triggerBody()?['File Name']",
+                      "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href='https://make.gov.powerapps.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}'>Click Here</a></p>",
+                      "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cbe3a6d9-b415-4114-932b-a0b59bda17c8"
+              },
+              "type": "Foreach"
             }
           },
           "runAfter": {
@@ -1806,6 +1910,25 @@
             "variables": [
               {
                 "name": "Full Name",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Error_Message": {
+          "runAfter": {
+            "Initialize_variable:_Full_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cc10f989-aab0-4b52-901b-d7a1c1f13667"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
                 "type": "string"
               }
             ]
