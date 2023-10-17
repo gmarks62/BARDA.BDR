@@ -39,7 +39,7 @@ namespace DispositionActivationCOIReminder
                 string dispositionId = "\"dispositionId\":\"" + context.PrimaryEntityId.ToString() + "\"}";
                 FilterExpression filterRoles = new FilterExpression();
                 filterRoles.AddCondition("av_workflowstepid", ConditionOperator.Equal, context.PrimaryEntityId);
-                List<Entity> rolesList = FetchMultipleRecords("avtex_submissionassignmenttype_m2m_workflowst", filterRoles, 
+                List<Entity> rolesList = FetchMultipleRecords("avtex_submissionassignmenttype_m2m_workflowst", filterRoles,
                     new ColumnSet(new string[] { "av_assignmenttypeid" }), service);
                 tracer.Trace("Roles found for disposition {0} = {1}", context.PrimaryEntityId, rolesList.Count);
                 foreach (var singleRole in rolesList)
@@ -58,13 +58,14 @@ namespace DispositionActivationCOIReminder
                         userId = "{\"userId\":\"" + singlePersona.GetAttributeValue<EntityReference>("av_assignedtouserid").Id.ToString() + "\",";
                         //
                         // Exclude members of 'Contracting Group' (US 2356)
-                        if (VerifyMembershipContractingGroupTeam(singlePersona.GetAttributeValue<EntityReference>("av_assignedtouserid"), service))
-                        {
-                            coiId = "\"coiId\":\"EXCLUDED\",";
-                            //continue;
-                        }
-                        else
-                        {
+                        // Exclusion removed: US 7433
+                        //if (VerifyMembershipContractingGroupTeam(singlePersona.GetAttributeValue<EntityReference>("av_assignedtouserid"), service))
+                        //{
+                        //    coiId = "\"coiId\":\"EXCLUDED\",";
+                        //    //continue;
+                        //}
+                        //else
+                        //{
                             // Find COI
                             FilterExpression filterCOI = new FilterExpression();
                             filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
@@ -98,12 +99,12 @@ namespace DispositionActivationCOIReminder
                                     coiId = "\"coiId\":\"" + coiList[0].Id.ToString() + "\",";
                                 }
                             }
-                        }
+                        // 7433 }
                         sb.Append(userId + coiId + dispositionId + ",");
                         userId = "";
                         coiId = "";
                     }
-                    
+
                 }
 
                 if (sb.ToString().Length > 1)
