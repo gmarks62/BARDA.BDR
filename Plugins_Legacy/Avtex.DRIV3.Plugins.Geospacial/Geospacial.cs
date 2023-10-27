@@ -324,5 +324,3 @@ namespace Plugins.Geospatial
     }
 }
 
-has context menu
-Compose
