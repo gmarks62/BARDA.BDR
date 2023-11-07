@@ -196,7 +196,7 @@ namespace RRPV.Geocoding
                                             }
                                             else//no coordinates
                                             {
-                                                tracer.Trace("exit number 1");
+                                                tracer.Trace("Exit: No Coordinates returned");
                                                 entity.Attributes["address1_longitude"] = null;
                                                 entity.Attributes["address1_latitude"] = null;
                                                 entity.Attributes["rrpv_geocodestatus"] = "No address to generate a Latitude and Longitude";
@@ -204,7 +204,7 @@ namespace RRPV.Geocoding
                                         }
                                         else//no resources
                                         {
-                                            tracer.Trace("exit number 2");
+                                            tracer.Trace("Exit: No Resource returned");
                                             entity.Attributes["address1_longitude"] = null;
                                             entity.Attributes["address1_latitude"] = null;
                                             entity.Attributes["rrpv_geocodestatus"] = "No address to generate a Latitude and Longitude";
@@ -245,7 +245,7 @@ namespace RRPV.Geocoding
                                     var errorLogId = logError(evGeocodeErrorLogUrl, entity.Id.ToString(), entity.LogicalName, errorMessage);
                                     tracer.Trace(errorLogId);
                                     */
-                                    tracer.Trace("exit number 3");
+                                    tracer.Trace("Logging error in Error Log table");
                                     
                                     entity.Attributes["address1_longitude"] = null;
                                     entity.Attributes["address1_latitude"] = null;
@@ -256,7 +256,7 @@ namespace RRPV.Geocoding
                             }//no address
                             else
                             {
-                                tracer.Trace("exit number 4");
+                                tracer.Trace("Exit: No Address given");
                                 entity.Attributes["address1_longitude"] = null;
                                 entity.Attributes["address1_latitude"] = null;
                                 entity.Attributes["rrpv_geocodestatus"] = "No address to generate a Latitude and Longitude";
