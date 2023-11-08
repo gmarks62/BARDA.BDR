@@ -176,11 +176,8 @@ namespace RRPV.Geocoding
 
                                             if (Coordinates != null)
                                             {
-                                                double dblLong = Coordinates[0];
-                                                double dblLat = Coordinates[1];
-
-                                                entity.Attributes["address1_longitude"] = dblLong;
-                                                entity.Attributes["address1_latitude"] = dblLat;
+                                                entity.Attributes["address1_longitude"] = Coordinates[0];
+                                                entity.Attributes["address1_latitude"] = Coordinates[1];
 
                                                 if (Resource.Address != null)
                                                 {
