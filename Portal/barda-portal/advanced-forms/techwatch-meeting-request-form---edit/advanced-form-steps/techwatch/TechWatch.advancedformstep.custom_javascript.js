@@ -7,8 +7,6 @@ function techwatch_setFieldsOnChange() {
   onRelatedEzBaaAOIChange();
   $("#avtex_doesrelatetoactivebaaa_aoi").change(onRelatedBaaAOIChange);
   onRelatedBaaAOIChange();
-  $("#avtex_doesrelatetoactivecampaign").change(onRelatedCampaignChange);
-  onRelatedCampaignChange();
 
 }
 function techwatch_SetProprietaryOnChange() {

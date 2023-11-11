@@ -163,8 +163,6 @@ function techwatch_setFieldsOnChange() {
   onRelatedEzBaaAOIChange();
   $("#avtex_doesrelatetoactivebaaa_aoi").change(onRelatedBaaAOIChange);
   onRelatedBaaAOIChange();
-  $("#avtex_doesrelatetoactivecampaign").change(onRelatedCampaignChange);
-  onRelatedCampaignChange();
 
 }
 function onRelatedEzBaaAOIChange() {
@@ -194,19 +192,6 @@ function onRelatedBaaAOIChange() {
     removeRequiredValidator("avtex_areaofinterestbaa");
     $("#avtex_areaofinterestbaa").val("");
     $("#avtex_areaofinterestbaa_label").parents('td').hide();
-  }
-}
-function onRelatedCampaignChange() {
- 
-  var isNAChecked = $("#avtex_doesrelatetoactivecampaign").is(":checked");
-  if (isNAChecked == false){
-    addRequiredValidator("avtex_campaign");
-    $("#avtex_campaign_label").parents('td').show();
-  }
-  else {
-    removeRequiredValidator("avtex_campaign");
-    $("#avtex_campaign").val("");
-    $("#avtex_campaign_label").parents('td').hide();
   }
 }
 
