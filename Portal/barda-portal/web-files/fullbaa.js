@@ -28,7 +28,7 @@ $(document).ready(function () {
 
       var subcontractorOrg = localStorage.getItem('subcontractorOrg');
     if (subcontractorOrg != null && $("#Subcontractors a.btn:first-child") != null) {
-        $("#Subcontractors a.btn:first-child").click();
+        $("#Subgrid_Contractors a.btn:first-child").click();
     }
 
     var worklocation = localStorage.getItem('worklocation');
