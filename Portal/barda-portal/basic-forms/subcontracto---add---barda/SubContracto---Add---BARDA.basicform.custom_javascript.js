@@ -38,10 +38,22 @@ $(document).ready(function () {
 function findOrg() {
 
     //  var id = top.window.location.search.replace('?id=','');
-    var id = top.window.location.search.split('&')[1].replace('REC=', '');
-    var url = top.window.location.protocol + "//" + top.window.location.host + "/get-started-new?id=" + id + "&subcontractor=1";
+    var id = getUrlParameter('REC');
+    var url = top.window.location.protocol + "//" + top.window.location.host + "/get-started-new?id=" + id + "&subcontractor=1&source=" + window.top.location.pathname;
     top.window.location.href = url;
 }
+
+function getUrlParameter(sParam) {
+        var sPageURL = window.top.location.search.substring(1), sURLVariables = sPageURL.split('&'), sParameterName, i;
+
+        for (i = 0; i < sURLVariables.length; i++) {
+            sParameterName = sURLVariables[i].split('=');
+
+            if (sParameterName[0] === sParam) {
+                return sParameterName[1] === undefined ? true : decodeURIComponent(sParameterName[1]);
+            }
+        }
+    }
 
 function onOrganizationChange() {
     var orgId = $("#avtex_organization").val();
