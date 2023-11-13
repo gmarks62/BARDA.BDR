@@ -7,6 +7,51 @@ src: "https://js.monitor.azure.com/scripts/b/ai.2.min.js", // The SDK URL Source
 crossOrigin: "anonymous", // When supplied this will add the provided value as the cross origin attribute on the script tag
 // onInit: null, // Once the application insights instance has loaded and initialized this callback function will be called with 1 argument -- the sdk instance (DO NOT ADD anything to the sdk.queue -- As they won't get called)
 cfg: { // Application Insights Configuration
-    connectionString: "InstrumentationKey=1f802909-df29-422b-a43c-b270375d8e3c;IngestionEndpoint=https://eastus2-3.in.applicationinsights.azure.com/;LiveEndpoint=https://eastus2.livediagnostics.monitor.azure.com/"
+    connectionString: "InstrumentationKey=f9b095ce-b466-495f-ad4c-3966fa529ed4;IngestionEndpoint=https://eastus2-3.in.applicationinsights.azure.com/;LiveEndpoint=https://eastus2.livediagnostics.monitor.azure.com/"
 }});
+</script>
+<script type = "text/javascript" > 
+{% if user %}
+    (function(webapi, $) {
+        function safeAjax(ajaxOptions) {
+            var deferredAjax = $.Deferred();
+            shell.getTokenDeferred().done(function(token) {
+                // add headers for AJAX
+                if (!ajaxOptions.headers) {
+                    $.extend(ajaxOptions, {
+                        headers: {
+                            "__RequestVerificationToken": token
+                        }
+                    });
+                } else {
+                    ajaxOptions.headers["__RequestVerificationToken"] = token;
+                }
+                $.ajax(ajaxOptions)
+                    .done(function(data, textStatus, jqXHR) {
+                        validateLoginSession(data, textStatus, jqXHR, deferredAjax.resolve);
+                    }).fail(deferredAjax.reject); //AJAX
+            }).fail(function() {
+                deferredAjax.rejectWith(this, arguments); // on token failure pass the token AJAX and args
+            });
+            return deferredAjax.promise();
+        }
+        webapi.safeAjax = safeAjax;
+    })(window.webapi = window.webapi || {}, jQuery)
+    const loginCacheKey = "lastLoginKey";
+    if (!sessionStorage.getItem(loginCacheKey)) {
+        const now = new Date();
+        sessionStorage.setItem(loginCacheKey, now);
+        webapi.safeAjax({
+            type: "PATCH",
+            url: "/_api/contacts({{ user.contactid }})",
+            contentType: "application/json",
+            data: JSON.stringify({
+                "adx_identity_lastsuccessfullogin": now
+            })
+        });
+    }
+{% else %}
+  const loginCacheKey = "lastLoginKey";
+  sessionStorage.removeItem(loginCacheKey);
+{% endif %} 
 </script>
