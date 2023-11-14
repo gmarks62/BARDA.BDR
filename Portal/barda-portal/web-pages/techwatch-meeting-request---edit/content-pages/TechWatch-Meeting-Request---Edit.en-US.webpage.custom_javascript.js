@@ -96,12 +96,16 @@ function removeRequiredValidator(fieldName) {
 //ABOUT
 function setOrganization(id, name) {
     if (name != null){
-    $("#avtex_organization_name").attr("value", name);
+        $("#avtex_organization_name").attr("value", name);
     }
     if (id != null){
-    $("#avtex_organization").attr("value", id);
+        $('#avtex_organization').append($('<option>', {
+                value: id,
+                text: name
+            }));
+        $("#avtex_organization").val(id);
     }
-    $("#avtex_organization_entityname").attr("value", "account");
+    //$("#avtex_organization_entityname").attr("value", "account");
     setCookie('tw_organization_id', id, 10);
 }
 
@@ -110,9 +114,13 @@ function setBehalfOfOrganization(id, name){
         $("#avtex_onbehalfoforganization_name").attr("value", name);
     }
     if (id != null){
-        $("#avtex_onbehalfoforganization").attr("value", id);
+        $('#avtex_onbehalfoforganization').append($('<option>', {
+                value: id,
+                text: name
+            }));
+        $("#avtex_onbehalfoforganization").val(id);
     }
-    $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
+    //$("#avtex_onbehalfoforganization_entityname").attr("value", "account");
 
 }
 
@@ -161,55 +169,25 @@ var isYesChecked = $("#avtex_pendinganyproduct_choice option:selected").val();
 }
 //TECHWATCH
 function techwatch_setFieldsOnChange() {
-    
-  $("#avtex_doesrelatetoactiveezbaa_aoi").change(onRelatedEzBaaAOIChange);
-  onRelatedEzBaaAOIChange();
-  $("#avtex_doesrelatetoactivebaaa_aoi").change(onRelatedBaaAOIChange);
-  onRelatedBaaAOIChange();
-  $("#avtex_doesrelatetoactivecampaign").change(onRelatedCampaignChange);
-  onRelatedCampaignChange();
-
-}
-function onRelatedEzBaaAOIChange() {
+  $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"));
+  handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"); 
  
-  var isNAChecked = $("#avtex_doesrelatetoactiveezbaa_aoi").is(":checked");
-  if (isNAChecked == false){
-    addRequiredValidator("avtex_areaofinterestezbaa");
-    $("#avtex_areaofinterestezbaa_label").parents('td').show();   
-  }
-  else {
-    removeRequiredValidator("avtex_areaofinterestezbaa");
-   //lookup - #avtex_areaofinterestezbaa_name
-   //remove existing value
-   $("#avtex_areaofinterestezbaa").val("");
-   //rendered as dropdown - #avtex_areaofinterestezbaa_label
-    $("#avtex_areaofinterestezbaa_label").parents('td').hide(); 
-  }
-}
-function onRelatedBaaAOIChange() {
+  $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"));
+  handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"); 
  
-  var isNAChecked = $("#avtex_doesrelatetoactivebaaa_aoi").is(":checked");
-  if (isNAChecked == false){
-    addRequiredValidator("avtex_areaofinterestbaa");
-    $("#avtex_areaofinterestbaa_label").parents('td').show();
-  }
-  else {
-    removeRequiredValidator("avtex_areaofinterestbaa");
-    $("#avtex_areaofinterestbaa").val("");
-    $("#avtex_areaofinterestbaa_label").parents('td').hide();
-  }
+  $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"));
+  handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"); 
 }
-function onRelatedCampaignChange() {
-
-  var isNAChecked = $("#avtex_doesrelatetoactivecampaign").is(":checked");
-  if (isNAChecked == false) {
-    addRequiredValidator("avtex_campaign");
-    $("#avtex_campaign_label").parents('td').show();
-  }
-  else {
-    removeRequiredValidator("avtex_campaign");
-    $("#avtex_campaign").val("");
-    $("#avtex_campaign_label").parents('td').hide();
+ 
+function handleFieldChange(checkboxId, fieldId) {
+  let isChecked = $(`#${checkboxId}`).is(":checked");
+  if (!isChecked) {
+    addRequiredValidator(fieldId);
+    $(`#${fieldId}_label`).parents('td').show();
+  } else {
+    removeRequiredValidator(fieldId);
+    $(`#${fieldId}`).val("");
+    $(`#${fieldId}_label`).parents('td').hide();
   }
 }
 

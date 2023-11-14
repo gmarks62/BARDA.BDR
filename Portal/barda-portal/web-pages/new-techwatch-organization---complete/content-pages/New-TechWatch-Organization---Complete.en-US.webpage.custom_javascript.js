@@ -17,8 +17,10 @@ var orgName = getUrlParameter('orgName');
 $(document).ready(function() {
     $("div").find(".footer_logos").parents('section').hide();
 
-    if(getUrlParameter('type') == "about")
-        opener.setOrganization(accountId,orgName);
-    else
-        opener.setBehalfOfOrganization(accountId, orgName);
+    //if(getUrlParameter('type') == "about")
+    //    opener.setOrganization(accountId,orgName);
+    //else
+    //    opener.setBehalfOfOrganization(accountId, orgName);
+
+    opener.location.reload();
   });
