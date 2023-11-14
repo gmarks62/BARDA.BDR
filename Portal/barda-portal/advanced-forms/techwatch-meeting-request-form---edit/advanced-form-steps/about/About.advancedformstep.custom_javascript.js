@@ -10,8 +10,8 @@ var onBehalfOfRequiredFields = [
 $(document).ready(function () {
   about_SetFieldsOnChange();
   //Add Organization Link
-   $('#avtex_organization').parents('.input-group').after("<a href='#' id='new_org_link' target='popup' onclick=\"window.open('../techwatch-new-org?type=about','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
-   $('#avtex_onbehalfoforganization').parents('.input-group').after("<a href='#' id='new_org_link2' target='popup' onclick=\"window.open('../techwatch-new-org?type=behalfof','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
+   $('#avtex_organization').parents('.control').after("<a href='#' id='new_org_link' target='popup' onclick=\"window.open('../techwatch-new-org?type=about','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
+   $('#avtex_onbehalfoforganization').parents('.control').after("<a href='#' id='new_org_link2' target='popup' onclick=\"window.open('../techwatch-new-org?type=behalfof','popup','width=1600,height=1480'); return false;\">Add Organization</a>");
     
   if($("#avtex_organization").val() != '')
   {
