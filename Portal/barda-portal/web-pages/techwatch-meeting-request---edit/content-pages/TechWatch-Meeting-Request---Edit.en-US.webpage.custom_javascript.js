@@ -99,13 +99,15 @@ function setOrganization(id, name) {
         $("#avtex_organization_name").attr("value", name);
     }
     if (id != null){
-        $('#avtex_organization').append($('<option>', {
+        $('#avtex_organization_select').append($('<option>', {
                 value: id,
                 text: name
             }));
+        $("#avtex_organization_select").val(id);
         $("#avtex_organization").val(id);
+       
     }
-    //$("#avtex_organization_entityname").attr("value", "account");
+    $("#avtex_organization_entityname").attr("value", "account");
     setCookie('tw_organization_id', id, 10);
 }
 
@@ -114,15 +116,18 @@ function setBehalfOfOrganization(id, name){
         $("#avtex_onbehalfoforganization_name").attr("value", name);
     }
     if (id != null){
-        $('#avtex_onbehalfoforganization').append($('<option>', {
+        $('#avtex_onbehalfoforganization_select').append($('<option>', {
                 value: id,
                 text: name
             }));
         $("#avtex_onbehalfoforganization").val(id);
+        $("#avtex_onbehalfoforganization_select").val(id);
+        
     }
-    //$("#avtex_onbehalfoforganization_entityname").attr("value", "account");
+    $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
 
 }
+
 
 
 function about_SetFieldsOnChange(){ 
@@ -168,29 +173,29 @@ var isYesChecked = $("#avtex_pendinganyproduct_choice option:selected").val();
   }
 }
 //TECHWATCH
-function techwatch_setFieldsOnChange() {
-  $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"));
-  handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"); 
- 
-  $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"));
-  handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"); 
- 
-  $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"));
-  handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"); 
-}
- 
-function handleFieldChange(checkboxId, fieldId) {
-  let isChecked = $(`#${checkboxId}`).is(":checked");
-  if (!isChecked) {
-    addRequiredValidator(fieldId);
-    $(`#${fieldId}_label`).parents('td').show();
-  } else {
-    removeRequiredValidator(fieldId);
-    $(`#${fieldId}`).val("");
-    $(`#${fieldId}_label`).parents('td').hide();
-  }
-}
 
+function techwatch_setFieldsOnChange() {
+    $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"));
+    handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"); 
+   
+    $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"));
+    handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"); 
+   
+    $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"));
+    handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"); 
+  }
+   
+  function handleFieldChange(checkboxId, fieldId) {
+    var isChecked = $(`#${checkboxId}`).is(":checked");
+    if (!isChecked) {
+      addRequiredValidator(fieldId);
+      $(`#${fieldId}_label`).parents('td').show();
+    } else {
+      removeRequiredValidator(fieldId);
+      $(`#${fieldId}`).val("");
+      $(`#${fieldId}_label`).parents('td').hide();
+    }
+  }
 
 //PRODUCT
 function product_addSubGridValidation(gridProductSubType, gridThreatArea) {   
