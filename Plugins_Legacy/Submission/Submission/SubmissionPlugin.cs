@@ -714,6 +714,30 @@ namespace Submission
                     var userName = service.Retrieve("systemuser", userEntityReference.Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
                     var coiDescription = userName;
                     newCOI["av_name"] = coiDescription;
+                    // 5241
+                    // Get read privileges for COI
+                    FilterExpression filterCoiPrivilege = new FilterExpression();
+                    filterCoiPrivilege.AddCondition("name", ConditionOperator.Equal, "prvReadav_coiassessment");
+                    var readCOIPrivilege = FetchMultipleRecords("privilege", filterCoiPrivilege, new ColumnSet(false), service).FirstOrDefault();
+                    // Get all roles that have this privilege
+                    FilterExpression filterRolePrivileges = new FilterExpression();
+                    filterRolePrivileges.AddCondition("privilegeid", ConditionOperator.Equal, readCOIPrivilege.Id);
+                    var rolePrivilegesEntity = FetchMultipleRecords("roleprivileges", filterRolePrivileges, new ColumnSet(new string[] { "roleid" }), service);
+                    // Get roles for current user
+                    FilterExpression filterUserRoles = new FilterExpression();
+                    filterUserRoles.AddCondition("systemuserid", ConditionOperator.Equal, userEntityReference.Id);
+                    var userRolesEntity = FetchMultipleRecords("systemuserroles", filterUserRoles, new ColumnSet(new string[] { "roleid" }), service);
+                    // FIND Matches
+                    var rolePrivilegesList = rolePrivilegesEntity.Select(x => x.GetAttributeValue<Guid>("roleid"));
+                    var userRolesList = userRolesEntity.Select(y => y.GetAttributeValue<Guid>("roleid"));
+                    var intersectArrays = rolePrivilegesList.Intersect(userRolesList);
+                    //
+                    if (intersectArrays.Count() > 0)
+                    {
+                        tracer.Trace("At least 1 match found");
+                        newCOI["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userEntityReference.Id };
+                    }
+                    // END 5241
                     service.Create(newCOI);
                 }
             }
