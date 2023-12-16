@@ -21,4 +21,6 @@ $(document).ready(function() {
         opener.setOrganization(accountId,orgName);
     else
         opener.setBehalfOfOrganization(accountId, orgName);
+
+    //opener.location.reload();
   });
