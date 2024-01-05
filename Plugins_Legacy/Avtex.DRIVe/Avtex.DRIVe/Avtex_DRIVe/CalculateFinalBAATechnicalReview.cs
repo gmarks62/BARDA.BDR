@@ -1,10 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
@@ -364,7 +360,14 @@ namespace Avtex.DRIVe
 
                     //var technicalReviewsResults = service.RetrieveMultiple(technicalReviewsQuery)?.Entities;
                     var technicalReviewsResults = FetchMultipleRecords("avtex_baatechnicalreview", filterBAA, new ColumnSet(true), service);
-
+                    //7884 Allow calculation if at least 1 review has been finalized
+                    int finalizedReviews = technicalReviewsResults.Select(x => x.GetAttributeValue<OptionSetValue>("avtex_reviewstatus").Value == 3).Count();
+                    if (finalizedReviews == 0)
+                    {
+                        tracingService.Trace($"at least one review needs to be finalized");
+                        throw new InvalidPluginExecutionException("Error: Cannot create the final review: At least one review needs to be finalized");
+                    }
+                    // end 7884
                     if (technicalReviewsResults == null || technicalReviewsResults.Count == 0)
                     {
                         tracingService.Trace($"no results found for technical reviews");
@@ -374,58 +377,53 @@ namespace Avtex.DRIVe
 
                     foreach (var review in technicalReviewsResults)
                     {
-                        tracingService.Trace("Processing {0}", review.Id);
-                        var owner = (EntityReference)review["owninguser"];
-                        var ownerRecord = service.Retrieve("systemuser", owner.Id, new ColumnSet(new string[] { "fullname", "internalemailaddress" }));
-                        var ownerFullName = ownerRecord["fullname"];
-                        var ownerEmail = ownerRecord["internalemailaddress"];
-
-                        if (review.Contains("avtex_isfinalreview") && (bool)review["avtex_isfinalreview"] == true)
+                        if (review.GetAttributeValue<OptionSetValue>("avtex_reviewstatus").Value == 3)//7884
                         {
-                            tracingService.Trace($"final review exists");
-                            throw new InvalidPluginExecutionException("Error: The final review record has already been created.");
-                        }
+                            tracingService.Trace("Processing {0}", review.Id);
+                            var owner = (EntityReference)review["owninguser"];
+                            var ownerRecord = service.Retrieve("systemuser", owner.Id, new ColumnSet(new string[] { "fullname", "internalemailaddress" }));
+                            var ownerFullName = ownerRecord["fullname"];
+                            var ownerEmail = ownerRecord["internalemailaddress"];
 
-
-                        if (!review.Contains("avtex_reviewstatus"))
-                        {
-                            tracingService.Trace($"avtex_reviewstatus field does not exist");
-                            return;
-                        }
-
-                        var reviewStatus = ((OptionSetValue)review["avtex_reviewstatus"])?.Value;
-                        if (reviewStatus == null || reviewStatus != 3)
-                        {
-                            tracingService.Trace($"unfinished reviews exist");
-                            throw new InvalidPluginExecutionException($"Error: The final review cannot be started until all post-meeting scores have been recorded.");
-                        }
-
-                        //concatenate each review field
-                        foreach (var summaryField in concatFields)
-                        {
-                            if (!review.Contains(summaryField.LogicalName))
+                            if (review.Contains("avtex_isfinalreview") && (bool)review["avtex_isfinalreview"] == true)
                             {
-                                continue;
+                                tracingService.Trace($"final review exists");
+                                throw new InvalidPluginExecutionException("Error: The final review record has already been created.");
                             }
 
-                            summaryField.Data += $"{ownerFullName} ({ownerEmail})\n{(string)review[summaryField.LogicalName]}\n\n";
-                        }
 
-                        //add up each score
-
-                        foreach (var scoreField in averageFields)
-                        {
-                            //score fields are required
-                            if (!review.Contains(scoreField.LogicalName))
+                            if (!review.Contains("avtex_reviewstatus"))
                             {
-                                tracingService.Trace($"Fatal error: Review is missing the score field '{scoreField.LogicalName}'");
-                                throw new InvalidPluginExecutionException($"Fatal Error: The Review with ID '{review.Id}' is missing the scoring field '{scoreField.LogicalName}'.");
+                                tracingService.Trace($"avtex_reviewstatus field does not exist");
+                                return;
                             }
 
-                            scoreField.TotalScore += ((OptionSetValue)review[scoreField.LogicalName]).Value;
-                            scoreField.TotalEntries++;
-                        }
+                            //concatenate each review field
+                            foreach (var summaryField in concatFields)
+                            {
+                                if (!review.Contains(summaryField.LogicalName))
+                                {
+                                    continue;
+                                }
 
+                                summaryField.Data += $"{ownerFullName} ({ownerEmail})\n{(string)review[summaryField.LogicalName]}\n\n";
+                            }
+
+                            //add up each score
+
+                            foreach (var scoreField in averageFields)
+                            {
+                                //score fields are required
+                                if (!review.Contains(scoreField.LogicalName))
+                                {
+                                    tracingService.Trace($"Fatal error: Review is missing the score field '{scoreField.LogicalName}'");
+                                    throw new InvalidPluginExecutionException($"Fatal Error: The Review with ID '{review.Id}' is missing the scoring field '{scoreField.LogicalName}'.");
+                                }
+
+                                scoreField.TotalScore += ((OptionSetValue)review[scoreField.LogicalName]).Value;
+                                scoreField.TotalEntries++;
+                            }
+                        }
                     }
 
                     //update the final review to include the data from the concatenated text fieldss
