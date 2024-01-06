@@ -346,6 +346,19 @@ namespace Avtex.DRIVe
 
                     concatFields.Add(new TextSummary { LogicalName = "avtex_reviewsummary" });
                     concatFields.Add(new TextSummary { LogicalName = "avtex_responsefeedback" });
+                    var technicalReviewsResults = FetchMultipleRecords("avtex_baatechnicalreview", filterBAA, new ColumnSet(true), service);
+                    //7884 Allow calculation if at least 1 review has been finalized
+                    int finalizedReviews = technicalReviewsResults.Where(x => x.GetAttributeValue<OptionSetValue>("avtex_reviewstatus").Value == 3).Count();
+                    if (finalizedReviews == 0)
+                    {
+                        tracingService.Trace("At least one review needs to be finalized");
+                        throw new InvalidPluginExecutionException("Error: Cannot create the final review: At least one review needs to be finalized");
+                    }
+                    else
+                    {
+                        tracingService.Trace("Calculation will be performed for {0} reviews", finalizedReviews);
+                    }
+                    // end 7884
 
                     //list of fields (by logical name) that will be averaged on the final review
                     var averageFields = new List<ScoreSummary>();
@@ -358,16 +371,6 @@ namespace Avtex.DRIVe
                     averageFields.Add(new ScoreSummary { LogicalName = "avtex_postmeritscore" });
                     averageFields.Add(new ScoreSummary { LogicalName = "avtex_postcapabilityscore" });
 
-                    //var technicalReviewsResults = service.RetrieveMultiple(technicalReviewsQuery)?.Entities;
-                    var technicalReviewsResults = FetchMultipleRecords("avtex_baatechnicalreview", filterBAA, new ColumnSet(true), service);
-                    //7884 Allow calculation if at least 1 review has been finalized
-                    int finalizedReviews = technicalReviewsResults.Select(x => x.GetAttributeValue<OptionSetValue>("avtex_reviewstatus").Value == 3).Count();
-                    if (finalizedReviews == 0)
-                    {
-                        tracingService.Trace($"at least one review needs to be finalized");
-                        throw new InvalidPluginExecutionException("Error: Cannot create the final review: At least one review needs to be finalized");
-                    }
-                    // end 7884
                     if (technicalReviewsResults == null || technicalReviewsResults.Count == 0)
                     {
                         tracingService.Trace($"no results found for technical reviews");
