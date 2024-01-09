@@ -79,23 +79,8 @@ namespace SubmissionAssignment
                                     updatedSubmission.Attributes.Add("avtex_contractingofficeruserid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     updatedSubmission.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
+                                    // 7921 Do not auto assign as 'Cost Reviewer' (revert US 2232)
                                     // 2232 Only create a Cost Reviewer if parent submission is NOT EZBAA
-                                    if (parentSubmissionType.GetAttributeValue<string>("av_name").Substring(0, 6) != "EZ BAA")
-                                    {
-                                        //1107 Since it will also be a Cost Reviewer
-                                        Entity newCostReviewer = new Entity(entity.LogicalName);
-                                        newCostReviewer["av_assignedtouserid"] = entity["av_assignedtouserid"];
-                                        newCostReviewer["av_name"] = "Cost Reviewer";
-                                        newCostReviewer["av_submissionid"] = entity["av_submissionid"];
-                                        FilterExpression filterCostReviewer = new FilterExpression();
-                                        filterCostReviewer.AddCondition("av_name", ConditionOperator.Equal, "Cost Reviewer");
-                                        var costReviewerId = FetchMultipleRecords(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName, filterCostReviewer, new ColumnSet(false), service).FirstOrDefault();
-                                        if (costReviewerId != null)
-                                        {
-                                            newCostReviewer["av_assignmenttypeid"] = costReviewerId.ToEntityReference();
-                                            service.Create(newCostReviewer);
-                                        }
-                                    }
                                     // 2120 (spreadsheet)
                                     ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
@@ -260,22 +245,36 @@ namespace SubmissionAssignment
                                     FilterExpression filterCoiPrivilege = new FilterExpression();
                                     filterCoiPrivilege.AddCondition("name", ConditionOperator.Equal, "prvReadav_coiassessment");
                                     var readCOIPrivilege = FetchMultipleRecords("privilege", filterCoiPrivilege, new ColumnSet(false), service).FirstOrDefault();
-                                    // Get all roles that have this privilege
+                                    // Get all roles that have this privilege (include lookup to role to grab name)
                                     FilterExpression filterRolePrivileges = new FilterExpression();
                                     filterRolePrivileges.AddCondition("privilegeid", ConditionOperator.Equal, readCOIPrivilege.Id);
-                                    var rolePrivilegesEntity = FetchMultipleRecords("roleprivileges", filterRolePrivileges, new ColumnSet(new string[] { "roleid" }), service);
-                                    // Get roles for current user
+                                    QueryExpression queryRolePrivileges = new QueryExpression("roleprivileges");
+                                    queryRolePrivileges.NoLock = true;
+                                    queryRolePrivileges.ColumnSet = new ColumnSet(new string[] { "roleid" });
+                                    queryRolePrivileges.Criteria = filterRolePrivileges;
+                                    LinkEntity linkPriv_Roles = new LinkEntity("roleprivileges", "role", "roleid", "roleid", JoinOperator.Inner);
+                                    linkPriv_Roles.Columns = new ColumnSet(new string[] { "name" });
+                                    queryRolePrivileges.LinkEntities.Add(linkPriv_Roles);
+                                    var rolePrivilegesEntity = service.RetrieveMultiple(queryRolePrivileges);
+                                    // Get roles for current user (include lookup to role to grab name)
                                     FilterExpression filterUserRoles = new FilterExpression();
                                     filterUserRoles.AddCondition("systemuserid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
-                                    var userRolesEntity = FetchMultipleRecords("systemuserroles", filterUserRoles, new ColumnSet(new string[] { "roleid" }), service);
+                                    QueryExpression queryUserRoles = new QueryExpression("systemuserroles");
+                                    queryUserRoles.NoLock = true;
+                                    queryUserRoles.ColumnSet = new ColumnSet(new string[] { "roleid" });
+                                    queryUserRoles.Criteria = filterUserRoles;
+                                    LinkEntity linkUserRole_Role = new LinkEntity("systemuserroles", "role", "roleid", "roleid", JoinOperator.Inner);
+                                    linkUserRole_Role.Columns = new ColumnSet(new string[] { "name" });
+                                    queryUserRoles.LinkEntities.Add(linkUserRole_Role);
+                                    var userRolesEntity = service.RetrieveMultiple(queryUserRoles);
                                     // FIND Matches
-                                    var rolePrivilegesList = rolePrivilegesEntity.Select(x => x.GetAttributeValue<Guid>("roleid"));
-                                    var userRolesList = userRolesEntity.Select(y => y.GetAttributeValue<Guid>("roleid"));
+                                    var rolePrivilegesList = rolePrivilegesEntity.Entities.Select(x => x.GetAttributeValue<String>("name"));
+                                    var userRolesList = userRolesEntity.Entities.Select(y => y.GetAttributeValue<String>("name"));
                                     var intersectArrays = rolePrivilegesList.Intersect(userRolesList);
 
                                     if (intersectArrays.Count() > 0)
                                     {
-                                        tracer.Trace("Match Found");
+                                        tracer.Trace("Match Found: {0}", intersectArrays.First());
                                         newCoiAssessment["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
                                     }
                                     // END 5241
