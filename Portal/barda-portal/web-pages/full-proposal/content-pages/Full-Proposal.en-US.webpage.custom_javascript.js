@@ -52,6 +52,11 @@ $(document).ready(function () {
 
     //autoSave();
 
+     if ($("#avtex_submissionstatus").val() != "857220005") {
+            //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
+            window.location.replace("https://" + window.location.hostname + "/ez-baa");//rec="+'{{request.params.rec}}');
+        }
+
 });
 /*
 function autoSave() {
@@ -69,7 +74,10 @@ function autoSave() {
 function openNewCOI(){
  if(localStorage.getItem("newCOI") != null){
         localStorage.removeItem("newCOI");
-         $("#COIpersonnel a.btn:first-child").click();
+         setTimeout(function(){
+				$("#COIpersonnel a.btn:first-child").click();
+		}, 700)
+         
     }
 }
 
@@ -77,14 +85,20 @@ function openNewCOI(){
 function openNewKeyOrganization(){
  if(localStorage.getItem("newKO") != null){
         localStorage.removeItem("newKO");
-         $("#KeyOrganizations a.btn:first-child").click();
+         
+         setTimeout(function(){
+				$("#KeyOrganizations a.btn:first-child").click();
+		}, 700)
     }
 }
 
 function openNewKeyPersonnel(){
         if(localStorage.getItem("newKP") != null){
         localStorage.removeItem("newKP");
-         $("#KeyPersonnel a.btn:first-child").click();
+         
+         setTimeout(function(){
+				$("#KeyPersonnel a.btn:first-child").click();
+		}, 700)
     }
 }
 
@@ -668,7 +682,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_womanownedbusiness");  
     makeNotRequired("avtex_othersocioeconomicstatus");
     makeNotRequired("avtex_organizationlegaltype");    
-    makeNotRequired("avtex_hasdriveappliedoptions");
+    //makeNotRequired("avtex_hasdriveappliedoptions");
     makeNotRequired("avtex_registeredsam");
     //makeNotRequired("avtex_duns");
     //makeNotRequired("avtex_cage");
@@ -778,7 +792,7 @@ function validateSubmission() {
         if ($("#avtex_organizationlegaltype option:selected").text().toLowerCase().indexOf("other") > -1) {
             makeRequired("avtex_organizationlegaltypenote");
         }
-         makeRequired("avtex_hasdriveappliedoptions");  
+         //makeRequired("avtex_hasdriveappliedoptions");  
 
         addValidationBudget_CompanyAmount();
         addValidationBudget_DriveAmount();
@@ -924,7 +938,7 @@ function setRequiredFieldsTab2() {
     markRequiredField("avtex_primaryworksitezippostalcode");
     markRequiredField("avtex_primaryworksitecountry");    
     markRequiredField("avtex_registeredsam");
-    markRequiredField("avtex_hasdriveappliedoptions");
+    //markRequiredField("avtex_hasdriveappliedoptions");
  //   markRequiredField("avtex_naicscodeid");
     markRequiredField("avtex_organizationtype");
     markRequiredField("avtex_annualrevenue");
@@ -971,7 +985,8 @@ function getTodayDate(format) {
 
 function funding_setFieldsOnChanage() {
     $("#avtex_fundingsource").hide();
-    $("#avtex_fundingsource_label").attr("class", "custom-section");
+    //$("#avtex_fundingsource_label").attr("class", "custom-section");
+    $("#avtex_fundingsource_label").attr("style", "margin-left:-30px");
     $('table[data-name="fundingsource"]').attr("style", "margin-left:30px");
 
 
@@ -1144,7 +1159,7 @@ function organization_setFieldsOnChanage() {
     $("#avtex_organizationtype").change(onOrganizationTypeChange);
     onOrganizationTypeChange();
 
-    $("#avtex_hasdriveappliedoptions").change(onHasDriveAppliedOptionsChange);
+    //$("#avtex_hasdriveappliedoptions").change(onHasDriveAppliedOptionsChange);
 
     $("#avtex_registeredsam").change(samregisteredOnChange);
     samregisteredOnChange();
@@ -1522,7 +1537,7 @@ $("div.control").find("[id*='avtex_proposedperiodsofperformanceenddate']").paren
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {
-        var month = "";
+        var month = "0";
         var startDate = $("#avtex_proposedperiodofperformancestartdate_datepicker_description").val();
         var endDate = $("#avtex_proposedperiodsofperformanceenddate_datepicker_description").val();
 
