@@ -678,6 +678,9 @@ function loading() {
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', '').text(''));
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', userid).text(userFullNameVar));
         $("#avtex_submitforreview").change(validateSubmission);
+		
+		//$("#avtex_organization").css('pointer-events','none');
+		$("#avtex_organization").attr('readonly','readonly');
     }
 }
 

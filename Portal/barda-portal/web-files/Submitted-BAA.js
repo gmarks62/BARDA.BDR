@@ -60,6 +60,7 @@ $(document).ready(function () {
 	
     $("#avtex_referralsource_label").attr("class", "custom-section");
     $('table[data-name="referral"]').attr("style", "margin-left:30px");
+    $("#avtex_referralsource").hide();
 
 	conditionalShowHides();
     

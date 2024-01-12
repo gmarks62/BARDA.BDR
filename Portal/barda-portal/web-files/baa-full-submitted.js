@@ -1,7 +1,7 @@
 
 
 $(document).ready(function () {
-    var currentStep = 1; //$('#avtex_currentstep').val();
+    var currentStep = $('#avtex_currentstep').val();
     var pagetitle ='BAA Full Proposal : ' + $("#avtex_name").val();    
     
 
@@ -28,43 +28,7 @@ $(document).ready(function () {
     $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
 
-    
-
-
-});
-
-// Step Loading Function
-function hideshowsteps(currentStageInt){
-
-    var summaryTabIndex = 6;
-    
-
-    var array = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
-
-    for(i = 1; i <= summaryTabIndex; i++)
-        {
-            if(currentStageInt == i)
-            {
-                $("div[data-name='Step" + i + "']").show();
-                $('.step-' + array[i] +'').addClass('current');
-            }
-            else{
-                $("div[data-name='Step" + i + "']").hide();
-                $('.step-' + array[i] +'').removeClass('current');
-            }
-
-            if(currentStageInt == summaryTabIndex)
-            {
-                $("div[data-name='Step" + i + "']").show();
-            }
-        }
-
-
-        //TEAM
-    if (currentStage == "5" ) {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
-        
-        var subcontractorsCompanyCostSum = 0;
+    var subcontractorsCompanyCostSum = 0;
 
     $("td[data-attribute='avtex_companycostshare']").each(function () {
         var rowSubDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
@@ -92,8 +56,35 @@ function hideshowsteps(currentStageInt){
             $('#WebResource_budgetTotals')[0].contentDocument.getElementsByClassName('drive-cost')[0].innerText = '$' + formattedSubDriveSum;
         }
     }
-        
-    }	
+
+
+});
+
+// Step Loading Function
+function hideshowsteps(currentStageInt){
+
+    var summaryTabIndex = 7;
+    
+
+    var array = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+
+    for(i = 1; i <= summaryTabIndex; i++)
+        {
+            if(currentStageInt == i)
+            {
+                $("div[data-name='Step" + i + "']").show();
+                $('.step-' + array[i] +'').addClass('current');
+            }
+            else{
+                $("div[data-name='Step" + i + "']").hide();
+                $('.step-' + array[i] +'').removeClass('current');
+            }
+
+            if(currentStageInt == summaryTabIndex)
+            {
+                $("div[data-name='Step" + i + "']").show();
+            }
+        }
 }
 
 
