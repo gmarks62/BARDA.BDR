@@ -5,32 +5,6 @@ if (id == "matchingorg"){
 }*/
 $(document).ready(function () {
 
-<<<<<<< HEAD
-  if ($("#avtex_organization option").length ==2 ){ //the first one is blank
-  $("#avtex_organization option")[1].selected = true;
-  }
-  else {
-      if (organizationId != null){
-            $("#avtex_organization option[value='"+organizationId+"']").attr("selected", true);
-      }
-  }
- $("#avtex_organization").change(onOrganizationChange);
-  onOrganizationChange();
-});
-
- $("#WebResource_NewSubmissionOptions").load(function(){
-      var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
-      resizeIframe(this);
-var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
-var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
-findOrgButton.onclick = function(e) {e.preventDefault(); 
-window.location.href = '../get-started-new';
-return false; }; 
-/*createOrgButton.onclick = function(e) {e.preventDefault(); 
-window.location.href = '../new-organization';
-return false; }; */
-   });
-=======
     if ($("#avtex_organization option").length == 2) { //the first one is blank
         $("#avtex_organization option")[1].selected = true;
     }
@@ -55,7 +29,7 @@ return false; }; */
         };
 		getHelpButton.onclick = function (e) {
             e.preventDefault();
-			$('<a href="/resources" target="blank"></a>')[0].click(); 
+            window.location.href = '/resources';
             return false;
         };
     });
@@ -98,148 +72,89 @@ function contact_setFieldsOnChange() {
     $("input[id*='avtex_referralsource_']").change(setReferralSouce);
 }
 
-function setReferralSouce() {
 
-    if ($("input[id*='avtex_referralsource_']").is(":checked")) {
-        $("#avtex_referralsource").val('OK');
-
-    }
-    else {
-        $("#avtex_referralsource").val('');
-    }
-}
-
-function onDriveAcceleratorOnChange() {
-    if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
-        $("#avtex_accelerators").parents('td').show();
-        markRequiredField("avtex_accelerators");
-    }
-    else {
-        $("#avtex_accelerators").parents('td').hide();
-        markNotRequiredField("avtex_accelerators");
-    }
-}
-
-function onScientificConferenceOnChange() {
-    if ($('#avtex_referralsource_scientificconference').is(":checked")) {
-        $("#avtex_referralsource_scientificconferencetext").parents('td').show();
-        markRequiredField("avtex_referralsource_scientificconferencetext");
-    }
-    else {
-        $("#avtex_referralsource_scientificconferencetext").parents('td').hide();
-        markNotRequiredField("avtex_referralsource_scientificconferencetext");
-    }
-}
-
-function onScientificPublicationOnChange() {
-    if ($('#avtex_referralsource_scientificpublication').is(":checked")) {
-        $("#avtex_referralsource_scientificpublicationtext").parents('td').show();
-        markRequiredField("avtex_referralsource_scientificpublicationtext");
-    }
-    else {
-        $("#avtex_referralsource_scientificpublicationtext").parents('td').hide();
-        markNotRequiredField("avtex_referralsource_scientificpublicationtext");
-    }
-}
-
-function contactTypeOnChange() {
-    if ($('#avtex_contacttype').val() == "a67800be-dc5b-e911-a96e-001dd80081ad") {
-        $("#avtex_contacttypenote").parents('td').show();
-        markRequiredField("avtex_contacttypenote");
-    }
-    else {
-        $("#avtex_contacttypenote").parents('td').hide();
-        markNotRequiredField("avtex_contacttypenote");
-    }
-}
-
-
->>>>>>> 198546576b577c510e5687e7f0ec11d07d5d4b43
 function resizeIframe(obj) {
-   obj.style.height = obj.contentWindow.document.documentElement.scrollHeight+50 + 'px';
- }
+    obj.style.height = obj.contentWindow.document.documentElement.scrollHeight + 50 + 'px';
+}
 
 function getUrlParameter(sParam) {
-   var sPageURL = window.location.search.substring(1),
-       sURLVariables = sPageURL.split('&'),
-       sParameterName,
-       i;
+    var sPageURL = window.location.search.substring(1),
+        sURLVariables = sPageURL.split('&'),
+        sParameterName,
+        i;
 
-   for (i = 0; i < sURLVariables.length; i++) {
-       sParameterName = sURLVariables[i].split('=');
+    for (i = 0; i < sURLVariables.length; i++) {
+        sParameterName = sURLVariables[i].split('=');
 
-       if (sParameterName[0] === sParam) {
-           return sParameterName[1] === undefined ? true : decodeURIComponent(sParameterName[1]);
-       }
-   }
+        if (sParameterName[0] === sParam) {
+            return sParameterName[1] === undefined ? true : decodeURIComponent(sParameterName[1]);
+        }
+    }
 }
 
-function onOrganizationChange(){
-var orgId = $("#avtex_organization").val();
-if (orgId != "") {
-var url = window.location.protocol+"//"+window.location.hostname +"/getOrgById?id="+orgId;
-console.log(orgId);
-console.log(url);
-  $.get(url,   function(data) { 
-   
-  var orgs = JSON.parse(data.trim());
-if (orgs.length > 0){
-   $("#avtex_organizationwebsite").val(orgs[0].websiteurl);
-}
-    });
- }
+function onOrganizationChange() {
+    var orgId = $("#avtex_organization").val();
+    if (orgId != "") {
+        var url = window.location.protocol + "//" + window.location.hostname + "/getOrgById?id=" + orgId;
+        console.log(orgId);
+        console.log(url);
+        $.get(url, function (data) {
+
+            var orgs = JSON.parse(data.trim());
+            if (orgs.length > 0) {
+                $("#avtex_organizationwebsite").val(orgs[0].websiteurl);
+            }
+        });
+    }
 }
 
 // Step Loading Functions 
 function step1Load() {
-   $('#avtex_currentstep').val('1');
-   saveForm();
+    $('#avtex_currentstep').val('1');
+    saveForm();
 }
 
 function step2Load() {
-   $('#avtex_currentstep').val('2');
-   saveForm();
+    $('#avtex_currentstep').val('2');
+    saveForm();
 }
 
 function step3Load() {
-   $('#avtex_currentstep').val('3');
-   saveForm();
+    $('#avtex_currentstep').val('3');
+    saveForm();
 }
 
 function step4Load() {
-   $('#avtex_currentstep').val('4');
-   saveForm();
+    $('#avtex_currentstep').val('4');
+    saveForm();
 }
 
 function step5Load() {
-   $('#avtex_currentstep').val('5');
-   saveForm();
+    $('#avtex_currentstep').val('5');
+    saveForm();
 }
 
 function step6Load() {
-   $('#avtex_currentstep').val('6');
-   saveForm();
+    $('#avtex_currentstep').val('6');
+    saveForm();
 }
 
 function step7Load() {
-   $('#avtex_currentstep').val('7');
-   saveForm();
+    $('#avtex_currentstep').val('7');
+    saveForm();
 }
 
 function step8Load() {
-   $('#avtex_currentstep').val('8');
-   saveForm();
+    $('#avtex_currentstep').val('8');
+    saveForm();
 }
 
 function step9Load() {
-   $('#avtex_currentstep').val('9');
-   saveForm();
+    $('#avtex_currentstep').val('9');
+    saveForm();
 }
 
 function saveForm() {
-<<<<<<< HEAD
-   $('#InsertButton').click();
-=======
     $('#InsertButton').click();
 }
 
@@ -300,12 +215,4 @@ function markRequiredField(fieldName) {
         .closest(".control")
         .prev()
         .addClass("required");
-}
-
-function markNotRequiredField(fieldName) {
-    $("#" + fieldName)
-        .closest(".control")
-        .prevAll("info")
-        .removeClass("required");
->>>>>>> 198546576b577c510e5687e7f0ec11d07d5d4b43
 }
