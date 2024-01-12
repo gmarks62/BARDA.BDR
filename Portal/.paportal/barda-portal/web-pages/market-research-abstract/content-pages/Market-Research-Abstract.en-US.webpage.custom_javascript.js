@@ -1,9 +1,17 @@
 $(document).ready(function () {
 
+<<<<<<<< HEAD:Portal/.paportal/barda-portal/web-pages/market-research-abstract/content-pages/Market-Research-Abstract.en-US.webpage.custom_javascript.js
     $("#avtex_technicalproposalhasfile").closest('tr').hide();
 
     // Select the target node.
     $("#SPDocuments").find(".add-folder").hide();
+========
+    $("#avtex_costproposalhasfile").closest('tr').hide();
+    $("#avtex_technicalproposalhasfile").closest('tr').hide();
+
+    // Select the target node.
+    $("#SPDocuments").find(".add-folder").hide();  
+>>>>>>>> 97ac297afccec7cf86ead94251168368f045db8f:Portal/barda-portal/web-pages/baa-proposal/content-pages/BAA-Proposal.en-US.webpage.custom_javascript.js
 
     var target = document.querySelector('.sharepoint-loading')
     // Create an observer instance.
@@ -29,7 +37,15 @@ $(document).ready(function () {
 
         if($(".sharepoint-data").find("tr").length >= 3)
         {
+<<<<<<<< HEAD:Portal/.paportal/barda-portal/web-pages/market-research-abstract/content-pages/Market-Research-Abstract.en-US.webpage.custom_javascript.js
             if($(".sharepoint-breadcrumbs").html().indexOf("Technical Proposal") > -1)
+========
+            if($(".sharepoint-breadcrumbs").html().indexOf("Cost Proposal") > -1)
+            {
+                $("#avtex_costproposalhasfile input").eq(1).attr('checked', true)
+            }
+            else if($(".sharepoint-breadcrumbs").html().indexOf("Technical Proposal") > -1)
+>>>>>>>> 97ac297afccec7cf86ead94251168368f045db8f:Portal/barda-portal/web-pages/baa-proposal/content-pages/BAA-Proposal.en-US.webpage.custom_javascript.js
             {
                 $("#avtex_technicalproposalhasfile input").eq(1).attr('checked', true)
             }

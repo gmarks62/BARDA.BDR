@@ -29,7 +29,7 @@ $(document).ready(function () {
         };
 		getHelpButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '/resources';
+			$('<a href="/resources" target="blank"></a>')[0].click(); 
             return false;
         };
     });
@@ -72,6 +72,64 @@ function contact_setFieldsOnChange() {
     $("input[id*='avtex_referralsource_']").change(setReferralSouce);
 }
 
+<<<<<<< HEAD
+=======
+function setReferralSouce() {
+
+    if ($("input[id*='avtex_referralsource_']").is(":checked")) {
+        $("#avtex_referralsource").val('OK');
+
+    }
+    else {
+        $("#avtex_referralsource").val('');
+    }
+}
+
+function onDriveAcceleratorOnChange() {
+    if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
+        $("#avtex_accelerators").parents('td').show();
+        markRequiredField("avtex_accelerators");
+    }
+    else {
+        $("#avtex_accelerators").parents('td').hide();
+        markNotRequiredField("avtex_accelerators");
+    }
+}
+
+function onScientificConferenceOnChange() {
+    if ($('#avtex_referralsource_scientificconference').is(":checked")) {
+        $("#avtex_referralsource_scientificconferencetext").parents('td').show();
+        markRequiredField("avtex_referralsource_scientificconferencetext");
+    }
+    else {
+        $("#avtex_referralsource_scientificconferencetext").parents('td').hide();
+        markNotRequiredField("avtex_referralsource_scientificconferencetext");
+    }
+}
+
+function onScientificPublicationOnChange() {
+    if ($('#avtex_referralsource_scientificpublication').is(":checked")) {
+        $("#avtex_referralsource_scientificpublicationtext").parents('td').show();
+        markRequiredField("avtex_referralsource_scientificpublicationtext");
+    }
+    else {
+        $("#avtex_referralsource_scientificpublicationtext").parents('td').hide();
+        markNotRequiredField("avtex_referralsource_scientificpublicationtext");
+    }
+}
+
+function contactTypeOnChange() {
+    if ($('#avtex_contacttype').val() == "a67800be-dc5b-e911-a96e-001dd80081ad") {
+        $("#avtex_contacttypenote").parents('td').show();
+        markRequiredField("avtex_contacttypenote");
+    }
+    else {
+        $("#avtex_contacttypenote").parents('td').hide();
+        markNotRequiredField("avtex_contacttypenote");
+    }
+}
+
+>>>>>>> 97ac297afccec7cf86ead94251168368f045db8f
 
 function resizeIframe(obj) {
     obj.style.height = obj.contentWindow.document.documentElement.scrollHeight + 50 + 'px';
@@ -215,4 +273,14 @@ function markRequiredField(fieldName) {
         .closest(".control")
         .prev()
         .addClass("required");
+<<<<<<< HEAD
+=======
+}
+
+function markNotRequiredField(fieldName) {
+    $("#" + fieldName)
+        .closest(".control")
+        .prevAll("info")
+        .removeClass("required");
+>>>>>>> 97ac297afccec7cf86ead94251168368f045db8f
 }

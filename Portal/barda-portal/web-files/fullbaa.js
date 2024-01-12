@@ -26,15 +26,19 @@ $(document).ready(function () {
     $("#KeyOrganizations").find('div.entity-grid.subgrid').on("loaded", openNewKeyOrganization);
   //  $("#COIpersonnel").find('div.entity-grid.subgrid').on("loaded", openNewCOI);
 
-      var subcontractorOrg = localStorage.getItem('subcontractorOrg');
-    if (subcontractorOrg != null && $("#Subcontractors a.btn:first-child") != null) {
-        $("#Subcontractors a.btn:first-child").click();
-    }
+	setTimeout(function(){
+		var subcontractorOrg = localStorage.getItem('subcontractorOrg');
+		if (subcontractorOrg != null && $("#Subgrid_Contractors a.btn:first-child") != null) {
+			$("#Subgrid_Contractors a.btn:first-child").click();
+		}
 
-    var worklocation = localStorage.getItem('worklocation');
-    if (worklocation != null && $("#WorkLocation a.btn:first-child") != null) {
-        $("#WorkLocation a.btn:first-child").click();
-    }
+		var worklocation = localStorage.getItem('worklocation');
+		if (worklocation != null && $("#WorkLocation a.btn:first-child") != null) {
+			$("#WorkLocation a.btn:first-child").click();
+		}
+	}, 500)
+
+    
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
         saveForm();
@@ -52,6 +56,7 @@ $(document).ready(function () {
 
     //autoSave();
 
+<<<<<<< HEAD
     $("#WebResource_NewSubmissionOptions").load(function () {
         var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
         resizeIframe(this);
@@ -69,6 +74,29 @@ $(document).ready(function () {
             return false;
         };
     });
+=======
+    $("#WebResource_NewSubmissionOptions").on("load", function(){
+        $("#WebResource_NewSubmissionOptions").load(function () {
+            var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
+            resizeIframe(this);
+            var getHelpButton = webresource.getElementsByClassName('get-help')[0];
+            var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
+            var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
+            findOrgButton.onclick = function (e) {
+                e.preventDefault();
+                window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+                return false;
+            };
+            getHelpButton.onclick = function (e) {
+                e.preventDefault();
+                $('<a href="/resources" target="blank"></a>')[0].click(); 
+                return false;
+            };
+        });
+    })
+
+    
+>>>>>>> 97ac297afccec7cf86ead94251168368f045db8f
 	
 	//For non-admins this was firing before things were rendered!
 	setTimeout(function(){
@@ -347,7 +375,10 @@ function step10Load() {
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
         localStorage.removeItem("newCOI");
-        $("#COIpersonnel a.btn:first-child").on('click');
+		setTimeout(function(){
+				$("#COIpersonnel a.btn:first-child").on('click');
+		}, 700)
+        
     }
 }
 
@@ -355,14 +386,20 @@ function openNewCOI() {
 function openNewKeyOrganization() {
     if (localStorage.getItem("newKO") != null) {
         localStorage.removeItem("newKO");
-        $("#KeyOrganizations a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyOrganizations a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 
 function openNewKeyPersonnel() {
     if (localStorage.getItem("newKP") != null) {
         localStorage.removeItem("newKP");
-        $("#KeyPersonnel a.btn:first-child").click();
+		setTimeout(function(){
+				$("#KeyPersonnel a.btn:first-child").click();
+		}, 700)
+        
     }
 }
 
@@ -482,6 +519,7 @@ function makeRequired(fieldName) {
             else if(fieldName == "avtex_costproposalhasfile")
 			{
 				Requiredvalidator.errormessage =
+<<<<<<< HEAD
                 "<a href='#ValidationSummaryEntityFormControl_EntityFormView'>"
                 " A file must be uploaded under cost proposal on the documents tab.</a>";
 			}
@@ -491,6 +529,15 @@ function makeRequired(fieldName) {
                 fieldName +
                 "_label'>" + label +
                 " A file must be uploaded under technical proposal on the documents tab.</a>";
+=======
+                "<a href='#SPDocuments'>" +
+                " At least one document must be added within the cost proposal folder under the document upload section</a>";
+			}
+			else if(fieldName == "avtex_technicalproposalhasfile"){
+				Requiredvalidator.errormessage =
+                "<a href='#SPDocuments'>" +
+                " At least one document must be added within the technical proposal folder under the document upload section.</a>";
+>>>>>>> 97ac297afccec7cf86ead94251168368f045db8f
 			}
             else{
                 Requiredvalidator.errormessage =
@@ -707,6 +754,9 @@ function clearRequiredFields() {
     makeNotRequired("avtex_othergovernmententities");
     makeNotRequired("avtex_keypersonnel");
     makeNotRequired("avtex_keyorganizations");
+	makeNotRequired("avtex_keyorganizations");
+	makeNotRequired("avtex_technicalproposalhasfile");
+	makeNotRequired("avtex_costproposalhasfile");
 }
 function validateSubmission() {
 
@@ -1627,7 +1677,7 @@ if((event.which != 8 && isNaN(String.fromCharCode(event.which))) ||$("#avtex_dun
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {
-        var month = "";
+        var month = "0";
         var startDate = $("#avtex_proposedperiodofperformancestartdate_datepicker_description").val();
         var endDate = $("#avtex_proposedperiodsofperformanceenddate_datepicker_description").val();
 
