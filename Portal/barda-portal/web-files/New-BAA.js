@@ -24,7 +24,7 @@ $(document).ready(function () {
         var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
         findOrgButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '../get-started-new/?source=' + document.location.pathname;
+            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
             return false;
         };
 		getHelpButton.onclick = function (e) {
@@ -33,44 +33,7 @@ $(document).ready(function () {
             return false;
         };
     });
-	
-	makeRequired("avtex_firstname");
-	makeRequired("avtex_lastname");
-	makeRequired("avtex_emailaddress");
-    makeRequired("avtex_telephone1");
-	makeRequired("avtex_uscitizenship");
-	makeRequired("avtex_organization");
-	
-	markRequiredField("avtex_firstname");
-	markRequiredField("avtex_lastname");
-	markRequiredField("avtex_emailaddress");
-    markRequiredField("avtex_telephone1");
-	markRequiredField("avtex_uscitizenship");
-	markRequiredField("avtex_organization");
-	
-	contact_setFieldsOnChange();
-	
-	
 });
-
-function contact_setFieldsOnChange() {
-    $("#avtex_referralsource_driveaccelerator_label").hide();
-    $("#avtex_referralsource_scientificconferencetext_label").hide();
-    $("#avtex_referralsource_scientificpublicationtext_label").hide();
-    $("#avtex_referralsource_driveaccelerator_selected").change(onDriveAcceleratorOnChange);
-    onDriveAcceleratorOnChange();
-    $("#avtex_referralsource_scientificconference").change(onScientificConferenceOnChange);
-    onScientificConferenceOnChange();
-    $("#avtex_referralsource_scientificpublication").change(onScientificPublicationOnChange);
-    onScientificPublicationOnChange();
-    $("#avtex_contacttype").change(contactTypeOnChange);
-    contactTypeOnChange();
-
-    $("#avtex_referralsource_label").attr("class", "custom-section");
-    $('table[data-name="referral"]').attr("style", "margin-left:30px");
-    $("#avtex_referralsource").hide();
-    $("input[id*='avtex_referralsource_']").change(setReferralSouce);
-}
 
 
 function resizeIframe(obj) {
@@ -156,63 +119,4 @@ function step9Load() {
 
 function saveForm() {
     $('#InsertButton').click();
-}
-
-function makeRequired(fieldName) {
-    try {
-        if ($("#" + fieldName) != undefined && $("#" + fieldName).length > 0) {
-            $("#" + fieldName).prop("required", true);
-            /*  $("#" + fieldName)
-                .closest(".control")
-                .prev()
-                .addClass("required");*/
-            var label = $("#" + fieldName + "_label").html();
-            label = label.replace("*", "");
-            // Create new validator
-            var Requiredvalidator = document.createElement("span");
-            Requiredvalidator.style.display = "none";
-            Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
-            Requiredvalidator.controltovalidate = fieldName;
-            Requiredvalidator.errormessage =
-                "<a href='#" +
-                fieldName +
-                "_label'>" + label +
-                " is a required field.</a>";
-            Requiredvalidator.initialvalue = "";
-            Requiredvalidator.evaluationfunction = function () {
-                var value = $("#" + fieldName).val();
-                if (fieldName == "avtex_registeredsam") {
-                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
-                        $("#" + fieldName + "_label").removeClass("required-error");
-                        return true;
-                    }
-                    else {
-                        $("#" + fieldName + "_label").addClass("required-error");
-                        return false;
-                    }
-                }
-                else {
-                    if (value == null || value == "") {
-                        $("#" + fieldName + "_label").addClass("required-error");
-                        return false;
-                    } else {
-                        $("#" + fieldName + "_label").removeClass("required-error");
-                        return true;
-                    }
-                }
-            };
-
-            //Add the new validator to the page validators array:
-            Page_Validators.push(Requiredvalidator);
-        }
-    } catch (error) {
-        errorHandler(error);
-    }
-}
-
-function markRequiredField(fieldName) {
-    $("#" + fieldName)
-        .closest(".control")
-        .prev()
-        .addClass("required");
 }

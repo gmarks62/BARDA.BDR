@@ -504,8 +504,8 @@ function makeRequired(fieldName) {
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
-                if (fieldName == "avtex_registeredsam"  || fieldName == "avtex_technicalproposalhasfile"  || fieldName == "avtex_costproposalhasfile") {
-                    if ($("#" + fieldName + " input[type='radio']:checked").val() == "1") {
+                if (fieldName == "avtex_registeredsam") {
+                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
                         return true;
                     }
