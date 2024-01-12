@@ -25,19 +25,10 @@ $(document).ready(function () {
     $("#templatelink").after(docTitle); 
     //$('fieldset:visible legend').hide();
     
-    setTimeout(() => {
-        $("#avtex_keypersonnel").closest('.control').remove();
-        $("#avtex_potentialcoi").closest('.control').remove();
-        $("#avtex_keyorganizations").closest('.control').remove();    
-    }, 1000);
+    $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
+    $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
 
-	conditionalShowHides();
-    
-
-});
-
-function conditionalShowHides(){
-	if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
+    if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
         $("#avtex_accelerators").parents('td').show();
     }
     else {
@@ -50,31 +41,9 @@ function conditionalShowHides(){
     else {
         $("#avtex_contacttypenote").parents('td').hide();
     }
-	
-	if ($("#avtex_producttypeid_name").val().toLowerCase() == "other") {
-        $("#avtex_otherproducttype").parents('td').show();
-    }
-    else {
-        $("#avtex_otherproducttype").parents('td').hide();
-        $("#avtex_otherproducttype").val('');
-    }
-	
-	if ($("#avtex_organizationtype").text().toLowerCase().indexOf("other") > -1) {
-        $("#avtex_otherorganizationtype").parents('td').show();
-    }
-    else {
-        $("#avtex_otherorganizationtype").parents('td').hide();
-    }
-	
-	
-    if ($("#avtex_organizationlegaltype_name").val().toLowerCase().indexOf("other") > -1) {
-        $("#avtex_organizationlegaltypenote").parents('td').show();
-    }
-    else {
-        $("#avtex_organizationlegaltypenote").parents('td').hide();
-    }
-	
-}
+
+
+});
 
 // Step Loading Function
 function hideshowsteps(currentStageInt){
@@ -104,7 +73,7 @@ function hideshowsteps(currentStageInt){
 
 
         //TEAM
-    if (currentStageInt == "5" ) {
+    if (currentStageInt == "4" ) {
         $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
         
         var subcontractorsCompanyCostSum = 0;

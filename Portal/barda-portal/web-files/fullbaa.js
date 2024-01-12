@@ -65,7 +65,7 @@ $(document).ready(function () {
         };
 		getHelpButton.onclick = function (e) {
             e.preventDefault();
-            window.location.href = '/resources';
+			$('<a href="/resources" target="blank"></a>')[0].click(); 
             return false;
         };
     });
@@ -482,15 +482,13 @@ function makeRequired(fieldName) {
             else if(fieldName == "avtex_costproposalhasfile")
 			{
 				Requiredvalidator.errormessage =
-                "<a href='#ValidationSummaryEntityFormControl_EntityFormView'>"
-                " A file must be uploaded under cost proposal on the documents tab.</a>";
+                "<a href='#SPDocuments'>" +
+                " At least one document must be added within the cost proposal folder under the document upload section</a>";
 			}
 			else if(fieldName == "avtex_technicalproposalhasfile"){
 				Requiredvalidator.errormessage =
-                "<a href='#" +
-                fieldName +
-                "_label'>" + label +
-                " A file must be uploaded under technical proposal on the documents tab.</a>";
+                "<a href='#SPDocuments'>" +
+                " At least one document must be added within the technical proposal folder under the document upload section.</a>";
 			}
             else{
                 Requiredvalidator.errormessage =
@@ -504,8 +502,8 @@ function makeRequired(fieldName) {
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
-                if (fieldName == "avtex_registeredsam") {
-                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
+                if (fieldName == "avtex_registeredsam"  || fieldName == "avtex_technicalproposalhasfile"  || fieldName == "avtex_costproposalhasfile") {
+                    if ($("#" + fieldName + " input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
                         return true;
                     }
@@ -707,6 +705,9 @@ function clearRequiredFields() {
     makeNotRequired("avtex_othergovernmententities");
     makeNotRequired("avtex_keypersonnel");
     makeNotRequired("avtex_keyorganizations");
+	makeNotRequired("avtex_keyorganizations");
+	makeNotRequired("avtex_technicalproposalhasfile");
+	makeNotRequired("avtex_costproposalhasfile");
 }
 function validateSubmission() {
 
