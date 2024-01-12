@@ -29,7 +29,19 @@ $(document).ready(function () {
     $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
 
-    
+    if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
+        $("#avtex_accelerators").parents('td').show();
+    }
+    else {
+        $("#avtex_accelerators").parents('td').hide();    
+    }
+	
+	if ($('#avtex_contacttype').val() == "a67800be-dc5b-e911-a96e-001dd80081ad") {
+        $("#avtex_contacttypenote").parents('td').show();
+    }
+    else {
+        $("#avtex_contacttypenote").parents('td').hide();
+    }
 
 
 });
@@ -115,11 +127,7 @@ function hideshowsteps(currentStageInt){
 
 
         //TEAM
-<<<<<<< HEAD
-    if (currentStageInt == "4" ) {
-=======
     if (currentStageInt == "5" ) {
->>>>>>> 97ac297afccec7cf86ead94251168368f045db8f
         $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
         
         var subcontractorsCompanyCostSum = 0;
