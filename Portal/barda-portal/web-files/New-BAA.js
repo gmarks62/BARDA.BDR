@@ -48,8 +48,29 @@ $(document).ready(function () {
 	markRequiredField("avtex_uscitizenship");
 	markRequiredField("avtex_organization");
 	
+	contact_setFieldsOnChange();
+	
 	
 });
+
+function contact_setFieldsOnChange() {
+    $("#avtex_referralsource_driveaccelerator_label").hide();
+    $("#avtex_referralsource_scientificconferencetext_label").hide();
+    $("#avtex_referralsource_scientificpublicationtext_label").hide();
+    $("#avtex_referralsource_driveaccelerator_selected").change(onDriveAcceleratorOnChange);
+    onDriveAcceleratorOnChange();
+    $("#avtex_referralsource_scientificconference").change(onScientificConferenceOnChange);
+    onScientificConferenceOnChange();
+    $("#avtex_referralsource_scientificpublication").change(onScientificPublicationOnChange);
+    onScientificPublicationOnChange();
+    $("#avtex_contacttype").change(contactTypeOnChange);
+    contactTypeOnChange();
+
+    $("#avtex_referralsource_label").attr("class", "custom-section");
+    $('table[data-name="referral"]').attr("style", "margin-left:30px");
+    $("#avtex_referralsource").hide();
+    $("input[id*='avtex_referralsource_']").change(setReferralSouce);
+}
 
 
 function resizeIframe(obj) {

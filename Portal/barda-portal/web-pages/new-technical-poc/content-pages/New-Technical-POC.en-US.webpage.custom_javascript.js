@@ -48,26 +48,26 @@ var fullname = $("#firstname").val() + " " +$("#lastname").val();
 }
 
 function loadOrganizations(){
- var url = window.location.protocol+"//"+window.location.hostname +"/getMyOrganizations";
- var currentUserAccountId =  '{{ user.parentcustomerid.id}}';
-   $.get(url,   function(data) { 
-   var orgs = JSON.parse(data.trim());
-if (orgs.length > 0){
-    $("#parentcustomerid option").remove();
-     $("#parentcustomerid").append($('<option></option>').attr('value', '').text('--'));
-    $.each(orgs, function (key, entry) {
-    $("#parentcustomerid").append($('<option></option>').attr('value', entry.id).text(entry.name));
-  })
-  //$("#parentcustomerid option[value='"+currentUserAccountId+"']").attr("selected", true);
+  var url = window.location.protocol+"//"+window.location.hostname +"/getMyOrganizations";
+  var currentUserAccountId =  '{{ user.parentcustomerid.id}}';
+    $.get(url,   function(data) { 
+    var orgs = JSON.parse(data.trim());
+ if (orgs.length > 0){
+     $("#parentcustomerid option").remove();
+      $("#parentcustomerid").append($('<option></option>').attr('value', '').text('--'));
+     $.each(orgs, function (key, entry) {
+     $("#parentcustomerid").append($('<option></option>').attr('value', entry.id).text(entry.name));
+   })
+   $("#parentcustomerid option[value='"+currentUserAccountId+"']").attr("selected", true);
  
-  $("#parentcustomerid option[value='']").attr("selected", true);
+   $("#parentcustomerid option[value='']").attr("selected", true);
+ }
+      })
+      .fail(function() {
+     alert( "error" );
+   });
 }
-     })
-     .fail(function() {
-    alert( "error" );
-  });
-}
-/*
+
 function removeContact(){
     var id = "";
     var url = "";

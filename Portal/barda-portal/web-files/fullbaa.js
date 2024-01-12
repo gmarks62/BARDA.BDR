@@ -98,6 +98,10 @@ function loading() {
     var currentStage = $('#avtex_currentstep option:selected').val();
     var currentStageInt = parseInt(currentStage);
 
+    //Fix any legacy forms to ensure an empty screen is not shown
+    if(currentStageInt == 2)
+        currentStageInt = 1;
+
     //Show and hide as needed
     var array = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
     
@@ -132,7 +136,12 @@ function loading() {
         }
 
         $("#UpdateButton").on("mouseover", function () {
-            $('#avtex_currentstep').val(currentStageInt + 1);
+            if(currentStageInt == 1)
+            {
+                $('#avtex_currentstep').val(currentStageInt + 2);
+            }
+            else
+                $('#avtex_currentstep').val(currentStageInt + 1);
         });
         
 
@@ -152,6 +161,10 @@ function loading() {
         }
         onOrganizationChange();
         setRequiredFieldsTab1();
+
+        //For old contact tab:
+        contact_setFieldsOnChange();
+        setRequiredFieldsTab2();
 
     }
      //CONTACT
@@ -466,6 +479,19 @@ function makeRequired(fieldName) {
                 "_label'>" + label +
                 " A Yes response is required for Proposal submissions.</a>";
             }
+            else if(fieldName == "avtex_costproposalhasfile")
+			{
+				Requiredvalidator.errormessage =
+                "<a href='#ValidationSummaryEntityFormControl_EntityFormView'>"
+                " A file must be uploaded under cost proposal on the documents tab.</a>";
+			}
+			else if(fieldName == "avtex_technicalproposalhasfile"){
+				Requiredvalidator.errormessage =
+                "<a href='#" +
+                fieldName +
+                "_label'>" + label +
+                " A file must be uploaded under technical proposal on the documents tab.</a>";
+			}
             else{
                 Requiredvalidator.errormessage =
                 "<a href='#" +
@@ -478,8 +504,8 @@ function makeRequired(fieldName) {
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
-                if (fieldName == "avtex_registeredsam") {
-                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
+                if (fieldName == "avtex_registeredsam"  || fieldName == "avtex_technicalproposalhasfile"  || fieldName == "avtex_costproposalhasfile") {
+                    if ($("#" + fieldName + " input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
                         return true;
                     }
@@ -827,6 +853,9 @@ function validateSubmission() {
         }
             
         makeRequired("avtex_iptype");
+
+        makeRequired("avtex_technicalproposalhasfile");
+		makeRequired("avtex_costproposalhasfile");
         
         
 

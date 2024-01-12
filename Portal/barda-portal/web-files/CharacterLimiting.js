@@ -1,7 +1,7 @@
 function LimitFileInputCharacters(){
     if($("input[name='file']").length > 0)
     {
-        var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ",", "@", "^", ")", "$", "=", "(", "+", "'", "[", "]"]
+        var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ","]
         var nomorethanoneinvalidCharacters = ["."];
         $(".margin-addfile > .col-sm-9").prepend("<div>Please ensure files do not include any of the following invalid characters (" + invalidCharacters.join(' ') + ") and a single period.</div>");
         
@@ -25,9 +25,9 @@ function LimitFileInputCharacters(){
                     if($("#invaidFileCharacterErrors").length == 0)
                     {
                         $(".margin-addfile > .col-sm-9").append("<div id='invaidFileCharacterErrors' style='color:red'>Invalid characters included in the filename!</div>");
-                        
+                        $(".addfiles-button, button[title='Add files']").attr("disabled", "disabled");
                     }
-                    $(".addfiles-button, button[title='Add files']").attr("disabled", "disabled");
+                    
                 }
                 else{
                     $("#invaidFileCharacterErrors").remove();
@@ -49,27 +49,20 @@ function LimitFolderInputCharacters(){
     {
         
 
-        var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ".", ",", "@", "^", ")", "$", "=", "(", "+", "'", "[", "]"]
-        $("#FolderName").parent().prepend("<div>Please ensure folder name does not include any of the following invalid characters (" + invalidCharacters.join(' ') + ") and does not end with a space.</div>");
+        var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ".", ","]
+        $("#FolderName").parent().prepend("<div>Please ensure folder name does not include any of the following invalid characters (" + invalidCharacters.join(' ') + ")</div>");
         var showError = false;
 
         $("#FolderName").keyup(function(){
             var showError = false;
 
-            //If invalid character is included
             if (invalidCharacters.some(v => $(this).val().includes(v))) {
-                showError = true;
-            }
-
-            //If ends with space
-            if($(this).val().endsWith(' '))
-            {
                 showError = true;
             }
 
             if(showError)
                 {
-                    if($("#invaidFolderCharacterErrors").length == 0 && $(this).val() != "")
+                    if($("#invaidFolderCharacterErrors").length == 0)
                     {
                         $("#FolderName").parent().append("<div id='invaidFolderCharacterErrors' style='color:red'>Invalid characters included in the folder name!</div>");
 						

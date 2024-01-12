@@ -23,7 +23,7 @@ $(document).ready(function () {
 		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
     $("#templatelink").after(docTitle); 
-    $('fieldset:visible legend').hide();
+    //$('fieldset:visible legend').hide();
     
     $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
