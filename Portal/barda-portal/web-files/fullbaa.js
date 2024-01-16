@@ -26,19 +26,15 @@ $(document).ready(function () {
     $("#KeyOrganizations").find('div.entity-grid.subgrid').on("loaded", openNewKeyOrganization);
   //  $("#COIpersonnel").find('div.entity-grid.subgrid').on("loaded", openNewCOI);
 
-	setTimeout(function(){
-		var subcontractorOrg = localStorage.getItem('subcontractorOrg');
-		if (subcontractorOrg != null && $("#Subgrid_Contractors a.btn:first-child") != null) {
-			$("#Subgrid_Contractors a.btn:first-child").click();
-		}
+      var subcontractorOrg = localStorage.getItem('subcontractorOrg');
+    if (subcontractorOrg != null && $("#Subcontractors a.btn:first-child") != null) {
+        $("#Subcontractors a.btn:first-child").click();
+    }
 
-		var worklocation = localStorage.getItem('worklocation');
-		if (worklocation != null && $("#WorkLocation a.btn:first-child") != null) {
-			$("#WorkLocation a.btn:first-child").click();
-		}
-	}, 500)
-
-    
+    var worklocation = localStorage.getItem('worklocation');
+    if (worklocation != null && $("#WorkLocation a.btn:first-child") != null) {
+        $("#WorkLocation a.btn:first-child").click();
+    }
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
         saveForm();
@@ -56,27 +52,23 @@ $(document).ready(function () {
 
     //autoSave();
 
-    $("#WebResource_NewSubmissionOptions").on("load", function(){
-        $("#WebResource_NewSubmissionOptions").load(function () {
-            var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
-            resizeIframe(this);
-            var getHelpButton = webresource.getElementsByClassName('get-help')[0];
-            var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
-            var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
-            findOrgButton.onclick = function (e) {
-                e.preventDefault();
-                window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
-                return false;
-            };
-            getHelpButton.onclick = function (e) {
-                e.preventDefault();
-                $('<a href="/resources" target="blank"></a>')[0].click(); 
-                return false;
-            };
-        });
-    })
-
-    
+    $("#WebResource_NewSubmissionOptions").load(function () {
+        var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
+        resizeIframe(this);
+		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
+        var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
+        var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
+        findOrgButton.onclick = function (e) {
+            e.preventDefault();
+            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
+            return false;
+        };
+		getHelpButton.onclick = function (e) {
+            e.preventDefault();
+			$('<a href="/resources" target="blank"></a>')[0].click(); 
+            return false;
+        };
+    });
 	
 	//For non-admins this was firing before things were rendered!
 	setTimeout(function(){
@@ -355,10 +347,7 @@ function step10Load() {
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
         localStorage.removeItem("newCOI");
-		setTimeout(function(){
-				$("#COIpersonnel a.btn:first-child").on('click');
-		}, 700)
-        
+        $("#COIpersonnel a.btn:first-child").on('click');
     }
 }
 
@@ -366,20 +355,14 @@ function openNewCOI() {
 function openNewKeyOrganization() {
     if (localStorage.getItem("newKO") != null) {
         localStorage.removeItem("newKO");
-		setTimeout(function(){
-				$("#KeyOrganizations a.btn:first-child").click();
-		}, 700)
-        
+        $("#KeyOrganizations a.btn:first-child").click();
     }
 }
 
 function openNewKeyPersonnel() {
     if (localStorage.getItem("newKP") != null) {
         localStorage.removeItem("newKP");
-		setTimeout(function(){
-				$("#KeyPersonnel a.btn:first-child").click();
-		}, 700)
-        
+        $("#KeyPersonnel a.btn:first-child").click();
     }
 }
 
@@ -1645,7 +1628,7 @@ if((event.which != 8 && isNaN(String.fromCharCode(event.which))) ||$("#avtex_dun
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {
-        var month = "0";
+        var month = "";
         var startDate = $("#avtex_proposedperiodofperformancestartdate_datepicker_description").val();
         var endDate = $("#avtex_proposedperiodsofperformanceenddate_datepicker_description").val();
 

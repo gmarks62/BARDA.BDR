@@ -4,7 +4,6 @@ var varTimeout;
 var idleTimeX = 0;
 var timeoutInMinutes = 60;
 
-
 function resetTimerCountingDown() { 
 
 	varTimeout = 300000;
@@ -47,6 +46,7 @@ function doInactive() {
 	
 }
  
+ //Setup timers
 function setupTimers () {
 	/*
     document.addEventListener("mousemove", resetTimer, false);
@@ -120,5 +120,5 @@ function setIdleTimeX(minX){
 }
 
 function signOut(){
-	window.location.href = '/';
+	window.location.href = '../Account/Login/LogOff';
 }
