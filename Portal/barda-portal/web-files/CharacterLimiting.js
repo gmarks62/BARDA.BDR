@@ -1,9 +1,9 @@
 function LimitFileInputCharacters(){
     if($("input[name='file']").length > 0)
     {
-        var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ","]
+        var invalidCharacters = ["(", ")", "!", "@", "\"", "#", "%", "*", ":",  ";", "?", "<", ">", "/", "\\", "|", "$", "+", "[", "]", "'", "=", ",", "&", "^", "~", "{" , "}", "`"]
         var nomorethanoneinvalidCharacters = ["."];
-        $(".margin-addfile > .col-sm-9").prepend("<div>Please ensure files do not include any of the following invalid characters (" + invalidCharacters.join(' ') + ") and a single period.</div>");
+        $(".margin-addfile > .col-sm-9").prepend("<div><b>WARNING:</b> File names may not include periods or the following special characters " + invalidCharacters.join(' ') + "</div>");
         
 
         setInterval(() => {
@@ -49,14 +49,21 @@ function LimitFolderInputCharacters(){
     {
         
 
-        var invalidCharacters = ["~", "\"", "#", "%", "&", "*", ":", "<", ">", "?", "/", "\\", "{" ,"|", "}", ".", ","]
-        $("#FolderName").parent().prepend("<div>Please ensure folder name does not include any of the following invalid characters (" + invalidCharacters.join(' ') + ")</div>");
+        var invalidCharacters = ["(", ")", "!", "@", "\"", "#", "%", "*", ":",  ";", "?", "<", ">", "/", "\\", "|", "$", "+", "[", "]", "'", "=", ",", "&", "^", "~", "{" , "}", "`", "."]
+        $("#FolderName").parent().prepend("<div><div><b>WARNING:</b> Folder names may not include periods or the following special characters " + invalidCharacters.join(' ') + "</div>");
         var showError = false;
 
         $("#FolderName").keyup(function(){
             var showError = false;
 
+            //If invalid character is included
             if (invalidCharacters.some(v => $(this).val().includes(v))) {
+                showError = true;
+            }
+
+            //If ends with space
+            if($(this).val().endsWith(' '))
+            {
                 showError = true;
             }
 
