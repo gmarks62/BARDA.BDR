@@ -62,11 +62,11 @@ function getTemplateID(){
  
     if (proposalType == "857220003"){ //abstract
     filename = "EZ-BAA Abstract Submission.pdf";
-        return '7428e1bc-bdb3-ee11-a569-001dd80bf7bf';
+        return 'cdf693d1-b8b4-ee11-a569-001dd80bf7bf';
     }
     else if (proposalType == "857220001"){//full proposal
     filename = "EZ-BAA Full Proposal Submission.pdf";
-        return 'a4051e19-7bb4-ee11-a569-001dd80bf7bf';
+        return 'efc28c2e-b8b4-ee11-a569-001dd80bf7bf';
     } 
  
 }
