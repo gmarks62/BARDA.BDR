@@ -59,18 +59,15 @@ function showPDF(annotationid){
 }
 
 function getTemplateID(){
- 
-    if (proposalType == "857220003"){ //abstract
+    if (proposalType == "857220003"){ //Abstract
     filename = "EZ-BAA Abstract Submission.pdf";
-        return 'cdf693d1-b8b4-ee11-a569-001dd80bf7bf';
+        return 'f39b7225-8ebb-ee11-a569-001dd80b3072';
     }
-    else if (proposalType == "857220001"){//full proposal
+    else if (proposalType == "857220001"){//Full Proposal
     filename = "EZ-BAA Full Proposal Submission.pdf";
-        return 'efc28c2e-b8b4-ee11-a569-001dd80bf7bf';
+        return 'cd937507-8ebb-ee11-a569-001dd80b3072';
     } 
- 
 }
-
 
 function getgeneratePDFURL(){
      return '{{ settings["FLOW/PortalSubmissionCreateSubmissionPDF"]}}';
@@ -85,8 +82,6 @@ function generatePDF(){
         templateid: templateid,
         filename: filename
     };
-
-
  
      $("#overlay").fadeIn(function(){
 
