@@ -59,15 +59,18 @@ function showPDF(annotationid){
 }
 
 function getTemplateID(){
-    if (proposalType == "857220003"){ //Abstract
-    filename = "EZ-BAA Abstract Submission.pdf";
-        return 'f39b7225-8ebb-ee11-a569-001dd80b3072';
+ 
+    if (proposalType == "857220003"){ //abstract
+    filename = "AbstractSubmission.pdf";
+        return '35406d5c-eca1-eb11-b1ac-001dd801fec5';
     }
-    else if (proposalType == "857220001"){//Full Proposal
-    filename = "EZ-BAA Full Proposal Submission.pdf";
-        return 'cd937507-8ebb-ee11-a569-001dd80b3072';
+    else if (proposalType == "857220001"){//full proposal
+    filename = "FullProposalSubmission.pdf";
+        return '24abdd0e-fcbe-eb11-8236-001dd802dcc4';
     } 
+ 
 }
+
 
 function getgeneratePDFURL(){
      return '{{ settings["FLOW/PortalSubmissionCreateSubmissionPDF"]}}';
@@ -82,6 +85,8 @@ function generatePDF(){
         templateid: templateid,
         filename: filename
     };
+
+
  
      $("#overlay").fadeIn(function(){
 
