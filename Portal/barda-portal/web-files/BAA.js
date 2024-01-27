@@ -522,9 +522,9 @@ function loading() {
 
     if (currentStage == "1") {
         makeRequired("avtex_organization");
-        $("#avtex_organization").change(onOrganizationChange);
+        $("#avtex_organization_select").change(onOrganizationChange);
         if (organizationId != "") {
-            $("#avtex_organization option[value='" + organizationId + "']").attr("selected", true);
+            $("#avtex_organization_select option[value='" + organizationId + "']").attr("selected", true);
         }
         onOrganizationChange();
         setRequiredFieldsTab1();
@@ -651,7 +651,7 @@ function loading() {
         setDefaultSolicitation();
         $("#avtex_solicitation").change(onSolicitationChange);
         onSolicitationChange();
-        $("#avtex_organization").change(onOrganizationChange);
+        $("#avtex_organization_select").change(onOrganizationChange);
         $("#avtex_producttypeid").change(onProductTypeOnChange);
         onProductTypeOnChange();
         //onOrganizationChange();
@@ -678,6 +678,9 @@ function loading() {
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', '').text(''));
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', userid).text(userFullNameVar));
         $("#avtex_submitforreview").change(validateSubmission);
+		
+		//$("#avtex_organization").css('pointer-events','none');
+		
     }
 }
 
@@ -963,8 +966,8 @@ function validateSubmission() {
     }
 }
 function onOrganizationChange() {
-    var orgId = $("#avtex_organization").val();
-    if (orgId != "") {
+    var orgId = $("#avtex_organization_select").val();
+    if (orgId != "" && orgId != undefined) {
         var url = window.location.protocol + "//" + window.location.hostname + "/getOrgById?id=" + orgId;
         $.get(url, function (data) {
 
@@ -1440,7 +1443,7 @@ function setCharCount(id, nbrChar, limit) {
 
 function setSolicitationCloseDate() {
     var solicitationId = $("#avtex_solicitation").val();
-    if (solicitationId != "") {
+    if (solicitationId != "" && solicitationId != undefined) {
         var url = window.location.protocol + "//" + window.location.hostname + "/getSolicitationById?id=" + solicitationId;
         $.get(url, function (data) {
             var solicitation = JSON.parse(data.trim());

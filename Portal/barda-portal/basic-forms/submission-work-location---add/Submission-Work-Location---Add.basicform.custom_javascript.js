@@ -1,11 +1,12 @@
  $(document).ready(function () {
        $("#avtex_name").parents('td').hide();
        markRequiredField("avtex_organization");
-         $("#avtex_organization").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
-      $("#avtex_organization").change(onOrganizationChange);
+         $("#avtex_organization_select").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
+      $("#avtex_organization_select").change(onOrganizationChange);
         var worklocation = localStorage.getItem('worklocation'); 
 if (worklocation != null && worklocation.length > 10 ) {
-  $("#avtex_organization option[value='"+worklocation+"']").attr("selected", true);
+  $("#avtex_organization_select option[value='"+worklocation+"']").attr("selected", true);
+  $("#avtex_organization_select").change();
   onOrganizationChange();
    localStorage.removeItem('worklocation');
     }
@@ -32,9 +33,9 @@ if (worklocation != null && worklocation.length > 10 ) {
     }
 
 function onOrganizationChange(){
- var orgId = $("#avtex_organization").val();
+ var orgId = $("#avtex_organization_select").val();
  if (orgId != "") {
-    $("#avtex_name").val($("#avtex_organization option:selected" ).text());
+    $("#avtex_name").val($("#avtex_organization_select option:selected" ).text());
      var url = window.location.protocol+"//"+window.location.hostname +"/getOrgById?id="+orgId;
     console.log(url);
     $.get(url,   function(data) {
