@@ -163,9 +163,9 @@ function loading() {
      //ABOUT
     if (currentStage == "1") {
         makeRequired("avtex_organization");
-        $("#avtex_organization").change(onOrganizationChange);
+        $("#avtex_organization_select").change(onOrganizationChange);
         if (organizationId != "") {
-            $("#avtex_organization option[value='" + organizationId + "']").attr("selected", true);
+            $("#avtex_organization_select option[value='" + organizationId + "']").attr("selected", true);
         }
         onOrganizationChange();
         setRequiredFieldsTab1();
@@ -901,7 +901,7 @@ function validateSubmission() {
     }
 }
 function onOrganizationChange() {
-    var orgId = $("#avtex_organization").val();
+    var orgId = $("#avtex_organization_select").val();
     if (orgId != "") {
         var url = window.location.protocol + "//" + window.location.hostname + "/getOrgById?id=" + orgId;
         $.get(url, function (data) {
