@@ -93,27 +93,36 @@ function removeRequiredValidator(fieldName) {
 
 //ABOUT
 function setOrganization(id, name) {
-    
+    if (name != null){
+        $("#avtex_organization_name").attr("value", name);
+    }
     if (id != null){
-        $('#avtex_organization').append($('<option>', {
+        $('#avtex_organization_select').append($('<option>', {
                 value: id,
                 text: name
             }));
+        $("#avtex_organization_select").val(id);
         $("#avtex_organization").val(id);
        
     }
+    $("#avtex_organization_entityname").attr("value", "account");
     setCookie('tw_organization_id', id, 10);
 }
 
 function setBehalfOfOrganization(id, name){
-
+    if (name != null){
+        $("#avtex_onbehalfoforganization_name").attr("value", name);
+    }
     if (id != null){
-        $('#avtex_onbehalfoforganization').append($('<option>', {
+        $('#avtex_onbehalfoforganization_select').append($('<option>', {
                 value: id,
                 text: name
             }));
         $("#avtex_onbehalfoforganization").val(id);
+        $("#avtex_onbehalfoforganization_select").val(id);
+        
     }
+    $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
 
 }
 
