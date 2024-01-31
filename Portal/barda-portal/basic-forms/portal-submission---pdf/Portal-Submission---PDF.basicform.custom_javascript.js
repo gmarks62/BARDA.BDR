@@ -61,7 +61,7 @@ function showPDF(annotationid){
 function getTemplateID(){
     if (proposalType == "857220003"){ //EZ-BAA Abstract
     filename = "EZ-BAA Abstract Submission.pdf";
-        return 'f39b7225-8ebb-ee11-a569-001dd80b3072';
+        return '44813114-8fbf-ee11-9079-001dd80a8dd2';
     }
     else if (proposalType == "857220001"){//EZ-BAA Full Proposal
     filename = "EZ-BAA Full Proposal Submission.pdf";
