@@ -61,19 +61,19 @@ function showPDF(annotationid){
 function getTemplateID(){
     if (proposalType == "857220003"){ //EZ-BAA Abstract
     filename = "EZ-BAA Abstract Submission.pdf";
-        return 'fed36a3f-4ec1-ee11-907a-001dd80b3072';
+        return '{{settings["Template-EZ-BAA Abstract Submission.pdf"]}}';
     }
     else if (proposalType == "857220001"){//EZ-BAA Full Proposal
     filename = "EZ-BAA Full Proposal Submission.pdf";
-        return '83f49519-4ec1-ee11-907a-001dd80b3072';
+        return '{{settings["Template-EZ-BAA Full Proposal Submission.pdf"]}}';
     } 
     if (proposalType == "857220004"){ //BAA Market Research Abstract
     filename = "BAA Market Research Abstract Submission.pdf";
-        return 'a3a963b7-e9c1-ee11-907a-001dd80b3072';
+        return '{{settings["Template-BAA Market Research Abstract Submission.pdf"]}}';
     }
     else if (proposalType == "857220005"){//BAA Proposal
     filename = "BAA Proposal Submission.pdf";
-        return '67b8688f-ebc1-ee11-907a-001dd80b3072';
+        return '{{settings["Template-BAA Proposal Submission.pdf"]}}';
     } 
 }
 
