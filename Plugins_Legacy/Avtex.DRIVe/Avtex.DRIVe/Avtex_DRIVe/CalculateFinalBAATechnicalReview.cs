@@ -70,13 +70,13 @@ namespace Avtex.DRIVe
                         int? baaRelevance = null;
                         int? baaTechMerits = null;
                         int? baaOfferorCapabilities = null;
-                        if (entity.Contains("avtex_postrelevancescore"))
+                        if (entity.Contains("avtex_postrelevancescore") && entity["avtex_postrelevancescore"] != null)
                         {
                             baaRelevance = entity.GetAttributeValue<OptionSetValue>("avtex_postrelevancescore").Value;
                         }
-                        else if (preimage.Contains("avtex_postrelevancescore"))
+                        else if (preimage.Contains("avtex_postrelevancescore") && preimage["avtex_postrelevancescore"] != null)
                         {
-                            baaRelevance = entity.GetAttributeValue<OptionSetValue>("avtex_postrelevancescore").Value;
+                            baaRelevance = preimage.GetAttributeValue<OptionSetValue>("avtex_postrelevancescore").Value;
                         }
                         if (baaRelevance.HasValue && baaRelevance.Value > 0 && !entity.Contains("avtex_relevancescore") && !preimage.Contains("avtex_relevancescore"))
                         {
@@ -84,13 +84,13 @@ namespace Avtex.DRIVe
                             entity["avtex_relevancescore"] = new OptionSetValue() { Value = baaRelevance.Value };
                         }
                         //
-                        if (entity.Contains("avtex_postmeritscore"))
+                        if (entity.Contains("avtex_postmeritscore") && entity["avtex_postmeritscore"] != null)
                         {
                             baaTechMerits = entity.GetAttributeValue<OptionSetValue>("avtex_postmeritscore").Value;
                         }
-                        else if (preimage.Contains("avtex_postmeritscore"))
+                        else if (preimage.Contains("avtex_postmeritscore") && preimage["avtex_postmeritscore"] != null)
                         {
-                            baaTechMerits = entity.GetAttributeValue<OptionSetValue>("avtex_postmeritscore").Value;
+                            baaTechMerits = preimage.GetAttributeValue<OptionSetValue>("avtex_postmeritscore").Value;
                         }
                         if (baaTechMerits.HasValue && baaTechMerits.Value > 0 && !entity.Contains("avtex_technicalmeritscore") && !preimage.Contains("avtex_technicalmeritscore"))
                         {
@@ -98,13 +98,13 @@ namespace Avtex.DRIVe
                             entity["avtex_technicalmeritscore"] = new OptionSetValue() { Value = baaTechMerits.Value };
                         }
                         //
-                        if (entity.Contains("avtex_postcapabilityscore"))
+                        if (entity.Contains("avtex_postcapabilityscore") && entity["avtex_postcapabilityscore"] != null)
                         {
                             baaOfferorCapabilities = entity.GetAttributeValue<OptionSetValue>("avtex_postcapabilityscore").Value;
                         }
-                        else if (preimage.Contains("avtex_postcapabilityscore"))
+                        else if (preimage.Contains("avtex_postcapabilityscore") && preimage["avtex_postcapabilityscore"] != null)
                         {
-                            baaOfferorCapabilities = entity.GetAttributeValue<OptionSetValue>("avtex_postcapabilityscore").Value;
+                            baaOfferorCapabilities = preimage.GetAttributeValue<OptionSetValue>("avtex_postcapabilityscore").Value;
                         }
                         if (baaOfferorCapabilities.HasValue && baaOfferorCapabilities.Value > 0 && !entity.Contains("avtex_offerorcapabilitiesscore") && !preimage.Contains("avtex_offerorcapabilitiesscore"))
                         {
