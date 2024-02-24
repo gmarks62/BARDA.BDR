@@ -1,14 +1,13 @@
  $(document).ready(function () {
        $("#avtex_name").parents('td').hide();
        markRequiredField("avtex_organization");
-      $("#avtex_organization_select").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
+      $("#avtex_organization").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
    /*   $("#link_findorg").after("<div id='linke_neworg' ><a href='#' onclick='newOrg();' >Add New Organization</a></div>");*/
-      $("#avtex_organization_select").change(onOrganizationChange);
+      $("#avtex_organization").change(onOrganizationChange);
         var subcontractorOrg = localStorage.getItem('subcontractorOrg');
       $("#avtex_primesub").change(onPrimeSubChange);
 if (subcontractorOrg != null && subcontractorOrg.length > 10 ) {
-  $("#avtex_organization_select option[value='" + subcontractorOrg + "']").attr("selected", true);
-    $("#avtex_organization_select").change(); 
+  $("#avtex_organization option[value='"+subcontractorOrg+"']").attr("selected", true);
    localStorage.removeItem('subcontractorOrg');
     }
    onOrganizationChange();
@@ -48,9 +47,9 @@ function markRequiredField(fieldName){
     }
  
 function onOrganizationChange(){
- var orgId = $("#avtex_organization_select").val();
+ var orgId = $("#avtex_organization").val();
  if (orgId != "") {
-    $("#avtex_name").val($("#avtex_organization_select option:selected" ).text());
+    $("#avtex_name").val($("#avtex_organization option:selected" ).text());
  }
  else{
      $("#avtex_name").val('');

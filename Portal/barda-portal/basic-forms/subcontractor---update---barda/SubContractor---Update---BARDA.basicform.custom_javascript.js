@@ -1,7 +1,7 @@
  $(document).ready(function () {
        $("#avtex_name").parents('td').hide();
     markRequiredField("avtex_organization");
-      
+      $("#avtex_organization").change(onOrganizationChange);
       $("#avtex_primesub").change(onPrimeSubChange);
       onPrimeSubChange();
  //  onOrganizationChange();
@@ -10,10 +10,6 @@
  addMaskNumber('avtex_drivecost');
  addMaskNumber('avtex_companycostshare');
  });
-
- function triggerAfterOrgLoad(){
-     $("#avtex_organization_select").change(onOrganizationChange);
-}
 
 function onPrimeSubChange(){
  var PrimeSub = $("#avtex_primesub").val();
@@ -28,9 +24,9 @@ function onPrimeSubChange(){
 }
  
 function onOrganizationChange(){
- var orgId = $("#avtex_organization_select").val();
+ var orgId = $("#avtex_organization").val();
  if (orgId != "") {
-    $("#avtex_name").val($("#avtex_organization_select option:selected" ).text());
+    $("#avtex_name").val($("#avtex_organization option:selected" ).text());
  }
  else{
      $("#avtex_name").val('');
