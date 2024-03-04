@@ -1,13 +1,14 @@
  $(document).ready(function () {
        $("#avtex_name").parents('td').hide();
        markRequiredField("avtex_organization");
-      $("#avtex_organization").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
+      $("#avtex_organization_select").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
    /*   $("#link_findorg").after("<div id='linke_neworg' ><a href='#' onclick='newOrg();' >Add New Organization</a></div>");*/
-      $("#avtex_organization").change(onOrganizationChange);
+      $("#avtex_organization_select").change(onOrganizationChange);
         var subcontractorOrg = localStorage.getItem('subcontractorOrg');
       $("#avtex_primesub").change(onPrimeSubChange);
 if (subcontractorOrg != null && subcontractorOrg.length > 10 ) {
-  $("#avtex_organization option[value='"+subcontractorOrg+"']").attr("selected", true);
+  $("#avtex_organization_select option[value='" + subcontractorOrg + "']").attr("selected", true);
+    $("#avtex_organization_select").change(); 
    localStorage.removeItem('subcontractorOrg');
     }
    onOrganizationChange();
@@ -29,15 +30,27 @@ function markRequiredField(fieldName){
  function findOrg(){
     
        //  var id = top.window.location.search.replace('?id=','');
-      var id = top.window.location.search.split('&')[1].replace('REC=','');
-         var url = top.window.location.protocol + "//" + top.window.location.host + "/get-started-new?id="+id+"&subcontractor=1";
-        top.window.location.href  = url;
+      var id = getUrlParameter('REC');
+         var url = window.top.location.protocol + "//" + window.top.location.host + "/get-started-new?id="+id+"&subcontractor=1&source=" + window.top.location.pathname;
+        window.top.location.href  = url;
  }
+
+ function getUrlParameter(sParam) {
+        var sPageURL = window.top.location.search.substring(1), sURLVariables = sPageURL.split('&'), sParameterName, i;
+
+        for (i = 0; i < sURLVariables.length; i++) {
+            sParameterName = sURLVariables[i].split('=');
+
+            if (sParameterName[0] === sParam) {
+                return sParameterName[1] === undefined ? true : decodeURIComponent(sParameterName[1]);
+            }
+        }
+    }
  
 function onOrganizationChange(){
- var orgId = $("#avtex_organization").val();
+ var orgId = $("#avtex_organization_select").val();
  if (orgId != "") {
-    $("#avtex_name").val($("#avtex_organization option:selected" ).text());
+    $("#avtex_name").val($("#avtex_organization_select option:selected" ).text());
  }
  else{
      $("#avtex_name").val('');
