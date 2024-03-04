@@ -26,15 +26,19 @@ $(document).ready(function () {
     $("#KeyOrganizations").find('div.entity-grid.subgrid').on("loaded", openNewKeyOrganization);
   //  $("#COIpersonnel").find('div.entity-grid.subgrid').on("loaded", openNewCOI);
 
-      var subcontractorOrg = localStorage.getItem('subcontractorOrg');
-    if (subcontractorOrg != null && $("#Subcontractors a.btn:first-child") != null) {
-        $("#Subcontractors a.btn:first-child").click();
-    }
+	setTimeout(function(){
+		var subcontractorOrg = localStorage.getItem('subcontractorOrg');
+		if (subcontractorOrg != null && $("#Subgrid_Contractors a.btn:first-child") != null) {
+			$("#Subgrid_Contractors a.btn:first-child").click();
+		}
 
-    var worklocation = localStorage.getItem('worklocation');
-    if (worklocation != null && $("#WorkLocation a.btn:first-child") != null) {
-        $("#WorkLocation a.btn:first-child").click();
-    }
+		var worklocation = localStorage.getItem('worklocation');
+		if (worklocation != null && $("#WorkLocation a.btn:first-child") != null) {
+			$("#WorkLocation a.btn:first-child").click();
+		}
+	}, 500)
+
+    
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
         saveForm();
