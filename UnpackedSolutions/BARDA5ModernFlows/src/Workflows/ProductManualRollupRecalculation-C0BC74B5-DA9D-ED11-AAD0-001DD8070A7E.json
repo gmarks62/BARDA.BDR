@@ -1,0 +1,301 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_d8359"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "830ef7ea-8e01-467b-97c5-93f15764c286"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows:_Products": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "513cf48d-b143-4b9f-90ac-7ad2ab72c978"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_products",
+              "$select": "avtex_productid",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Products')?['body/value']",
+          "actions": {
+            "List_rows:_Product_Lot": {
+              "runAfter": {},
+              "limit": {
+                "timeout": "P1D"
+              },
+              "metadata": {
+                "operationMetadataId": "2e56022f-4b88-4b4f-a84c-666b19501950"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotreviews",
+                  "$select": "avtex_productlotreviewid",
+                  "$filter": "_avtex_product_value eq '@{items('Apply_to_each')?['avtex_productid']}'",
+                  "$top": 1
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 5000
+                }
+              }
+            },
+            "Apply_to_each_2": {
+              "foreach": "@outputs('List_rows:_Product_Lot')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action:_Launch_Lot_Rollup": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "95b6dabe-8136-4858-bf8b-47743916e79a"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_productlotreviews",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotLaunchManualRollup",
+                      "recordId": "@items('Apply_to_each_2')?['avtex_productlotreviewid']"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Product_Lot": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "61a37aad-0957-4883-811c-568b502498ba"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Product_Lot_Reallocation": {
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "limit": {
+                "timeout": "P1D"
+              },
+              "metadata": {
+                "operationMetadataId": "cce5edf3-99c3-4166-a6d4-e7b00880ef22"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotreallocations",
+                  "$select": "avtex_productlotreallocationid",
+                  "$filter": "_avtex_product_value eq '@{items('Apply_to_each')?['avtex_productid']}'",
+                  "$top": 1
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 5000
+                }
+              }
+            },
+            "Apply_to_each_3": {
+              "foreach": "@outputs('List_rows:_Product_Lot_Reallocation')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action:_Launch_Lot_Reallocation_Rollup": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "de08a988-f005-4b51-8cca-f9422d695351"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_productlotreallocations",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_LotReallocationLaunchManualRollupRecalculation",
+                      "recordId": "@items('Apply_to_each_3')?['avtex_productlotreallocationid']"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Product_Lot_Reallocation": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ddfb96dc-b30e-4720-9fe8-b011140226cc"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Orders_(aka_Replenishment_Line)": {
+              "runAfter": {
+                "Apply_to_each_3": [
+                  "Succeeded"
+                ]
+              },
+              "limit": {
+                "timeout": "P1D"
+              },
+              "metadata": {
+                "operationMetadataId": "6e16b550-9a24-43e2-9dce-c0507b82ca8e"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_replenishmentlines",
+                  "$select": "avtex_replenishmentlineid",
+                  "$filter": "_avtex_product_value eq '@{items('Apply_to_each')?['avtex_productid']}'",
+                  "$top": 1
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 5000
+                }
+              }
+            },
+            "Apply_to_each_4": {
+              "foreach": "@outputs('List_rows:_Orders_(aka_Replenishment_Line)')?['body/value']",
+              "actions": {
+                "Perform_a_bound_action": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "63a37fd1-5bcb-4cb7-b0f1-a424a7fc5da3"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_replenishmentlines",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_ReplenishmentLineManualRollupCalculation",
+                      "recordId": "@items('Apply_to_each_4')?['avtex_replenishmentlineid']"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Orders_(aka_Replenishment_Line)": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b51d05ef-6d82-45d0-878a-22c8e9f394ac"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Products": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "76b0f240-1cd3-47b9-9490-1bd6d9f0aee2"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

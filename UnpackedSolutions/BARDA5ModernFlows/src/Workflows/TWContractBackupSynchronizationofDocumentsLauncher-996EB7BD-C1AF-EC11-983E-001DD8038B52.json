@@ -1,0 +1,111 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_609a0"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "TW Contract: Backup Synchronization of Documents (URL) (avtex_TWContractBackupSynchronizationofDocumentsURL)": {
+          "defaultValue": "https://prod-03.usgovtexas.logic.azure.us:443/workflows/a6d67713a23445fd89278d912ce43366/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=-eJa13h0oqxzMUE3K_qkOfrFRyi_ZxbC8lQyeN6v8HI",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_TWContractBackupSynchronizationofDocumentsURL",
+            "description": "URL for the HTTP of the TW Contract: Backup Synchronization of Documents (Individual Contract) Flow"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Hour",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "startTime": "2022-03-29T14:00:00Z"
+          },
+          "metadata": {
+            "operationMetadataId": "b577aae1-5b7d-4e65-a80b-aa57b7ee0b48"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "List_rows:_Document_Logs": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "78d4aaeb-356e-47b7-a1ed-19c4ad5a2b32"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_documentlogs",
+              "$filter": "avtex_processedon eq null and avtex_entityname eq 'avtex_contract' and statecode eq 0"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_DocumentLog": {
+          "foreach": "@outputs('List_rows:_Document_Logs')?['body/value']",
+          "actions": {
+            "HTTP": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "66cada15-7744-4e6a-8a26-25603cec87cd"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('TW Contract: Backup Synchronization of Documents (URL) (avtex_TWContractBackupSynchronizationofDocumentsURL)')",
+                "body": {
+                  "Contract ID": "@{items('Apply_to_each_DocumentLog')?['avtex_entityid']}",
+                  "Folder Path": "@{items('Apply_to_each_DocumentLog')?['avtex_foldername']}",
+                  "File Name": "@{items('Apply_to_each_DocumentLog')?['avtex_filename']}",
+                  "Uploaded By": "@{items('Apply_to_each_DocumentLog')?['avtex_uploadedby']}",
+                  "Log ID": "@{items('Apply_to_each_DocumentLog')?['avtex_documentlogid']}"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Document_Logs": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ddab961a-f50f-4f78-ba56-4aa8d545a509"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

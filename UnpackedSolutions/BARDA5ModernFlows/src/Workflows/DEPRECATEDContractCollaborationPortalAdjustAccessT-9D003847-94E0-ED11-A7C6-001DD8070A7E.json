@@ -1,0 +1,534 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_5a3e4"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDACollaboration_SprintDev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDAInternalSharepoint",
+            "description": "BARDA Internal Sharepoint"
+          }
+        },
+        "Constant_Files (avtex_Constant_Files)": {
+          "defaultValue": "Files",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_Constant_Files"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "fbd3044b-8948-4e85-8274-d8969c70ea45"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "User ID": {
+                  "type": "string"
+                },
+                "Mode": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_a_row_by_ID:_User": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f3556c95-e121-4a19-84f5-1b094ec985e1"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "systemusers",
+              "recordId": "@triggerBody()?['User ID']",
+              "$select": "domainname,isdisabled"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "List_rows:_Contracts": {
+          "runAfter": {
+            "Get_a_row_by_ID:_User": [
+              "Succeeded"
+            ]
+          },
+          "limit": {
+            "timeout": "P1D"
+          },
+          "metadata": {
+            "operationMetadataId": "3afb7431-d239-4d69-aab7-a173df022bac"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_contracts",
+              "$select": "avtex_contractnumber,avtex_name",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 5000
+            }
+          }
+        },
+        "Apply_to_each_3": {
+          "foreach": "@outputs('List_rows:_Contracts')?['body/value']",
+          "actions": {
+            "Send_an_HTTP_request_to_SharePoint:_Get_all_folders": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "d03128fa-1eb6-4cfd-9988-861ca2124762"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_3')?['avtex_contractnumber']}",
+                  "parameters/method": "GET",
+                  "parameters/uri": "_api/web/lists/getbytitle('Files')/items?$select=ID"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Parse_JSON_-_Folders": {
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Get_all_folders": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "716a3c5b-7433-4e08-b117-a905e75df37b"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_all_folders')",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "d": {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "__metadata": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "etag": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "Id": {
+                                "type": "integer"
+                              },
+                              "ID": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "__metadata",
+                              "Id",
+                              "ID"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Apply_to_each_4": {
+              "foreach": "@body('Parse_JSON_-_Folders')?['d']?['results']",
+              "actions": {
+                "Condition": {
+                  "actions": {
+                    "Send_an_HTTP_request_to_SharePoint:_Get_User_Id": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "77886974-7aa8-4b4f-a995-c3c75c699191"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
+                        "parameters": {
+                          "dataset": "@parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')",
+                          "parameters/method": "GET",
+                          "parameters/uri": "_api/web/siteusers?$filter=UserPrincipalName eq '@{toLower(outputs('Get_a_row_by_ID:_User')?['body/domainname'])}'&$select=Id&$top=1"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Parse_JSON:_User_ID": {
+                      "runAfter": {
+                        "Send_an_HTTP_request_to_SharePoint:_Get_User_Id": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "e0e4f83c-58f7-4836-a075-9f6034e5354c"
+                      },
+                      "type": "ParseJson",
+                      "inputs": {
+                        "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_User_Id')",
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "d": {
+                              "type": "object",
+                              "properties": {
+                                "results": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "__metadata": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "uri": {
+                                            "type": "string"
+                                          },
+                                          "type": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "Id": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "__metadata",
+                                      "Id"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Apply_to_each": {
+                      "foreach": "@body('Parse_JSON:_User_ID')?['d']?['results']",
+                      "actions": {
+                        "Condition_3": {
+                          "actions": {
+                            "Grant_access_to_an_item_or_a_folder": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "ec0ff8d8-fbc4-4e32-928d-e34f8c22b3ad"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_sharepointonline",
+                                  "operationId": "GrantAccess",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                },
+                                "parameters": {
+                                  "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_3')?['avtex_contractnumber']}",
+                                  "table": "@parameters('Constant_Files (avtex_Constant_Files)')",
+                                  "id": "@items('Apply_to_each_4')?['Id']",
+                                  "parameter/recipients": "@outputs('Get_a_row_by_ID:_User')?['body/domainname']",
+                                  "parameter/roleValue": "role:1073741827"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "runAfter": {},
+                          "else": {
+                            "actions": {
+                              "Send_an_HTTP_request_to_SharePoint:_Remove_Permission": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "31ca30c4-b7be-4e03-bc95-f04c5c92bd75"
+                                },
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "host": {
+                                    "connectionName": "shared_sharepointonline",
+                                    "operationId": "HttpRequest",
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                  },
+                                  "parameters": {
+                                    "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_3')?['avtex_contractnumber']}",
+                                    "parameters/method": "POST",
+                                    "parameters/uri": "_api/web/lists/getbytitle('Files')/items(@{items('Apply_to_each_4')?['Id']})/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each')?['Id']},roledefid=1073741827)"
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              }
+                            }
+                          },
+                          "expression": {
+                            "equals": [
+                              "@triggerBody()?['Mode']",
+                              "Add"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "5be1e744-24ff-4b20-bbd6-8268ebaf9b2e"
+                          },
+                          "type": "If"
+                        }
+                      },
+                      "runAfter": {
+                        "Parse_JSON:_User_ID": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "79cecee6-4a4e-4e9d-a252-814024902580"
+                      },
+                      "type": "Foreach"
+                    }
+                  },
+                  "runAfter": {},
+                  "else": {
+                    "actions": {
+                      "Condition:_Verify_mode_is_not_Add": {
+                        "actions": {},
+                        "runAfter": {},
+                        "else": {
+                          "actions": {
+                            "Send_an_HTTP_request_to_SharePoint_Get_UserID": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "b3c0b727-73ae-4122-a017-7deb6e8c1da8"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_sharepointonline",
+                                  "operationId": "HttpRequest",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                },
+                                "parameters": {
+                                  "dataset": "@parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')",
+                                  "parameters/method": "GET",
+                                  "parameters/uri": "_api/web/siteusers?$filter=UserPrincipalName eq '@{toLower(outputs('Get_a_row_by_ID:_User')?['body/domainname'])}'&$select=Id&$top=1"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            },
+                            "Parse_JSON:_UserID": {
+                              "runAfter": {
+                                "Send_an_HTTP_request_to_SharePoint_Get_UserID": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "120602e8-976b-41e7-9c12-e4a97cf4f022"
+                              },
+                              "type": "ParseJson",
+                              "inputs": {
+                                "content": "@body('Send_an_HTTP_request_to_SharePoint_Get_UserID')",
+                                "schema": {
+                                  "type": "object",
+                                  "properties": {
+                                    "d": {
+                                      "type": "object",
+                                      "properties": {
+                                        "results": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "__metadata": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "string"
+                                                  },
+                                                  "uri": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": {
+                                                    "type": "string"
+                                                  }
+                                                }
+                                              },
+                                              "Id": {
+                                                "type": "integer"
+                                              }
+                                            },
+                                            "required": [
+                                              "__metadata",
+                                              "Id"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "Apply_to_each_2": {
+                              "foreach": "@body('Parse_JSON:_UserID')?['d']?['results']",
+                              "actions": {
+                                "Send_an_HTTP_request_to_SharePoint:_Delete_Permission_Disabled_User": {
+                                  "runAfter": {},
+                                  "metadata": {
+                                    "operationMetadataId": "6f284093-9e18-4eea-ad84-5c220163335b"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_sharepointonline",
+                                      "operationId": "HttpRequest",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                    },
+                                    "parameters": {
+                                      "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_3')?['avtex_contractnumber']}",
+                                      "parameters/method": "POST",
+                                      "parameters/uri": "_api/web/lists/getbytitle('Files')/items(@{items('Apply_to_each_4')?['Id']})/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_2')?['Id']},roledefid=1073741827)"
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "Parse_JSON:_UserID": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "910dbaea-65c0-421f-a271-b15949aa724e"
+                              },
+                              "type": "Foreach"
+                            }
+                          }
+                        },
+                        "expression": {
+                          "equals": [
+                            "@triggerBody()?['Mode']",
+                            "Add"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "ddbd63cf-3e45-466b-a4a7-9f555d088bef"
+                        },
+                        "type": "If"
+                      }
+                    }
+                  },
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@outputs('Get_a_row_by_ID:_User')?['body/isdisabled@OData.Community.Display.V1.FormattedValue']",
+                        "Disabled"
+                      ]
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "7300733b-192b-473c-9f78-1a70da0e063e"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "Parse_JSON_-_Folders": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1f0e458e-dcc1-46d1-85f3-f3e94cdeb897"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Contracts": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dfc9c6e5-c9b7-4609-952c-19a474862ba8"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

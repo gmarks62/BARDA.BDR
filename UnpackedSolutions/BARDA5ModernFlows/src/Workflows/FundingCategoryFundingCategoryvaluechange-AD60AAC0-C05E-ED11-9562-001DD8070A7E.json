@@ -1,0 +1,109 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_6a570"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_Funding_Category:_Funding_Category_value_is_modified": {
+          "metadata": {
+            "operationMetadataId": "4d8da366-ddd4-47c4-bb47-b9f5155623a3"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_fundingcategory",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_name",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "List_Funding_Category_Group_rows_related_to_Funding_Category": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "0556bb8f-ce3b-4665-9156-dbb957e8b5d5"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_fundingcategorygroups",
+              "$filter": "_avtex_fundingcategoryid_value eq @{triggerOutputs()?['body/avtex_fundingcategoryid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Funding_Category_Group_row": {
+          "foreach": "@outputs('List_Funding_Category_Group_rows_related_to_Funding_Category')?['body/value']",
+          "actions": {
+            "Update_Funding_Category_Group_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "fa752b88-7c20-4095-abbd-54d7507a4d5c"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fundingcategorygroups",
+                  "recordId": "@items('Apply_to_each_Funding_Category_Group_row')?['avtex_fundingcategorygroupid']",
+                  "item/avtex_refrunnamechange": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Funding_Category_Group_rows_related_to_Funding_Category": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "43fda30a-7a1c-4227-8dd0-14d123603998"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
