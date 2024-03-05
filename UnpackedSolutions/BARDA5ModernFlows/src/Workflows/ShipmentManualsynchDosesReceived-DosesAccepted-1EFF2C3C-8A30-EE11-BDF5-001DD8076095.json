@@ -24,7 +24,7 @@
           "type": "SecureObject"
         },
         "Organization Filter for Manual Synch Doses Received (avtex_OrganizationFilterforManualSynchDosesReceived)": {
-          "defaultValue": "{\"@odata.context\":\"https://hotfixdev.crm9.dynamics.com/api/data/v9.2/$metadata#accounts(avtex_organizationimportid)\",\"value\":[{\"@odata.etag\":\"W/\\\"199850387\\\"\",\"avtex_organizationimportid\":\"ORG-0000003154\"}]}",
+          "defaultValue": "{\"@odata.context\":\"https://hotfixdev.crm9.dynamics.com/api/data/v9.2/$metadata#accounts(avtex_organizationimportid)\",\"value\":[{\"@odata.etag\":\"W/\\\"199850387\\\"\",\"avtex_organizationimportid\":\"ORG-0000003171\"},{\"@odata.etag\":\"W/\\\"199850388\\\"\",\"avtex_organizationimportid\":\"ORG-0000003441\"},{\"@odata.etag\":\"W/\\\"199850389\\\"\",\"avtex_organizationimportid\":\"ORG-0000003154\"},{\"@odata.etag\":\"W/\\\"199850390\\\"\",\"avtex_organizationimportid\":\"ORG-0000003694\"},{\"@odata.etag\":\"W/\\\"199850391\\\"\",\"avtex_organizationimportid\":\"ORG-0000003419\"},{\"@odata.etag\":\"W/\\\"199850392\\\"\",\"avtex_organizationimportid\":\"ORG-0000003170\"},{\"@odata.etag\":\"W/\\\"199850393\\\"\",\"avtex_organizationimportid\":\"ORG-0000003439\"},{\"@odata.etag\":\"W/\\\"199850394\\\"\",\"avtex_organizationimportid\":\"ORG-0000003169\"},{\"@odata.etag\":\"W/\\\"199850395\\\"\",\"avtex_organizationimportid\":\"ORG-0000003501\"}]}",
           "type": "String",
           "metadata": {
             "schemaName": "avtex_OrganizationFilterforManualSynchDosesReceived",
@@ -98,22 +98,12 @@
               },
               "runAfter": {},
               "expression": {
-                "and": [
-                  {
-                    "greaterOrEquals": [
-                      "@items('Apply_to_each_-_First_5000')?['avtex_totaldosesaccepted']",
-                      0
-                    ]
-                  },
-                  {
-                    "not": {
-                      "equals": [
-                        "@items('Apply_to_each_-_First_5000')?['avtex_totaldosesaccepted']",
-                        "@items('Apply_to_each_-_First_5000')?['avtex_dosesreceived']"
-                      ]
-                    }
-                  }
-                ]
+                "not": {
+                  "equals": [
+                    "@items('Apply_to_each_-_First_5000')?['avtex_totaldosesaccepted']",
+                    "@items('Apply_to_each_-_First_5000')?['avtex_dosesreceived']"
+                  ]
+                }
               },
               "metadata": {
                 "operationMetadataId": "35f550da-0fa9-4d2b-9cde-02be3538a00d"
@@ -138,7 +128,7 @@
         },
         "Initialize_variable:_Paging_Cookie": {
           "runAfter": {
-            "Initialize_variable_-_Empty_String": [
+            "Initialize_variable:_Empty_Array": [
               "Succeeded"
             ]
           },
@@ -157,7 +147,7 @@
         },
         "Set_variable_-_Paging_Cookie": {
           "runAfter": {
-            "Apply_to_each_-_First_5000": [
+            "Process_first_5000": [
               "Succeeded"
             ]
           },
@@ -167,7 +157,7 @@
           "type": "SetVariable",
           "inputs": {
             "name": "Paging Cookie",
-            "value": "@{if(empty(outputs('List_rows:_Shipment_-_First_5000')?['body/@odata.nextLink']),variables('Empty String'),decodeUriComponent(last(split(uriQuery(outputs('List_rows:_Shipment_-_First_5000')?['body/@odata.nextLink']),'skiptoken='))))}"
+            "value": "@{\r\nif(empty(body('List_rows:_Shipment_-_First_5000')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']),variables('Empty String'),decodeUriComponent(body('List_rows:_Shipment_-_First_5000')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']))}"
           }
         },
         "Initialize_variable_-_Shipment_Array": {
@@ -188,44 +178,6 @@
               }
             ]
           }
-        },
-        "Apply_to_each_3": {
-          "foreach": "@variables('Shipment Array')",
-          "actions": {
-            "Update_a_row_-_Shipment": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "1e3e73f4-6977-4345-86a3-9277936bf43e"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "UpdateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_productlotshipments",
-                  "recordId": "@items('Apply_to_each_3')?['ID']",
-                  "item/avtex_crudsource": "Flow Shipment",
-                  "item/avtex_dosesreceived": "@items('Apply_to_each_3')?['Doses']"
-                },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
-              }
-            }
-          },
-          "runAfter": {
-            "Condition_3": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "2ea0a1ea-6863-4a21-a5b6-86186d697976"
-          },
-          "type": "Foreach"
         },
         "Initialize_variable_-_Organization_Filter_for_FetchXml": {
           "runAfter": {
@@ -261,7 +213,7 @@
               {
                 "name": "Shipment Filter FetchXml",
                 "type": "string",
-                "value": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">\n  <entity name=\"avtex_productlotshipment\">\n    <attribute name=\"avtex_productlotshipmentid\" />\n    <attribute name=\"avtex_totaldosesaccepted\" />\n    <attribute name=\"avtex_dosesreceived\" />\n    <attribute name=\"avtex_crudsource\" />\n    <filter type=\"and\">\n      <condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />\n      <condition attribute=\"avtex_crudsource\" operator=\"null\" />\n      <condition attribute=\"avtex_totaldosesaccepted\" operator=\"gt\" value=\"0\" />\n    </filter>\n    <link-entity name=\"avtex_productlotreview\" from=\"avtex_productlotreviewid\" to=\"avtex_productlot\" link-type=\"inner\" alias=\"ab\">\n      <filter type=\"or\">\n       [DYNAMIC_FILTER]\n      </filter>\n    </link-entity>\n  </entity>\n</fetch>"
+                "value": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">\n  <entity name=\"avtex_productlotshipment\">\n    <attribute name=\"avtex_productlotshipmentid\" />\n    <attribute name=\"avtex_totaldosesaccepted\" />\n    <attribute name=\"avtex_dosesreceived\" />\n    <attribute name=\"avtex_crudsource\" />\n    <filter type=\"and\">\n      <condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />\n      <condition attribute=\"avtex_crudsource\" operator=\"null\" />\n\n    </filter>\n    <link-entity name=\"avtex_productlotreview\" from=\"avtex_productlotreviewid\" to=\"avtex_productlot\" link-type=\"inner\" alias=\"ab\">\n      <filter type=\"or\">\n       [DYNAMIC_FILTER]\n      </filter>\n    </link-entity>\n  </entity>\n</fetch>"
               }
             ]
           }
@@ -396,22 +348,12 @@
                       },
                       "runAfter": {},
                       "expression": {
-                        "and": [
-                          {
-                            "greater": [
-                              "@items('Apply_to_each')?['avtex_totaldosesaccepted']",
-                              0
-                            ]
-                          },
-                          {
-                            "not": {
-                              "equals": [
-                                "@items('Apply_to_each')?['avtex_totaldosesaccepted']",
-                                "@items('Apply_to_each')?['avtex_dosesreceived']"
-                              ]
-                            }
-                          }
-                        ]
+                        "not": {
+                          "equals": [
+                            "@items('Apply_to_each')?['avtex_totaldosesaccepted']",
+                            "@items('Apply_to_each')?['avtex_dosesreceived']"
+                          ]
+                        }
                       },
                       "metadata": {
                         "operationMetadataId": "6c74ca05-7fba-4438-ab2e-d449cfadf85a"
@@ -436,7 +378,7 @@
                 },
                 "Set_variable:_Paging_Cookie": {
                   "runAfter": {
-                    "Apply_to_each": [
+                    "Reset_Shipment_Array_(batch)": [
                       "Succeeded"
                     ]
                   },
@@ -446,7 +388,65 @@
                   "type": "SetVariable",
                   "inputs": {
                     "name": "Paging Cookie",
-                    "value": "@{if(empty(outputs('List_rows:_Shipment')?['body/@odata.nextLink']),variables('Empty String'),decodeUriComponent(last(split(uriQuery(outputs('List_rows:_Shipment')?['body/@odata.nextLink']),'skiptoken='))))}"
+                    "value": "@{\r\nif(empty(body('List_rows:_Shipment')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']),variables('Empty String'),decodeUriComponent(body('List_rows:_Shipment')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']))}"
+                  }
+                },
+                "Process_batch": {
+                  "foreach": "@variables('Shipment Array')",
+                  "actions": {
+                    "Update_a_row_-_Shipment_2": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "1e3e73f4-6977-4345-86a3-9277936bf43e"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_productlotshipments",
+                          "recordId": "@items('Process_batch')?['ID']",
+                          "item/avtex_crudsource": "Flow Shipment",
+                          "item/avtex_dosesreceived": "@items('Process_batch')?['Doses']"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Apply_to_each": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2ea0a1ea-6863-4a21-a5b6-86186d697976"
+                  },
+                  "type": "Foreach",
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": 20
+                    }
+                  }
+                },
+                "Reset_Shipment_Array_(batch)": {
+                  "runAfter": {
+                    "Process_batch": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "9cc85d46-74f1-489b-ab81-af7b822a1ac5"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Shipment Array",
+                    "value": "@variables('Empty Array')"
                   }
                 }
               },
@@ -454,7 +454,7 @@
               "expression": "@equals(variables('Paging Cookie'), variables('Empty String'))",
               "limit": {
                 "count": 5000,
-                "timeout": "PT1H"
+                "timeout": "PT36H"
               },
               "metadata": {
                 "operationMetadataId": "6ebbf9bc-ddd2-41fa-a129-63628b41eb33"
@@ -463,7 +463,7 @@
             }
           },
           "runAfter": {
-            "Set_variable_-_Paging_Cookie": [
+            "Reset_Shipment_Array_(First_5000)": [
               "Succeeded"
             ]
           },
@@ -479,6 +479,83 @@
             "operationMetadataId": "53b42514-407a-4b18-b04d-395fa517e750"
           },
           "type": "If"
+        },
+        "Initialize_variable:_Empty_Array": {
+          "runAfter": {
+            "Initialize_variable_-_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1b2fb94e-6ba8-4b06-9454-114ac27cb836"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty Array",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Process_first_5000": {
+          "foreach": "@variables('Shipment Array')",
+          "actions": {
+            "Update_a_row_-_Shipment_(First_5000)": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "1e3e73f4-6977-4345-86a3-9277936bf43e"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotshipments",
+                  "recordId": "@items('Process_first_5000')?['ID']",
+                  "item/avtex_crudsource": "Flow Shipment",
+                  "item/avtex_dosesreceived": "@items('Process_first_5000')?['Doses']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Apply_to_each_-_First_5000": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2ea0a1ea-6863-4a21-a5b6-86186d697976"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 20
+            }
+          }
+        },
+        "Reset_Shipment_Array_(First_5000)": {
+          "runAfter": {
+            "Set_variable_-_Paging_Cookie": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "19a9219b-f2f2-4b0a-b38d-070e3b99aafa"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Shipment Array",
+            "value": "@variables('Empty Array')"
+          }
         }
       }
     },
