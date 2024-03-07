@@ -1,0 +1,819 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BDR Queue GUID (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "33ce4411-97e7-4635-bb57-11b459b1df94"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "entityId": {
+                  "type": "string"
+                },
+                "teamId": {
+                  "type": "string"
+                }
+              }
+            },
+            "method": "POST",
+            "triggerAuthenticationType": "All"
+          }
+        }
+      },
+      "actions": {
+        "Get_WorkflowStep": {
+          "runAfter": {
+            "Initialize_variable:_SubmissionUrl": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8d8fb59a-c5c1-4d60-b60b-6a7761d600c9"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "av_workflowsteps",
+              "recordId": "@triggerBody()?['entityId']",
+              "$select": "_av_submissionid_value,av_name,av_iscompleted"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Get_Submission": {
+          "runAfter": {
+            "Condition": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fb876732-fa90-443b-b714-a78a62c8afdc"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "av_submissions",
+              "recordId": "@outputs('Get_WorkflowStep')?['body/_av_submissionid_value']",
+              "$select": "av_name,_avtex_areaofinterest_value,_avtex_organizationid_value,avtex_submissionid,av_SubmissionTypeId",
+              "$expand": "av_SubmissionTypeId($select=av_name)"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "List_rows:_Abstract_Assignment": {
+          "runAfter": {
+            "Set_variable:_SubmissionUrl": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d8d40b83-22dd-478f-9408-f4277af0763a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_abstractassignments",
+              "$filter": "_regardingobjectid_value eq '@{outputs('Get_Submission')?['body/av_submissionid']}' and _ownerid_value eq '@{triggerBody()?['teamId']}'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Abstract_Assignment')?['body/value']",
+          "actions": {
+            "Set_variable:_AbstractUrl": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "9f076033-6429-4ae5-8053-069dd9140c4f"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "AbstractUrl",
+                "value": "@{concat('https://',uriHost(items('Apply_to_each')?['@odata.id']),'/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_abstractassignment&id=',items('Apply_to_each')?['activityid']) }"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Abstract_Assignment": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2d3d675b-76fb-4a2b-a101-0d5f1e800f59"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          }
+        },
+        "Initialize_variable:_AbstractUrl": {
+          "runAfter": {
+            "Initialize_variable_-_Dynamic_Content_Subject": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2f953fb7-3640-4c8d-956e-cc512ddbff92"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "AbstractUrl",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "List_rows:_teammembership": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "23cd68e1-b489-4d47-8b51-16032b6435b0"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "teammemberships",
+              "$select": "systemuserid",
+              "$filter": "teamid eq '@{triggerBody()?['teamId']}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Initialize_variable:_TeamMembers": {
+          "runAfter": {
+            "Initialize_variable:_AbstractUrl": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2669f693-b0ed-46bf-bae3-d73784984416"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "TeamMembers",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Apply_to_each_2": {
+          "foreach": "@outputs('List_rows:_teammembership')?['body/value']",
+          "actions": {
+            "Append_to_array_variable:_TeamMembers": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2af27bb8-8a8e-46db-a934-1d39e836c03b"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "TeamMembers",
+                "value": {
+                  "participationtypemask": 2,
+                  "partyid@odata.bind": "systemusers(@{items('Apply_to_each_2')?['systemuserid']})"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_teammembership": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ae0354a2-c3f5-4aa9-8aad-d4351dffabf5"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          }
+        },
+        "Add_a_new_EmailMessage": {
+          "runAfter": {
+            "Parse_JSON": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "aeeb62a4-2ff0-46cc-97c8-1e11bf96d3ef"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "CreateRecord",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "emails",
+              "item/activitypointer_activity_parties": "@variables('TeamMembers')",
+              "item/description": "@body('Parse_JSON')?['description']",
+              "item/regardingobjectid_av_submission_email@odata.bind": "/av_submissions/@{outputs('Get_WorkflowStep')?['body/_av_submissionid_value']}",
+              "item/subject": "@body('Parse_JSON')?['subject']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Initialize_variable:_ProcessedResponse": {
+          "runAfter": {
+            "Initialize_variable:_TeamMembers": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "93b47cce-f4f3-462a-9188-099606cb6f8b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ProcessedResponse",
+                "type": "string",
+                "value": "Uncompliant"
+              }
+            ]
+          }
+        },
+        "Condition": {
+          "actions": {
+            "Set_variable:_ProcessedResponse": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "8d4bab4c-44ee-49f1-9750-611d690b6032"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "ProcessedResponse",
+                "value": "Compliant"
+              }
+            }
+          },
+          "runAfter": {
+            "Get_WorkflowStep": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "or": [
+              {
+                "equals": [
+                  "@outputs('Get_WorkflowStep')?['body/av_iscompleted@OData.Community.Display.V1.FormattedValue']",
+                  "Acceptable"
+                ]
+              },
+              {
+                "equals": [
+                  "@outputs('Get_WorkflowStep')?['body/av_iscompleted@OData.Community.Display.V1.FormattedValue']",
+                  "Yes"
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "95c0a39c-268e-4335-b5fc-77735e988e71"
+          },
+          "type": "If"
+        },
+        "Perform_a_bound_action": {
+          "runAfter": {
+            "Add_a_new_EmailMessage": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6654ef39-7269-4f96-a07c-2e932cb041e4"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "PerformBoundAction",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "emails",
+              "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+              "recordId": "@outputs('Add_a_new_EmailMessage')?['body/activityid']",
+              "item/IssueSend": true
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Append_to_array_variable:_Add_From_Party": {
+          "runAfter": {
+            "Apply_to_each_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f44d8e6c-11db-4f6b-ba0c-fae738674714"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "TeamMembers",
+            "value": {
+              "participationtypemask": 1,
+              "partyid@odata.bind": "queues(@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')})"
+            }
+          }
+        },
+        "Initialize_variable:_SubmissionUrl": {
+          "runAfter": {
+            "Initialize_variable:_ProcessedResponse": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "accabb02-1220-42df-8b4e-7fb1e518432b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "SubmissionUrl",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Set_variable:_SubmissionUrl": {
+          "runAfter": {
+            "Get_Submission": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "93332e2c-fefb-4180-8fae-c15f19b8f911"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "SubmissionUrl",
+            "value": "@{concat('https://',split(outputs('Get_Submission')?['body/@odata.id'], '/')[2],'/main.aspx?newWindow=true&pageType=entityrecord&etn=av_submission&id=',slice(outputs('Get_Submission')?['body/@odata.id'], add(indexOf(outputs('Get_Submission')?['body/@odata.id'], '('), 1), indexOf(outputs('Get_Submission')?['body/@odata.id'], ')'))) \r\n}"
+          }
+        },
+        "Parse_JSON_-_Workflow": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "78c905b4-6b19-4cce-a785-7d6ce2ee547f"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@workflow()",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "object",
+                  "properties": {
+                    "flowDisplayName": {
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "type": "string"
+                    },
+                    "environmentName": {
+                      "type": "string"
+                    },
+                    "logicAppName": {
+                      "type": "string"
+                    },
+                    "environmentWorkflowId": {
+                      "type": "string"
+                    },
+                    "xrmWorkflowId": {
+                      "type": "string"
+                    },
+                    "environmentFlowSuspensionReason": {
+                      "type": "string"
+                    },
+                    "sharingType": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "createdTime": {
+                      "type": "string"
+                    },
+                    "lastModifiedTime": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "triggerType": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "run": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Initialize_variable:_Current_Workflow_ID": {
+          "runAfter": {
+            "Parse_JSON_-_Workflow": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7048a84a-e4f7-44b8-9abe-cec35b4758c8"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Current Workflow ID",
+                "type": "string",
+                "value": "@body('Parse_JSON_-_Workflow')?['tags']?['xrmWorkflowId']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Dynamic_Component": {
+          "runAfter": {
+            "Initialize_variable:_Current_Workflow_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b2b506a7-8f52-4ff4-891d-7deda77171a5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dynamic Component",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Subject_Dynamic_Component": {
+          "runAfter": {
+            "Initialize_variable_-_Dynamic_Component": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b2b506a7-8f52-4ff4-891d-7deda77171a5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Subject Dynamic Component",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Append_to_array_variable_-_Dynamics_Component_-_Image_token": {
+          "runAfter": {
+            "Append_to_array_variable:_Add_From_Party": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4eb91f71-aa34-476e-a2f6-c4448d78de1a"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "[[Image Source]]"
+          }
+        },
+        "Append_to_array_variable_-_Dynamic_Component_-_Title": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamics_Component_-_Image_token": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4d6bdfef-abd6-4f41-aff5-f3c7540457c5"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "@outputs('Get_Submission')?['body/av_name']"
+          }
+        },
+        "Append_to_array_variable_-_Dynamic_Component_-_Url": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamic_Component_-_Title": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b64115ce-f870-4dfb-b495-00532e1a4a7e"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "@variables('SubmissionURL')"
+          }
+        },
+        "Append_to_array_variable_-_Dynamic_Component_-_SubmissionID": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamic_Component_-_Url": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ea904841-1cb4-4d3e-86ea-bfb79e49fc94"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "@outputs('Get_Submission')?['body/avtex_submissionid']"
+          }
+        },
+        "Append_to_array_variable_-_Dynamic_Component_-_Organization": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamic_Component_-_SubmissionID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0b19eff8-f777-4dd5-b840-3ea5787e3598"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "@outputs('Get_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']"
+          }
+        },
+        "Append_to_array_variable_-_Dynamic_Component_-_AOI": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamic_Component_-_Organization": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e8b2d66a-7ce2-42e0-adae-6e0f098c34d0"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "@outputs('Get_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']"
+          }
+        },
+        "Append_to_array_variable_-_Dynamic_Component_-_Submission_Type": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamic_Component_-_AOI": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e5cce65b-422b-4c32-9b34-4a4c05463c23"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "@outputs('Get_Submission')?['body/av_submissiontypeid/av_name']"
+          }
+        },
+        "Append_to_array_variable_-_Dynamic_Component_-_Abstract_Url": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamic_Component_-_Submission_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3aa6908c-f63a-4a95-8eb7-5bf3147ebef2"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Dynamic Component",
+            "value": "@variables('AbstractUrl')"
+          }
+        },
+        "Initialize_variable_-_Dynamic_Content_Body": {
+          "runAfter": {
+            "Initialize_variable_-_Subject_Dynamic_Component": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3ffcd2ed-c094-4985-b291-9ab86d69438f"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dynamic Content Body",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Dynamic_Content_Subject": {
+          "runAfter": {
+            "Initialize_variable_-_Dynamic_Content_Body": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f19ed1c6-77af-4958-a039-083a1d44c6d1"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dynamic Content Subject",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Set_variable_-_Dynamic_Content_Body": {
+          "runAfter": {
+            "Append_to_array_variable_-_Dynamic_Component_-_Abstract_Url": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7bae3394-947f-4cf1-9fe0-0b43e139077d"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Dynamic Content Body",
+            "value": "@{join(variables('Dynamic Component'),'|')}"
+          }
+        },
+        "Append_to_array_variable_-_Subject_Dynamic_Component_-_SubmissionID": {
+          "runAfter": {
+            "Set_variable_-_Dynamic_Content_Body": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c0af24f0-6dca-4fce-8415-58b1877c8018"
+          },
+          "type": "AppendToArrayVariable",
+          "inputs": {
+            "name": "Subject Dynamic Component",
+            "value": "@outputs('Get_Submission')?['body/avtex_submissionid']"
+          }
+        },
+        "Set_variable_-_Dynamic_Content_Subject": {
+          "runAfter": {
+            "Append_to_array_variable_-_Subject_Dynamic_Component_-_SubmissionID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "54982a9b-2a2b-4715-a6a1-f2f3c7bdb3e1"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Dynamic Content Subject",
+            "value": "@{join(variables('Subject Dynamic Component'),'|')}"
+          }
+        },
+        "Run_a_Child_Flow": {
+          "runAfter": {
+            "Set_variable_-_Dynamic_Content_Subject": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1659984b-a271-44a5-b5f1-0e0c8af242b7"
+          },
+          "type": "Workflow",
+          "inputs": {
+            "host": {
+              "workflowReferenceName": "1bd07e81-96b4-ee11-a569-001dd8065be9"
+            },
+            "body": {
+              "text": "@variables('Current Workflow ID')",
+              "text_1": "@variables('Dynamic Content Body')",
+              "text_2": "@variables('Dynamic Content Subject')"
+            }
+          }
+        },
+        "Parse_JSON": {
+          "runAfter": {
+            "Run_a_Child_Flow": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "058055ea-d437-460e-868d-6e62a62d6245"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@body('Run_a_Child_Flow')",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

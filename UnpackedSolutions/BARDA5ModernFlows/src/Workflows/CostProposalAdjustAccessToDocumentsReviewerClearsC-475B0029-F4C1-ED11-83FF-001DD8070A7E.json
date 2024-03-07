@@ -1,0 +1,705 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser1"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_5a3e4"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Constant_Cost_Proposal (avtex_Constant_Cost_Proposal)": {
+          "defaultValue": "Cost Proposal",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_Constant_Cost_Proposal"
+          }
+        },
+        "Cost Proposal: SharePoint Permission Adjustment URL (avtex_CostProposalSharePointPermissionAdjustmentURL)": {
+          "defaultValue": "https://prod-06.usgovtexas.logic.azure.us:443/workflows/a4661985a0d6405aa505b56b96a9f240/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=FaCzRFAx_aLtDTqgkMNglwqep00gEEl7_rg0okd53SU",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_CostProposalSharePointPermissionAdjustmentURL"
+          }
+        }
+      },
+      "triggers": {
+        "New:_Connections_(Cost_Proposal-User)": {
+          "metadata": {
+            "operationMetadataId": "049ad0b5-7d53-4c32-9ff7-e9355c342030"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "connection",
+              "subscriptionRequest/scope": 4
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "conditions": [
+            {
+              "expression": "@equals(triggerOutputs()?['body/_record1objecttypecode_label'],'Cost Proposal')"
+            },
+            {
+              "expression": "@equals(triggerOutputs()?['body/_record2objecttypecode_label'],'User')"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Get_a_row_by_ID:_User": {
+          "runAfter": {
+            "Get_a_row_by_ID:_Cost_Proposal": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "00cc8c17-3325-47ce-8c8a-69f369450aaa"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "systemusers",
+              "recordId": "@triggerOutputs()?['body/_record2id_value']",
+              "$select": "domainname"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Initialize_variable:_Folder_ID": {
+          "runAfter": {
+            "Get_a_row_by_ID:_User": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "be1d1e5b-60aa-46d9-99b2-43dd0226e17b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Folder ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Sharepoint_Site": {
+          "runAfter": {
+            "Initialize_variable:_Folder_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7bb0988d-623b-4640-a88b-f76696c3fb3a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Sharepoint Site",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Encoded_Folder_Path": {
+          "runAfter": {
+            "Initialize_variable:_Sharepoint_Site": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a3b80511-5e23-468a-8c41-b2b7a70bf2c6"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Encoded Folder Path",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID": {
+          "runAfter": {
+            "Condition_-_Folder_doesn't_exist": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b6ff2253-cfda-4853-a264-20791eedb28f"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline_1",
+              "operationId": "HttpRequest",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@variables('Sharepoint Site')",
+              "parameters/method": "GET",
+              "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{variables('Encoded Folder Path')}')/ListItemAllFields"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Parse_JSON:_Get_Folder_Id": {
+          "runAfter": {
+            "Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "54ecf778-98b7-4b6e-80db-18412aa826a1"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID')",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "d": {
+                  "type": "object",
+                  "properties": {
+                    "__metadata": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "etag": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "FirstUniqueAncestorSecurableObject": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "RoleAssignments": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "AttachmentFiles": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "ContentType": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "GetDlpPolicyTip": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "FieldValuesAsHtml": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "FieldValuesAsText": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "FieldValuesForEdit": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "File": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Folder": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "LikedByInformation": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "ParentList": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Properties": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Versions": {
+                      "type": "object",
+                      "properties": {
+                        "__deferred": {
+                          "type": "object",
+                          "properties": {
+                            "uri": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "FileSystemObjectType": {
+                      "type": "integer"
+                    },
+                    "Id": {
+                      "type": "integer"
+                    },
+                    "ServerRedirectedEmbedUri": {},
+                    "ServerRedirectedEmbedUrl": {
+                      "type": "string"
+                    },
+                    "ContentTypeId": {
+                      "type": "string"
+                    },
+                    "ComplianceAssetId": {},
+                    "Title": {},
+                    "ID": {
+                      "type": "integer"
+                    },
+                    "Created": {
+                      "type": "string"
+                    },
+                    "AuthorId": {
+                      "type": "integer"
+                    },
+                    "Modified": {
+                      "type": "string"
+                    },
+                    "EditorId": {
+                      "type": "integer"
+                    },
+                    "OData__CopySource": {},
+                    "CheckoutUserId": {},
+                    "OData__UIVersionString": {
+                      "type": "string"
+                    },
+                    "GUID": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Grant_access_to_an_item_or_a_folder": {
+          "runAfter": {
+            "Parse_JSON:_Get_Folder_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d744253f-d0cf-4eda-8906-a84d2c0a0ccc"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline_1",
+              "operationId": "GrantAccess",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@variables('Sharepoint Site')",
+              "table": "@parameters('Constant_Cost_Proposal (avtex_Constant_Cost_Proposal)')",
+              "id": "@body('Parse_JSON:_Get_Folder_Id')?['d']?['Id']",
+              "parameter/recipients": "@outputs('Get_a_row_by_ID:_User')?['body/domainname']",
+              "parameter/roleValue": "role:1073741827"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Get_a_row_by_ID:_Cost_Proposal": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "2ed1fa75-77c1-4830-ab21-fbdd57893b6b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_costproposals",
+              "recordId": "@triggerOutputs()?['body/_record1id_value']",
+              "$select": "avtex_name,avtex_costproposalid,_avtex_submissionid_value"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Initialize_variable_-_IsFolderExists": {
+          "runAfter": {
+            "Set_variable:_Encoded_Folder_Path": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1bc5e8d9-81b8-4fa1-9bc5-548a92dab54f"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "IsFolderExists",
+                "type": "boolean",
+                "value": true
+              }
+            ]
+          }
+        },
+        "List_folder_-_Check_if_folder_exists": {
+          "runAfter": {
+            "Initialize_variable_-_IsFolderExists": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7f9f9d22-af36-4fb7-87ad-d3dbc54c85ec"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "ListFolder",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@variables('Sharepoint Site')",
+              "id": "%2F@{replace(decodeUriComponent(variables('Encoded Folder Path')), '/', '%2F')}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Set_variable": {
+          "runAfter": {
+            "List_folder_-_Check_if_folder_exists": [
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fa48cd67-de2a-4267-b60b-1887cf2b1e30"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "IsFolderExists",
+            "value": false
+          }
+        },
+        "Condition_-_Folder_doesn't_exist": {
+          "actions": {
+            "Create_folder_if_not_existing": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "0355b10a-3d84-43f5-8fd9-11f070a6103a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "CreateNewFolder",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@variables('Sharepoint Site')",
+                  "table": "@parameters('Constant_Cost_Proposal (avtex_Constant_Cost_Proposal)')",
+                  "parameters/path": "@decodeUriComponent(replace(variables('Encoded Folder Path'), 'avtex_costproposal/', ''))"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "HTTP_-_Set_permissions_for_Cost_Proposal": {
+              "runAfter": {
+                "Create_folder_if_not_existing": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0273310f-9480-4b21-8db6-3837903ce130"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('Cost Proposal: SharePoint Permission Adjustment URL (avtex_CostProposalSharePointPermissionAdjustmentURL)')",
+                "body": {
+                  "Cost Proposal ID": "@{outputs('Get_a_row_by_ID:_Cost_Proposal')?['body/avtex_costproposalid']}"
+                }
+              }
+            },
+            "Delay": {
+              "runAfter": {
+                "HTTP_-_Set_permissions_for_Cost_Proposal": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ecc68c2f-a9bc-4d02-9244-a0fbd9cb84ca"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 5,
+                  "unit": "Minute"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Set_variable": [
+              "Succeeded",
+              "Skipped"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@variables('IsFolderExists')",
+              false
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "67eea5d8-2a07-4002-9e3c-79eefd5d08e1"
+          },
+          "type": "If"
+        },
+        "Get_SharepointSite": {
+          "runAfter": {
+            "Initialize_variable:_Encoded_Folder_Path": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "841e9297-8656-4b51-bcc5-73663412158b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "sharepointsites",
+              "$select": "absoluteurl",
+              "$filter": "isdefault eq true",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('Get_SharepointSite')?['body/value']",
+          "actions": {
+            "Set_variable:_Sharepoint_Site": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "79a9e988-7271-40c2-830a-21f59592b2d3"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Sharepoint Site",
+                "value": "@items('Apply_to_each')?['absoluteurl']"
+              }
+            }
+          },
+          "runAfter": {
+            "Get_SharepointSite": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c477d96c-33db-4ce6-b835-b6b61bd44e7f"
+          },
+          "type": "Foreach"
+        },
+        "Set_variable:_Encoded_Folder_Path": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e37477bd-94ef-4d37-ade1-0070006e9561"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Encoded Folder Path",
+            "value": "@{replace(concat('avtex_costproposal/',outputs('Get_a_row_by_ID:_Cost_Proposal')?['body/avtex_name'],'_',toUpper(replace(outputs('Get_a_row_by_ID:_Cost_Proposal')?['body/avtex_costproposalid'],'-',''))),' ','%20')   }"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,126 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)": {
+          "defaultValue": "https://prod-17.usgovtexas.logic.azure.us:443/workflows/3ca6628a7888432b9d46813354d1a46f/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Trm3loah4cwqtY8la558hlmH2uMKoS9cQ6qskRFS6xA",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SubmissionPermissionAdjustmentFlowURL"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "b2e36a58-0703-419f-9d0e-f9c3758b423b"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          },
+          "description": "Do not call as child flow, timeout issue."
+        }
+      },
+      "actions": {
+        "List_rows:_Submission": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "ed43146e-18e1-4501-a95f-93fbcf788cef"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "av_submissions",
+              "$select": "av_submissionid",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Submission')?['body/value']",
+          "actions": {
+            "HTTP": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3b647336-ee45-4178-9eaf-f71175d60460"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)')",
+                "body": {
+                  "Submission ID": "@{items('Apply_to_each')?['av_submissionid']}"
+                }
+              }
+            },
+            "Delay": {
+              "runAfter": {
+                "HTTP": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 30,
+                  "unit": "Second"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Submission": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b8dcb52b-7ec5-4efa-bff1-18e365522a05"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

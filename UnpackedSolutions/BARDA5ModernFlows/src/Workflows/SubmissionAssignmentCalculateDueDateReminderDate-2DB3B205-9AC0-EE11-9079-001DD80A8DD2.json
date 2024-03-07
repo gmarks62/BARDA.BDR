@@ -1,0 +1,170 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_c439c"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "d658e0ef-b876-4443-ad12-e6f6b4f67acf"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "av_workflowstepassignment",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_technicalscoresheetreviewduedate,avtex_businessdaysbeforeduedateforreminder",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Due_Date_Reminder_Date": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "d60bca08-70e5-4921-8cd8-d39127fbaf9d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Due Date Reminder Date",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Do_we_have_a_Due_Date_and_Business_Day_Count": {
+          "actions": {
+            "Update_a_row": {
+              "runAfter": {
+                "Perform_an_unbound_action": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b3f06f1c-808c-4f26-8e61-7176ae255d6b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowstepassignments",
+                  "recordId": "@triggerOutputs()?['body/av_workflowstepassignmentid']",
+                  "item/avtex_duedatereminderdate": "@addDays(formatDateTime(outputs('Perform_an_unbound_action')?['body/AdjustedDate'],'MM/dd/yyyy'),1)"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Perform_an_unbound_action": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "ae6c9754-0f6c-40d5-915b-1a01d476e4f0"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "actionName": "avtex_CalculatePriorBusinessDate",
+                  "item/StartDate": "@triggerOutputs()?['body/avtex_technicalscoresheetreviewduedate']",
+                  "item/BusinessDays": "@triggerOutputs()?['body/avtex_businessdaysbeforeduedateforreminder']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Due_Date_Reminder_Date": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Update_a_row:_remove_due_date_reminder_date_value": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "b3f06f1c-808c-4f26-8e61-7176ae255d6b"
+                },
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps",
+                    "operationId": "UpdateRecord",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  },
+                  "parameters": {
+                    "entityName": "av_workflowstepassignments",
+                    "recordId": "@triggerOutputs()?['body/av_workflowstepassignmentid']",
+                    "item/avtex_duedatereminderdate": "@null"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                }
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@empty(triggerOutputs()?['body/avtex_technicalscoresheetreviewduedate'])",
+                  "@false"
+                ]
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/avtex_businessdaysbeforeduedateforreminder']",
+                    "@null"
+                  ]
+                }
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bf194dd4-18fe-42e0-af89-686aecac0f63"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
