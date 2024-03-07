@@ -30,6 +30,11 @@ function enforceUserSelection(formContext) {
             parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
         }
         assignmentTypeName = assignmentType[0].name;
+		
+		//7539
+		parentXrmPage.getControl("avtex_technicalscoresheetreviewduedate").setVisible(assignmentTypeName == "SME" || assignmentTypeName == "TEP Reviewer");
+		parentXrmPage.getControl("avtex_businessdaysbeforeduedateforreminder").setVisible(assignmentTypeName == "SME" || assignmentTypeName == "TEP Reviewer");	
+		
         switch (assignmentTypeName) {
             case "Sub-assignment":
                 // set visible
@@ -188,6 +193,7 @@ function enforceUserSelection(formContext) {
                     }
                 }
                 break;
+				
             case "TEP Reviewer":
             case "Technical Review Observer":
                 userId = removeCurlyBrackets(userId);
