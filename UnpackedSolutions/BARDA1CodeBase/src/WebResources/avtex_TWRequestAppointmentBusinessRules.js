@@ -4,54 +4,56 @@ var parentXrmPageContext = null;
 var userId = null;
 var entityName = "";
 var entityId = "";
-
+ 
 function TWRequestBusinessRules(formContext) {
     // US#3558
     LoadFormContext(formContext);
     debugger;
-    var entityType = parentXrmPage.getAttribute("regardingobjectid").getValue()[0].entityType;;
-    if (entityType == "avtex_techwatchsubmission") {
-        // Fetch Techwatch Submission
-        var techWatchSubmissionRecord =
-            FetchRecord("avtex_techwatchsubmission", parentXrmPage.getAttribute("regardingobjectid").getValue()[0].id,
-                ["_avtex_submittedbyid_value", "_avtex_technicalpointofcontactid_value"]);
-        // Populate required attendees
-        var attendees = new Array();
-        var singleAttendee = new Object();
-        if (techWatchSubmissionRecord["_avtex_submittedbyid_value"] != null) {
-            singleAttendee.id = techWatchSubmissionRecord["_avtex_submittedbyid_value"];
-            singleAttendee.name = techWatchSubmissionRecord["_avtex_submittedbyid_value@OData.Community.Display.V1.FormattedValue"];
-            singleAttendee.entityType = "contact";
-            attendees.push(singleAttendee);
-        }
-        if (techWatchSubmissionRecord["_avtex_technicalpointofcontactid_value"] != null) {
-            singleAttendee = new Object();
-            singleAttendee.id = techWatchSubmissionRecord["_avtex_technicalpointofcontactid_value"];
-            singleAttendee.name = techWatchSubmissionRecord["_avtex_technicalpointofcontactid_value@OData.Community.Display.V1.FormattedValue"];
-            singleAttendee.entityType = "contact";
-            attendees.push(singleAttendee);
-        }
-        // Fetch Meeting Participants
-        var twMeetingParticipantArray =
-            FetchRecordsWithFilter("avtex_techwatchmeetingparticipants",
-                "filter=_avtex_techwatchsubmissionid_value eq '" + parentXrmPage.getAttribute("regardingobjectid").getValue()[0].id + "'", ["_avtex_contactid_value"])
-        for (var i = 0; i < twMeetingParticipantArray.length; i++) {
-            if (twMeetingParticipantArray[i]["_avtex_contactid_value"] != null)
-            {
-                singleAttendee = new Object();
-                singleAttendee.id = twMeetingParticipantArray[i]["_avtex_contactid_value"];
-                singleAttendee.name = twMeetingParticipantArray[i]["_avtex_contactid_value@OData.Community.Display.V1.FormattedValue"];
+    if (parentXrmPage.getAttribute("regardingobjectid").getValue() != null){//7710
+        var entityType = parentXrmPage.getAttribute("regardingobjectid").getValue()[0].entityType;;
+        if (entityType == "avtex_techwatchsubmission") {
+            // Fetch Techwatch Submission
+            var techWatchSubmissionRecord =
+                FetchRecord("avtex_techwatchsubmission", parentXrmPage.getAttribute("regardingobjectid").getValue()[0].id,
+                    ["_avtex_submittedbyid_value", "_avtex_technicalpointofcontactid_value"]);
+            // Populate required attendees
+            var attendees = new Array();
+            var singleAttendee = new Object();
+            if (techWatchSubmissionRecord["_avtex_submittedbyid_value"] != null) {
+                singleAttendee.id = techWatchSubmissionRecord["_avtex_submittedbyid_value"];
+                singleAttendee.name = techWatchSubmissionRecord["_avtex_submittedbyid_value@OData.Community.Display.V1.FormattedValue"];
                 singleAttendee.entityType = "contact";
                 attendees.push(singleAttendee);
             }
+            if (techWatchSubmissionRecord["_avtex_technicalpointofcontactid_value"] != null) {
+                singleAttendee = new Object();
+                singleAttendee.id = techWatchSubmissionRecord["_avtex_technicalpointofcontactid_value"];
+                singleAttendee.name = techWatchSubmissionRecord["_avtex_technicalpointofcontactid_value@OData.Community.Display.V1.FormattedValue"];
+                singleAttendee.entityType = "contact";
+                attendees.push(singleAttendee);
+            }
+            // Fetch Meeting Participants
+            var twMeetingParticipantArray =
+                FetchRecordsWithFilter("avtex_techwatchmeetingparticipants",
+                    "filter=_avtex_techwatchsubmissionid_value eq '" + parentXrmPage.getAttribute("regardingobjectid").getValue()[0].id + "'", ["_avtex_contactid_value"])
+            for (var i = 0; i < twMeetingParticipantArray.length; i++) {
+                if (twMeetingParticipantArray[i]["_avtex_contactid_value"] != null)
+                {
+                    singleAttendee = new Object();
+                    singleAttendee.id = twMeetingParticipantArray[i]["_avtex_contactid_value"];
+                    singleAttendee.name = twMeetingParticipantArray[i]["_avtex_contactid_value@OData.Community.Display.V1.FormattedValue"];
+                    singleAttendee.entityType = "contact";
+                    attendees.push(singleAttendee);
+                }
+            }
+            //
+            parentXrmPage.getAttribute("requiredattendees").setValue(attendees);
         }
-        //
-        parentXrmPage.getAttribute("requiredattendees").setValue(attendees);
     }
-
-
+ 
+ 
 }
-
+ 
 function FetchRecordsWithFilter(entityName, filter, fieldArray) {
     var selectFilter = "";
     if (fieldArray != null && fieldArray.length > 0) {
@@ -89,7 +91,7 @@ function FetchRecordsWithFilter(entityName, filter, fieldArray) {
     req.send();
     return fetchedRecord;
 }
-
+ 
 function FetchEntitySetName(entityName) {
     var req = new XMLHttpRequest();
     req.open("GET", getClientUrl() + "/api/data/v9.2/EntityDefinitions(LogicalName='" + entityName + "')?$select=EntitySetName", false);
@@ -113,7 +115,7 @@ function FetchEntitySetName(entityName) {
     req.send();
     return entitySetName;
 }
-
+ 
 function FetchRecord(entityName, entityId, fieldArray) {
     var selectFilter = "";
     if (fieldArray != null && fieldArray.length > 0) {
@@ -144,19 +146,19 @@ function FetchRecord(entityName, entityId, fieldArray) {
     req.send();
     return fetchedRecord;
 }
-
-
+ 
+ 
 function removeCurlyBrackets(stringToClean) {
     if (stringToClean != null && stringToClean != "") {
         return stringToClean.replace("{", "").replace("}", "");
     }
 }
-
+ 
 function getClientUrl() {
     //Get the organization URL
     return parentXrmPageContext.getClientUrl();
 }
-
+ 
 function LoadFormContext(formContext) {
     if (parentXrmPage == null) {
         // For 9.0 and webresources
@@ -184,5 +186,3 @@ function LoadFormContext(formContext) {
         }
     }
 }
-
-

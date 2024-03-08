@@ -15,6 +15,23 @@ function setFormReadOnly()
     }
 }
 
+function initGeoCode(executionContext){
+	debugger;
+	var formContext = executionContext.getFormContext();
+	if (formContext.getAttribute('avtex_locationoverride') != null){
+		var val = formContext.getAttribute('avtex_locationoverride').getValue();
+		if (val != null){
+			if (val === true){
+				formContext.getControl('address1_latitude').setDisabled(false);
+				formContext.getControl('address1_longitude').setDisabled(false);
+				formContext.getAttribute('avtex_statusmsg').setValue('Geocoding overridden.');
+			}else{
+				formContext.getControl('address1_latitude').setDisabled(true);
+				formContext.getControl('address1_longitude').setDisabled(true);				
+			}
+		}
+	}
+}
 
 function formOnload(executionContext){
     formContext = executionContext.getFormContext(); 
