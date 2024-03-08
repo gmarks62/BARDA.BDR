@@ -24,13 +24,13 @@
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$authentication": {
-          "defaultValue": {},
-          "type": "SecureObject"
-        },
         "$connections": {
           "defaultValue": {},
           "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
         },
         "EntityTypeCode (avtex_EntityTypeCode)": {
           "defaultValue": "10463",
@@ -49,7 +49,6 @@
           "type": "Request",
           "kind": "Http",
           "inputs": {
-            "triggerAuthenticationType": "All",
             "schema": {
               "type": "object",
               "properties": {
@@ -63,7 +62,8 @@
                   "type": "string"
                 }
               }
-            }
+            },
+            "triggerAuthenticationType": "All"
           }
         }
       },
@@ -79,16 +79,17 @@
           },
           "type": "OpenApiConnection",
           "inputs": {
+            "host": {
+              "connectionName": "shared_webcontents",
+              "operationId": "InvokeHttp",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents"
+            },
             "parameters": {
               "request/method": "POST",
               "request/url": "@variables('ExportAPIUrl')",
               "request/body": "@outputs('Compose')"
             },
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents",
-              "operationId": "InvokeHttp",
-              "connectionName": "shared_webcontents"
-            }
+            "authentication": "@parameters('$authentication')"
           }
         },
         "Compose": {
@@ -112,7 +113,7 @@
         },
         "Response_Successfull": {
           "runAfter": {
-            "Create_a_new_record_-_Note": [
+            "Create_a_new_record": [
               "Succeeded"
             ]
           },
@@ -125,13 +126,13 @@
             "statusCode": 200,
             "body": {
               "message": "PDF has been generated succesfully.",
-              "recordid": "@{outputs('Create_a_new_record_-_Note')?['body/annotationid']}"
+              "recordid": "@{outputs('Create_a_new_record')?['body/annotationid']}"
             }
           }
         },
         "Response_Failure": {
           "runAfter": {
-            "Create_a_new_record_-_Note": [
+            "Create_a_new_record": [
               "Failed",
               "Skipped",
               "TimedOut"
@@ -152,7 +153,7 @@
         },
         "Fetch_Old_Notes": {
           "runAfter": {
-            "Initialize_variable_-_ExportAPIUrl": [
+            "Initialize_variable:_ExportAPIUrl": [
               "Succeeded"
             ]
           },
@@ -161,35 +162,38 @@
           },
           "type": "OpenApiConnection",
           "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
             "parameters": {
               "entityName": "annotations",
               "$filter": "subject eq 'Submission.pdf' and isdocument eq true and _objectid_value eq '@{triggerBody()?['portalsubmissionid']}' and objecttypecode eq 'avtex_portalsubmission' and contains(filename,'.pdf')"
             },
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-              "operationId": "ListRecords",
-              "connectionName": "shared_commondataserviceforapps"
-            }
+            "authentication": "@parameters('$authentication')"
           }
         },
         "Delete_Old_Notes": {
           "foreach": "@outputs('Fetch_Old_Notes')?['body/value']",
           "actions": {
-            "Delete_a_row_-_Annotation": {
+            "Delete_a_row": {
+              "runAfter": {},
               "metadata": {
                 "operationMetadataId": "23cdc646-d24a-48b6-baf2-c11af81bd43e"
               },
               "type": "OpenApiConnection",
               "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "DeleteRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
                 "parameters": {
                   "entityName": "annotations",
                   "recordId": "@items('Delete_Old_Notes')?['annotationid']"
                 },
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "DeleteRecord",
-                  "connectionName": "shared_commondataserviceforapps"
-                }
+                "authentication": "@parameters('$authentication')"
               }
             }
           },
@@ -228,7 +232,7 @@
             }
           }
         },
-        "Create_a_new_record_-_Note": {
+        "Create_a_new_record": {
           "runAfter": {
             "Parse_JSON": [
               "Succeeded"
@@ -239,6 +243,11 @@
           },
           "type": "OpenApiConnection",
           "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "CreateRecord",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
             "parameters": {
               "entityName": "annotations",
               "item/subject": "Submission.pdf",
@@ -247,14 +256,10 @@
               "item/filename": "@triggerBody()?['filename']",
               "item/objectid_avtex_portalsubmission@odata.bind": "/avtex_portalsubmissions/@{triggerBody()?['portalsubmissionid']}"
             },
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-              "operationId": "CreateRecord",
-              "connectionName": "shared_commondataserviceforapps"
-            }
+            "authentication": "@parameters('$authentication')"
           }
         },
-        "Initialize_variable_-_ExportAPIUrl": {
+        "Initialize_variable:_ExportAPIUrl": {
           "runAfter": {},
           "metadata": {
             "operationMetadataId": "b7c3bcc7-46e3-4c20-bb6f-718260de5b84"
@@ -301,7 +306,7 @@
         }
       }
     },
-    "templateName": null
+    "templateName": ""
   },
   "schemaVersion": "1.0.0.0"
 }

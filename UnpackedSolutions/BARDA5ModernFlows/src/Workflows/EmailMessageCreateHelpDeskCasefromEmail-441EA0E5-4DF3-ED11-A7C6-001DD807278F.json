@@ -37,22 +37,6 @@
           "metadata": {
             "schemaName": "avtex_HelpDeskSupportLevel1QueueGUID"
           }
-        },
-        "Help Desk Source GUID (avtex_HelpDeskSourceGUID)": {
-          "defaultValue": "898ac006-c3d4-ed11-b596-001dd807278f",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_HelpDeskSourceGUID",
-            "description": "Case Source GUID = Direct Email"
-          }
-        },
-        "Help Desk System Impact GUID (avtex_HelpDeskSystemImpactGUID)": {
-          "defaultValue": "f7a63125-65d8-ed11-a7c7-001dd8070a7e",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_HelpDeskSystemImpactGUID",
-            "description": "Case System Impact GUID = Minor/Localized"
-          }
         }
       },
       "triggers": {
@@ -112,9 +96,7 @@
                           "item/prioritycode": 2,
                           "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'),'contacts'),variables('Customer from Email'),string(''))",
                           "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
-                          "item/caseorigincode": 2,
-                          "item/avtex_Source@odata.bind": "/avtex_casedetailssources/@{parameters('Help Desk Source GUID (avtex_HelpDeskSourceGUID)')}",
-                          "item/avtex_CaseSystemImpact@odata.bind": "/avtex_casesystemimpacts/@{parameters('Help Desk System Impact GUID (avtex_HelpDeskSystemImpactGUID)')}"
+                          "item/caseorigincode": 2
                         },
                         "authentication": "@parameters('$authentication')"
                       }
@@ -394,9 +376,7 @@
                           "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
                           "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
                           "item/caseorigincode": 2,
-                          "item/avtex_Source@odata.bind": "/avtex_casedetailssources/@{parameters('Help Desk Source GUID (avtex_HelpDeskSourceGUID)')}",
-                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}",
-                          "item/avtex_CaseSystemImpact@odata.bind": "/avtex_casesystemimpacts/@{parameters('Help Desk System Impact GUID (avtex_HelpDeskSystemImpactGUID)')}"
+                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
                         },
                         "authentication": "@parameters('$authentication')"
                       }
@@ -725,9 +705,7 @@
                           "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
                           "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
                           "item/caseorigincode": 2,
-                          "item/avtex_Source@odata.bind": "/avtex_casedetailssources/@{parameters('Help Desk Source GUID (avtex_HelpDeskSourceGUID)')}",
-                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}",
-                          "item/avtex_CaseSystemImpact@odata.bind": "/avtex_casesystemimpacts/@{parameters('Help Desk System Impact GUID (avtex_HelpDeskSystemImpactGUID)')}"
+                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
                         },
                         "authentication": "@parameters('$authentication')"
                       }
@@ -1056,9 +1034,7 @@
                           "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
                           "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
                           "item/caseorigincode": 2,
-                          "item/avtex_Source@odata.bind": "/avtex_casedetailssources/@{parameters('Help Desk Source GUID (avtex_HelpDeskSourceGUID)')}",
-                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}",
-                          "item/avtex_CaseSystemImpact@odata.bind": "/avtex_casesystemimpacts/@{parameters('Help Desk System Impact GUID (avtex_HelpDeskSystemImpactGUID)')}"
+                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
                         },
                         "authentication": "@parameters('$authentication')"
                       }
@@ -1325,7 +1301,7 @@
               }
             }
           },
-          "expression": "@variables('To Recipients')",
+          "expression": "@variables('ToRecipientsReplaced')",
           "metadata": {
             "operationMetadataId": "06a4bd9c-45bc-4fbf-a083-d17b4bc8a446"
           },
@@ -2154,9 +2130,45 @@
             ]
           }
         },
-        "Initialize_variable:_Contact_GUID": {
+        "Initialize_variable:_To_Recipients": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "30979f2b-3628-44ef-91cb-93eaa38fbef9"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "To Recipients",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/torecipients']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_ToRecipientsReplaced": {
           "runAfter": {
             "Initialize_variable:_SenderType": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "aa62d904-647c-4815-87fc-5d94600afad1"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ToRecipientsReplaced",
+                "type": "string",
+                "value": "@{toLower(replace(variables('To Recipients'),';',''))}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Contact_GUID": {
+          "runAfter": {
+            "Initialize_variable:_ToRecipientsReplaced": [
               "Succeeded"
             ]
           },
@@ -2175,7 +2187,7 @@
         },
         "Initialize_variable:_SenderType": {
           "runAfter": {
-            "Apply_to_each:_To_Recipient": [
+            "Initialize_variable:_To_Recipients": [
               "Succeeded"
             ]
           },
@@ -2189,184 +2201,6 @@
                 "name": "SenderType",
                 "type": "string",
                 "value": "@{if(empty(triggerOutputs()?['body/_emailsender_value@Microsoft.Dynamics.CRM.lookuplogicalname']), triggerOutputs()?['body/sender'], triggerOutputs()?['body/_emailsender_value@Microsoft.Dynamics.CRM.lookuplogicalname'])}"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_Email_Addy_Array": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "5116ab53-b6f1-4dc9-8e20-c6a560e59461"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "To Recipient Addys",
-                "type": "array",
-                "value": "@split(triggerOutputs()?['body/torecipients'],';')"
-              }
-            ]
-          }
-        },
-        "Apply_to_each:_To_Recipient": {
-          "foreach": "@variables('To Recipient Addys')",
-          "actions": {
-            "Condition:_Check_for_each_of_the_4_Email_Addys_in_the_Array": {
-              "actions": {
-                "Set_variable:_To_Recipients": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "0bd1ae35-9de4-4952-90a3-cf2a91a34263"
-                  },
-                  "type": "SetVariable",
-                  "inputs": {
-                    "name": "To Recipients",
-                    "value": "@{toLower(items('Apply_to_each:_To_Recipient'))}"
-                  },
-                  "description": "The extracted Email that matches the above will set the To Recipients value for use in the Switch step below"
-                }
-              },
-              "runAfter": {},
-              "expression": {
-                "or": [
-                  {
-                    "contains": [
-                      "@toLower(items('Apply_to_each:_To_Recipient'))",
-                      "@variables('AdminInbox')"
-                    ]
-                  },
-                  {
-                    "contains": [
-                      "@toLower(items('Apply_to_each:_To_Recipient'))",
-                      "@variables('DRIVeWebMaster')"
-                    ]
-                  },
-                  {
-                    "contains": [
-                      "@toLower(items('Apply_to_each:_To_Recipient'))",
-                      "@variables('MCM')"
-                    ]
-                  },
-                  {
-                    "contains": [
-                      "@toLower(items('Apply_to_each:_To_Recipient'))",
-                      "@variables('REMMSupport')"
-                    ]
-                  }
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "785036dd-f51b-4e76-b133-f0509c461a2a"
-              },
-              "type": "If"
-            }
-          },
-          "runAfter": {
-            "Initialize_variable:_To_Recipients": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "55ce788a-c291-4ce6-b07b-4e51b38d61d7"
-          },
-          "type": "Foreach"
-        },
-        "Initialize_variable:_AdminInbox": {
-          "runAfter": {
-            "Initialize_variable:_Email_Addy_Array": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "6f7247bf-c957-4baf-89be-5b1d7e712bcb"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "AdminInbox",
-                "type": "string",
-                "value": "@{toLower('test-bdr_admin_inbox@hhs.gov')}"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_REMMSupport": {
-          "runAfter": {
-            "Initialize_variable:_AdminInbox": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "88c23d6d-94c0-4604-aef1-eec55f413515"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "REMMSupport",
-                "type": "string",
-                "value": "@{toLower('test-remmsupport@hhs.gov')}"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_DRIVeWebMaster": {
-          "runAfter": {
-            "Initialize_variable:_REMMSupport": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "6c00ca03-33f9-43be-a3c8-aae52203f8ef"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "DRIVeWebMaster",
-                "type": "string",
-                "value": "@{toLower('test-drivewebmaster@hhs.gov')}"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_MCM": {
-          "runAfter": {
-            "Initialize_variable:_DRIVeWebMaster": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "98cbdfa6-e6a1-4894-943a-e9e5014caee8"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "MCM",
-                "type": "string",
-                "value": "@{toLower('test-mcm_webmaster@hhs.gov')}"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_To_Recipients": {
-          "runAfter": {
-            "Initialize_variable:_MCM": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "30979f2b-3628-44ef-91cb-93eaa38fbef9"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "To Recipients",
-                "type": "string"
               }
             ]
           }
