@@ -1,0 +1,108 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_4e4ec"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "77780a32-dfb0-4095-95d5-3a796464b17c"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_Submissions": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "1018e655-1f95-49ea-834f-419092bc9909"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "av_submissions",
+              "fetchXml": "<fetch>\n  <entity name=\"av_submission\">\n    <attribute name=\"avtex_organizationid\" />\n    <link-entity name=\"avtex_abstracttechnicalreview\" from=\"avtex_submissionid\" to=\"av_submissionid\" alias=\"atr\">\n      <attribute name=\"avtex_organization\" />\n      <attribute name=\"avtex_abstracttechnicalreviewid\" />\n      <filter>\n        <condition attribute=\"avtex_organization\" operator=\"null\" />\n      </filter>\n    </link-entity>\n  </entity>\n</fetch>"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Update_Corresponding_Portal_Submission_Statuses": {
+          "foreach": "@outputs('List_Submissions')?['body/value']",
+          "actions": {
+            "Update_Corresponding_Portal_Submission_Status": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "02699604-9595-42ca-be71-1188e104a181"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_portalsubmissions",
+                  "recordId": "@items('Update_Corresponding_Portal_Submission_Statuses')?['_avtex_portalsubmission_value']",
+                  "item/avtex_submissionstatus": "@items('Update_Corresponding_Portal_Submission_Statuses')?['avtex_submissionstatus']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_Submissions": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dbc1e414-28fa-4129-a7f7-912e3f511144"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

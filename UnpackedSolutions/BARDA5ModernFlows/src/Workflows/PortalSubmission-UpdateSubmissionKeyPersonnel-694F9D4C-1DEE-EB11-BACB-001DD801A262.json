@@ -1,0 +1,285 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "98021f74-c23c-4743-a2e8-9c76eb387db3"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_portalsubmission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_submission"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Condition": {
+          "actions": {
+            "Apply_to_each_2": {
+              "foreach": "@outputs('List_Key_Personnel_and_Organizations')?['body/value']",
+              "actions": {
+                "Add_a_new_row": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "a7a6fac6-9a5c-480a-8d0b-bef7a8ec7d6d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_keypersonnels",
+                      "item/avtex_Submission@odata.bind": "av_submissions(@{triggerOutputs()?['body/_avtex_submission_value']})",
+                      "item/avtex_type": "@items('Apply_to_each_2')?['avtex_type']",
+                      "item/avtex_keypersonnel": "@items('Apply_to_each_2')?['avtex_keypersonnel']",
+                      "item/avtex_name": "@items('Apply_to_each_2')?['avtex_name']",
+                      "item/avtex_organization": "@items('Apply_to_each_2')?['avtex_organization']",
+                      "item/avtex_jobroletitle": "@items('Apply_to_each_2')?['avtex_jobroletitle']",
+                      "item/avtex_note": "@items('Apply_to_each_2')?['avtex_note']",
+                      "item/avtex_PortalSubmission@odata.bind": "avtex_portalsubmissions(@{triggerOutputs()?['body/avtex_portalsubmissionid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Delete_a_row": {
+                  "runAfter": {
+                    "Add_a_new_row": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "216062dd-a065-495f-933f-1fc9e4c11108"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "DeleteRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_keypersonnels",
+                      "recordId": "@items('Apply_to_each_2')?['avtex_keypersonnelid']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Delay": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "26e36637-4bd0-4faa-b2cf-beabadd64a50"
+              },
+              "type": "Foreach"
+            },
+            "Delay": {
+              "runAfter": {
+                "List_Key_Personnel_and_Organizations": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "02a12d6e-4144-4f34-9ffc-d78f8e692374"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 5,
+                  "unit": "Second"
+                }
+              }
+            },
+            "List_Key_Personnel_and_Organizations": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e03b32ff-1d52-4777-8aab-db70517da7d4"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_keypersonnels",
+                  "$filter": "_avtex_portalsubmission_value eq '@{triggerOutputs()?['body/avtex_portalsubmissionid']}' and statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_COI_Personnel": {
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ee381c01-444b-4887-a421-2310ff781d90"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_coipersonnels",
+                  "$filter": "_avtex_portalsubmission_value eq '@{triggerOutputs()?['body/avtex_portalsubmissionid']}' and statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Update_COI_Personnel_with_Submission_ID": {
+              "foreach": "@outputs('List_COI_Personnel')?['body/value']",
+              "actions": {
+                "Update_a_row": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "36897762-bdfc-41bc-b049-5f7aa6e1f4d1"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_coipersonnels",
+                      "recordId": "@items('Update_COI_Personnel_with_Submission_ID')?['avtex_coipersonnelid']",
+                      "item/avtex_Submission@odata.bind": "av_submissions(@{triggerOutputs()?['body/_avtex_submission_value']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_COI_Personnel": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b83d4cee-3c8d-4893-b7fb-0ae67f770df0"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {},
+          "expression": {
+            "and": [
+              {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/_avtex_submission_value']",
+                    null
+                  ]
+                }
+              },
+              {
+                "or": [
+                  {
+                    "and": [
+                      {
+                        "equals": [
+                          "@triggerOutputs()?['body/_avtex_proposaltype_label']",
+                          "Abstract"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "and": [
+                      {
+                        "or": [
+                          {
+                            "equals": [
+                              "@triggerOutputs()?['body/_avtex_proposaltype_label']",
+                              "White Paper"
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@triggerOutputs()?['body/_avtex_proposaltype_label']",
+                              "Full Proposal"
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@triggerOutputs()?['body/_avtex_proposaltype_label']",
+                              "Market Research Abstract"
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@triggerOutputs()?['body/_avtex_proposaltype_label']",
+                              "Proposal"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@triggerOutputs()?['body/_avtex_solicitationtype_label']",
+                          "BAA"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0efa159e-5c14-4f1e-bde1-d52f7df43e5d"
+          },
+          "type": "If"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
