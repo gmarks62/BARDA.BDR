@@ -1,0 +1,126 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Technical Proposal: SharePoint Permission Adjustment URL (avtex_TechnicalProposalSharePointPermissionAdjustmentURL)": {
+          "defaultValue": "https://prod-09.usgovtexas.logic.azure.us:443/workflows/8832d36f55b6470fa8d7916582b8344a/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=njVvtr6kei0-aBVKmbcO9p9dRr_fKiR4TzbeRqKpNvQ",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_TechnicalProposalSharePointPermissionAdjustmentURL"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "a583dc45-c15c-4da6-8dac-9a67ffb0a70c"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          },
+          "description": "Do not call as child flow, timeout issue"
+        }
+      },
+      "actions": {
+        "List_rows:_Technical_Proposal": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "975b9f48-5409-4d24-9f5c-05a3b3e7d356"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_technicaldocuments",
+              "$select": "avtex_technicaldocumentid",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Technical_Proposal')?['body/value']",
+          "actions": {
+            "HTTP": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "c91b19d0-9f63-41a1-a1dc-d5e0a6759240"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('Technical Proposal: SharePoint Permission Adjustment URL (avtex_TechnicalProposalSharePointPermissionAdjustmentURL)')",
+                "body": {
+                  "Technical Proposal ID": "@{items('Apply_to_each')?['avtex_technicaldocumentid']}"
+                }
+              }
+            },
+            "Delay": {
+              "runAfter": {
+                "HTTP": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 15,
+                  "unit": "Second"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Technical_Proposal": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b8ea406c-0137-4b9a-9008-e24d751f8a27"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

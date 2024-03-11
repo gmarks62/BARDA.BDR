@@ -1,0 +1,170 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "0e3a4621-1dca-47ef-a9a7-047686c0bbd5"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows_-_Document_Log": {
+          "runAfter": {},
+          "limit": {
+            "timeout": "P1D"
+          },
+          "metadata": {
+            "operationMetadataId": "6dd0331f-86b1-403e-983e-bc38d0d50415"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_documentlogs",
+              "$select": "avtex_documentlogid,avtex_entityid",
+              "$filter": "avtex_entityname eq 'avtex_contract' and avtex_name eq null and avtex_processedon eq null"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 5000
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows_-_Document_Log')?['body/value']",
+          "actions": {
+            "List_rows_-_Contract": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "cf1af87e-9441-4798-9f3e-5700710ec1d5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_contracts",
+                  "$select": "avtex_contractnumber",
+                  "$filter": "avtex_contractid eq '@{items('Apply_to_each')?['avtex_entityid']}'",
+                  "$top": 1
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Condition": {
+              "actions": {
+                "Apply_to_each_2": {
+                  "foreach": "@outputs('List_rows_-_Contract')?['body/value']",
+                  "actions": {
+                    "Update_a_row_-Document_Log": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "58cfced2-27d7-4815-b342-229e2471bd8c"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_documentlogs",
+                          "recordId": "@items('Apply_to_each')?['avtex_documentlogid']",
+                          "item/avtex_name": "@items('Apply_to_each_2')?['avtex_contractnumber']"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c68317b9-cd23-47af-9da3-28117228aace"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Contract": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows_-_Contract')?['body/value'])",
+                  false
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cda32e59-adf6-4323-a96b-b21feb6126f9"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Document_Log": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d2deeed5-5353-4b6e-936c-7e033e2e562f"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

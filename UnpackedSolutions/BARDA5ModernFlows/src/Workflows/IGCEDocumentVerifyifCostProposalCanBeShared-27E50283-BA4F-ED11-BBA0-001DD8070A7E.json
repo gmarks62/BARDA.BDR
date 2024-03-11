@@ -1,0 +1,544 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser1"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        }
+      },
+      "triggers": {
+        "New_IGCE_document_uploaded": {
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "22d922d1-3d2d-4bf1-b258-37ff8fcc1ea6"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline_1",
+              "operationId": "GetOnUpdatedFileItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "IGCE Document"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "description": "If an IGCE document is uploaded, we need to verify if the disposition TEP Panel recommendation (disposition question #3) -TEP final review completed. If so, then call associated action/custom_activity to share the Cost Proposal with all participants."
+        }
+      },
+      "actions": {
+        "Condition": {
+          "actions": {
+            "Set_variable:_IGCEDocId": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3c138c6d-4648-4b72-a2d7-de67bfdc8e48"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "IGCEDocId",
+                "value": "@{toLower(concat(substring(replace(replace(substring(triggerOutputs()?['body/{Path}'],lastIndexOf(triggerOutputs()?['body/{Path}'],'_')),'_',''),'/',''),0,8),'-',substring(replace(replace(substring(triggerOutputs()?['body/{Path}'],lastIndexOf(triggerOutputs()?['body/{Path}'],'_')),'_',''),'/',''),8,4),'-',substring(replace(replace(substring(triggerOutputs()?['body/{Path}'],lastIndexOf(triggerOutputs()?['body/{Path}'],'_')),'_',''),'/',''),12,4),'-',substring(replace(replace(substring(triggerOutputs()?['body/{Path}'],lastIndexOf(triggerOutputs()?['body/{Path}'],'_')),'_',''),'/',''),16,4),'-',substring(replace(replace(substring(triggerOutputs()?['body/{Path}'],lastIndexOf(triggerOutputs()?['body/{Path}'],'_')),'_',''),'/',''),20)))}"
+              }
+            },
+            "Get_a_row_by_ID:_IGCE_Documents": {
+              "runAfter": {
+                "Set_variable:_IGCEDocId": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "5dbef637-783f-4afa-befc-aa0f38e0ba3a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_igcedocuments",
+                  "recordId": "@variables('IGCEDocId')",
+                  "$select": "_avtex_submissionid_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Workflow_Steps": {
+              "runAfter": {
+                "Condition_3": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2cd4e631-d574-4ddf-a6ba-dcdd789c543d"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowsteps",
+                  "$select": "av_workflowstepid,_av_assigneduserid_value,av_iscompleted",
+                  "$filter": "_av_submissionid_value eq '@{outputs('Get_a_row_by_ID:_IGCE_Documents')?['body/_avtex_submissionid_value']}' and av_iscompleted ne null"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Fetch_Workflow": {
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d2c12471-8609-4735-a21a-2ea08648161b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "workflows",
+                  "$select": "workflowid",
+                  "$filter": "name eq 'Workflow Step: Check if Cost Proposal can be shared with all Reviewers' and type eq 1",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each": {
+              "foreach": "@outputs('Fetch_Workflow')?['body/value']",
+              "actions": {
+                "Set_variable:_WorkflowId": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "6039c4d0-c1d2-4c40-b211-2233dab3689f"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "WorkflowId",
+                    "value": "@items('Apply_to_each')?['workflowid']"
+                  }
+                }
+              },
+              "runAfter": {
+                "Fetch_Workflow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "731fdbb9-9640-4e5d-a4f4-ee3ec7c1c26f"
+              },
+              "type": "Foreach",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            },
+            "Apply_to_each_2": {
+              "foreach": "@outputs('List_rows:_Workflow_Steps')?['body/value']",
+              "actions": {
+                "Compose": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "8b8a44f4-6296-4ff1-b105-f53dcb9699c0"
+                  },
+                  "type": "Compose",
+                  "inputs": "@items('Apply_to_each_2')?['av_workflowstepid']"
+                },
+                "Append_to_array_variable": {
+                  "runAfter": {
+                    "Compose": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "29e13278-4d26-4e65-b1f9-893cb193e5f4"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "StepsArray",
+                    "value": "@outputs('Compose')"
+                  }
+                },
+                "Append_to_string_variable": {
+                  "runAfter": {
+                    "Append_to_array_variable": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "afef18c0-3099-422c-81cd-238783c2ac11"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "StepList",
+                    "value": "@concat('_av_workflowstepid_value eq ''',outputs('Compose'),'''',' or ')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Workflow_Steps": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0f05c583-33e8-48d0-81c8-978fdfea2ec1"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Workflow_Step_Extensions": {
+              "runAfter": {
+                "Condition_4": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "fe2135a6-2c85-403f-8e55-905f3bb0d1b5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowstepextensions",
+                  "$select": "av_workflowstepextensionid,_av_workflowstepid_value",
+                  "$filter": "(@{substring(variables('StepList'),0,sub(length(variables('StepList')),3))}) and _av_workflowid_value eq '@{variables('WorkflowId')}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_3": {
+              "foreach": "@outputs('List_rows:_Workflow_Step_Extensions')?['body/value']",
+              "actions": {
+                "Set_variable:_SelectedDisposition": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "ee65f4b6-006a-4d95-bbeb-dc46766bc62d"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "SelectedDisposition",
+                    "value": "@items('Apply_to_each_3')?['_av_workflowstepid_value']"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Workflow_Step_Extensions": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4a00facb-e255-4e46-8cb9-193f81480c4b"
+              },
+              "type": "Foreach"
+            },
+            "Condition_2": {
+              "actions": {
+                "Perform_a_bound_action": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "0e6578c1-cb75-4aa9-b58d-6f60a5b18ef8"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "av_workflowsteps",
+                      "actionName": "Microsoft.Dynamics.CRM.avtex_WorkflowStepLaunchShareCostProposalWithAllActivity",
+                      "recordId": "@variables('SelectedDisposition')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each_3": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@variables('SelectedDisposition')",
+                    "@variables('EmptyString')"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "4262136c-6807-4675-9192-1bf0c6fe0963"
+              },
+              "type": "If"
+            },
+            "Get_a_row_by_ID_-_Submission": {
+              "runAfter": {
+                "Get_a_row_by_ID:_IGCE_Documents": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a4027ba0-234b-4811-b7a6-677b4537bf2a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@outputs('Get_a_row_by_ID:_IGCE_Documents')?['body/_avtex_submissionid_value']",
+                  "$select": "_av_submissiontypeid_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Condition_3": {
+              "actions": {
+                "Terminate": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "65131af7-0ed7-45e6-bb32-01c91bf3ff3b"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID_-_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                  "BAA (Proposal)"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c4761518-e849-47b0-b906-0bc1903e4d54"
+              },
+              "type": "If"
+            },
+            "Condition_4": {
+              "actions": {
+                "Terminate_2": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "7562619c-b862-4671-90c3-de2d107f8f69"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@variables('StepList')",
+                  "@variables('EmptyString')"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d617b698-7031-40e6-97b9-43f0187a15a2"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_EmptyString": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/{IsFolder}']",
+              false
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "12e600ff-8559-403f-b68b-b7958a5eda19"
+          },
+          "type": "If"
+        },
+        "Initialize_variable:_IGCEDocId": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "de6c251f-4acd-4ddc-ad24-32d92dfd8ecb"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "IGCEDocId",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_WorkflowId": {
+          "runAfter": {
+            "Initialize_variable:_IGCEDocId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7b1bcbbe-ec7c-488d-83fc-3426ead5d69c"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "WorkflowId",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_StepList": {
+          "runAfter": {
+            "Initialize_variable:_WorkflowId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c5e6152d-a06e-4e66-8ddb-f9a0efb046ec"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "StepList",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_StepsArray": {
+          "runAfter": {
+            "Initialize_variable:_StepList": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9a50e4a5-1abe-4c1e-afd0-4655eb56440b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "StepsArray",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_SelectedDisposition": {
+          "runAfter": {
+            "Initialize_variable:_StepsArray": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "adedffc7-76d2-4ac5-8af3-19b4ee41c5c0"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "SelectedDisposition",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_EmptyString": {
+          "runAfter": {
+            "Initialize_variable:_SelectedDisposition": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2f9fb5c9-fc02-4dd5-80f9-af1249150d6d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "EmptyString",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
