@@ -1,0 +1,132 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_an_Allocation:_BARDA_Account_is_modified": {
+          "metadata": {
+            "operationMetadataId": "5dc2313b-95eb-415a-9320-4389d8a5b8df"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "avtex_allocation",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_bardaaccountid",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Get_BARDA_Account_parent_row": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "8850b047-1f16-4f36-ac1c-c0e80f29255b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_bardaaccounts",
+              "recordId": "@triggerOutputs()?['body/_avtex_bardaaccountid_value']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "List_Funding_Action_rows_related_to_Allocation": {
+          "runAfter": {
+            "Get_BARDA_Account_parent_row": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "45a50860-6016-4a5a-91ec-c239fc83d158"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_fundingactions",
+              "$filter": "_avtex_allocation_value eq @{triggerOutputs()?['body/avtex_allocationid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Funding_Action_row": {
+          "foreach": "@outputs('List_Funding_Action_rows_related_to_Allocation')?['body/value']",
+          "actions": {
+            "Update_Funding_Action_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "9eedb2c7-aa32-46c3-a97d-fec27c4db3f5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fundingactions",
+                  "recordId": "@items('Apply_to_each_Funding_Action_row')?['avtex_fundingactionid']",
+                  "item/avtex_RefBARDAAccount@odata.bind": "/avtex_bardaaccounts/@{outputs('Get_BARDA_Account_parent_row')?['body/avtex_bardaaccountid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Funding_Action_rows_related_to_Allocation": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f52242f6-11e0-424d-9675-6dc9142396de"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

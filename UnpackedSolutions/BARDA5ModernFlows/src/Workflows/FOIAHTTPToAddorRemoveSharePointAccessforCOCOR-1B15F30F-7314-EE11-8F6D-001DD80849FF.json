@@ -1,0 +1,209 @@
+{
+  "properties": {
+    "connectionReferences": {},
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "c7cf9cf7-5eeb-4580-9035-d6890aae9c1f"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "foiaRequest": {
+                  "type": "string"
+                },
+                "systemUser": {
+                  "type": "string"
+                },
+                "relationshipName": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                }
+              }
+            },
+            "triggerAuthenticationType": "All"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_FOIA_Request": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "2a01865a-078d-49ff-9126-3799e7eabe4a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FOIA Request",
+                "type": "string",
+                "value": "@triggerBody()?['foiaRequest']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_User": {
+          "runAfter": {
+            "Initialize_variable:_FOIA_Request": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f59f17f3-f257-482f-aa40-a5e2fa204c5a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "User",
+                "type": "string",
+                "value": "@triggerBody()?['systemUser']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Relationship_Name": {
+          "runAfter": {
+            "Initialize_variable:_User": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ae4093aa-a137-4506-bbd2-53643ad2d7dc"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Relationship Name",
+                "type": "string",
+                "value": "@triggerBody()?['relationshipName']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Action": {
+          "runAfter": {
+            "Initialize_variable:_Relationship_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9e5b722c-c275-4962-989a-a2f70f554d55"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Action",
+                "type": "string",
+                "value": "@triggerBody()?['action']"
+              }
+            ]
+          }
+        },
+        "Run_a_Child_Flow": {
+          "runAfter": {
+            "Initialize_variable:_Action": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fb927327-4e3e-4290-81fc-8f6486ec73fc"
+          },
+          "type": "Workflow",
+          "inputs": {
+            "host": {
+              "workflowReferenceName": "f846bac8-26e5-ed11-a7c6-001dd8070a7e"
+            },
+            "body": {
+              "text": "@triggerBody()?['systemUser']",
+              "text_1": "@triggerBody()?['foiaRequest']",
+              "text_2": "@triggerBody()?['relationshipName']",
+              "text_3": "@triggerBody()?['action']"
+            }
+          }
+        },
+        "Condition": {
+          "actions": {
+            "Response_Fail": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "362dc3e6-3ef2-4124-afa4-bfc8c190c56e"
+              },
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 201,
+                "headers": {
+                  "responseStatus": "201",
+                  "responseDescription": "Fail"
+                },
+                "body": "Fail",
+                "schema": {
+                  "statuscode": "201",
+                  "statusdescription": "fail"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Run_a_Child_Flow": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Response_Success": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "362dc3e6-3ef2-4124-afa4-bfc8c190c56e"
+                },
+                "type": "Response",
+                "kind": "Http",
+                "inputs": {
+                  "statusCode": 200,
+                  "headers": {
+                    "responseStatus": "200",
+                    "responseDescription": "Success"
+                  },
+                  "body": "Success",
+                  "schema": {
+                    "statuscode": "200",
+                    "statusdescription": "success"
+                  }
+                }
+              }
+            }
+          },
+          "expression": {
+            "equals": [
+              "@body('Run_a_Child_Flow')",
+              "Fail"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1f4b7759-a34e-42e7-b59a-810e89b06166"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

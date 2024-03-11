@@ -1,0 +1,574 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_5a3e4"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_file_is_created_(Cost_Proposal)": {
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "53a5423e-9992-4875-aeff-1ad89129be5e"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetOnNewFileItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "0ebe5063-ed5b-4f7a-a41f-5c145b4ddf18",
+              "folderPath": "/avtex_costproposal"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_fullpath": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "d9c96ea0-71bf-414d-8776-59ab7a566213"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "fullpath",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/{FullPath}']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_prefix": {
+          "runAfter": {
+            "Initialize_variable:_fullpath": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e88acac8-e8e8-416b-ba5c-36b0037f4ef9"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "prefix",
+                "type": "string",
+                "value": "@{replace(parameters('Sharepoint URL (avtex_SharepointURL)'),'https://hhsgov.sharepoint.com','')}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_url": {
+          "runAfter": {
+            "Initialize_variable:_prefix": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c0870776-d2b1-4ff9-a445-3633571d478c"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "url",
+                "type": "string",
+                "value": "@{concat(variables('prefix'),'/',variables('fullpath'))}"
+              }
+            ]
+          }
+        },
+        "Send_an_HTTP_request_to_SharePoint": {
+          "runAfter": {
+            "Initialize_variable:_principal": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3caaf9dd-d295-48e5-adeb-3c4b1a62bdd0"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "HttpRequest",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "parameters/method": "GET",
+              "parameters/uri": "_api/Web/GetFileByServerRelativePath(decodedurl='@{variables('url')}')/ListItemAllFields/RoleAssignments?$expand=Member,Member/Users,RoleDefinitionBindings"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Parse_JSON": {
+          "runAfter": {
+            "Send_an_HTTP_request_to_SharePoint": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "39aefd8a-e3f8-4255-a0a0-8f8f6c19b013"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@body('Send_an_HTTP_request_to_SharePoint')",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "d": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "__metadata": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "Member": {
+                            "type": "object",
+                            "properties": {
+                              "__metadata": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "Owner": {
+                                "type": "object",
+                                "properties": {
+                                  "__deferred": {
+                                    "type": "object",
+                                    "properties": {
+                                      "uri": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "Users": {
+                                "type": "object",
+                                "properties": {
+                                  "results": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "__metadata": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "uri": {
+                                              "type": "string"
+                                            },
+                                            "type": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "Alerts": {
+                                          "type": "object",
+                                          "properties": {
+                                            "__deferred": {
+                                              "type": "object",
+                                              "properties": {
+                                                "uri": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "Groups": {
+                                          "type": "object",
+                                          "properties": {
+                                            "__deferred": {
+                                              "type": "object",
+                                              "properties": {
+                                                "uri": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "Id": {
+                                          "type": "integer"
+                                        },
+                                        "IsHiddenInUI": {
+                                          "type": "boolean"
+                                        },
+                                        "LoginName": {
+                                          "type": "string"
+                                        },
+                                        "Title": {
+                                          "type": "string"
+                                        },
+                                        "PrincipalType": {
+                                          "type": "integer"
+                                        },
+                                        "Email": {
+                                          "type": "string"
+                                        },
+                                        "Expiration": {
+                                          "type": "string"
+                                        },
+                                        "IsEmailAuthenticationGuestUser": {
+                                          "type": "boolean"
+                                        },
+                                        "IsShareByEmailGuestUser": {
+                                          "type": "boolean"
+                                        },
+                                        "IsSiteAdmin": {
+                                          "type": "boolean"
+                                        },
+                                        "UserId": {},
+                                        "UserPrincipalName": {}
+                                      },
+                                      "required": [
+                                        "__metadata",
+                                        "Alerts",
+                                        "Groups",
+                                        "Id",
+                                        "IsHiddenInUI",
+                                        "LoginName",
+                                        "Title",
+                                        "PrincipalType",
+                                        "Email",
+                                        "Expiration",
+                                        "IsEmailAuthenticationGuestUser",
+                                        "IsShareByEmailGuestUser",
+                                        "IsSiteAdmin",
+                                        "UserId",
+                                        "UserPrincipalName"
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "Id": {
+                                "type": "integer"
+                              },
+                              "IsHiddenInUI": {
+                                "type": "boolean"
+                              },
+                              "LoginName": {
+                                "type": "string"
+                              },
+                              "Title": {
+                                "type": "string"
+                              },
+                              "PrincipalType": {
+                                "type": "integer"
+                              },
+                              "AllowMembersEditMembership": {
+                                "type": "boolean"
+                              },
+                              "AllowRequestToJoinLeave": {
+                                "type": "boolean"
+                              },
+                              "AutoAcceptRequestToJoinLeave": {
+                                "type": "boolean"
+                              },
+                              "Description": {},
+                              "OnlyAllowMembersViewMembership": {
+                                "type": "boolean"
+                              },
+                              "OwnerTitle": {
+                                "type": "string"
+                              },
+                              "RequestToJoinLeaveEmailSetting": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "RoleDefinitionBindings": {
+                            "type": "object",
+                            "properties": {
+                              "results": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "__metadata": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "type": "string"
+                                        },
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "BasePermissions": {
+                                      "type": "object",
+                                      "properties": {
+                                        "__metadata": {
+                                          "type": "object",
+                                          "properties": {
+                                            "type": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "High": {
+                                          "type": "string"
+                                        },
+                                        "Low": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "Description": {
+                                      "type": "string"
+                                    },
+                                    "Hidden": {
+                                      "type": "boolean"
+                                    },
+                                    "Id": {
+                                      "type": "integer"
+                                    },
+                                    "Name": {
+                                      "type": "string"
+                                    },
+                                    "Order": {
+                                      "type": "integer"
+                                    },
+                                    "RoleTypeKind": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "__metadata",
+                                    "BasePermissions",
+                                    "Description",
+                                    "Hidden",
+                                    "Id",
+                                    "Name",
+                                    "Order",
+                                    "RoleTypeKind"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "PrincipalId": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "__metadata",
+                          "Member",
+                          "RoleDefinitionBindings",
+                          "PrincipalId"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Initialize_variable:_principal": {
+          "runAfter": {
+            "Initialize_variable:_url": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9039ddff-8119-4e06-b1bc-a9eac80e8dfb"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "principal",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@body('Parse_JSON')?['d']?['results']",
+          "actions": {
+            "Set_variable:_principal": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "7d4bb10c-f8c1-40ad-87b4-958b8fa939c7"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "principal",
+                "value": "@{items('Apply_to_each')?['PrincipalId']}"
+              }
+            },
+            "Send_an_HTTP_request_to_SharePoint:_Remove_Privileges": {
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Remove_Inheritance": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3caaf9dd-d295-48e5-adeb-3c4b1a62bdd0"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                  "parameters/method": "POST",
+                  "parameters/uri": "_api/Web/GetFileByServerRelativePath(decodedurl='@{variables('url')}')/ListItemAllFields/RoleAssignments/getbyprincipalid(@{variables('principal')})",
+                  "parameters/headers": {
+                    "accept": "application/json;odata=verbose",
+                    "content-type": "application/json;odata=verbose",
+                    "X-HTTP-Method": "DELETE"
+                  }
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Send_an_HTTP_request_to_SharePoint:_Add_Read_Privilege": {
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Remove_Privileges": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3caaf9dd-d295-48e5-adeb-3c4b1a62bdd0"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                  "parameters/method": "POST",
+                  "parameters/uri": "_api/Web/GetFileByServerRelativePath(decodedurl='@{variables('url')}')/ListItemAllFields/RoleAssignments/addroleassignment(principalid=@{variables('principal')},roledefid=1073741826)",
+                  "parameters/headers": {
+                    "accept": "application/json;odata=verbose",
+                    "content-type": "application/json;odata=verbose"
+                  }
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Send_an_HTTP_request_to_SharePoint:_Remove_Inheritance": {
+              "runAfter": {
+                "Set_variable:_principal": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3caaf9dd-d295-48e5-adeb-3c4b1a62bdd0"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                  "parameters/method": "POST",
+                  "parameters/uri": "_api/Web/GetFileByServerRelativePath(decodedurl='@{variables('url')}')/ListItemAllFields/breakroleinheritance(true)",
+                  "parameters/headers": {
+                    "accept": "application/json;odata=verbose",
+                    "content-type": "application/json;odata=verbose"
+                  }
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Parse_JSON": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "02404fd5-5113-4a49-8880-98e194d1057d"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
