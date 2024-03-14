@@ -1,0 +1,198 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser1"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Technical Proposal: SharePoint Permission Adjustment URL (avtex_TechnicalProposalSharePointPermissionAdjustmentURL)": {
+          "defaultValue": "https://prod-09.usgovtexas.logic.azure.us:443/workflows/8832d36f55b6470fa8d7916582b8344a/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=njVvtr6kei0-aBVKmbcO9p9dRr_fKiR4TzbeRqKpNvQ",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_TechnicalProposalSharePointPermissionAdjustmentURL"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added:_Technical_Proposal": {
+          "metadata": {
+            "operationMetadataId": "81918ca9-161e-4471-8d3e-6b3493cafad5"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "avtex_technicaldocument",
+              "subscriptionRequest/scope": 4
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Sharepoint_Site": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "7bb0988d-623b-4640-a88b-f76696c3fb3a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Sharepoint Site",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Get_SharepointSite": {
+          "runAfter": {
+            "Initialize_variable:_Sharepoint_Site": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "841e9297-8656-4b51-bcc5-73663412158b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "sharepointsites",
+              "$select": "absoluteurl",
+              "$filter": "isdefault eq true",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_4": {
+          "foreach": "@outputs('Get_SharepointSite')?['body/value']",
+          "actions": {
+            "Set_variable:_Sharepoint_Site": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "79a9e988-7271-40c2-830a-21f59592b2d3"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Sharepoint Site",
+                "value": "@items('Apply_to_each_4')?['absoluteurl']"
+              }
+            }
+          },
+          "runAfter": {
+            "Get_SharepointSite": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c477d96c-33db-4ce6-b835-b6b61bd44e7f"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable:_Folder_Name": {
+          "runAfter": {
+            "Apply_to_each_4": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "38855845-1b58-4463-a644-a650f7578f8f"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Folder Name",
+                "type": "string",
+                "value": "@{triggerOutputs()?['body/avtex_name']}_@{toUpper(replace(triggerOutputs()?['body/avtex_technicaldocumentid'], '-', ''))}"
+              }
+            ]
+          }
+        },
+        "Create_Base_folder": {
+          "runAfter": {
+            "Initialize_variable:_Folder_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "22f13206-8016-477c-b82c-f62bdf6dd8e3"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline_1",
+              "operationId": "CreateNewFolder",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@variables('Sharepoint Site')",
+              "table": "Technical Proposal",
+              "parameters/path": "@variables('Folder Name')"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "HTTP": {
+          "runAfter": {
+            "Create_Base_folder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "96cdf593-0f06-4557-a558-c8836126e25d"
+          },
+          "type": "Http",
+          "inputs": {
+            "method": "POST",
+            "uri": "@parameters('Technical Proposal: SharePoint Permission Adjustment URL (avtex_TechnicalProposalSharePointPermissionAdjustmentURL)')",
+            "body": {
+              "Technical Proposal ID": "@{triggerOutputs()?['body/avtex_technicaldocumentid']}"
+            }
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
