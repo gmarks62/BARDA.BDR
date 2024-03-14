@@ -1,0 +1,109 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "b8255e7b-ab29-4b40-acf7-68d6cc90ab57"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_investmenttype",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_name",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "List_Funding_Action_to_Investment_Type_rows_related_to_Investment_Type": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "7f02bfbe-6651-4f45-91e5-b020eb7722c4"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_fundingactiontoinvestmenttypes",
+              "$filter": "_avtex_investmenttypeid_value eq @{triggerOutputs()?['body/avtex_investmenttypeid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Funding_Action_to_Investment_Type_row": {
+          "foreach": "@outputs('List_Funding_Action_to_Investment_Type_rows_related_to_Investment_Type')?['body/value']",
+          "actions": {
+            "Update_Funding_Action_to_Investment_Type_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "84f99577-cd64-4745-a58b-b51e24010894"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fundingactiontoinvestmenttypes",
+                  "recordId": "@items('Apply_to_each_Funding_Action_to_Investment_Type_row')?['avtex_fundingactiontoinvestmenttypeid']",
+                  "item/avtex_refrunnamechange": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Funding_Action_to_Investment_Type_rows_related_to_Investment_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fb7683b7-3637-404a-a9ca-5269a0a35028"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

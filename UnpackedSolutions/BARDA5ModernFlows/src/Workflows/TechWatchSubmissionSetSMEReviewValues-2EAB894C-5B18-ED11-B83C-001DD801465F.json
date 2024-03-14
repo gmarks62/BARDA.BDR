@@ -1,0 +1,127 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is__modified_-_TechWatch_Submission": {
+          "metadata": {
+            "operationMetadataId": "b506f55d-1eb9-4b72-ac52-cefbdd966ca9"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_techwatchsubmission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_smerating",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Condition_-_If_Overall_SME_Rating_contains_data": {
+          "actions": {
+            "Update_a_row_-_TechWatch_Meeting_Submission_SME_Review_Values": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "a1b66ad4-8214-43a1-8d78-03d0857aab9e"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_techwatchsubmissions",
+                  "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                  "item/avtex_SMERatingBy@odata.bind": "/systemusers/@{triggerOutputs()?['body/_modifiedby_value']}",
+                  "item/avtex_smeratingdate": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Run_a_Child_Flow:_Send_Email_if_Rating_Equals_Not_Relevant": {
+              "runAfter": {
+                "Update_a_row_-_TechWatch_Meeting_Submission_SME_Review_Values": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4b959ea0-06f7-40ab-a6e3-6302e1090e1b"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "9f815240-4a1a-ed11-b83c-001dd8014540"
+                },
+                "body": {
+                  "text": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']"
+                }
+              }
+            }
+          },
+          "runAfter": {},
+          "else": {
+            "actions": {
+              "Terminate": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "54d2a20a-2854-4aff-8130-5255fc2af680"
+                },
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Cancelled"
+                }
+              }
+            }
+          },
+          "expression": {
+            "not": {
+              "equals": [
+                "@triggerOutputs()?['body/avtex_smerating']",
+                "@null"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "047f1cb5-75b4-4bc9-a9d4-6600a7143dc9"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

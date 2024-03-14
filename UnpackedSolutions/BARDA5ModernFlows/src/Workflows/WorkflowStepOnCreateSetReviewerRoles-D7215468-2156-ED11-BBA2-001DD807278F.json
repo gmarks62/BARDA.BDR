@@ -1,0 +1,280 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_Workflow_Step_row_is_added": {
+          "metadata": {
+            "operationMetadataId": "c2f91277-648a-41f2-aa10-8db06a307137"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "av_workflowstep",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/name": "d7215468-2156-ed11-bba2-001dd807278f"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Assignment_Type_ID": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "a9743904-d665-4cda-85e5-8f8a47e29ad6"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Assignment Type ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Reviewer_Roles": {
+          "runAfter": {
+            "Initialize_variable:_Assignment_Type_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6cad6972-b97d-4490-ba9b-eabf24b10f44"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Reviewer Roles",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Try_to_process": {
+          "actions": {
+            "List_Assignment_Types_for_this_Workflow_Step": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "a93f0037-5c17-4a1c-bca8-db53fe67708f"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "avtex_submissionassignmenttype_m2m_workflowstset",
+                  "$filter": "av_workflowstepid eq @{triggerOutputs()?['body/av_workflowstepid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_Assignment_Type_Found": {
+              "foreach": "@outputs('List_Assignment_Types_for_this_Workflow_Step')?['body/value']",
+              "actions": {
+                "Set_variable:_Assignment_Type_ID": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "173a7020-60c8-4007-88c1-c7738abf3e9e"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Assignment Type ID",
+                    "value": "@items('Apply_to_each_Assignment_Type_Found')?['av_assignmenttypeid']"
+                  }
+                },
+                "Get_Submission_Assignment_Type_row_by_ID": {
+                  "runAfter": {
+                    "Set_variable:_Assignment_Type_ID": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ae0038f0-f65f-4998-9863-5ef310e4fe09"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "GetItem"
+                    },
+                    "parameters": {
+                      "entityName": "av_assignmenttypes",
+                      "recordId": "@variables('Assignment Type ID')",
+                      "$select": "av_name"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Append_to_string_variable:_Reviewer_Roles": {
+                  "runAfter": {
+                    "Get_Submission_Assignment_Type_row_by_ID": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3b999330-51c9-4ef2-af32-1ce718c286b2"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Reviewer Roles",
+                    "value": "@concat(outputs('Get_Submission_Assignment_Type_row_by_ID')?['body/av_name'],', ')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Assignment_Types_for_this_Workflow_Step": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "841954f6-3696-46e8-9b2b-4333b4d644f4"
+              },
+              "type": "Foreach"
+            },
+            "If_Reviewer_Roles_is_not_null_or_empty": {
+              "actions": {
+                "Compose:_Remove_last_comma_form_Reviewer_Roles": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "cef415ad-42e2-4c67-aea1-cfbcae6093cc"
+                  },
+                  "type": "Compose",
+                  "inputs": "@substring(variables('Reviewer Roles'), 0, sub(length(variables('Reviewer Roles')),2))"
+                },
+                "Set_variable:_Reviewer_Roles": {
+                  "runAfter": {
+                    "Compose:_Remove_last_comma_form_Reviewer_Roles": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b8f47c64-0faf-47c7-b12d-157e2a99da21"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Reviewer Roles",
+                    "value": "@{outputs('Compose:_Remove_last_comma_form_Reviewer_Roles')}"
+                  }
+                },
+                "Update_Workflow_Step_row_with_Reviewer_Roles": {
+                  "runAfter": {
+                    "Set_variable:_Reviewer_Roles": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6d8bd69f-964e-4070-af79-ded74c7cdbd4"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord"
+                    },
+                    "parameters": {
+                      "entityName": "av_workflowsteps",
+                      "recordId": "@triggerOutputs()?['body/av_workflowstepid']",
+                      "item/avtex_reviewerroles": "@variables('Reviewer Roles')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each_Assignment_Type_Found": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@variables('Reviewer Roles')",
+                        "@null"
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "equals": [
+                        "@variables('Reviewer Roles')",
+                        ""
+                      ]
+                    }
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e8edc429-c6bd-4c58-ab1f-aeb468b65eae"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Reviewer_Roles": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9fcbbc3b-235e-4b80-9f3e-9cecadd902d3"
+          },
+          "type": "Scope"
+        },
+        "Catch_Potential_Errors": {
+          "actions": {},
+          "runAfter": {
+            "Try_to_process": [
+              "Failed",
+              "TimedOut",
+              "Skipped"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "154fe24b-28c6-480f-982c-054a390a8e3d"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

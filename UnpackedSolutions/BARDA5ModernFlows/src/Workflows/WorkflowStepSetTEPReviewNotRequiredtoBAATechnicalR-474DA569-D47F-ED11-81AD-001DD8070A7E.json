@@ -1,0 +1,182 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_Workflow_Step_row_is_modified": {
+          "metadata": {
+            "operationMetadataId": "045dd4d2-1c12-4422-8239-92bebb5cad58"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "av_workflowstep",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "av_iscompleted",
+              "subscriptionRequest/filterexpression": "startswith(av_name, 'For+Non-TEP+Determination')",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Get_a_row_by_ID:_Parent_Submission": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "92294290-c360-4c28-b38f-93dca45b264a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "av_submissions",
+              "recordId": "@triggerOutputs()?['body/_av_submissionid_value']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "List_rows:_Related_BAA_Technical_Review_rows": {
+          "runAfter": {
+            "Get_a_row_by_ID:_Parent_Submission": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "756fc940-b537-441b-9eef-17f464650ee0"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_baatechnicalreviews",
+              "$filter": "_avtex_submissionid_value eq @{outputs('Get_a_row_by_ID:_Parent_Submission')?['body/av_submissionid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Condition:_If_TEP_Review_is_not_required": {
+          "actions": {
+            "Apply_to_each:_BAA_Technical_Review_Returned_-_TEP_Not_Required": {
+              "foreach": "@outputs('List_rows:_Related_BAA_Technical_Review_rows')?['body/value']",
+              "actions": {
+                "Update_a_row:_BAA_Technical_Review_records_returned": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "1495361c-679d-44fe-ac11-8215d033f374"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_baatechnicalreviews",
+                      "recordId": "@items('Apply_to_each:_BAA_Technical_Review_Returned_-_TEP_Not_Required')?['avtex_baatechnicalreviewid']",
+                      "item/avtex_istepreviewrequired": false
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e9bd8cd3-33da-4589-bb38-f0924dad0243"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Related_BAA_Technical_Review_rows": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Apply_to_each:_BAA_Technical_Review_Returned_-_TEP_Required": {
+                "foreach": "@outputs('List_rows:_Related_BAA_Technical_Review_rows')?['body/value']",
+                "actions": {
+                  "Update_a_row:_BAA_Technical_Review_records_returned_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "1495361c-679d-44fe-ac11-8215d033f374"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps_1",
+                        "operationId": "UpdateRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "avtex_baatechnicalreviews",
+                        "recordId": "@items('Apply_to_each:_BAA_Technical_Review_Returned_-_TEP_Required')?['avtex_baatechnicalreviewid']",
+                        "item/avtex_istepreviewrequired": true
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  }
+                },
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "e9bd8cd3-33da-4589-bb38-f0924dad0243"
+                },
+                "type": "Foreach"
+              }
+            }
+          },
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/av_iscompleted']",
+              772350000
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3c3d4ca5-c069-47ca-a848-c19e153bc22c"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

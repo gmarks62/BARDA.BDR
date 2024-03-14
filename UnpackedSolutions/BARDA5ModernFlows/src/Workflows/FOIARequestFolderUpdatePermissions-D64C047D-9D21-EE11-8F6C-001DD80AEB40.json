@@ -1,0 +1,102 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "FOIA Request SharePoint Document Permission Flow URL (avtex_FOIARequestSharePointDocumentPermissionFlowURL)": {
+          "defaultValue": "https://prod-30.usgovtexas.logic.azure.us:443/workflows/edc3fe33476d467cb39224ede3093e14/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=htNX7rHzT4gkB7RsbntCukENx1ObibS39rNMNmOUEEo",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_FOIARequestSharePointDocumentPermissionFlowURL"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_document_location_row_is_added_for_FOIA_Requests": {
+          "metadata": {
+            "operationMetadataId": "9d700de7-4512-4602-b00e-15b18e6ffcdf"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "sharepointdocumentlocation",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/name": "d64c047d-9d21-ee11-8f6c-001dd80aeb40"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "conditions": [
+            {
+              "expression": "@equals(triggerOutputs()?['body/_regardingobjectid_value@Microsoft.Dynamics.CRM.lookuplogicalname'], 'avtex_foiarequest')"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Initialize_variable:_FOIA_Request_ID": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "049b7741-c9bf-4321-82e0-db25d1951291"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FOIA Request ID",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/_regardingobjectid_value']"
+              }
+            ]
+          }
+        },
+        "HTTP": {
+          "runAfter": {
+            "Initialize_variable:_FOIA_Request_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d4675864-1795-4547-80e0-499e80d1e4a4"
+          },
+          "type": "Http",
+          "inputs": {
+            "method": "POST",
+            "uri": "@parameters('FOIA Request SharePoint Document Permission Flow URL (avtex_FOIARequestSharePointDocumentPermissionFlowURL)')",
+            "body": {
+              "FOIARequestID": "@{variables('FOIA Request ID')}"
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

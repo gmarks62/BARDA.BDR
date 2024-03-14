@@ -1,0 +1,747 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_5a3e4"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDACollaboration_SprintDev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDAInternalSharepoint",
+            "description": "BARDA Internal Sharepoint"
+          }
+        },
+        "Constant_Files (avtex_Constant_Files)": {
+          "defaultValue": "Files",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_Constant_Files"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "f0669f04-b185-4f92-a710-205f828a180f"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {}
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Group_Array": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "7474d006-dacd-4806-b33a-e36fd612d8a3"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Group Array",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_User_Array": {
+          "runAfter": {
+            "Initialize_variable:_Group_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e58d5dce-ec38-4e18-860c-5008cd951cef"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "User Array",
+                "type": "array"
+              }
+            ]
+          },
+          "description": "Stores array of all users with access to site"
+        },
+        "Initialize_variable:_Emails_With_Access_Array": {
+          "runAfter": {
+            "Initialize_variable:_User_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f4b91200-a756-4243-a9ba-14a6749877a4"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Emails With Access Array",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Role_Id": {
+          "runAfter": {
+            "Initialize_variable:_Emails_With_Access_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4dbd978a-996a-487e-80e6-98deb2b151a4"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Role Id",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Send_an_HTTP_request_to_SharePoint:_Get_who_can_access_the_site": {
+          "runAfter": {
+            "Initialize_variable:_Role_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9fa57eb3-a0cf-4bc6-970c-6aaac35a8acd"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "HttpRequest",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')",
+              "parameters/method": "GET",
+              "parameters/uri": "_api/web/siteusers"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Parse_JSON:_Access_to_Site": {
+          "runAfter": {
+            "Send_an_HTTP_request_to_SharePoint:_Get_who_can_access_the_site": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4bcbb32b-9770-440d-877c-8f0dad5333ad"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_who_can_access_the_site')",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "d": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "__metadata": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "Alerts": {
+                            "type": "object",
+                            "properties": {
+                              "__deferred": {
+                                "type": "object",
+                                "properties": {
+                                  "uri": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "Groups": {
+                            "type": "object",
+                            "properties": {
+                              "__deferred": {
+                                "type": "object",
+                                "properties": {
+                                  "uri": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "Id": {
+                            "type": "integer"
+                          },
+                          "IsHiddenInUI": {
+                            "type": "boolean"
+                          },
+                          "LoginName": {
+                            "type": "string"
+                          },
+                          "Title": {
+                            "type": "string"
+                          },
+                          "PrincipalType": {
+                            "type": "integer"
+                          },
+                          "Email": {
+                            "type": "string"
+                          },
+                          "Expiration": {
+                            "type": "string"
+                          },
+                          "IsEmailAuthenticationGuestUser": {
+                            "type": "boolean"
+                          },
+                          "IsShareByEmailGuestUser": {
+                            "type": "boolean"
+                          },
+                          "IsSiteAdmin": {
+                            "type": "boolean"
+                          },
+                          "UserId": {},
+                          "UserPrincipalName": {}
+                        },
+                        "required": [
+                          "__metadata",
+                          "Alerts",
+                          "Groups",
+                          "Id",
+                          "IsHiddenInUI",
+                          "LoginName",
+                          "Title",
+                          "PrincipalType",
+                          "Email",
+                          "Expiration",
+                          "IsEmailAuthenticationGuestUser",
+                          "IsShareByEmailGuestUser",
+                          "IsSiteAdmin",
+                          "UserId",
+                          "UserPrincipalName"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Apply_to_each_5": {
+          "foreach": "@body('Parse_JSON:_Access_to_Site')?['d']?['results']",
+          "actions": {
+            "Condition_2": {
+              "actions": {
+                "Switch_2": {
+                  "runAfter": {},
+                  "cases": {
+                    "Case:_Group": {
+                      "case": 4,
+                      "actions": {
+                        "Condition_3": {
+                          "actions": {
+                            "Append_to_array_variable:_Group_Array": {
+                              "runAfter": {},
+                              "type": "AppendToArrayVariable",
+                              "inputs": {
+                                "name": "Group Array",
+                                "value": {
+                                  "Id": "@{items('Apply_to_each_5')?['Id']}",
+                                  "Name": "@{items('Apply_to_each_5')?['Title']}"
+                                }
+                              }
+                            }
+                          },
+                          "runAfter": {},
+                          "expression": {
+                            "not": {
+                              "contains": [
+                                "@items('Apply_to_each_5')?['Title']",
+                                "Owners"
+                              ]
+                            }
+                          },
+                          "type": "If",
+                          "description": "Allow owners to have access"
+                        }
+                      }
+                    },
+                    "Case:_User": {
+                      "case": 1,
+                      "actions": {
+                        "Append_to_array_variable:_User_Array": {
+                          "runAfter": {},
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "User Array",
+                            "value": {
+                              "Id": "@{items('Apply_to_each_5')?['Id']}",
+                              "Email": "@{items('Apply_to_each_5')?['Email']}"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "default": {
+                    "actions": {}
+                  },
+                  "expression": "@items('Apply_to_each_5')?['PrincipalType']",
+                  "metadata": {
+                    "operationMetadataId": "bbf6479a-10a3-4881-9306-5d38bf2b4468"
+                  },
+                  "type": "Switch"
+                }
+              },
+              "runAfter": {},
+              "expression": {
+                "equals": [
+                  "@empty(items('Apply_to_each_5')?['Email'])",
+                  false
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "924d2cd4-e686-486b-aa0e-5479965e4720"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Parse_JSON:_Access_to_Site": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e2501dfb-ba7d-494f-9aa0-92afc8d3d828"
+          },
+          "type": "Foreach"
+        },
+        "List_rows:_Contracts": {
+          "runAfter": {
+            "Apply_to_each_5": [
+              "Succeeded"
+            ]
+          },
+          "limit": {
+            "timeout": "P1D"
+          },
+          "metadata": {
+            "operationMetadataId": "3afb7431-d239-4d69-aab7-a173df022bac"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_contracts",
+              "$select": "avtex_contractnumber,avtex_name",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 5000
+            }
+          }
+        },
+        "List_rows:_Security_Role": {
+          "runAfter": {
+            "List_rows:_Contracts": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "27f3ce0e-3c6f-49e3-b419-2211c08eeb4a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "roles",
+              "$select": "roleid",
+              "$filter": "name eq 'BARDA DocS Admin Add-on Role'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_2": {
+          "foreach": "@outputs('List_rows:_Security_Role')?['body/value']",
+          "actions": {
+            "Set_variable:_Role_ID": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "876a9713-f5b3-4288-b31b-0650dd1ec96b"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Role Id",
+                "value": "@items('Apply_to_each_2')?['roleid']"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Security_Role": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2d96dffa-d87e-48a6-939f-39b56baf3415"
+          },
+          "type": "Foreach"
+        },
+        "List_rows:_systemuserroles": {
+          "runAfter": {
+            "Apply_to_each_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3690e437-0f5d-468d-8918-bf17cd5d2d2b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "systemuserrolescollection",
+              "$select": "systemuserid",
+              "$filter": "roleid eq '@{variables('Role Id')}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Contract": {
+          "foreach": "@outputs('List_rows:_Contracts')?['body/value']",
+          "actions": {
+            "Send_an_HTTP_request_to_SharePoint:_Break_Role_Inheritance_by_Contract": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "27153884-aca0-469b-aee7-33f8c67d3813"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_Contract')?['avtex_contractnumber']}",
+                  "parameters/method": "POST",
+                  "parameters/uri": "_api/web/lists/getbytitle('Files')/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each": {
+              "foreach": "@variables('User Array')",
+              "actions": {
+                "Send_an_HTTP_request_to_SharePoint:_Remove_Roles_By_Contrac-User": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "3245c691-c486-4704-b742-d85a4173d757"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "HttpRequest",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_Contract')?['avtex_contractnumber']}",
+                      "parameters/method": "POST",
+                      "parameters/uri": "_api/web/lists/getbytitle('Files')/roleassignments/removeroleassignment(@{items('Apply_to_each')?['Id']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Break_Role_Inheritance_by_Contract": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b1b27dbe-504f-43ab-9572-842f27a9cd9b"
+              },
+              "type": "Foreach"
+            },
+            "Send_an_HTTP_request_to_SharePoint:_Get_all_folders": {
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d03128fa-1eb6-4cfd-9988-861ca2124762"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_Contract')?['avtex_contractnumber']}",
+                  "parameters/method": "GET",
+                  "parameters/uri": "_api/web/lists/getbytitle('Files')/items?$select=ID"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Parse_JSON_-_Folders": {
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Get_all_folders": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b24ab7e0-c587-4784-85a8-dd3296f3b141"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_all_folders')",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "d": {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "__metadata": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "etag": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "Id": {
+                                "type": "integer"
+                              },
+                              "ID": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "__metadata",
+                              "Id",
+                              "ID"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Apply_to_each_3": {
+              "foreach": "@variables('Emails With Access Array')",
+              "actions": {
+                "Apply_to_each_4": {
+                  "foreach": "@body('Parse_JSON_-_Folders')?['d']?['results']",
+                  "actions": {
+                    "Grant_access_to_an_item_or_a_folder": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "e98d3a40-73e8-4032-bbd5-06fac2c9cfe7"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline",
+                          "operationId": "GrantAccess",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
+                        "parameters": {
+                          "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_Contract')?['avtex_contractnumber']}",
+                          "table": "@parameters('Constant_Files (avtex_Constant_Files)')",
+                          "id": "@items('Apply_to_each_4')?['Id']",
+                          "parameter/recipients": "@items('Apply_to_each_3')",
+                          "parameter/roleValue": "role:1073741827"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "e8c8db44-3dba-4421-98b3-e528d5d6f40f"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "Parse_JSON_-_Folders": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9f286b88-a7c7-4eb2-9c3f-b85db13dced3"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Apply_to_each:_Sanitize_Users": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dc0a9f60-1583-43b1-b985-0f5deb7d0cf7"
+          },
+          "type": "Foreach"
+        },
+        "Apply_to_each:_Sanitize_Users": {
+          "foreach": "@outputs('List_rows:_systemuserroles')?['body/value']",
+          "actions": {
+            "Get_a_row_by_ID:_User": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "0b07659c-f435-4d42-8a51-1d962f80100d"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@items('Apply_to_each:_Sanitize_Users')?['systemuserid']",
+                  "$select": "domainname,isdisabled"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Condition": {
+              "actions": {
+                "Append_to_array_variable:_Emails_With_Access_Array": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "08af01eb-6112-4bc8-a4e5-926e22706309"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "Emails With Access Array",
+                    "value": "@outputs('Get_a_row_by_ID:_User')?['body/domainname']"
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_User": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Get_a_row_by_ID:_User')?['body/isdisabled@OData.Community.Display.V1.FormattedValue']",
+                    "Disabled"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "7eaeec8a-b0aa-47c6-80f1-15f4719d6c91"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows:_systemuserroles": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "738dc5a4-3baa-4f18-85ab-694abf67bf37"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
