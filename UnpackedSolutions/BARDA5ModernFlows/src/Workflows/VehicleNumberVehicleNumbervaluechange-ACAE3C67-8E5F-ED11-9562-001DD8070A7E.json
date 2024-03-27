@@ -1,0 +1,109 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_Vehicle_Number:_Vehicle_Number_value_is_modified": {
+          "metadata": {
+            "operationMetadataId": "29c27e60-1d6e-4d7f-a670-1e3e03ce6f3d"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_vehiclenumber",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_name",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "List_Vehicle_Line_rows_related_to_Vehicle_Number": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "344f6891-4e2e-4cc6-9a42-e3631b931e32"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_vehiclelines",
+              "$filter": "_avtex_vehiclenumberid_value eq @{triggerOutputs()?['body/avtex_vehiclenumberid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each_Vehicle_Line_row": {
+          "foreach": "@outputs('List_Vehicle_Line_rows_related_to_Vehicle_Number')?['body/value']",
+          "actions": {
+            "Update_Vehicle_Line_row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e1196198-f227-42fa-b264-74db839e86e5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_vehiclelines",
+                  "recordId": "@items('Apply_to_each_Vehicle_Line_row')?['avtex_vehiclelineid']",
+                  "item/avtex_refrunnamechange": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Vehicle_Line_rows_related_to_Vehicle_Number": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b5af674f-df2c-4d3f-b0ea-6c7ecee4cc5c"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

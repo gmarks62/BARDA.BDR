@@ -1,0 +1,160 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BDR Admin Inbox Queue GUID (avtex_BDRAdminInboxQueueGUID)": {
+          "defaultValue": "414017f7-2391-ed11-aad1-001dd8072538",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRAdminInboxQueueGUID",
+            "description": "The Queue GUID for the BDR Admin Inbox Email Addy"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "8fd085a6-c912-4fbd-8960-fd2f56b55f28"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "contact",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filterexpression": "adx_identity_username ne null",
+              "subscriptionRequest/name": "4a42aeb7-acdc-ee11-9078-001dd80a8dd2"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Email_Body": {
+          "runAfter": {
+            "Initialize_variable:_Image_Source": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "486c1231-03a0-47b1-b91b-4b7ea26ca884"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Email Body",
+                "type": "string",
+                "value": "<html>\n\t<head>\n\t\t<title></title>\n\t</head>\n\t<body>\n\t\t<div style=\"font-family: Calibri; font-size: 11pt;\">\n\t\t\t<span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">Hello @{triggerOutputs()?['body/fullname']},</span>\n\t\t</div>\n\t\t</br>\n\t\t<div style=\"font-family: Calibri; font-size: 11pt;\">\n\t\t\tWelcome back to the <a href=\"https://bdr.hhs.gov/\">BARDA Digital Resources: Stakeholder Portal</a>. We are looking forward to your engagement with BARDA. For guidance on a specific product, please navigate to the appropriate “Learn More” link on the Stakeholder Portal home page. For more information, please visit our <a href=\"https://bdr.hhs.gov/resources/\">Additional Resources</a> page.\n\t\t</div>\t\t\n\t\t</br>\t\t\n\t\t<div style=\"font-family: Calibri; font-size: 11pt;\"> \n\t\t\tPlease note the established security policy requires users to access their accounts at least once every 60 days.\n\t\t</div>\n\t\t</br>\n\t\t<div style=\"font-family: Calibri; font-size: 11pt;\">\t\t \n\t\t\tIf you have any questions, please reach out to <a href=\"mailto:BDR_Admin_Inbox@hhs.gov\">BDR_Admin_Inbox@hhs.gov</a>.\n\t\t </div>\n\t\t</br>\n\t\t<div style=\"font-family: Calibri; font-size: 11pt;\">\n\t\t\tRespectfully,\n\t\t</div>\n\t\t<div style=\"font-family: Calibri; font-size: 11pt;\">\n\t\t\tYour BDR Team\n\t\t</div>\n\t</body>\n</html>"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Image_Source": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "90d2da4f-d27c-4766-bc9e-fbfc0ae27b38"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Image Source",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Add_a_new_row:_Welcome_Email": {
+          "runAfter": {
+            "Initialize_variable:_Email_Body": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9373a20a-dda0-491b-8287-647d80a9155c"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "CreateRecord"
+            },
+            "parameters": {
+              "entityName": "emails",
+              "item/activitypointer_activity_parties": [
+                {
+                  "participationtypemask": 1,
+                  "partyid@odata.bind": "/queues/@{parameters('BDR Admin Inbox Queue GUID (avtex_BDRAdminInboxQueueGUID)')}"
+                },
+                {
+                  "participationtypemask": 2,
+                  "partyid@odata.bind": "/contacts/@{triggerOutputs()?['body/contactid']}"
+                }
+              ],
+              "item/description": "@variables('Email Body')",
+              "item/regardingobjectid_contact_email@odata.bind": "/contacts/@{triggerOutputs()?['body/contactid']}",
+              "item/subject": "Welcome @{triggerOutputs()?['body/firstname']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Perform_a_bound_action:_Send_Email": {
+          "runAfter": {
+            "Add_a_new_row:_Welcome_Email": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9941c1ee-f07a-4720-b222-9fef344420d5"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "PerformBoundAction"
+            },
+            "parameters": {
+              "entityName": "emails",
+              "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+              "recordId": "@outputs('Add_a_new_row:_Welcome_Email')?['body/activityid']",
+              "item/IssueSend": true
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

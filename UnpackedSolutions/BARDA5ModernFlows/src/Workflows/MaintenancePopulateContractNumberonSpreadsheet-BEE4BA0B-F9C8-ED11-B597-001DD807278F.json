@@ -1,0 +1,172 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "4fd3b05e-41ff-46e5-abcd-c9c2dc1a0384"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "JSON",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Parse_JSON": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "af573b31-528c-49a3-b07d-2abf0d27ab2f"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@triggerBody()['text']",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "EntityId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "EntityId"
+                ]
+              }
+            }
+          }
+        },
+        "Initialize_variable:_Output_Array": {
+          "runAfter": {
+            "Parse_JSON": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7115ca9d-527c-48da-be83-70c18a18d60e"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "OutputArray",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@body('Parse_JSON')",
+          "actions": {
+            "Get_a_row_by_ID:_Contract": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "4be4a592-9290-4dca-8188-ca9d1494520b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_contracts",
+                  "recordId": "@items('Apply_to_each')['EntityId']",
+                  "$select": "avtex_contractnumber"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Append_to_array_variable:_OutputArray": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Contract": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "35ebea48-3e4f-4666-8b8a-da4f21c71c42"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "OutputArray",
+                "value": {
+                  "ContractID": "@{items('Apply_to_each')['EntityId']}",
+                  "ContractNumber": "@{outputs('Get_a_row_by_ID:_Contract')?['body/avtex_contractnumber']}"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Output_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "656c3613-5a58-4732-bc52-c6f047c8cd25"
+          },
+          "type": "Foreach"
+        },
+        "Create_CSV_table": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "63801515-40e8-4513-822b-0c986b57f7b3"
+          },
+          "type": "Table",
+          "inputs": {
+            "from": "@variables('OutputArray')",
+            "format": "CSV"
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
