@@ -2,7 +2,6 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "impersonation": {},
         "runtimeSource": "embedded",
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
@@ -38,6 +37,38 @@
           "metadata": {
             "schemaName": "avtex_HelpDeskSupportLevel1QueueGUID"
           }
+        },
+        "Help Desk Email Medical Countermeasures (avtex_HelpDeskEmailMedicalCountermeasures)": {
+          "defaultValue": "test-mcm_webmaster@hhs.gov",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_HelpDeskEmailMedicalCountermeasures",
+            "description": "The environment's email addy for the MCM"
+          }
+        },
+        "Help Desk Email REMM Support (avtex_HelpDeskEmailREMMSupport)": {
+          "defaultValue": "test-remmsupport@hhs.gov",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_HelpDeskEmailREMMSupport",
+            "description": "The environment's email addy for the REMM/CHEMM Support "
+          }
+        },
+        "Help Desk Email DRIVe Webmaster (avtex_HelpDeskEmailDRIVeWebmaster)": {
+          "defaultValue": "test-drivewebmaster@hhs.gov",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_HelpDeskEmailDRIVeWebmaster",
+            "description": "The environment's email addy for the DRIVe Webmaster"
+          }
+        },
+        "Help Desk Email Admin Inbox (avtex_HelpDeskEmailAdminInbox)": {
+          "defaultValue": "test-bdr_admin_inbox@hhs.gov",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_HelpDeskEmailAdminInbox",
+            "description": "Stores the environment's Email Address for the BDR Admin Inbox"
+          }
         }
       },
       "triggers": {
@@ -48,17 +79,16 @@
           "type": "OpenApiConnectionWebhook",
           "inputs": {
             "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
               "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "SubscribeWebhookTrigger"
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
             },
             "parameters": {
               "subscriptionRequest/message": 1,
               "subscriptionRequest/entityname": "email",
               "subscriptionRequest/scope": 4,
               "subscriptionRequest/filterexpression": "(directioncode eq false) and (_regardingobjectid_value eq null)",
-              "subscriptionRequest/runas": 3,
-              "subscriptionRequest/name": "441ea0e5-4df3-ed11-a7c6-001dd807278f"
+              "subscriptionRequest/runas": 3
             },
             "authentication": "@parameters('$authentication')"
           },
@@ -66,1249 +96,6 @@
         }
       },
       "actions": {
-        "Switch:_Help_Desk_Email_Address": {
-          "runAfter": {
-            "Switch:_Sender_Type": [
-              "Succeeded"
-            ]
-          },
-          "cases": {
-            "Case:_BDR_Admin_Inbox": {
-              "case": "test-bdr_admin_inbox@hhs.gov",
-              "actions": {
-                "Scope:_Try_-_Create_Case_from_Email": {
-                  "actions": {
-                    "Add_a_new_row:_Create_the_Case_from_Email": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "3ee41bd3-0104-4fa0-8717-03fdc117da10"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "incidents",
-                          "item/title": "@triggerOutputs()?['body/subject']",
-                          "item/description": "@triggerOutputs()?['body/description']",
-                          "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/prioritycode": 2,
-                          "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'),'contacts'),variables('Customer from Email'),string(''))",
-                          "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
-                          "item/caseorigincode": 2
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Update_a_row:_Email_Message_-_Set_the_Regarding_to_the_new_Case": {
-                      "runAfter": {
-                        "Add_a_new_row:_Create_the_Case_from_Email": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "91669ee5-8c68-4987-a442-9df226efe3e3"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "UpdateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "emails",
-                          "recordId": "@triggerOutputs()?['body/activityid']",
-                          "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Add_a_new_row:_Queue_Item": {
-                      "runAfter": {
-                        "Update_a_row:_Email_Message_-_Set_the_Regarding_to_the_new_Case": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "queueitems",
-                          "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
-                          "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      },
-                      "description": "Now we can assign the Case to the Help Desk Support Level 1"
-                    }
-                  },
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "a27c2675-8944-44b1-a4a9-4fa2e9c287ab"
-                  },
-                  "type": "Scope"
-                },
-                "Catch:_Errors_Creating_Case": {
-                  "actions": {
-                    "Compose:_Get_Execution_Info_4": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "e9d53ee7-2231-46ca-9c03-829ff386dc18"
-                      },
-                      "type": "Compose",
-                      "inputs": "@workflow()"
-                    },
-                    "Filter_array:_Failed_or_Timed_Out_4": {
-                      "runAfter": {
-                        "Compose:_Get_Execution_Info_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "4ebc50c7-208d-4d22-acea-2f36e33f921f"
-                      },
-                      "type": "Query",
-                      "inputs": {
-                        "from": "@result('Try:_Find_Contact')",
-                        "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
-                      }
-                    },
-                    "Apply_to_each:_Concatenate_Errors_4": {
-                      "foreach": "@body('Filter_array:_Failed_or_Timed_Out_4')",
-                      "actions": {
-                        "Append_to_string_variable:_Error_Message_4": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "cf783fb7-7ac2-47f8-b1c2-1e32b7f60fc3"
-                          },
-                          "type": "AppendToStringVariable",
-                          "inputs": {
-                            "name": "Error Message",
-                            "value": "@concat(items('Apply_to_each:_Concatenate_Errors_4')?['error']?['message'], ' * ')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Filter_array:_Failed_or_Timed_Out_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "bd65e85c-0426-44a1-bbc4-bd05f2f6952b"
-                      },
-                      "type": "Foreach"
-                    },
-                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_4": {
-                      "runAfter": {
-                        "Apply_to_each:_Concatenate_Errors_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "835a3c3c-ba0d-41c1-87a4-c01648302a46"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "avtex_eventlogtypes",
-                          "$select": "avtex_eventlogtypeid",
-                          "$filter": "avtex_name eq 'Help Desk Error'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Apply_to_each:_Case_Creation_Error": {
-                      "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_4')?['body/value']",
-                      "actions": {
-                        "Add_a_new_row:_Event_Log_Case_Creation": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "2f57dd83-9e1f-4f86-b0e4-695dda041896"
-                          },
-                          "type": "OpenApiConnection",
-                          "inputs": {
-                            "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                              "connectionName": "shared_commondataserviceforapps_1",
-                              "operationId": "CreateRecord"
-                            },
-                            "parameters": {
-                              "entityName": "avtex_eventlogs",
-                              "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error')?['avtex_eventlogtypeid']}",
-                              "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_4')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_4')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_4')?['run']?['name']}/'>Click Here</a> </p>",
-                              "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_4')?['tags']?['flowDisplayName']}"
-                            },
-                            "authentication": "@parameters('$authentication')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Event_Log_Type_eq_Help_Desk_Error_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "b6bdafa4-63dd-4fc2-a521-3f2de4f442f4"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Terminate_2": {
-                      "runAfter": {
-                        "Apply_to_each:_Case_Creation_Error": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "124cd9ca-7c67-4fef-a8d2-e92307ace0a0"
-                      },
-                      "type": "Terminate",
-                      "inputs": {
-                        "runStatus": "Failed",
-                        "runError": {
-                          "message": "Faied to create the case. Please check the Log."
-                        }
-                      }
-                    }
-                  },
-                  "runAfter": {
-                    "Scope:_Try_-_Create_Case_from_Email": [
-                      "TimedOut",
-                      "Failed"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "cfd96246-14f2-44d6-b9e3-250b4653910d"
-                  },
-                  "type": "Scope"
-                }
-              }
-            },
-            "Case_2:_Remm_Support": {
-              "case": "test-remmsupport@hhs.gov",
-              "actions": {
-                "Scope:_Try_-_Create_Case_from_Email_2": {
-                  "actions": {
-                    "List_rows:_Parent_Category_2": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "42c6db24-fb30-4ef6-abfe-27b11b072888"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "categories",
-                          "$select": "categoryid",
-                          "$filter": "title eq 'BARDA Website'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "List_rows:_Sub_Category_2": {
-                      "runAfter": {
-                        "Apply_to_each:_Parent_Category_Returned_2": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "eaddcce4-a291-41e2-9cd6-bcd9ab8943f6"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "categories",
-                          "$select": "categoryid",
-                          "$filter": "title eq 'REMM/CHEMM'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Add_a_new_row:_Create_the_Case_from_Email_2": {
-                      "runAfter": {
-                        "Apply_to_each:_Sub_Category_Returned_2": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "213316c2-5ac6-4d9e-81b6-bfb89198e7e0"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "incidents",
-                          "item/title": "@triggerOutputs()?['body/subject']",
-                          "item/description": "@triggerOutputs()?['body/description']",
-                          "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/prioritycode": 2,
-                          "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'),'contacts'),variables('Customer from Email'),string(''))",
-                          "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
-                          "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
-                          "item/caseorigincode": 2,
-                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Update_a_row:_Set_Emails_Regarding_to_the_new_Case": {
-                      "runAfter": {
-                        "Add_a_new_row:_Create_the_Case_from_Email_2": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "4f1ef2bb-12ad-4d9c-8454-594a8e509892"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "UpdateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "emails",
-                          "recordId": "@triggerOutputs()?['body/activityid']",
-                          "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_2')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Apply_to_each:_Parent_Category_Returned_2": {
-                      "foreach": "@outputs('List_rows:_Parent_Category_2')?['body/value']",
-                      "actions": {
-                        "Set_variable:_Parent_Category_2": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "76aaf3a6-f905-4cb1-9077-997eac008bf6"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Parent Category GUID",
-                            "value": "@items('Apply_to_each:_Parent_Category_Returned_2')?['categoryid']"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Parent_Category_2": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "4b96ed1d-0579-478b-be99-4d84fb0a7e02"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Apply_to_each:_Sub_Category_Returned_2": {
-                      "foreach": "@outputs('List_rows:_Sub_Category_2')?['body/value']",
-                      "actions": {
-                        "Set_variable:_Sub_Category_2": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "98f0df86-4f32-4476-923e-8816ded94233"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Sub Category GUID",
-                            "value": "@items('Apply_to_each:_Sub_Category_Returned_2')?['categoryid']"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Sub_Category_2": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "62d578be-a7cd-443f-b989-a8deeeca2b75"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Add_a_new_row:_Queue_Item_2": {
-                      "runAfter": {
-                        "Update_a_row:_Set_Emails_Regarding_to_the_new_Case": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "queueitems",
-                          "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
-                          "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_2')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    }
-                  },
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "2f3313d4-6849-4caa-9699-b3fbf212f192"
-                  },
-                  "type": "Scope"
-                },
-                "Catch:_Errors_Creating_Case_2": {
-                  "actions": {
-                    "Compose:_Get_Execution_Info_5": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "e0eed84c-f3d2-4c24-9a97-f0dd0996453c"
-                      },
-                      "type": "Compose",
-                      "inputs": "@workflow()"
-                    },
-                    "Filter_array:_Failed_or_Timed_Out_5": {
-                      "runAfter": {
-                        "Compose:_Get_Execution_Info_5": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "c8929744-59eb-4c80-8025-8898f5c79e71"
-                      },
-                      "type": "Query",
-                      "inputs": {
-                        "from": "@result('Try:_Find_Contact')",
-                        "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
-                      }
-                    },
-                    "Apply_to_each:_Concatenate_Errors_5": {
-                      "foreach": "@body('Filter_array:_Failed_or_Timed_Out_5')",
-                      "actions": {
-                        "Append_to_string_variable:_Error_Message_5": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "6a3835f1-01ec-4c2b-96d2-8da52aa907ad"
-                          },
-                          "type": "AppendToStringVariable",
-                          "inputs": {
-                            "name": "Error Message",
-                            "value": "@concat(items('Apply_to_each:_Concatenate_Errors_5')?['error']?['message'], ' * ')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Filter_array:_Failed_or_Timed_Out_5": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "dd278568-cf4b-42b4-91fd-e827b62bdb46"
-                      },
-                      "type": "Foreach"
-                    },
-                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_5": {
-                      "runAfter": {
-                        "Apply_to_each:_Concatenate_Errors_5": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "d50e904e-cc5f-4eb0-8135-875a754499be"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "avtex_eventlogtypes",
-                          "$select": "avtex_eventlogtypeid",
-                          "$filter": "avtex_name eq 'Help Desk Error'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Apply_to_each:_Case_Creation_Error_2": {
-                      "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_5')?['body/value']",
-                      "actions": {
-                        "Add_a_new_row:_Event_Log_Case_Creation_2": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "ac6294ca-41f2-4c3e-bd3f-9cd812f4b41a"
-                          },
-                          "type": "OpenApiConnection",
-                          "inputs": {
-                            "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                              "connectionName": "shared_commondataserviceforapps_1",
-                              "operationId": "CreateRecord"
-                            },
-                            "parameters": {
-                              "entityName": "avtex_eventlogs",
-                              "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error_2')?['avtex_eventlogtypeid']}",
-                              "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_5')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_5')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_5')?['run']?['name']}/'>Click Here</a> </p>",
-                              "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_5')?['tags']?['flowDisplayName']}"
-                            },
-                            "authentication": "@parameters('$authentication')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Event_Log_Type_eq_Help_Desk_Error_5": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "4f964a59-219e-4b1b-bc81-896fcd529cfc"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Terminate_3": {
-                      "runAfter": {
-                        "Apply_to_each:_Case_Creation_Error_2": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "d03ad35d-4ef5-418d-97c9-2c4a0f1e0a68"
-                      },
-                      "type": "Terminate",
-                      "inputs": {
-                        "runStatus": "Failed",
-                        "runError": {
-                          "message": "Faied to create the case. Please check the Log."
-                        }
-                      }
-                    }
-                  },
-                  "runAfter": {
-                    "Scope:_Try_-_Create_Case_from_Email_2": [
-                      "Failed",
-                      "TimedOut"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "d585a8eb-82c3-4264-a2db-380a13a55fc4"
-                  },
-                  "type": "Scope"
-                }
-              }
-            },
-            "Case:_DRIVe_Webmaster": {
-              "case": "test-drivewebmaster@hhs.gov",
-              "actions": {
-                "Scope:_Try_-_Create_Case_from_Email_3": {
-                  "actions": {
-                    "List_rows:_Parent_Category_3": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "ac8f4410-e314-4f8d-be05-bcafb3ed784d"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "categories",
-                          "$select": "categoryid",
-                          "$filter": "title eq 'BARDA Website'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "List_rows:_Sub_Category_3": {
-                      "runAfter": {
-                        "Apply_to_each:_Parent_Category_Returned_3": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "2b65d95c-be2f-49d4-8b1c-3344152dc75d"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "categories",
-                          "$select": "categoryid",
-                          "$filter": "title eq 'DRIVe'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Add_a_new_row:_Create_the_Case_from_Email_3": {
-                      "runAfter": {
-                        "Apply_to_each:_Sub_Category_Returned_3": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "32c91291-f661-455e-8970-fa481b4e657f"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "incidents",
-                          "item/title": "@triggerOutputs()?['body/subject']",
-                          "item/description": "@triggerOutputs()?['body/description']",
-                          "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/prioritycode": 2,
-                          "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'),'contacts'),variables('Customer from Email'),string(''))",
-                          "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
-                          "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
-                          "item/caseorigincode": 2,
-                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Update_a_row:_Email_set_Regarding_to_the_new_Case": {
-                      "runAfter": {
-                        "Add_a_new_row:_Create_the_Case_from_Email_3": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "badcd213-6c0e-4b93-aaaa-6ba58d0ae175"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "UpdateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "emails",
-                          "recordId": "@triggerOutputs()?['body/activityid']",
-                          "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_3')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Apply_to_each:_Parent_Category_Returned_3": {
-                      "foreach": "@outputs('List_rows:_Parent_Category_3')?['body/value']",
-                      "actions": {
-                        "Set_variable:_Parent_Category_3": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "96ccd9ba-0fa9-4b88-8e71-5f22a948edb4"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Parent Category GUID",
-                            "value": "@items('Apply_to_each:_Parent_Category_Returned_3')?['categoryid']"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Parent_Category_3": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "9c1255ec-6c2d-4091-8345-8c70008abd55"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Apply_to_each:_Sub_Category_Returned_3": {
-                      "foreach": "@outputs('List_rows:_Sub_Category_3')?['body/value']",
-                      "actions": {
-                        "Set_variable:_Sub_Category_3": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "d16c5869-5baa-45e8-a84e-2efaae91d26e"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Sub Category GUID",
-                            "value": "@items('Apply_to_each:_Sub_Category_Returned_3')?['categoryid']"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Sub_Category_3": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "086bc18f-11d9-4c3c-9960-b2592ddf6a06"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Add_a_new_row:_Queue_Item_3": {
-                      "runAfter": {
-                        "Update_a_row:_Email_set_Regarding_to_the_new_Case": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "queueitems",
-                          "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
-                          "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_3')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    }
-                  },
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "2365c8ea-ba17-4981-91cf-4880c1559e0b"
-                  },
-                  "type": "Scope"
-                },
-                "Catch:_Errors_Creating_Case_3": {
-                  "actions": {
-                    "Compose:_Get_Execution_Info_6": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "ce1acc9d-c529-4077-98cd-b322b8e7daf2"
-                      },
-                      "type": "Compose",
-                      "inputs": "@workflow()"
-                    },
-                    "Filter_array:_Failed_or_Timed_Out_6": {
-                      "runAfter": {
-                        "Compose:_Get_Execution_Info_6": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "9d66e938-bd46-45ff-8418-36961fd4462f"
-                      },
-                      "type": "Query",
-                      "inputs": {
-                        "from": "@result('Try:_Find_Contact')",
-                        "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
-                      }
-                    },
-                    "Apply_to_each:_Concatenate_Errors_6": {
-                      "foreach": "@body('Filter_array:_Failed_or_Timed_Out_6')",
-                      "actions": {
-                        "Append_to_string_variable:_Error_Message_6": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "d847a7a7-d416-4ac6-9b62-b3db950f2467"
-                          },
-                          "type": "AppendToStringVariable",
-                          "inputs": {
-                            "name": "Error Message",
-                            "value": "@concat(items('Apply_to_each:_Concatenate_Errors_6')?['error']?['message'], ' * ')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Filter_array:_Failed_or_Timed_Out_6": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "046cbe49-4321-4099-85d2-a4cb67c16a69"
-                      },
-                      "type": "Foreach"
-                    },
-                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_6": {
-                      "runAfter": {
-                        "Apply_to_each:_Concatenate_Errors_6": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "8cde4c28-cdb7-4d66-8a69-b5ebe079e2ca"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "avtex_eventlogtypes",
-                          "$select": "avtex_eventlogtypeid",
-                          "$filter": "avtex_name eq 'Help Desk Error'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Apply_to_each:_Case_Creation_Error_3": {
-                      "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_6')?['body/value']",
-                      "actions": {
-                        "Add_a_new_row:_Event_Log_Case_Creation_3": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "c00ba154-1fa3-4ef2-bda3-719c301ee0b5"
-                          },
-                          "type": "OpenApiConnection",
-                          "inputs": {
-                            "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                              "connectionName": "shared_commondataserviceforapps_1",
-                              "operationId": "CreateRecord"
-                            },
-                            "parameters": {
-                              "entityName": "avtex_eventlogs",
-                              "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error_3')?['avtex_eventlogtypeid']}",
-                              "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_6')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_6')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_6')?['run']?['name']}/'>Click Here</a> </p>",
-                              "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_6')?['tags']?['flowDisplayName']}"
-                            },
-                            "authentication": "@parameters('$authentication')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Event_Log_Type_eq_Help_Desk_Error_6": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "487c7e1d-f1a9-4a31-95d6-07354830684d"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Terminate_4": {
-                      "runAfter": {
-                        "Apply_to_each:_Case_Creation_Error_3": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "ac5b0ebe-e41d-45d2-851e-ea87661c166f"
-                      },
-                      "type": "Terminate",
-                      "inputs": {
-                        "runStatus": "Failed",
-                        "runError": {
-                          "message": "Failed to create the Case. Please check the error log."
-                        }
-                      }
-                    }
-                  },
-                  "runAfter": {
-                    "Scope:_Try_-_Create_Case_from_Email_3": [
-                      "Failed",
-                      "TimedOut"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "d2d7be25-836d-48e8-80b0-0893ee9b5f11"
-                  },
-                  "type": "Scope"
-                }
-              }
-            },
-            "Case:_Medical_Counter_Measures_Webmaster": {
-              "case": "test-mcm_webmaster@hhs.gov",
-              "actions": {
-                "Scope:_Try_-_Create_Case_from_Email_4": {
-                  "actions": {
-                    "List_rows:_Parent_Category_4": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "509ec284-d431-4238-9547-a3811d96079d"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "categories",
-                          "$select": "categoryid",
-                          "$filter": "title eq 'BARDA Website'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "List_rows:_Sub_Category_4": {
-                      "runAfter": {
-                        "Apply_to_each:_Parent_Category_Returned_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "2c98e5a0-d3e4-4f33-b078-3f8382e63f1c"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "categories",
-                          "$select": "categoryid",
-                          "$filter": "title eq 'MCM.gov'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Add_a_new_row:_Create_the_Case_from_Email_4": {
-                      "runAfter": {
-                        "Apply_to_each:_Sub_Category_Returned_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "d9d1623e-6e16-40bd-ae96-0cf744f74d5c"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "incidents",
-                          "item/title": "@triggerOutputs()?['body/subject']",
-                          "item/description": "@triggerOutputs()?['body/description']",
-                          "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/prioritycode": 2,
-                          "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'),'contacts'),variables('Customer from Email'),string(''))",
-                          "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'),'accounts'),variables('Customer from Email'),string(''))",
-                          "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
-                          "item/caseorigincode": 2,
-                          "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Update_a_row:_Set_the_Regarding_to_the_newly_created_Case": {
-                      "runAfter": {
-                        "Add_a_new_row:_Create_the_Case_from_Email_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "5b727d0d-d72c-4e15-9e0c-47c1f48822b2"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "UpdateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "emails",
-                          "recordId": "@triggerOutputs()?['body/activityid']",
-                          "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
-                          "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_4')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Apply_to_each:_Parent_Category_Returned_4": {
-                      "foreach": "@outputs('List_rows:_Parent_Category_4')?['body/value']",
-                      "actions": {
-                        "Set_variable:_Parent_Category_4": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "911aba4d-62c9-4968-a513-12cfdefbe55d"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Parent Category GUID",
-                            "value": "@items('Apply_to_each:_Parent_Category_Returned_4')?['categoryid']"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Parent_Category_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "d60bd1bc-d1d1-46e6-b8aa-e2b4c9ecb373"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Apply_to_each:_Sub_Category_Returned_4": {
-                      "foreach": "@outputs('List_rows:_Sub_Category_4')?['body/value']",
-                      "actions": {
-                        "Set_variable:_Sub_Category_4": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "60ccc8d6-ac43-4546-bff3-519f15b36972"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Sub Category GUID",
-                            "value": "@items('Apply_to_each:_Sub_Category_Returned_4')?['categoryid']"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Sub_Category_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "2191e843-ab15-4726-b904-d10fd770f1da"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Add_a_new_row:_Queue_Item_4": {
-                      "runAfter": {
-                        "Update_a_row:_Set_the_Regarding_to_the_newly_created_Case": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "queueitems",
-                          "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
-                          "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_4')?['body/incidentid']}"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    }
-                  },
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "e4fbf351-a23d-474b-804a-0330ee187ac9"
-                  },
-                  "type": "Scope"
-                },
-                "Catch:_Errors_Creating_Case_4": {
-                  "actions": {
-                    "Compose:_Get_Execution_Info_7": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "4b96dad6-b953-4dd9-a520-ebbe9e2c6901"
-                      },
-                      "type": "Compose",
-                      "inputs": "@workflow()"
-                    },
-                    "Filter_array:_Failed_or_Timed_Out_7": {
-                      "runAfter": {
-                        "Compose:_Get_Execution_Info_7": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "8633aa7b-d922-4721-8151-215eef697dc4"
-                      },
-                      "type": "Query",
-                      "inputs": {
-                        "from": "@result('Try:_Find_Contact')",
-                        "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
-                      }
-                    },
-                    "Apply_to_each:_Concatenate_Errors_7": {
-                      "foreach": "@body('Filter_array:_Failed_or_Timed_Out_7')",
-                      "actions": {
-                        "Append_to_string_variable:_Error_Message_7": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "e94c1624-4a6d-4aad-a280-169f4a0add27"
-                          },
-                          "type": "AppendToStringVariable",
-                          "inputs": {
-                            "name": "Error Message",
-                            "value": "@concat(items('Apply_to_each:_Concatenate_Errors_7')?['error']?['message'], ' * ')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Filter_array:_Failed_or_Timed_Out_7": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "3010ef27-6f79-442b-be98-3c56b5634a0f"
-                      },
-                      "type": "Foreach"
-                    },
-                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_7": {
-                      "runAfter": {
-                        "Apply_to_each:_Concatenate_Errors_7": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "fa48e7ce-b8c0-4eeb-ab8a-26979221ccd8"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
-                        },
-                        "parameters": {
-                          "entityName": "avtex_eventlogtypes",
-                          "$select": "avtex_eventlogtypeid",
-                          "$filter": "avtex_name eq 'Help Desk Error'",
-                          "$top": 1
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Apply_to_each:_Case_Creation_Error_4": {
-                      "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_7')?['body/value']",
-                      "actions": {
-                        "Add_a_new_row:_Event_Log_Case_Creation_4": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "73587a6e-dfe1-4ef4-864b-a4b3368bdb9e"
-                          },
-                          "type": "OpenApiConnection",
-                          "inputs": {
-                            "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                              "connectionName": "shared_commondataserviceforapps_1",
-                              "operationId": "CreateRecord"
-                            },
-                            "parameters": {
-                              "entityName": "avtex_eventlogs",
-                              "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error_4')?['avtex_eventlogtypeid']}",
-                              "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_7')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_7')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_7')?['run']?['name']}/'>Click Here</a> </p>",
-                              "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_7')?['tags']?['flowDisplayName']}"
-                            },
-                            "authentication": "@parameters('$authentication')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows:_Event_Log_Type_eq_Help_Desk_Error_7": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "b832a925-f654-4508-9f2e-03f3042996b3"
-                      },
-                      "type": "Foreach"
-                    },
-                    "Terminate_5": {
-                      "runAfter": {
-                        "Apply_to_each:_Case_Creation_Error_4": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "535a44aa-351a-4b4b-975a-8681d407e5f9"
-                      },
-                      "type": "Terminate",
-                      "inputs": {
-                        "runStatus": "Failed",
-                        "runError": {
-                          "message": "Faied to create the case. Please check the Log."
-                        }
-                      }
-                    }
-                  },
-                  "runAfter": {
-                    "Scope:_Try_-_Create_Case_from_Email_4": [
-                      "Failed",
-                      "TimedOut"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "e8c4314a-a16d-4cef-b5c3-8e2fd318a512"
-                  },
-                  "type": "Scope"
-                }
-              }
-            }
-          },
-          "default": {
-            "actions": {
-              "Terminate": {
-                "runAfter": {},
-                "metadata": {
-                  "operationMetadataId": "c9f04706-c3bb-4940-9326-1db8e61f85c0"
-                },
-                "type": "Terminate",
-                "inputs": {
-                  "runStatus": "Cancelled"
-                }
-              }
-            }
-          },
-          "expression": "@variables('ToRecipientsReplaced')",
-          "metadata": {
-            "operationMetadataId": "06a4bd9c-45bc-4fbf-a083-d17b4bc8a446"
-          },
-          "type": "Switch"
-        },
         "Initialize_variable:_Error_Message": {
           "runAfter": {
             "Initialize_variable:_Contact_GUID": [
@@ -1367,9 +154,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "GetItem"
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "contacts",
@@ -1477,9 +264,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "avtex_eventlogtypes",
@@ -1501,9 +288,9 @@
                           "type": "OpenApiConnection",
                           "inputs": {
                             "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                               "connectionName": "shared_commondataserviceforapps_1",
-                              "operationId": "CreateRecord"
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                             },
                             "parameters": {
                               "entityName": "avtex_eventlogs",
@@ -1552,9 +339,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "GetItem"
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "accounts",
@@ -1647,9 +434,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "ListRecords"
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "avtex_eventlogtypes",
@@ -1671,9 +458,9 @@
                           "type": "OpenApiConnection",
                           "inputs": {
                             "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                               "connectionName": "shared_commondataserviceforapps_1",
-                              "operationId": "CreateRecord"
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                             },
                             "parameters": {
                               "entityName": "avtex_eventlogs",
@@ -1724,9 +511,9 @@
                         "type": "OpenApiConnection",
                         "inputs": {
                           "host": {
-                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                             "connectionName": "shared_commondataserviceforapps_1",
-                            "operationId": "ListRecords"
+                            "operationId": "ListRecords",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                           },
                           "parameters": {
                             "entityName": "systemusers",
@@ -1748,9 +535,9 @@
                             "type": "OpenApiConnection",
                             "inputs": {
                               "host": {
-                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                                 "connectionName": "shared_commondataserviceforapps_1",
-                                "operationId": "GetItem"
+                                "operationId": "GetItem",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                               },
                               "parameters": {
                                 "entityName": "systemusers",
@@ -1772,9 +559,9 @@
                             "type": "OpenApiConnection",
                             "inputs": {
                               "host": {
-                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                                 "connectionName": "shared_commondataserviceforapps_1",
-                                "operationId": "ListRecords"
+                                "operationId": "ListRecords",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                               },
                               "parameters": {
                                 "entityName": "contacts",
@@ -1798,9 +585,9 @@
                                     "type": "OpenApiConnection",
                                     "inputs": {
                                       "host": {
-                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                                         "connectionName": "shared_commondataserviceforapps_1",
-                                        "operationId": "GetItem"
+                                        "operationId": "GetItem",
+                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                                       },
                                       "parameters": {
                                         "entityName": "contacts",
@@ -1847,9 +634,9 @@
                                   "type": "OpenApiConnection",
                                   "inputs": {
                                     "host": {
-                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                                       "connectionName": "shared_commondataserviceforapps_1",
-                                      "operationId": "CreateRecord"
+                                      "operationId": "CreateRecord",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                                     },
                                     "parameters": {
                                       "entityName": "contacts",
@@ -1915,9 +702,9 @@
                           "type": "OpenApiConnection",
                           "inputs": {
                             "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                               "connectionName": "shared_commondataserviceforapps_1",
-                              "operationId": "CreateRecord"
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                             },
                             "parameters": {
                               "entityName": "contacts",
@@ -2026,9 +813,9 @@
                     "type": "OpenApiConnection",
                     "inputs": {
                       "host": {
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                         "connectionName": "shared_commondataserviceforapps_1",
-                        "operationId": "ListRecords"
+                        "operationId": "ListRecords",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                       },
                       "parameters": {
                         "entityName": "avtex_eventlogtypes",
@@ -2050,9 +837,9 @@
                         "type": "OpenApiConnection",
                         "inputs": {
                           "host": {
-                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                             "connectionName": "shared_commondataserviceforapps_1",
-                            "operationId": "CreateRecord"
+                            "operationId": "CreateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                           },
                           "parameters": {
                             "entityName": "avtex_eventlogs",
@@ -2206,10 +993,1281 @@
               }
             ]
           }
+        },
+        "Condition_-_Sent_to_BDR_Admin_Inbox": {
+          "actions": {
+            "Scope:_Try_-_Create_Case_from_Email_-_BDR_Admin_Inbox": {
+              "actions": {
+                "Add_a_new_row:_Create_the_Case_from_Email_5": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "3ee41bd3-0104-4fa0-8717-03fdc117da10"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "incidents",
+                      "item/title": "@triggerOutputs()?['body/subject']",
+                      "item/description": "@triggerOutputs()?['body/description']",
+                      "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/prioritycode": 2,
+                      "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'), 'contacts'), variables('Customer from Email'), string())",
+                      "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'), 'accounts'), variables('Customer from Email'), string())",
+                      "item/caseorigincode": 2
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row:_Email_Message_-_Set_the_Regarding_to_the_new_Case_2": {
+                  "runAfter": {
+                    "Add_a_new_row:_Create_the_Case_from_Email_5": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "91669ee5-8c68-4987-a442-9df226efe3e3"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "recordId": "@triggerOutputs()?['body/activityid']",
+                      "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_5')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Add_a_new_row:_Queue_Item_5": {
+                  "runAfter": {
+                    "Update_a_row:_Email_Message_-_Set_the_Regarding_to_the_new_Case_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "queueitems",
+                      "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
+                      "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_5')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "description": "Now we can assign the Case to the Help Desk Support Level 1"
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "a27c2675-8944-44b1-a4a9-4fa2e9c287ab"
+              },
+              "type": "Scope"
+            },
+            "Catch:_Errors_Creating_Case_-_BDR_Admin_Inbox": {
+              "actions": {
+                "Compose:_Get_Execution_Info_8": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "e9d53ee7-2231-46ca-9c03-829ff386dc18"
+                  },
+                  "type": "Compose",
+                  "inputs": "@workflow()"
+                },
+                "Filter_array:_Failed_or_Timed_Out_8": {
+                  "runAfter": {
+                    "Compose:_Get_Execution_Info_8": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4ebc50c7-208d-4d22-acea-2f36e33f921f"
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@result('Try:_Find_Contact')",
+                    "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
+                  }
+                },
+                "Apply_to_each:_Concatenate_Errors_8": {
+                  "foreach": "@body('Filter_array:_Failed_or_Timed_Out_8')",
+                  "actions": {
+                    "Append_to_string_variable:_Error_Message_8": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "cf783fb7-7ac2-47f8-b1c2-1e32b7f60fc3"
+                      },
+                      "type": "AppendToStringVariable",
+                      "inputs": {
+                        "name": "Error Message",
+                        "value": "@concat(items('Apply_to_each:_Concatenate_Errors_8')?['error']?['message'], ' * ')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Filter_array:_Failed_or_Timed_Out_8": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "bd65e85c-0426-44a1-bbc4-bd05f2f6952b"
+                  },
+                  "type": "Foreach"
+                },
+                "List_rows:_Event_Log_Type_eq_Help_Desk_Error_8": {
+                  "runAfter": {
+                    "Apply_to_each:_Concatenate_Errors_8": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "835a3c3c-ba0d-41c1-87a4-c01648302a46"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogtypes",
+                      "$select": "avtex_eventlogtypeid",
+                      "$filter": "avtex_name eq 'Help Desk Error'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each:_Case_Creation_Error_5": {
+                  "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_8')?['body/value']",
+                  "actions": {
+                    "Add_a_new_row:_Event_Log_Case_Creation_5": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "2f57dd83-9e1f-4f86-b0e4-695dda041896"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_eventlogs",
+                          "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error_5')?['avtex_eventlogtypeid']}",
+                          "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_8')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_8')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_8')?['run']?['name']}/'>Click Here</a> </p>",
+                          "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_8')?['tags']?['flowDisplayName']}"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_8": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b6bdafa4-63dd-4fc2-a521-3f2de4f442f4"
+                  },
+                  "type": "Foreach"
+                },
+                "Terminate_6": {
+                  "runAfter": {
+                    "Apply_to_each:_Case_Creation_Error_5": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "124cd9ca-7c67-4fef-a8d2-e92307ace0a0"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "message": "Faied to create the case. Please check the Log."
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Scope:_Try_-_Create_Case_from_Email_-_BDR_Admin_Inbox": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cfd96246-14f2-44d6-b9e3-250b4653910d"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Switch:_Sender_Type": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@variables('ToRecipientsReplaced')",
+              "@parameters('Help Desk Email Admin Inbox (avtex_HelpDeskEmailAdminInbox)')"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "891e1fc9-7d6f-4844-821c-7452ce9d79c1"
+          },
+          "type": "If"
+        },
+        "Condition_-_Sent_to_DRIVe_Webmaster": {
+          "actions": {
+            "Scope:_Try_-_Create_Case_from_Email_-_DRIVe_Webmaster": {
+              "actions": {
+                "List_rows:_Parent_Category": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "ac8f4410-e314-4f8d-be05-bcafb3ed784d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "categories",
+                      "$select": "categoryid",
+                      "$filter": "title eq 'BARDA Website'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_rows:_Sub_Category": {
+                  "runAfter": {
+                    "Apply_to_each:_Parent_Category_Returned": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2b65d95c-be2f-49d4-8b1c-3344152dc75d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "categories",
+                      "$select": "categoryid",
+                      "$filter": "title eq 'DRIVe'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Add_a_new_row:_Create_the_Case_from_Email_6": {
+                  "runAfter": {
+                    "Apply_to_each:_Sub_Category_Returned": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "32c91291-f661-455e-8970-fa481b4e657f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "incidents",
+                      "item/title": "@triggerOutputs()?['body/subject']",
+                      "item/description": "@triggerOutputs()?['body/description']",
+                      "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/prioritycode": 2,
+                      "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'), 'contacts'), variables('Customer from Email'), string())",
+                      "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'), 'accounts'), variables('Customer from Email'), string())",
+                      "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
+                      "item/caseorigincode": 2,
+                      "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row:_Email_set_Regarding_to_the_new_Case_2": {
+                  "runAfter": {
+                    "Add_a_new_row:_Create_the_Case_from_Email_6": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "badcd213-6c0e-4b93-aaaa-6ba58d0ae175"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "recordId": "@triggerOutputs()?['body/activityid']",
+                      "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_6')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each:_Parent_Category_Returned": {
+                  "foreach": "@outputs('List_rows:_Parent_Category')?['body/value']",
+                  "actions": {
+                    "Set_variable:_Parent_Category": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "96ccd9ba-0fa9-4b88-8e71-5f22a948edb4"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Parent Category GUID",
+                        "value": "@items('Apply_to_each:_Parent_Category_Returned')?['categoryid']"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Parent_Category": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "9c1255ec-6c2d-4091-8345-8c70008abd55"
+                  },
+                  "type": "Foreach"
+                },
+                "Apply_to_each:_Sub_Category_Returned": {
+                  "foreach": "@outputs('List_rows:_Sub_Category')?['body/value']",
+                  "actions": {
+                    "Set_variable:_Sub_Category": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "d16c5869-5baa-45e8-a84e-2efaae91d26e"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Sub Category GUID",
+                        "value": "@items('Apply_to_each:_Sub_Category_Returned')?['categoryid']"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Sub_Category": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "086bc18f-11d9-4c3c-9960-b2592ddf6a06"
+                  },
+                  "type": "Foreach"
+                },
+                "Add_a_new_row:_Queue_Item_6": {
+                  "runAfter": {
+                    "Update_a_row:_Email_set_Regarding_to_the_new_Case_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "queueitems",
+                      "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
+                      "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_6')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2365c8ea-ba17-4981-91cf-4880c1559e0b"
+              },
+              "type": "Scope"
+            },
+            "Catch:_Errors_Creating_Case_-_DRIVe_Webmaster": {
+              "actions": {
+                "Compose:_Get_Execution_Info_9": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "ce1acc9d-c529-4077-98cd-b322b8e7daf2"
+                  },
+                  "type": "Compose",
+                  "inputs": "@workflow()"
+                },
+                "Filter_array:_Failed_or_Timed_Out_9": {
+                  "runAfter": {
+                    "Compose:_Get_Execution_Info_9": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "9d66e938-bd46-45ff-8418-36961fd4462f"
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@result('Try:_Find_Contact')",
+                    "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
+                  }
+                },
+                "Apply_to_each:_Concatenate_Errors_9": {
+                  "foreach": "@body('Filter_array:_Failed_or_Timed_Out_9')",
+                  "actions": {
+                    "Append_to_string_variable:_Error_Message_9": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "d847a7a7-d416-4ac6-9b62-b3db950f2467"
+                      },
+                      "type": "AppendToStringVariable",
+                      "inputs": {
+                        "name": "Error Message",
+                        "value": "@concat(items('Apply_to_each:_Concatenate_Errors_9')?['error']?['message'], ' * ')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Filter_array:_Failed_or_Timed_Out_9": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "046cbe49-4321-4099-85d2-a4cb67c16a69"
+                  },
+                  "type": "Foreach"
+                },
+                "List_rows:_Event_Log_Type_eq_Help_Desk_Error_9": {
+                  "runAfter": {
+                    "Apply_to_each:_Concatenate_Errors_9": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8cde4c28-cdb7-4d66-8a69-b5ebe079e2ca"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogtypes",
+                      "$select": "avtex_eventlogtypeid",
+                      "$filter": "avtex_name eq 'Help Desk Error'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each:_Case_Creation_Error_6": {
+                  "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_9')?['body/value']",
+                  "actions": {
+                    "Add_a_new_row:_Event_Log_Case_Creation_6": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "c00ba154-1fa3-4ef2-bda3-719c301ee0b5"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_eventlogs",
+                          "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error_6')?['avtex_eventlogtypeid']}",
+                          "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_9')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_9')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_9')?['run']?['name']}/'>Click Here</a> </p>",
+                          "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_9')?['tags']?['flowDisplayName']}"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_9": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "487c7e1d-f1a9-4a31-95d6-07354830684d"
+                  },
+                  "type": "Foreach"
+                },
+                "Terminate_7": {
+                  "runAfter": {
+                    "Apply_to_each:_Case_Creation_Error_6": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ac5b0ebe-e41d-45d2-851e-ea87661c166f"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "message": "Failed to create the Case. Please check the error log."
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Scope:_Try_-_Create_Case_from_Email_-_DRIVe_Webmaster": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d2d7be25-836d-48e8-80b0-0893ee9b5f11"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Condition_-_Sent_to_BDR_Admin_Inbox": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@variables('ToRecipientsReplaced')",
+              "@parameters('Help Desk Email DRIVe Webmaster (avtex_HelpDeskEmailDRIVeWebmaster)')"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d6069a36-6762-4899-b80c-b9914a73fb16"
+          },
+          "type": "If"
+        },
+        "Condition_-_Sent_to_REMM-CHEMM_Support": {
+          "actions": {
+            "Scope:_Try_-_Create_Case_from_Email_-_REMM_Support": {
+              "actions": {
+                "List_rows:_Parent_Category_5": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "42c6db24-fb30-4ef6-abfe-27b11b072888"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "categories",
+                      "$select": "categoryid",
+                      "$filter": "title eq 'BARDA Website'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_rows:_Sub_Category_5": {
+                  "runAfter": {
+                    "Apply_to_each:_Parent_Category_Returned_5": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "eaddcce4-a291-41e2-9cd6-bcd9ab8943f6"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "categories",
+                      "$select": "categoryid",
+                      "$filter": "title eq 'REMM/CHEMM'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Add_a_new_row:_Create_the_Case_from_Email_7": {
+                  "runAfter": {
+                    "Apply_to_each:_Sub_Category_Returned_5": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "213316c2-5ac6-4d9e-81b6-bfb89198e7e0"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "incidents",
+                      "item/title": "@triggerOutputs()?['body/subject']",
+                      "item/description": "@triggerOutputs()?['body/description']",
+                      "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/prioritycode": 2,
+                      "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'), 'contacts'), variables('Customer from Email'), string())",
+                      "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'), 'accounts'), variables('Customer from Email'), string())",
+                      "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
+                      "item/caseorigincode": 2,
+                      "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row:_Set_Emails_Regarding_to_the_new_Case_2": {
+                  "runAfter": {
+                    "Add_a_new_row:_Create_the_Case_from_Email_7": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4f1ef2bb-12ad-4d9c-8454-594a8e509892"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "recordId": "@triggerOutputs()?['body/activityid']",
+                      "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_7')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each:_Parent_Category_Returned_5": {
+                  "foreach": "@outputs('List_rows:_Parent_Category_5')?['body/value']",
+                  "actions": {
+                    "Set_variable:_Parent_Category_5": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "76aaf3a6-f905-4cb1-9077-997eac008bf6"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Parent Category GUID",
+                        "value": "@items('Apply_to_each:_Parent_Category_Returned_5')?['categoryid']"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Parent_Category_5": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4b96ed1d-0579-478b-be99-4d84fb0a7e02"
+                  },
+                  "type": "Foreach"
+                },
+                "Apply_to_each:_Sub_Category_Returned_5": {
+                  "foreach": "@outputs('List_rows:_Sub_Category_5')?['body/value']",
+                  "actions": {
+                    "Set_variable:_Sub_Category_5": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "98f0df86-4f32-4476-923e-8816ded94233"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Sub Category GUID",
+                        "value": "@items('Apply_to_each:_Sub_Category_Returned_5')?['categoryid']"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Sub_Category_5": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "62d578be-a7cd-443f-b989-a8deeeca2b75"
+                  },
+                  "type": "Foreach"
+                },
+                "Add_a_new_row:_Queue_Item_7": {
+                  "runAfter": {
+                    "Update_a_row:_Set_Emails_Regarding_to_the_new_Case_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "queueitems",
+                      "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
+                      "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_7')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2f3313d4-6849-4caa-9699-b3fbf212f192"
+              },
+              "type": "Scope"
+            },
+            "Catch:_Errors_Creating_Case_-_REMM_Support": {
+              "actions": {
+                "Compose:_Get_Execution_Info_10": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "e0eed84c-f3d2-4c24-9a97-f0dd0996453c"
+                  },
+                  "type": "Compose",
+                  "inputs": "@workflow()"
+                },
+                "Filter_array:_Failed_or_Timed_Out_10": {
+                  "runAfter": {
+                    "Compose:_Get_Execution_Info_10": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c8929744-59eb-4c80-8025-8898f5c79e71"
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@result('Try:_Find_Contact')",
+                    "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
+                  }
+                },
+                "Apply_to_each:_Concatenate_Errors_10": {
+                  "foreach": "@body('Filter_array:_Failed_or_Timed_Out_10')",
+                  "actions": {
+                    "Append_to_string_variable:_Error_Message_10": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "6a3835f1-01ec-4c2b-96d2-8da52aa907ad"
+                      },
+                      "type": "AppendToStringVariable",
+                      "inputs": {
+                        "name": "Error Message",
+                        "value": "@concat(items('Apply_to_each:_Concatenate_Errors_10')?['error']?['message'], ' * ')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Filter_array:_Failed_or_Timed_Out_10": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "dd278568-cf4b-42b4-91fd-e827b62bdb46"
+                  },
+                  "type": "Foreach"
+                },
+                "List_rows:_Event_Log_Type_eq_Help_Desk_Error_10": {
+                  "runAfter": {
+                    "Apply_to_each:_Concatenate_Errors_10": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d50e904e-cc5f-4eb0-8135-875a754499be"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogtypes",
+                      "$select": "avtex_eventlogtypeid",
+                      "$filter": "avtex_name eq 'Help Desk Error'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each:_Case_Creation_Error_7": {
+                  "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_10')?['body/value']",
+                  "actions": {
+                    "Add_a_new_row:_Event_Log_Case_Creation_7": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "ac6294ca-41f2-4c3e-bd3f-9cd812f4b41a"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_eventlogs",
+                          "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error_7')?['avtex_eventlogtypeid']}",
+                          "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_10')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_10')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_10')?['run']?['name']}/'>Click Here</a> </p>",
+                          "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_10')?['tags']?['flowDisplayName']}"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_10": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4f964a59-219e-4b1b-bc81-896fcd529cfc"
+                  },
+                  "type": "Foreach"
+                },
+                "Terminate_8": {
+                  "runAfter": {
+                    "Apply_to_each:_Case_Creation_Error_7": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d03ad35d-4ef5-418d-97c9-2c4a0f1e0a68"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "message": "Faied to create the case. Please check the Log."
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Scope:_Try_-_Create_Case_from_Email_-_REMM_Support": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d585a8eb-82c3-4264-a2db-380a13a55fc4"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Condition_-_Sent_to_DRIVe_Webmaster": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@variables('ToRecipientsReplaced')",
+              "@parameters('Help Desk Email REMM Support (avtex_HelpDeskEmailREMMSupport)')"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d1bd4efb-f964-4402-af15-c33b83ba2403"
+          },
+          "type": "If"
+        },
+        "Condition_-_Sent_to_Medical_Countermeasures_Support": {
+          "actions": {
+            "Scope:_Try_-_Create_Case_from_Email_-_MCM_Support": {
+              "actions": {
+                "List_rows:_Parent_Category_6": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "509ec284-d431-4238-9547-a3811d96079d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "categories",
+                      "$select": "categoryid",
+                      "$filter": "title eq 'BARDA Website'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_rows:_Sub_Category_6": {
+                  "runAfter": {
+                    "Apply_to_each:_Parent_Category_Returned_6": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2c98e5a0-d3e4-4f33-b078-3f8382e63f1c"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "categories",
+                      "$select": "categoryid",
+                      "$filter": "title eq 'MCM.gov'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Add_a_new_row:_Create_the_Case_from_Email_8": {
+                  "runAfter": {
+                    "Apply_to_each:_Sub_Category_Returned_6": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d9d1623e-6e16-40bd-ae96-0cf744f74d5c"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "incidents",
+                      "item/title": "@triggerOutputs()?['body/subject']",
+                      "item/description": "@triggerOutputs()?['body/description']",
+                      "item/ownerid@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/prioritycode": 2,
+                      "item/customerid_contact@odata.bind": "@if(contains(variables('Customer from Email'), 'contacts'), variables('Customer from Email'), string())",
+                      "item/customerid_account@odata.bind": "@if(startsWith(variables('Customer from Email'), 'accounts'), variables('Customer from Email'), string())",
+                      "item/avtex_CategoryID@odata.bind": "/categories/@{variables('Parent Category GUID')}",
+                      "item/caseorigincode": 2,
+                      "item/avtex_SubCategory@odata.bind": "/categories/@{variables('Sub Category GUID')}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Update_a_row:_Set_the_Regarding_to_the_newly_created_Case_2": {
+                  "runAfter": {
+                    "Add_a_new_row:_Create_the_Case_from_Email_8": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5b727d0d-d72c-4e15-9e0c-47c1f48822b2"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "recordId": "@triggerOutputs()?['body/activityid']",
+                      "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Level 1 Team GUID (avtex_HelpDeskLevel1TeamGUID)')}",
+                      "item/regardingobjectid_incident_email@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_8')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each:_Parent_Category_Returned_6": {
+                  "foreach": "@outputs('List_rows:_Parent_Category_6')?['body/value']",
+                  "actions": {
+                    "Set_variable:_Parent_Category_6": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "911aba4d-62c9-4968-a513-12cfdefbe55d"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Parent Category GUID",
+                        "value": "@items('Apply_to_each:_Parent_Category_Returned_6')?['categoryid']"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Parent_Category_6": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d60bd1bc-d1d1-46e6-b8aa-e2b4c9ecb373"
+                  },
+                  "type": "Foreach"
+                },
+                "Apply_to_each:_Sub_Category_Returned_6": {
+                  "foreach": "@outputs('List_rows:_Sub_Category_6')?['body/value']",
+                  "actions": {
+                    "Set_variable:_Sub_Category_6": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "60ccc8d6-ac43-4546-bff3-519f15b36972"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Sub Category GUID",
+                        "value": "@items('Apply_to_each:_Sub_Category_Returned_6')?['categoryid']"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Sub_Category_6": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2191e843-ab15-4726-b904-d10fd770f1da"
+                  },
+                  "type": "Foreach"
+                },
+                "Add_a_new_row:_Queue_Item_8": {
+                  "runAfter": {
+                    "Update_a_row:_Set_the_Regarding_to_the_newly_created_Case_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c3aae658-9a72-48dc-a32a-fe53836e8ed1"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "queueitems",
+                      "item/queueid@odata.bind": "/queues/@{parameters('Help Desk Support Level 1 Queue GUID (avtex_HelpDeskSupportLevel1QueueGUID)')}",
+                      "item/objectid_incident@odata.bind": "/incidents/@{outputs('Add_a_new_row:_Create_the_Case_from_Email_8')?['body/incidentid']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e4fbf351-a23d-474b-804a-0330ee187ac9"
+              },
+              "type": "Scope"
+            },
+            "Catch:_Errors_Creating_Case_-_MCM_Support": {
+              "actions": {
+                "Compose:_Get_Execution_Info_11": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "4b96dad6-b953-4dd9-a520-ebbe9e2c6901"
+                  },
+                  "type": "Compose",
+                  "inputs": "@workflow()"
+                },
+                "Filter_array:_Failed_or_Timed_Out_11": {
+                  "runAfter": {
+                    "Compose:_Get_Execution_Info_11": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8633aa7b-d922-4721-8151-215eef697dc4"
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@result('Try:_Find_Contact')",
+                    "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
+                  }
+                },
+                "Apply_to_each:_Concatenate_Errors_11": {
+                  "foreach": "@body('Filter_array:_Failed_or_Timed_Out_11')",
+                  "actions": {
+                    "Append_to_string_variable:_Error_Message_11": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "e94c1624-4a6d-4aad-a280-169f4a0add27"
+                      },
+                      "type": "AppendToStringVariable",
+                      "inputs": {
+                        "name": "Error Message",
+                        "value": "@concat(items('Apply_to_each:_Concatenate_Errors_11')?['error']?['message'], ' * ')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Filter_array:_Failed_or_Timed_Out_11": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3010ef27-6f79-442b-be98-3c56b5634a0f"
+                  },
+                  "type": "Foreach"
+                },
+                "List_rows:_Event_Log_Type_eq_Help_Desk_Error_11": {
+                  "runAfter": {
+                    "Apply_to_each:_Concatenate_Errors_11": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "fa48e7ce-b8c0-4eeb-ab8a-26979221ccd8"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogtypes",
+                      "$select": "avtex_eventlogtypeid",
+                      "$filter": "avtex_name eq 'Help Desk Error'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each:_Case_Creation_Error_8": {
+                  "foreach": "@outputs('List_rows:_Event_Log_Type_eq_Help_Desk_Error_11')?['body/value']",
+                  "actions": {
+                    "Add_a_new_row:_Event_Log_Case_Creation_8": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "73587a6e-dfe1-4ef4-864b-a4b3368bdb9e"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_eventlogs",
+                          "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each:_Case_Creation_Error_8')?['avtex_eventlogtypeid']}",
+                          "item/avtex_message": "<p> Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_11')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_11')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_11')?['run']?['name']}/'>Click Here</a> </p>",
+                          "item/avtex_name": "Help Desk Flow Error: @{outputs('Compose:_Get_Execution_Info_11')?['tags']?['flowDisplayName']}"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Event_Log_Type_eq_Help_Desk_Error_11": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b832a925-f654-4508-9f2e-03f3042996b3"
+                  },
+                  "type": "Foreach"
+                },
+                "Terminate_9": {
+                  "runAfter": {
+                    "Apply_to_each:_Case_Creation_Error_8": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "535a44aa-351a-4b4b-975a-8681d407e5f9"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "message": "Faied to create the case. Please check the Log."
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Scope:_Try_-_Create_Case_from_Email_-_MCM_Support": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e8c4314a-a16d-4cef-b5c3-8e2fd318a512"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Condition_-_Sent_to_REMM-CHEMM_Support": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@variables('ToRecipientsReplaced')",
+              "@parameters('Help Desk Email Medical Countermeasures (avtex_HelpDeskEmailMedicalCountermeasures)')"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "018f1d61-db54-4907-8ade-8b68531728a6"
+          },
+          "type": "If"
         }
       }
     },
-    "templateName": null
+    "templateName": ""
   },
   "schemaVersion": "1.0.0.0"
 }
