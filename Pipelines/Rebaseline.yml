@@ -1,30 +1,70 @@
-variables:
-  - name: Solutions
-    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA6EvironmentVariables,BARDA7EmailTemplates,BARDA8Reports,BARDA9DuplicateDetectionRules
-  - name: PowerPlatformSPN
-    value: Sprint Dev 
-  - name: EnvironmentName
-    value: SprintDev
+parameters:
+- name: SolutionNames
+  displayName: SolutionNames
+  type: string
+  default: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA6EnvironmentVariables,BARDADuplicateDetectionRules,BARDA8AppSettings
 
-- job: Job_1
-  displayName: Pack and Import Solutions
-  steps:
-  - task: PowerPlatformToolInstaller@2
+variables:
+  - name: PowerPlatformSPN
+    value: Sprint Test 
+  - name: EnvironmentName
+    value: SprintTest
+  - name: EnvironmentUrl
+    value: https://sprinttest.crm9.dynamics.com/
+  - name: SolutionNames
+    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA6EnvironmentVariables,BARDADuplicateDetectionRules,BARDA8AppSettings
+  - name: ManagedSolutions
+    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDADuplicateDetectionRules,BARDA8AppSettings
+  - name: UnmanagedSolutions
+    value: BARDA5ModernFlows,BARDA6EnvironmentVariables
+
+resources:
+  repositories:
+  - repository: self
+    type: git
+    ref: refs/heads/DynamicsDevelopment
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- task: PowerPlatformToolInstaller@2
+  displayName: 'Power Platform Tool Installer'
+
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:      
+  - task: PowerPlatformPackSolution@2
+    displayName: 'Pack Solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
     inputs:
-      DefaultVersion: true
-  - ${{ each sln in split(variables['Solutions'], ',') }}:
-    - task: PowerPlatformPackSolution@2
-      displayName: 'Pack Solution - ${{ sln }}'
-      inputs:
-        SolutionSourceFolder: UnpackedSolutions/${{ sln }}/src
-        SolutionOutputFile: Solutions/${{ sln }}/${{ sln }}_$(Build.BuildNumber).zip
-    - task: PowerPlatformImportSolution@2
-      displayName: 'Import Solution - ${{ sln }}'
-      inputs:
-        authenticationType: PowerPlatformSPN
-        PowerPlatformSPN: Test - Sprint Deploy
-        Environment: $(PowerPlatformSPN)
-        SolutionInputFile: Solutions/${{ sln }}/${{ sln }}.zip
-        UseDeploymentSettingsFile: true
-        DeploymentSettingsFile: DeploymentSettings/$(EnvironmentName).json
-        PublishCustomizationChanges: true
+      SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
+      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      SolutionType: Managed
+  - task: PowerPlatformImportSolution@2
+    displayName: 'Import Solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: $(PowerPlatformSPN)
+      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      PublishCustomizationChanges: true
+      ConvertToManaged: true
+
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:      
+  - task: PowerPlatformPackSolution@2
+    displayName: 'Pack Solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
+      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+  - task: PowerPlatformImportSolution@2
+    displayName: 'Import Solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: $(PowerPlatformSPN)
+      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      UseDeploymentSettingsFile: true
+      DeploymentSettingsFile: DeploymentSettings/$(EnvironmentName)Settings.json
+      PublishCustomizationChanges: true
+      ConvertToManaged: false
+      ActivatePlugins: true
