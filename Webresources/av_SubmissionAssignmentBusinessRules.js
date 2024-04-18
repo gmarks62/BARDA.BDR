@@ -120,7 +120,7 @@ function enforceUserSelection(formContext) {
                     "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
                     programOfficerArray.av_assignmenttypeid + "'",
                     ["av_workflowstepassignmentid"]); // 8687
-                if (typeof branchChiefArray != "undefined" && typeof programOfficerArray == "undefined") {
+                if (typeof branchChiefArray != "undefined" && typeof programOfficerArray != "undefined") {
                     if (branchChief.length > 0 || programOfficer.length > 0) {
                         parentXrmPage.ui.clearFormNotification("noChief");
                         // Reviewer needed
