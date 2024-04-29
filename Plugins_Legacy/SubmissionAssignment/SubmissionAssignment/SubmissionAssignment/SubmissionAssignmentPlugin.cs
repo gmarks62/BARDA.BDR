@@ -723,7 +723,7 @@ namespace SubmissionAssignment
                 // Share based on spreadsheet 2120
                 FilterExpression filterTEPChair = new FilterExpression();
                 filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
-                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee",
+                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee", "Program Officer",
                     "Contracting Branch Chief", "SSEB", "SSA"});
                 var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
                 //
