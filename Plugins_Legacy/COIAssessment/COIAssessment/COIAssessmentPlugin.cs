@@ -483,12 +483,9 @@ namespace COIAssessment
                                         var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
                                         if (existingTEPReview == null && tepAssignment.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id == tepReviewerOnly.Id)
                                         {
-                                            var submissionName = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
-                                            Entity newTepreview = new Entity("avtex_baatechnicalreview");
-                                            newTepreview["avtex_submissionid"] = parentSubmission;
-                                            newTepreview["ownerid"] = user;
-                                            newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
-                                            service.Create(newTepreview);
+                                            // 04/24/24
+                                            Entity submissionEntity = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" }));
+                                            CreateBAATechnicalReview(submissionEntity, user.Id, service, tracer);
                                         }
                                         // END TEP REVIEW creation
                                         // loop thru Technical Proposals to create connection if it doesn't exist
@@ -769,7 +766,7 @@ namespace COIAssessment
                                 // 
                                 if (techReviewers.Count() > 0)
                                 {
-                                    tracer.Trace("Technical Reviewer");
+                                    tracer.Trace("Technical Reviewer roles found: {0}", techReviewers.Count());
                                     FilterExpression filterTechAssignment = new FilterExpression();
                                     filterTechAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
                                     filterTechAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
@@ -785,6 +782,7 @@ namespace COIAssessment
                                     {
                                         // Create BAATechnical Review
                                         Entity parentSubmissionRecord = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" }));
+                                        tracer.Trace("About to create BAA Tech Review from COIAssessment plugin");// 04/23/24
                                         CreateBAATechnicalReview(parentSubmissionRecord, user.Id, service, tracer);
                                         tracer.Trace("BAA Tech Review created for {0} from COI plugin", user.Id);
                                     }
@@ -969,6 +967,7 @@ namespace COIAssessment
         // 2120 Spreadsheet - Create & share BAA Tech Review
         public void CreateBAATechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
         {
+            tracer.Trace("Entering CreateBAATechnicalReview");// 04/23/24
             Guid BaaReviewId;
             // Create BAA Tech Review record if it doesn't exist already
             FilterExpression filterExisting = new FilterExpression();
@@ -989,17 +988,19 @@ namespace COIAssessment
             }
             else
             {
+                tracer.Trace("BAA Tech Review with id {0} was found", existingTEPReview.Id);// 04/23/24
                 BaaReviewId = existingTEPReview.Id;
             }
             // Share based on spreadsheet 2120
             FilterExpression filterTEPChair = new FilterExpression();
             filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
-            filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee",
+            filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee", "Program Officer",
                     "Contracting Branch Chief", "SSEB", "SSA"});
             var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
             //
             if (tepChairId.Count() > 0)
             {
+                tracer.Trace("Will share BAA Tech Review with {0} individuals", tepChairId.Count());
                 FilterExpression filterAssignment = new FilterExpression();
                 //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
                 filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, submissionRecord.Id);
