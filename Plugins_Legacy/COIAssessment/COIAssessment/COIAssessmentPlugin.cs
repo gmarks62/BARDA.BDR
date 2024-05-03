@@ -704,7 +704,7 @@ namespace COIAssessment
                                 filterNonTech.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 // As per 2282 - Removed "Technical Review Observer", "TEP Reviewer"
                                 filterNonTech.AddCondition("av_name", ConditionOperator.In,
-                                    new string[] { "Program Branch Chief/Designee", "SSEB", "SSA", "TEP Chair", "Contracting Officer",
+                                    new string[] { "Program Branch Chief/Designee", "SSEB", "SSA", "TEP Chair", "Contracting Officer", "Program Officer",
                                         "Contracting Branch Chief", "SSEB", "SSA" });//Technical Review Observer 1702// 2120 added TEP Chair
                                 var nonTechReviewers = FetchMultipleRecords("av_assignmenttype", filterNonTech, new ColumnSet(false), service);
                                 // match existing submission assignments
