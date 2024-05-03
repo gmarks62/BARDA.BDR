@@ -170,6 +170,8 @@ namespace SubmissionAssignment
                                     }
                                     // end 5290
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
+                                    // 8832
+                                    ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
                                 case "SME":
                                     // 2274
