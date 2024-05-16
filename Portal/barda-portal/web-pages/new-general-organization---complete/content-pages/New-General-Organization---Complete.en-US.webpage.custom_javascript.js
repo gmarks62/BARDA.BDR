@@ -17,10 +17,20 @@ var orgName = getUrlParameter('orgName');
 $(document).ready(function() {
     $("div").find(".footer_logos").parents('section').hide();
 
-    if(getUrlParameter('type') == "about")
-        opener.setOrganization(accountId,orgName);
-    else
+    if(getUrlParameter('windowtype') == "window")
+    {
+        $(".windowclose").hide();
+        $(".windowredirect").show();
+        $(".windowredirect").attr('onclick', $(".windowredirect").attr('onclick').replace("{orgid}", getUrlParameter("id")).replace("{orgname}", getUrlParameter("orgName")));
+    }
+
+
+    if(getUrlParameter('type') == "behalfof")
         opener.setBehalfOfOrganization(accountId, orgName);
+    else
+        opener.setOrganization(accountId,orgName);
 
     //opener.location.reload();
+
+    
   });
