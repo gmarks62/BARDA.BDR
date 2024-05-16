@@ -18,6 +18,15 @@
         "api": {
           "name": "shared_sharepointonline"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_8cc07"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -1814,7 +1823,7 @@
             }
           },
           "runAfter": {
-            "Create_base_folder_-_Dynamics": [
+            "Check_if_Document_Location_exists_for_Portal_Submission": [
               "Succeeded"
             ]
           },
@@ -1881,6 +1890,106 @@
             "operationMetadataId": "506c96e0-753b-4bfa-8af8-85665fb45f28"
           },
           "type": "Foreach"
+        },
+        "Get_Document_Location_for_new_Portal_Submission": {
+          "runAfter": {
+            "Create_base_folder_-_Dynamics": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "93bb186b-1059-4a9a-baac-044c01168229"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "sharepointdocumentlocations",
+              "$filter": "relativeurl eq '@{triggerOutputs()?['body/avtex_name']}_@{toUpper(replace(triggerOutputs()?['body/avtex_portalsubmissionid'], '-', ''))}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Check_if_Document_Location_exists_for_Portal_Submission": {
+          "actions": {
+            "Get_avtex_portalsubmission_Document_Location": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "ca24db1e-1eba-4b15-b65e-0a847c57db55"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sharepointdocumentlocations",
+                  "$filter": "relativeurl eq 'avtex_portalsubmission'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_6": {
+              "foreach": "@outputs('Get_avtex_portalsubmission_Document_Location')?['body/value']",
+              "actions": {
+                "Add_Document_Location_for_Portal_Submission": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "817dce92-003e-4c13-aba0-8072d644bf31"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sharepointdocumentlocations",
+                      "item/name": "Documents for BAA",
+                      "item/servicetype": 0,
+                      "item/locationtype": 0,
+                      "item/parentsiteorlocation_sharepointdocumentlocation@odata.bind": "/sharepointdocumentlocations/@{items('Apply_to_each_6')?['sharepointdocumentlocationid']}",
+                      "item/regardingobjectid_avtex_portalsubmission@odata.bind": "/avtex_portalsubmissions/@{triggerOutputs()?['body/avtex_portalsubmissionid']}",
+                      "item/relativeurl": "@{triggerOutputs()?['body/avtex_name']}_@{toUpper(replace(triggerOutputs()?['body/avtex_portalsubmissionid'], '-', ''))}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_avtex_portalsubmission_Document_Location": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7894dedf-022a-430c-865f-b401caf29d92"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Get_Document_Location_for_new_Portal_Submission": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@length(outputs('Get_Document_Location_for_new_Portal_Submission')?['body/value'])",
+              0
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "04942a4d-6d72-45ce-b271-74d59f9d56fc"
+          },
+          "type": "If"
         }
       }
     },

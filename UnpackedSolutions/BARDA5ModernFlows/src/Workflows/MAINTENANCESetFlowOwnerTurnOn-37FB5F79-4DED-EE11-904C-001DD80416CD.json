@@ -1,0 +1,562 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "ec7b746b-0417-4dc3-9de5-23a0cfca26f6"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Flow Name",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter flow name or leave empty for all flows",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "User Full Name",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input e.g. SP-BARDA-AZ-BEAM-DYNAMICS-NP",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text_2"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_User_ID": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "0012ee4c-c361-4c2a-9484-a8b3bf66b027"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "User ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "List_rows_-_users": {
+          "runAfter": {
+            "Set_variable_-_Workflow_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "89cb33d2-7cbd-4505-aa16-a336a3944f1a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "systemusers",
+              "$select": "systemuserid",
+              "$filter": "fullname eq '@{triggerBody()['text_2']}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Condition_3": {
+          "actions": {
+            "Set_variable_-_user_id": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "aa5bc67c-5143-4470-9539-3b91e759dacd"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "User ID",
+                "value": "@{outputs('List_rows_-_users')?['body/value'][0]['systemuserid']}"
+              }
+            },
+            "Condition": {
+              "actions": {
+                "List_rows_-_single_workflow": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "59791ac5-dae1-474b-a638-35fd6add702b"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords"
+                    },
+                    "parameters": {
+                      "entityName": "workflows",
+                      "$select": "workflowid",
+                      "$filter": "name eq '@{triggerBody()['text']}' and type eq 1 and rendererobjecttypecode eq null and category eq 5 and ismanaged eq false"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Condition_2": {
+                  "actions": {
+                    "Try": {
+                      "actions": {
+                        "Update_a_row_-_single_workflow": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "4449b200-e729-4f10-8985-7ce7caf7334b"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord"
+                            },
+                            "parameters": {
+                              "entityName": "workflows",
+                              "recordId": "@outputs('List_rows_-_single_workflow')?['body/value'][0]['workflowid']",
+                              "item/ownerid@odata.bind": "systemusers(@{variables('User ID')})",
+                              "item/statecode": 1,
+                              "item/statuscode": 2
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "2f03d194-edf7-4fd4-a8dc-e6b9adaef6fb"
+                      },
+                      "type": "Scope"
+                    },
+                    "Catch": {
+                      "actions": {
+                        "Append_to_array_variable_2": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "275b8e76-b1bb-479c-bec0-b9a0de6f7847"
+                          },
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "Error Log",
+                            "value": "@{triggerBody()?['text']}:@{body('Update_a_row_-_single_workflow')?['error']['message']}"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Try": [
+                          "Failed",
+                          "Skipped",
+                          "TimedOut"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "ae667be6-d9a8-4029-81a3-25a5ff9f0cb8"
+                      },
+                      "type": "Scope"
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows_-_single_workflow": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "greater": [
+                      "@length(outputs('List_rows_-_single_workflow')?['body/value'])",
+                      0
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "605f49ca-77aa-4998-8d82-a63305930b8d"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "Set_variable_-_user_id": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "List_rows_-_unmanaged_workflows": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "59791ac5-dae1-474b-a638-35fd6add702b"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "ListRecords"
+                      },
+                      "parameters": {
+                        "entityName": "workflows",
+                        "$select": "workflowid,name",
+                        "$filter": "type eq 1 and rendererobjecttypecode eq null and category eq 5 and ismanaged eq false"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Apply_to_each": {
+                    "foreach": "@outputs('List_rows_-_unmanaged_workflows')?['body/value']",
+                    "actions": {
+                      "Condition_4": {
+                        "actions": {
+                          "Scope_-_Try": {
+                            "actions": {
+                              "Update_a_row_-_unmanaged_workflows": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "133168ba-9399-4f21-81c8-49698941739f"
+                                },
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                    "connectionName": "shared_commondataserviceforapps",
+                                    "operationId": "UpdateRecord"
+                                  },
+                                  "parameters": {
+                                    "entityName": "workflows",
+                                    "recordId": "@items('Apply_to_each')?['workflowid']",
+                                    "item/ownerid@odata.bind": "systemusers(@{variables('User ID')})",
+                                    "item/statecode": 1,
+                                    "item/statuscode": 2
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              }
+                            },
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "836d1267-4ed0-40ed-a95b-bb04eb234095"
+                            },
+                            "type": "Scope"
+                          },
+                          "Scope_-_Catch": {
+                            "actions": {
+                              "Append_to_array_variable": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "0940e910-9f91-445b-9fff-dd18133c900e"
+                                },
+                                "type": "AppendToArrayVariable",
+                                "inputs": {
+                                  "name": "Error Log",
+                                  "value": "@{outputs('Update_a_row_-_unmanaged_workflows')?['body/name']}: @{body('Update_a_row_-_unmanaged_workflows')?['error']['message']}"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Scope_-_Try": [
+                                "Failed",
+                                "Skipped",
+                                "TimedOut"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "922754fa-b3fa-4a47-a08a-b5fa4ccb477c"
+                            },
+                            "type": "Scope"
+                          }
+                        },
+                        "runAfter": {},
+                        "expression": {
+                          "and": [
+                            {
+                              "not": {
+                                "contains": [
+                                  "@toLower(items('Apply_to_each')?['name'])",
+                                  "deprecate"
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "contains": [
+                                  "@toLower(items('Apply_to_each')?['name'])",
+                                  "test"
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "contains": [
+                                  "@toLower(items('Apply_to_each')?['name'])",
+                                  "backup"
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "contains": [
+                                  "@toLower(items('Apply_to_each')?['name'])",
+                                  "debug"
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "contains": [
+                                  "@toLower(items('Apply_to_each')?['name'])",
+                                  "on-hold"
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "equals": [
+                                  "@items('Apply_to_each')?['workflowid']",
+                                  "@variables('Workflow ID')"
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "80dae463-5ea8-41ad-9833-9e3e258c67f0"
+                        },
+                        "type": "If"
+                      }
+                    },
+                    "runAfter": {
+                      "List_rows_-_unmanaged_workflows": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "ec9cfb33-0a1c-4104-9cf1-8c2eeb9d6945"
+                    },
+                    "type": "Foreach"
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@contains(triggerBody(),'Text')",
+                  true
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a9174063-7e34-4f47-8cbb-0efaba7b98f5"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_users": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "greater": [
+              "@length(outputs('List_rows_-_users')?['body/value'])",
+              0
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d7c12e89-170e-4e67-996d-e33089806fd9"
+          },
+          "type": "If"
+        },
+        "Initialize_variable_-_Workflow_ID": {
+          "runAfter": {
+            "Initialize_variable_-_User_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "17b0181c-2301-4309-b88a-6c1cc9ab467c"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Workflow ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Compose": {
+          "runAfter": {
+            "Initialize_variable_-_Error_Log": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "937c3d36-4459-4c33-8399-46ad3e0741f4"
+          },
+          "type": "Compose",
+          "inputs": "@workflow()"
+        },
+        "Parse_JSON": {
+          "runAfter": {
+            "Compose": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a62b6b29-1547-45ef-a589-446708604c77"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@outputs('Compose')",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "object",
+                  "properties": {
+                    "flowDisplayName": {
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "type": "string"
+                    },
+                    "environmentName": {
+                      "type": "string"
+                    },
+                    "logicAppName": {
+                      "type": "string"
+                    },
+                    "environmentWorkflowId": {
+                      "type": "string"
+                    },
+                    "xrmWorkflowId": {
+                      "type": "string"
+                    },
+                    "environmentFlowSuspensionReason": {
+                      "type": "string"
+                    },
+                    "sharingType": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "createdTime": {
+                      "type": "string"
+                    },
+                    "lastModifiedTime": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "string"
+                    },
+                    "triggerType": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "run": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Set_variable_-_Workflow_ID": {
+          "runAfter": {
+            "Parse_JSON": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "171e056c-cc91-4608-845a-de6a5eff6757"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Workflow ID",
+            "value": "@body('Parse_JSON')?['tags']?['xrmWorkflowId']"
+          },
+          "description": "This is the ID of the current flow"
+        },
+        "Initialize_variable_-_Error_Log": {
+          "runAfter": {
+            "Initialize_variable_-_Workflow_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "723d2670-f2e4-4683-bd08-76bd0589b8cf"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Log",
+                "type": "array"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

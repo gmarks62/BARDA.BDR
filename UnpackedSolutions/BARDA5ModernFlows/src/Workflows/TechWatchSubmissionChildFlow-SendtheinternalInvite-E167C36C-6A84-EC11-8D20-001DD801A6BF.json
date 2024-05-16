@@ -9,6 +9,15 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_8cc07"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -36,6 +45,13 @@
           "type": "String",
           "metadata": {
             "schemaName": "avtex_EnvironmentURL"
+          }
+        },
+        "ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)": {
+          "defaultValue": "https://prod-05.usgovtexas.logic.azure.us:443/workflows/5499409517984a3d89ec1c6ec94be02b/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MEpl1_1AfU_98_Hu8IFOrABr7YU5EOgDCXw6Muck_ko",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ContactToOrganizationCreateondemandURL"
           }
         }
       },
@@ -345,7 +361,8 @@
                               "item/emailaddress1": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact')?['avtex_emailaddress']",
                               "item/firstname": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact')?['avtex_firstname']",
                               "item/lastname": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact')?['avtex_lastname']",
-                              "item/jobtitle": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact')?['avtex_jobtitle']"
+                              "item/jobtitle": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact')?['avtex_jobtitle']",
+                              "item/parentcustomerid_account@odata.bind": "/accounts/@{outputs('Get_Meeting_Participant')?['body/_avtex_meetingparticipantorganizationid_value']}"
                             },
                             "authentication": {
                               "type": "Raw",
@@ -379,10 +396,25 @@
                               "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
                             }
                           }
+                        },
+                        "Set_NewContactId_3": {
+                          "runAfter": {
+                            "Update_a_row:_Set_the_New_Contact_on_the_Meeting_Participant_record_1": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "b353613f-f6c9-4906-9fb6-b944116eabe3"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "NewContactID",
+                            "value": "@outputs('Add_a_new_row:_Create_the_Contact_from_the_Meeting_Participant')?['body/contactid']"
+                          }
                         }
                       },
                       "runAfter": {
-                        "List_rows:_Search_for_existing_Contact": [
+                        "Get_Meeting_Participant": [
                           "Succeeded"
                         ]
                       },
@@ -418,6 +450,31 @@
                             "runAfter": {},
                             "metadata": {
                               "operationMetadataId": "f4060bf6-6345-4d89-97b9-faeba29bffac"
+                            },
+                            "type": "Foreach"
+                          },
+                          "Apply_to_each": {
+                            "foreach": "@outputs('List_rows:_Search_for_existing_Contact')?['body/value']",
+                            "actions": {
+                              "Set_NewContactId_4": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "e552a4bf-cb7d-4b45-8451-19ae23939c7d"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "NewContactID",
+                                  "value": "@items('Apply_to_each')?['contactid']"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Apply_to_each_Should_only_be_1": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "e9bff50c-61c9-4358-b5e8-4115010bc9e4"
                             },
                             "type": "Foreach"
                           }
@@ -456,6 +513,178 @@
                           "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
                         }
                       }
+                    },
+                    "Get_Meeting_Participant": {
+                      "runAfter": {
+                        "List_rows:_Search_for_existing_Contact": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "412e13db-687f-4bc4-b43f-ffa5282a93a4"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_techwatchmeetingparticipantses",
+                          "recordId": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact')?['avtex_techwatchmeetingparticipantsid']"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
+                    },
+                    "Condition:_Intrinsic_or_Foreign_Org": {
+                      "actions": {},
+                      "runAfter": {
+                        "Condition:_Verify_Contact_does_not_exist": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "List_Relationship_Type": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "32341213-1b42-46e3-a641-b85f234761be"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "ListRecords",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "avtex_relationshiptypes",
+                                "$select": "avtex_relationshiptypeid",
+                                "$filter": "avtex_name eq 'Meeting Participant'",
+                                "$top": 1
+                              },
+                              "authentication": {
+                                "type": "Raw",
+                                "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                              }
+                            }
+                          },
+                          "Set_Relationship_Type_GUID": {
+                            "foreach": "@outputs('List_Relationship_Type')?['body/value']",
+                            "actions": {
+                              "Set_Relationship_Type": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "dcb4fe43-a1c7-4a7c-85e0-265708157e5a"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Relationship Type GUID",
+                                  "value": "@items('Set_Relationship_Type_GUID')?['avtex_relationshiptypeid']"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_Relationship_Type": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "8b2c7112-33dd-4ddc-b777-a015af57d91f"
+                            },
+                            "type": "Foreach"
+                          },
+                          "List_Submission_Type": {
+                            "runAfter": {
+                              "Set_Relationship_Type_GUID": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "35d5ebd4-f620-45f9-ae84-751503e2a402"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "ListRecords",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "avtex_contact2orgsubmissiontypes",
+                                "$select": "avtex_contact2orgsubmissiontypeid",
+                                "$filter": "avtex_name eq 'TechWatch'",
+                                "$top": 1
+                              },
+                              "authentication": {
+                                "type": "Raw",
+                                "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                              }
+                            }
+                          },
+                          "Set_Submission_Type_GUID": {
+                            "foreach": "@outputs('List_Submission_Type')?['body/value']",
+                            "actions": {
+                              "Set_Submission_Type": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "98968502-ba4a-45ac-acab-dd04b0e4655d"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Submission Type GUID",
+                                  "value": "@items('Set_Submission_Type_GUID')?['avtex_contact2orgsubmissiontypeid']"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_Submission_Type": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "3a1e21f7-1da8-4ce2-9a38-57b149513bc4"
+                            },
+                            "type": "Foreach"
+                          },
+                          "Call_Contact_to_Org_Flow": {
+                            "runAfter": {
+                              "Set_Submission_Type_GUID": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "bd9f9043-a361-49cf-b96c-e2aec9ba5ac0"
+                            },
+                            "type": "Http",
+                            "inputs": {
+                              "method": "POST",
+                              "uri": "@parameters('ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)')",
+                              "body": {
+                                "ContactGuid": "@{outputs('Get_a_row_by_ID:_TechWatch_Submission')?['body/_avtex_submittedbyid_value']}",
+                                "NonSubmitterContactGuid": "@{variables('NewContactID')}",
+                                "OrganizationGuid": "@{outputs('Get_a_row_by_ID:_TechWatch_Submission')?['body/_avtex_account_value']}",
+                                "SubmissionTypeGuid": "@{variables('Submission Type GUID')}",
+                                "RelationshipTypeGuid": "@{variables('Relationship Type GUID')}"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_TechWatch_Submission')?['body/_avtex_account_value']",
+                          "@outputs('Get_Meeting_Participant')?['body/_avtex_meetingparticipantorganizationid_value']"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8f19535e-9aab-40c7-b677-613b8c0ee049"
+                      },
+                      "type": "If"
                     }
                   },
                   "runAfter": {
@@ -624,7 +853,9 @@
                               "item/emailaddress1": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['avtex_emailaddress']",
                               "item/firstname": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['avtex_firstname']",
                               "item/lastname": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['avtex_lastname']",
-                              "item/jobtitle": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['avtex_jobtitle']"
+                              "item/jobtitle": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['avtex_jobtitle']",
+                              "item/parentcustomerid_account@odata.bind": "@if(equals(outputs('Get_Meeting_Participant_2')?['body/_avtex_meetingparticipantorganizationid_value'],outputs('Get_a_row_by_ID:_TechWatch_Submission')?['body/_avtex_account_value']),concat('/accounts/',outputs('Get_Meeting_Participant_2')?['body/_avtex_meetingparticipantorganizationid_value']),null)",
+                              "item/adx_organizationname": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['_avtex_meetingparticipantorganizationid_value']"
                             },
                             "authentication": {
                               "type": "Raw",
@@ -658,10 +889,25 @@
                               "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
                             }
                           }
+                        },
+                        "Set_NewContactId": {
+                          "runAfter": {
+                            "Update_a_row": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "24088baf-7bbb-499b-b1de-4fb4f810197c"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "NewContactID",
+                            "value": "@outputs('Add_a_new_row:_Create_a_Contact_for_each_Meeting_Participant_2')?['body/contactid']"
+                          }
                         }
                       },
                       "runAfter": {
-                        "List_rows:_Search_for_existing_Contact_2": [
+                        "Get_Meeting_Participant_2": [
                           "Succeeded"
                         ]
                       },
@@ -699,6 +945,31 @@
                               "operationMetadataId": "862daa1f-bba5-435f-9c2b-0aed694abc93"
                             },
                             "type": "Foreach"
+                          },
+                          "Apply_to_each_3": {
+                            "foreach": "@outputs('List_rows:_Search_for_existing_Contact_2')?['body/value']",
+                            "actions": {
+                              "Set_NewContactId_2": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "341d5405-e58e-405e-ab1e-2be6ff1e946b"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "NewContactID",
+                                  "value": "@items('Apply_to_each_3')?['contactid']"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Apply_to_each_-_There_should_only_be_one": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f2e27a09-76fa-44d3-9476-79a46873a6e0"
+                            },
+                            "type": "Foreach"
                           }
                         }
                       },
@@ -710,6 +981,178 @@
                       },
                       "metadata": {
                         "operationMetadataId": "684122ac-2fbb-48fa-a697-252bd74e5500"
+                      },
+                      "type": "If"
+                    },
+                    "Get_Meeting_Participant_2": {
+                      "runAfter": {
+                        "List_rows:_Search_for_existing_Contact_2": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "412e13db-687f-4bc4-b43f-ffa5282a93a4"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_techwatchmeetingparticipantses",
+                          "recordId": "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['avtex_techwatchmeetingparticipantsid']"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
+                    },
+                    "Condition:_Intrinsic_or_Foreign_Org_2": {
+                      "actions": {},
+                      "runAfter": {
+                        "Condition": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "List_Relationship_Type_2": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "32341213-1b42-46e3-a641-b85f234761be"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "ListRecords",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "avtex_relationshiptypes",
+                                "$select": "avtex_relationshiptypeid",
+                                "$filter": "avtex_name eq 'Meeting Participant'",
+                                "$top": 1
+                              },
+                              "authentication": {
+                                "type": "Raw",
+                                "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                              }
+                            }
+                          },
+                          "Set_Relationship_Type_GUID_2": {
+                            "foreach": "@outputs('List_Relationship_Type_2')?['body/value']",
+                            "actions": {
+                              "Set_Relationship_Type_2": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "dcb4fe43-a1c7-4a7c-85e0-265708157e5a"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Relationship Type GUID",
+                                  "value": "@items('Set_Relationship_Type_GUID_2')?['avtex_relationshiptypeid']"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_Relationship_Type_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "8b2c7112-33dd-4ddc-b777-a015af57d91f"
+                            },
+                            "type": "Foreach"
+                          },
+                          "List_Submission_Type_2": {
+                            "runAfter": {
+                              "Set_Relationship_Type_GUID_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "35d5ebd4-f620-45f9-ae84-751503e2a402"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "ListRecords",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "avtex_contact2orgsubmissiontypes",
+                                "$select": "avtex_contact2orgsubmissiontypeid",
+                                "$filter": "avtex_name eq 'TechWatch'",
+                                "$top": 1
+                              },
+                              "authentication": {
+                                "type": "Raw",
+                                "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                              }
+                            }
+                          },
+                          "Set_Submission_Type_GUID_2": {
+                            "foreach": "@outputs('List_Submission_Type_2')?['body/value']",
+                            "actions": {
+                              "Set_Submission_Type_2": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "98968502-ba4a-45ac-acab-dd04b0e4655d"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Submission Type GUID",
+                                  "value": "@items('Set_Submission_Type_GUID_2')?['avtex_contact2orgsubmissiontypeid']"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_Submission_Type_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "3a1e21f7-1da8-4ce2-9a38-57b149513bc4"
+                            },
+                            "type": "Foreach"
+                          },
+                          "Call_Contact_to_Org_Flow_2": {
+                            "runAfter": {
+                              "Set_Submission_Type_GUID_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "bd9f9043-a361-49cf-b96c-e2aec9ba5ac0"
+                            },
+                            "type": "Http",
+                            "inputs": {
+                              "method": "POST",
+                              "uri": "@parameters('ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)')",
+                              "body": {
+                                "ContactGuid": "@{outputs('Get_a_row_by_ID:_TechWatch_Submission')?['body/_avtex_submittedbyid_value']}",
+                                "NonSubmitterContactGuid": "@{variables('NewContactID')}",
+                                "OrganizationGuid": "@{outputs('Get_a_row_by_ID:_TechWatch_Submission')?['body/_avtex_account_value']}",
+                                "SubmissionTypeGuid": "@{variables('Submission Type GUID')}",
+                                "RelationshipTypeGuid": "@{variables('Relationship Type GUID')}"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_TechWatch_Submission')?['body/_avtex_account_value']",
+                          "@items('Apply_to_each:_For_each_Meeting_Participant_Create_Contact_2')?['_avtex_meetingparticipantorganizationid_value']"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d3765ab1-81f6-4fbf-913f-4ae83a60ef92"
                       },
                       "type": "If"
                     }
@@ -822,7 +1265,11 @@
           "type": "Foreach"
         },
         "Get_a_row_by_ID:_TechWatch_Submission": {
-          "runAfter": {},
+          "runAfter": {
+            "Initialize_Submission_Type": [
+              "Succeeded"
+            ]
+          },
           "metadata": {
             "operationMetadataId": "24eaaa34-9fc9-4d9a-a88b-bbf7167baaf5"
           },
@@ -1027,6 +1474,59 @@
               "participationtypemask": 2,
               "partyid@odata.bind": "systemusers(@{outputs('Get_Schedule_Administrator')?['body/systemuserid']})"
             }
+          }
+        },
+        "Initialize_Relationship_Type": {
+          "runAfter": {
+            "Initialize_NewContactId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1f75e9de-5d7a-49a9-9927-71774e7b15bb"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Relationship Type GUID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_Submission_Type": {
+          "runAfter": {
+            "Initialize_Relationship_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "57c0eae7-2c72-43c7-bc4f-7e21b403fa96"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission Type GUID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_NewContactId": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "6184f414-17b9-4400-83d8-e39d8b90e707"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "NewContactID",
+                "type": "string"
+              }
+            ]
           }
         }
       },

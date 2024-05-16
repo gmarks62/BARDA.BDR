@@ -1,0 +1,318 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)": {
+          "defaultValue": "https://prod-05.usgovtexas.logic.azure.us:443/workflows/5499409517984a3d89ec1c6ec94be02b/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MEpl1_1AfU_98_Hu8IFOrABr7YU5EOgDCXw6Muck_ko",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ContactToOrganizationCreateondemandURL"
+          }
+        },
+        "Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)": {
+          "defaultValue": "https://prod-12.usgovtexas.logic.azure.us:443/workflows/333c5635f939488987dc21760773ef4b/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=_5B2E59k81Vqzi69S_douS1G5EpzF7Vy0M-uz_t0Jn0",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ChildFlowSetOrganizationforContactURL"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added_-_Organization": {
+          "metadata": {
+            "operationMetadataId": "e0badfc5-9f99-43ed-bd51-d98c8a81346b"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "account",
+              "subscriptionRequest/scope": 4
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Condition_-_Check_If_Primary_Contact_exists": {
+          "actions": {
+            "Get_a_row_by_ID_-_Contact": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "857d2dd1-14c8-46b3-8791-39eb89c6c9fa"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerOutputs()?['body/_primarycontactid_value']",
+                  "$select": "_parentcustomerid_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Condition_-_Is_Parent_Organization_populated": {
+              "actions": {
+                "Condition_-_Check_if_Relationship_Type_was_present": {
+                  "actions": {
+                    "Get_a_row_by_ID_-_Relationship_Type": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "66ecef64-574b-4910-aa2e-fa415cfbd5dd"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_relationshiptypes",
+                          "recordId": "@triggerOutputs()?['body/_avtex_relationshiptypeid_value']",
+                          "$select": "avtex_relationshiptype"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Condition_-_Check_if_Relationship_Type_is_Submitter": {
+                      "actions": {
+                        "HTTP_-_Call_Child_Flow:_Set_Organization_for_Contact_2": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "deaac682-ce56-42ee-8038-3a0ebcfb7f75"
+                          },
+                          "type": "Http",
+                          "inputs": {
+                            "method": "POST",
+                            "uri": "@parameters('Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)')",
+                            "body": {
+                              "OrganizationGuid": "@{outputs('Get_a_row_by_ID_-_Contact')?['body/_parentcustomerid_value']}",
+                              "ContactGuid": "@{triggerOutputs()?['body/_primarycontactid_value']}"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Get_a_row_by_ID_-_Relationship_Type": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "HTTP_-_Call_ContactToOrganization:_Create_on_demand_2": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "1e43bb81-e2b7-40f1-accc-777378647cc2"
+                            },
+                            "type": "Http",
+                            "inputs": {
+                              "method": "POST",
+                              "uri": "@parameters('ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)')",
+                              "body": {
+                                "ContactGuid": "@{triggerOutputs()?['body/_primarycontactid_value']}",
+                                "OrganizationGuid": "@{triggerOutputs()?['body/accountid']}",
+                                "SubmissionTypeGuid": "@{triggerOutputs()?['body/_avtex_contact2orgsubmissiontypeid_value']}",
+                                "RelationshipTypeGuid": "@{triggerOutputs()?['body/_avtex_relationshiptypeid_value']}"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "expression": {
+                        "equals": [
+                          "@body('Get_a_row_by_ID_-_Relationship_Type')?['avtex_relationshiptype']",
+                          "Submitter"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d4de0df8-6e00-4262-84e8-7e657c1a7aa4"
+                      },
+                      "type": "If"
+                    }
+                  },
+                  "runAfter": {},
+                  "else": {
+                    "actions": {
+                      "HTTP_-_Call_ContactToOrganization:_Create_on_demand": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "1e43bb81-e2b7-40f1-accc-777378647cc2"
+                        },
+                        "type": "Http",
+                        "inputs": {
+                          "method": "POST",
+                          "uri": "@parameters('ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)')",
+                          "body": {
+                            "ContactGuid": "@{triggerOutputs()?['body/_primarycontactid_value']}",
+                            "OrganizationGuid": "@{outputs('Get_a_row_by_ID_-_Contact')?['body/_parentcustomerid_value']}",
+                            "SubmissionTypeGuid": "@{triggerOutputs()?['body/_avtex_contact2orgsubmissiontypeid_value']}",
+                            "RelationshipTypeGuid": "@{triggerOutputs()?['body/_avtex_relationshiptypeid_value']}"
+                          }
+                        }
+                      },
+                      "Delay": {
+                        "runAfter": {
+                          "HTTP_-_Call_ContactToOrganization:_Create_on_demand": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "f41342fb-03c0-4609-9aac-95640f7b05de"
+                        },
+                        "type": "Wait",
+                        "inputs": {
+                          "interval": {
+                            "count": 10,
+                            "unit": "Second"
+                          }
+                        },
+                        "description": "We don't want to wipe out the POC too soon"
+                      },
+                      "Update_a_row_-_Organization": {
+                        "runAfter": {
+                          "Delay": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "f81bde83-06c3-4d29-a3f1-6714a8d69116"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "accounts",
+                            "recordId": "@triggerOutputs()?['body/accountid']",
+                            "item/primarycontactid@odata.bind": "@null"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@triggerOutputs()?['body/_avtex_relationshiptypeid_value']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d4de0df8-6e00-4262-84e8-7e657c1a7aa4"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID_-_Contact": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "HTTP_-_Call_Child_Flow:_Set_Organization_for_Contact": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "deaac682-ce56-42ee-8038-3a0ebcfb7f75"
+                    },
+                    "type": "Http",
+                    "inputs": {
+                      "method": "POST",
+                      "uri": "@parameters('Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)')",
+                      "body": {
+                        "OrganizationGuid": "@{outputs('Get_a_row_by_ID_-_Contact')?['body/_parentcustomerid_value']}",
+                        "ContactGuid": "@{triggerOutputs()?['body/_primarycontactid_value']}"
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Get_a_row_by_ID_-_Contact')?['body/_parentcustomerid_value']",
+                    "@null"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "ac852512-2048-4783-a05b-dfaf7804ba5c"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {},
+          "else": {
+            "actions": {
+              "Terminate": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "85c4cf39-329b-44df-afef-4532885426b2"
+                },
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "message": "Organization Without Primary Contact"
+                  }
+                }
+              }
+            }
+          },
+          "expression": {
+            "not": {
+              "equals": [
+                "@triggerOutputs()?['body/_primarycontactid_value']",
+                "@null"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "dc133e94-855f-4eee-8723-ea36f16f0c20"
+          },
+          "type": "If"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

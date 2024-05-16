@@ -18,6 +18,15 @@
         "api": {
           "name": "shared_sharepointonline"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_8cc07"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -39,6 +48,13 @@
             "schemaName": "avtex_BARDADigitalResourcesUserGUID",
             "description": "The local GUID for the BARDA Digital Resources User"
           }
+        },
+        "ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)": {
+          "defaultValue": "https://prod-05.usgovtexas.logic.azure.us:443/workflows/5499409517984a3d89ec1c6ec94be02b/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MEpl1_1AfU_98_Hu8IFOrABr7YU5EOgDCXw6Muck_ko",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ContactToOrganizationCreateondemandURL"
+          }
         }
       },
       "triggers": {
@@ -56,8 +72,7 @@
             "parameters": {
               "subscriptionRequest/message": 3,
               "subscriptionRequest/entityname": "avtex_portaltechwatchrequest",
-              "subscriptionRequest/scope": 4,
-              "subscriptionRequest/filteringattributes": "avtex_externalstatus"
+              "subscriptionRequest/scope": 4
             },
             "authentication": "@parameters('$authentication')"
           },
@@ -334,7 +349,6 @@
                         "parameters": {
                           "entityName": "avtex_techwatchsubmissions",
                           "item/avtex_primaryobjective": "@triggerOutputs()?['body/avtex_primaryobjective']",
-                          "item/avtex_onbehalfoforganizationname": "@triggerOutputs()?['body/avtex_onbehalfof_organizationname']",
                           "item/avtex_AreaOfInterestEZBAAId@odata.bind": "@if(not(empty(triggerOutputs()?['body/_avtex_areaofinterestezbaa_value'])),concat('/avtex_focusareas/',triggerOutputs()?['body/_avtex_areaofinterestezbaa_value']),null)",
                           "item/avtex_AreaOfInterestFullBAAId@odata.bind": "@if(not(empty(triggerOutputs()?['body/_avtex_areaofinterestbaa_value'])),concat('/avtex_focusareas/',triggerOutputs()?['body/_avtex_areaofinterestbaa_value']),null)",
                           "item/avtex_Campaign@odata.bind": "@if(not(empty(triggerOutputs()?['body/_avtex_campaign_value'])),concat('/avtex_bardacampaigns/',triggerOutputs()?['body/_avtex_campaign_value']),null)",
@@ -353,6 +367,7 @@
                           "item/avtex_PortalTechWatchRequest@odata.bind": "@if(not(empty(triggerOutputs()?['body/avtex_portaltechwatchrequestid'])),concat('/avtex_portaltechwatchrequests/',triggerOutputs()?['body/avtex_portaltechwatchrequestid']),null)",
                           "item/avtex_ProductOfferingId@odata.bind": "/avtex_techwatchofferings/@{outputs('Add_a_new_Tech_Watch_Product')?['body/avtex_techwatchofferingid']}",
                           "item/avtex_secondaryobjective": "@triggerOutputs()?['body/avtex_secondaryobjective']",
+                          "item/avtex_submissiondate": "@utcNow()",
                           "item/avtex_submissionincludepropconftradesecreti": "@triggerOutputs()?['body/avtex_isproprietaryorconfidental']",
                           "item/avtex_submissionrelateactivebaaareaofint": "@if(empty(triggerOutputs()?['body/_avtex_areaofinterestbaa_value']),false,true)",
                           "item/avtex_submissionrelateactiveezbaaareaofint": "@if(empty(triggerOutputs()?['body/_avtex_areaofinterestezbaa_value']),false,true)",
@@ -454,7 +469,8 @@
                         "parameters": {
                           "entityName": "avtex_portaltechwatchrequests",
                           "recordId": "@triggerOutputs()?['body/avtex_portaltechwatchrequestid']",
-                          "item/avtex_submissiondate": "@utcNow()"
+                          "item/avtex_submissiondate": "@utcNow()",
+                          "item/avtex_TechnicalPoCId@odata.bind": "@if(not(empty(variables('NewContactId'))),concat('/contacts/',variables('NewContactId')),null)"
                         },
                         "authentication": "@parameters('$authentication')"
                       }
@@ -559,33 +575,9 @@
                       },
                       "type": "Foreach"
                     },
-                    "Get_files_(properties_only):_Docs_on_TW_Request": {
-                      "runAfter": {
-                        "Apply_to_each_3": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "087d6779-3dd2-4c68-8f2d-4299c3e01f7f"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "GetFileItems",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('SharepointSite')",
-                          "table": "Portal TechWatch Request",
-                          "folderPath": "@variables('Document Location Relative URL')"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
                     "Send_an_HTTP_request_to_SharePoint:_Get_List_Id_for_TW_Submission": {
                       "runAfter": {
-                        "Parse_Documents_in_TW_Request": [
+                        "Check_if_document_location_exists_for_portal_submission": [
                           "Succeeded"
                         ]
                       },
@@ -1114,159 +1106,8 @@
                         "authentication": "@parameters('$authentication')"
                       }
                     },
-                    "Parse_Documents_in_TW_Request": {
-                      "runAfter": {
-                        "Get_files_(properties_only):_Docs_on_TW_Request": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "b0ad8c4d-e383-4972-97fb-a29573203489"
-                      },
-                      "type": "ParseJson",
-                      "inputs": {
-                        "content": "@outputs('Get_files_(properties_only):_Docs_on_TW_Request')?['body/value']",
-                        "schema": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "@@odata.etag": {
-                                "type": "string"
-                              },
-                              "ItemInternalId": {
-                                "type": "string"
-                              },
-                              "ID": {
-                                "type": "integer"
-                              },
-                              "Modified": {
-                                "type": "string"
-                              },
-                              "Editor": {
-                                "type": "object",
-                                "properties": {
-                                  "@@odata.type": {
-                                    "type": "string"
-                                  },
-                                  "Claims": {
-                                    "type": "string"
-                                  },
-                                  "DisplayName": {
-                                    "type": "string"
-                                  },
-                                  "Email": {
-                                    "type": "string"
-                                  },
-                                  "Picture": {},
-                                  "Department": {
-                                    "type": "string"
-                                  },
-                                  "JobTitle": {
-                                    "type": "string"
-                                  }
-                                }
-                              },
-                              "Editor#Claims": {
-                                "type": "string"
-                              },
-                              "Created": {
-                                "type": "string"
-                              },
-                              "Author": {
-                                "type": "object",
-                                "properties": {
-                                  "@@odata.type": {
-                                    "type": "string"
-                                  },
-                                  "Claims": {
-                                    "type": "string"
-                                  },
-                                  "DisplayName": {
-                                    "type": "string"
-                                  },
-                                  "Email": {},
-                                  "Picture": {},
-                                  "Department": {},
-                                  "JobTitle": {}
-                                }
-                              },
-                              "Author#Claims": {
-                                "type": "string"
-                              },
-                              "OData__DisplayName": {
-                                "type": "string"
-                              },
-                              "{Identifier}": {
-                                "type": "string"
-                              },
-                              "{IsFolder}": {
-                                "type": "boolean"
-                              },
-                              "{Thumbnail}": {
-                                "type": "object",
-                                "properties": {
-                                  "Large": {
-                                    "type": "string"
-                                  },
-                                  "Medium": {
-                                    "type": "string"
-                                  },
-                                  "Small": {
-                                    "type": "string"
-                                  }
-                                }
-                              },
-                              "{Link}": {
-                                "type": "string"
-                              },
-                              "{Name}": {
-                                "type": "string"
-                              },
-                              "{FilenameWithExtension}": {
-                                "type": "string"
-                              },
-                              "{Path}": {
-                                "type": "string"
-                              },
-                              "{FullPath}": {
-                                "type": "string"
-                              },
-                              "{IsCheckedOut}": {
-                                "type": "boolean"
-                              },
-                              "{VersionNumber}": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "@@odata.etag",
-                              "ItemInternalId",
-                              "ID",
-                              "Modified",
-                              "Editor",
-                              "Editor#Claims",
-                              "Created",
-                              "Author",
-                              "Author#Claims",
-                              "OData__DisplayName",
-                              "{Identifier}",
-                              "{IsFolder}",
-                              "{Thumbnail}",
-                              "{Link}",
-                              "{Name}",
-                              "{FilenameWithExtension}",
-                              "{Path}",
-                              "{FullPath}",
-                              "{IsCheckedOut}",
-                              "{VersionNumber}"
-                            ]
-                          }
-                        }
-                      }
-                    },
                     "Apply_to_each_4": {
-                      "foreach": "@body('Parse_Documents_in_TW_Request')",
+                      "foreach": "@variables('DocumentBody')",
                       "actions": {
                         "Copy_file": {
                           "runAfter": {},
@@ -1344,6 +1185,7 @@
                                   "item/firstname": "@triggerOutputs()?['body/avtex_onbehalfof_firstname']",
                                   "item/lastname": "@triggerOutputs()?['body/avtex_onbehalfof_lastname']",
                                   "item/jobtitle": "@triggerOutputs()?['body/avtex_onbehalfof_jobtitle']",
+                                  "item/parentcustomerid_account@odata.bind": "/accounts/@{triggerOutputs()?['body/_avtex_onbehalfoforganization_value']}",
                                   "item/telephone1": "@triggerOutputs()?['body/avtex_onbehalfof_phone']",
                                   "item/avtex_uscitizenship": "@triggerOutputs()?['body/avtex_onbehalfof_is_uscitizen']"
                                 },
@@ -1434,6 +1276,96 @@
                             "operationMetadataId": "dd31b594-1fef-42a4-8d9b-13a847698185"
                           },
                           "type": "If"
+                        },
+                        "HTTP_-_Call_ContactToOrganization:_Create_on_demand_": {
+                          "runAfter": {
+                            "Get_Relationship_Type": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "d4b90879-67bb-4603-b6d0-705d1513cd4d"
+                          },
+                          "type": "Http",
+                          "inputs": {
+                            "method": "POST",
+                            "uri": "@parameters('ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)')",
+                            "body": {
+                              "ContactGuid": "@{triggerOutputs()?['body/_avtex_submittedbyid_value']}",
+                              "NonSubmitterContactGuid": "@{variables('NewContactId')}",
+                              "OrganizationGuid": "@{triggerOutputs()?['body/_avtex_onbehalfoforganization_value']}",
+                              "SubmissionTypeGuid": "@{outputs('Get_Submission_Type')?['body/value'][0]?['avtex_contact2orgsubmissiontypeid']}",
+                              "RelationshipTypeGuid": "@{outputs('Get_Relationship_Type')?['body/value'][0]?['avtex_relationshiptypeid']}"
+                            }
+                          }
+                        },
+                        "Send_Portal_Invite_to_POC": {
+                          "runAfter": {
+                            "HTTP_-_Call_ContactToOrganization:_Create_on_demand_": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "e9143466-f3ff-4a5d-b466-131a2be63b0b"
+                          },
+                          "type": "Workflow",
+                          "inputs": {
+                            "host": {
+                              "workflowReferenceName": "ecc684b7-6f09-ef11-9f89-001dd80b3072"
+                            },
+                            "body": {
+                              "text": "@variables('NewContactId')",
+                              "text_3": "@triggerOutputs()?['body/avtex_portaltechwatchrequestid']"
+                            }
+                          }
+                        },
+                        "Get_Submission_Type": {
+                          "runAfter": {
+                            "Condition_:_true_if_no_values_found": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "d3e2d214-610c-46a1-b3fc-06069694562b"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "ListRecords",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "avtex_contact2orgsubmissiontypes",
+                              "$filter": "avtex_name eq 'TechWatch'",
+                              "$top": 1
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Get_Relationship_Type": {
+                          "runAfter": {
+                            "Get_Submission_Type": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "04cbc17f-5ea1-401c-8e35-0164988a2fb3"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "ListRecords",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "avtex_relationshiptypes",
+                              "$filter": "avtex_name eq 'Technical PoC'",
+                              "$top": 1
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
                         }
                       },
                       "runAfter": {},
@@ -1903,6 +1835,213 @@
                         },
                         "authentication": "@parameters('$authentication')"
                       }
+                    },
+                    "Check_if_document_location_exists_for_portal_submission": {
+                      "actions": {
+                        "Get_files_(properties_only):_Docs_on_TW_Request": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "087d6779-3dd2-4c68-8f2d-4299c3e01f7f"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline_1",
+                              "operationId": "GetFileItems",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@variables('SharepointSite')",
+                              "table": "Portal TechWatch Request",
+                              "folderPath": "@variables('Document Location Relative URL')"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Parse_Documents_in_TW_Request": {
+                          "runAfter": {
+                            "Get_files_(properties_only):_Docs_on_TW_Request": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "b0ad8c4d-e383-4972-97fb-a29573203489"
+                          },
+                          "type": "ParseJson",
+                          "inputs": {
+                            "content": "@outputs('Get_files_(properties_only):_Docs_on_TW_Request')?['body/value']",
+                            "schema": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "@@odata.etag": {
+                                    "type": "string"
+                                  },
+                                  "ItemInternalId": {
+                                    "type": "string"
+                                  },
+                                  "ID": {
+                                    "type": "integer"
+                                  },
+                                  "Modified": {
+                                    "type": "string"
+                                  },
+                                  "Editor": {
+                                    "type": "object",
+                                    "properties": {
+                                      "@@odata.type": {
+                                        "type": "string"
+                                      },
+                                      "Claims": {
+                                        "type": "string"
+                                      },
+                                      "DisplayName": {
+                                        "type": "string"
+                                      },
+                                      "Email": {
+                                        "type": "string"
+                                      },
+                                      "Picture": {},
+                                      "Department": {
+                                        "type": "string"
+                                      },
+                                      "JobTitle": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "Editor#Claims": {
+                                    "type": "string"
+                                  },
+                                  "Created": {
+                                    "type": "string"
+                                  },
+                                  "Author": {
+                                    "type": "object",
+                                    "properties": {
+                                      "@@odata.type": {
+                                        "type": "string"
+                                      },
+                                      "Claims": {
+                                        "type": "string"
+                                      },
+                                      "DisplayName": {
+                                        "type": "string"
+                                      },
+                                      "Email": {},
+                                      "Picture": {},
+                                      "Department": {},
+                                      "JobTitle": {}
+                                    }
+                                  },
+                                  "Author#Claims": {
+                                    "type": "string"
+                                  },
+                                  "OData__DisplayName": {
+                                    "type": "string"
+                                  },
+                                  "{Identifier}": {
+                                    "type": "string"
+                                  },
+                                  "{IsFolder}": {
+                                    "type": "boolean"
+                                  },
+                                  "{Thumbnail}": {
+                                    "type": "object",
+                                    "properties": {
+                                      "Large": {
+                                        "type": "string"
+                                      },
+                                      "Medium": {
+                                        "type": "string"
+                                      },
+                                      "Small": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "{Link}": {
+                                    "type": "string"
+                                  },
+                                  "{Name}": {
+                                    "type": "string"
+                                  },
+                                  "{FilenameWithExtension}": {
+                                    "type": "string"
+                                  },
+                                  "{Path}": {
+                                    "type": "string"
+                                  },
+                                  "{FullPath}": {
+                                    "type": "string"
+                                  },
+                                  "{IsCheckedOut}": {
+                                    "type": "boolean"
+                                  },
+                                  "{VersionNumber}": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "@@odata.etag",
+                                  "ItemInternalId",
+                                  "ID",
+                                  "Modified",
+                                  "Editor",
+                                  "Editor#Claims",
+                                  "Created",
+                                  "Author",
+                                  "Author#Claims",
+                                  "OData__DisplayName",
+                                  "{Identifier}",
+                                  "{IsFolder}",
+                                  "{Thumbnail}",
+                                  "{Link}",
+                                  "{Name}",
+                                  "{FilenameWithExtension}",
+                                  "{Path}",
+                                  "{FullPath}",
+                                  "{IsCheckedOut}",
+                                  "{VersionNumber}"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "Set_DocumentBody": {
+                          "runAfter": {
+                            "Parse_Documents_in_TW_Request": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "c93dc979-9897-47f1-9e5b-afd4187a08cd"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "DocumentBody",
+                            "value": "@body('Parse_Documents_in_TW_Request')"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Apply_to_each_3": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": {
+                        "not": {
+                          "equals": [
+                            "@empty(variables('Document Location Relative URL'))",
+                            "@true"
+                          ]
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6525baa8-579f-44cc-9650-179e397c60c1"
+                      },
+                      "type": "If"
                     }
                   },
                   "runAfter": {
@@ -1936,7 +2075,7 @@
             }
           },
           "runAfter": {
-            "Initialize_variable:_Error_Message": [
+            "Initialize_:_Document_Body": [
               "Succeeded"
             ]
           },
@@ -2084,6 +2223,25 @@
             "operationMetadataId": "acc42007-68c4-4e69-bcea-ac4c5b1a71c7"
           },
           "type": "Scope"
+        },
+        "Initialize_:_Document_Body": {
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7924977c-ba30-466d-ac5a-7c5311311cf8"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "DocumentBody",
+                "type": "array"
+              }
+            ]
+          }
         }
       },
       "outputs": {}

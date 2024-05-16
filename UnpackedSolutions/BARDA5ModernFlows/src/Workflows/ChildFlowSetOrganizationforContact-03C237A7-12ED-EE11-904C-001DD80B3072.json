@@ -1,0 +1,164 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_8cc07"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "a66ed731-9948-4638-bc05-9e29bdff7d7c"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "OrganizationGuid": {
+                  "type": "string"
+                },
+                "ContactGuid": {
+                  "type": "string"
+                }
+              }
+            },
+            "triggerAuthenticationType": "All"
+          }
+        }
+      },
+      "actions": {
+        "Get_Contact": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "621fbfaf-ed2c-4505-a49b-bb558032b40b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem"
+            },
+            "parameters": {
+              "entityName": "contacts",
+              "recordId": "@triggerBody()?['ContactGuid']",
+              "$select": "_parentcustomerid_value,contactid"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Get_Organization": {
+          "runAfter": {
+            "Get_Contact": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5cf5d178-9cd5-4c30-8bb4-b927939a4b88"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem"
+            },
+            "parameters": {
+              "entityName": "accounts",
+              "recordId": "@triggerBody()?['OrganizationGuid']",
+              "$select": "accountid"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "If_NO_Parent_Organization_on_Contact": {
+          "actions": {
+            "Update_Contact_with_Parent_Organization": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e0531730-7349-43cd-a976-599c636c91fd"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord"
+                },
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@outputs('Get_Contact')?['body/contactid']",
+                  "item/parentcustomerid_account@odata.bind": "/accounts/@{outputs('Get_Organization')?['body/accountid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Get_Organization": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@outputs('Get_Contact')?['body/_parentcustomerid_value']",
+              "@null"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a2e8a8df-d171-4269-b8ee-f67198cd3705"
+          },
+          "type": "If"
+        },
+        "Update_a_row_-_Organization": {
+          "runAfter": {
+            "If_NO_Parent_Organization_on_Contact": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0bed28f1-887c-4305-bf04-8427ff7bf40d"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "UpdateRecord"
+            },
+            "parameters": {
+              "entityName": "accounts",
+              "recordId": "@outputs('Get_Organization')?['body/accountid']",
+              "item/primarycontactid@odata.bind": "@null"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
