@@ -116,45 +116,6 @@ $(document).ready(function () {
 	$("input[name='overwrite']").attr("checked", false);
 	$("input[name='overwrite']").closest(".form-group").hide();
 
-    //Limit files with certain characters
-    if($("input[name='file']").length > 0)
-    {
-        var invalidCharacters = [","]
-        $(".margin-addfile > .col-sm-9").prepend("<div>Please ensure files do not include any of the following invalid characters (" + invalidCharacters.join(' ') + ")</div>");
-        
-
-        setInterval(() => {
-            if($("input[name='file']")[0].files.length > 0)
-            {
-                var showError = false;
-                Array.from($("input[name='file']")[0].files).forEach(file => { 
-                    if (invalidCharacters.some(v => file.name.includes(v))) {
-                        showError = true;
-                    }
-                })
-
-                if(showError)
-                {
-                    if($("#invaidCharacterErrors").length == 0)
-                    {
-                        $(".margin-addfile > .col-sm-9").append("<div id='invaidCharacterErrors' style='color:red'>Invalid characters included in the filename!</div>");
-                        $(".addfiles-button").attr("disabled", "disabled");
-                    }
-                    
-                }
-                else{
-                    $("#invaidCharacterErrors").remove();
-                    $(".addfiles-button").removeAttr("disabled");
-                }
-            }
-            else
-            {
-                $(".addfiles-button").attr("disabled", "disabled");
-                $("#invaidCharacterErrors").remove();
-            }
-                
-        }, 500);
-    }
 	
 	$("#avtex_submitforreview").attr("checked", false);
 	//$("#avtex_durationinmonths").attr("placeholder", "Calculated..");
