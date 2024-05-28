@@ -9,6 +9,15 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
+      },
+      "shared_commondataserviceforapps_2": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -90,31 +99,472 @@
         }
       },
       "actions": {
-        "Get_Contact": {
+        "Catch": {
+          "actions": {
+            "Compose:_Get_Execution_Info": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "0490450a-94a8-4e14-b121-8a5c9ac592fa"
+              },
+              "type": "Compose",
+              "inputs": "@workflow()"
+            },
+            "Filter_array:_Just_Failed_or_TimedOut": {
+              "runAfter": {
+                "Compose:_Get_Execution_Info": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e1013266-f02f-41e9-8b75-c5311e07cd2d"
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
+              }
+            },
+            "Apply_to_each:_Concatenate_Errors": {
+              "foreach": "@body('Filter_array:_Just_Failed_or_TimedOut')",
+              "actions": {
+                "Append_to_string_variable:_Error_Message": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "35974e81-0d2f-4f5e-93d0-24c0cab6a5ad"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Error Message",
+                    "value": "@concat(items('Apply_to_each:_Concatenate_Errors')?['error']?['message'], ' * ')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Filter_array:_Just_Failed_or_TimedOut": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "428148a7-139a-47ef-844c-2324f7256954"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Event_Log_Type": {
+              "runAfter": {
+                "Apply_to_each:_Concatenate_Errors": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ff42bc1d-b53e-4c94-97d3-740b6218b41d"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$select": "avtex_eventlogtypeid",
+                  "$filter": "avtex_name eq 'Flow Failure'",
+                  "$top": 1
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Apply_to_each_7": {
+              "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
+              "actions": {
+                "Add_a_new_row:_Event_Log": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "d0149c4d-f31d-47d1-bf34-a65aa90807e6"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_2",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogs",
+                      "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('Apply_to_each_7')?['avtex_eventlogtypeid']})",
+                      "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']} '>Click Here</a></p>",
+                      "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['name']}"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4afdf953-79dc-4f5e-9b2e-a31d0898dd44"
+              },
+              "type": "Foreach"
+            },
+            "Terminate_2": {
+              "runAfter": {
+                "Apply_to_each_7": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8c6241fe-b9c7-483f-a0f2-5dd6e62dce73"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "@variables('Error Message')"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "acc42007-68c4-4e69-bcea-ac4c5b1a71c7"
+          },
+          "type": "Scope"
+        },
+        "Initialize_variable:_Error_Message": {
           "runAfter": {},
           "metadata": {
-            "operationMetadataId": "f533349e-536f-4f03-9a96-e5bf7fc1b3ec"
+            "operationMetadataId": "6ca84968-e6d2-4e2e-acda-1ea2a7922ce0"
           },
-          "type": "OpenApiConnection",
+          "type": "InitializeVariable",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          },
+          "description": "User story 6847"
+        },
+        "Try": {
+          "actions": {
+            "Get_Contact": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f533349e-536f-4f03-9a96-e5bf7fc1b3ec"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerBody()['text']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
             },
-            "parameters": {
-              "entityName": "contacts",
-              "recordId": "@triggerBody()['text']"
+            "Get_Portal_Submission": {
+              "runAfter": {
+                "Set_Environment_URL": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4ec87749-bf11-4ea2-8a57-c2eaae91f86a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_portalsubmissions",
+                  "recordId": "@triggerBody()['text_3']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
             },
-            "authentication": {
-              "type": "Raw",
-              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            "Get_Portal_Submission_Organization": {
+              "runAfter": {
+                "Get_Portal_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a4e9655d-4c46-4a71-85bf-c10491678506"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@outputs('Get_Portal_Submission')?['body/_avtex_organization_value']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Condition:_Are_they_missing_a_Users_Name": {
+              "actions": {
+                "Add_a_new_row:_Unregistered_User": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "0b284f4f-861b-48e1-85c9-86e9b5321136"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "item/activitypointer_activity_parties": [
+                        {
+                          "participationtypemask": 2,
+                          "partyid@odata.bind": "/contacts/@{outputs('Get_Contact')?['body/contactid']}"
+                        },
+                        {
+                          "participationtypemask": 1,
+                          "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
+                        }
+                      ],
+                      "item/description": "<div data-wrapper=\"true\" style=\"font-size: 10.5pt\">\n    <font>@{variables('BDR Image Source')}</font><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><b><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">This is an automated notification from the BARDA Digital\n                                Resources (BDR) Stakeholder Portal and replies to this inbox are not\n                                monitored.</span></span></span></b></span></span></span><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">Dear\n                            @{outputs('Get_Contact')?['body/firstname']}\n                            @{outputs('Get_Contact')?['body/lastname']},</br></span></span></span>&nbsp;</span></span></span><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">You have been invited to create an account in the BARDA Digital Resources (BDR) Stakeholder Portal as part of the below submission: </span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><b><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">Submission Type:</span></span></span></b><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">&nbsp;@{outputs('Get_Portal_Submission')?['body/avtex_solicitationtype@OData.Community.Display.V1.FormattedValue']}</span></span></span><br><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\"><b>Submission Title:\n                            </b>@{outputs('Get_Portal_Submission')?['body/avtex_name']}<br><b>Organization:</b>&nbsp;@{outputs('Get_Portal_Submission_Organization')?['body/name']}</span></span></span></span></span></span><br><br>\n    <span style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\">To confirm your BDR Stakeholder Portal account creation, please click the link below:</span><br><a style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"\n        href=\"@{parameters('B2C-SignUpUrl (avtex_B2CSignUpUrl)')}&email=@{outputs('Get_Contact')?['body/emailaddress1']}\">Complete\n        Registration</a>\n</div>\n<div data-wrapper=\"true\" style=\"font-size: 10.5pt\"><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">If you believe you have received this email in error or are\n                            not affiliated with the above submission, please contact </span></span></span><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><a\n                            href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                            style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\" target=\"_blank\"><span\n                                style=\"color: rgba(5, 99, 193, 1)\">BDR_Admin_Inbox@hhs.gov</span></a></span></span></span></span></span><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"background: rgba(255, 255, 255, 1)\"><span style=\"line-height: normal\"><span\n                    style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Thank\n                                you,</span></span></span></span></span></span></span><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><b><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">BARDA Digital Resources\n                                Team</span></span></span></b></span></span></span><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"background: rgba(255, 255, 255, 1)\"><span style=\"line-height: normal\"><span\n                    style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">For\n                                assistance with the BDR Stakeholder Portal, please contact&nbsp;<a\n                                    href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                                    style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\">BDR_Admin_Inbox@hhs.gov</a></span></span></span></span></span></span></span>\n</div>",
+                      "item/subject": "Welcome to the BARDA Digital Resources Stakeholder Portal"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                },
+                "Bound_Action:_Send_Email_2": {
+                  "runAfter": {
+                    "Add_a_new_row:_Unregistered_User": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "734efc73-caa9-4acf-a0d3-5b6408b4dc9b"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                      "recordId": "@outputs('Add_a_new_row:_Unregistered_User')?['body/activityid']",
+                      "item/IssueSend": true
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                },
+                "Relate_rows_-_Add_Authtenticated_Web_Role_to_Portal_Contact_2": {
+                  "runAfter": {
+                    "Bound_Action:_Send_Email_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "9e1c358e-173a-4e5d-ba89-b653951ad520"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "AssociateEntities",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "contacts",
+                      "recordId": "@triggerBody()['text']",
+                      "associationEntityRelationship": "adx_webrole_contact",
+                      "item/@odata.id": "https://@{variables('Environment URL')}/api/data/v9.1/adx_webroles(@{parameters('Authenticated Users Web Role GUID (avtex_AuthenticatedUsersWebRoleGUID)')})"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_Portal_Submission_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Add_a_new_row:_Existing_Portal_User": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "4fd44c2f-af3f-4793-bf91-5fad02290ffe"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps_1",
+                        "operationId": "CreateRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "emails",
+                        "item/activitypointer_activity_parties": [
+                          {
+                            "participationtypemask": 2,
+                            "partyid@odata.bind": "/contacts/@{outputs('Get_Contact')?['body/contactid']}"
+                          },
+                          {
+                            "participationtypemask": 1,
+                            "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
+                          }
+                        ],
+                        "item/description": "<div data-wrapper=\"true\" style=\"font-size: 10.5pt; font-family: 'Segoe UI', 'Helvetica Neue', sans-serif\">\n    @{variables('BDR Image Source')}<br><br><span style=\"font-size: 10.5pt\"><span style=\"line-height: normal\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">This is an\n                                automated notification from the BARDA Digital Resources (BDR) Stakeholder Portal and\n                                replies to this inbox are not\n                                monitored.</span></span></span></b></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Dear\n                            @{outputs('Get_Contact')?['body/firstname']}\n                            @{outputs('Get_Contact')?['body/lastname']},</span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">You have been\n                            added to the below submission within the BARDA Digital Resources (BDR) Stakeholder\n                            Portal:</span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Submission\n                                Type:</span></span></span></b><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">&nbsp;@{outputs('Get_Portal_Submission')?['body/avtex_solicitationtype@OData.Community.Display.V1.FormattedValue']}</span></span></span><br><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\"><b>Submission Title:\n                            </b>@{outputs('Get_Portal_Submission')?['body/avtex_name']}<br><b>Organization:</b>&nbsp;@{outputs('Get_Portal_Submission_Organization')?['body/av_orgname']}</span></span></span></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Our records\n                            indicate you already have a BDR Stakeholder Portal account. Using the below username, you\n                            may </span></span></span><a href=\"@{variables('Portal URL')}/SignIn\"><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 112, 192, 1)\">log-in to the portal</span></span></span></a> <span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">to access this\n                            submission.</span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">Username:</span></span></span></b><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">&nbsp;@{outputs('Get_Contact')?['body/emailaddress1']}</span></span></span></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">If you believe\n                            you have received this email in error or are not affiliated with the above submission,\n                            please contact </span></span></span><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><a href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                            style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\" target=\"_blank\"><span\n                                style=\"color: rgba(5, 99, 193, 1)\">BDR_Admin_Inbox@hhs.gov</span></a></span></span></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"background: rgba(255, 255, 255, 1)\"><span\n                style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">Thank\n                                you,</span></span></span></span></span></span></span><br><span\n        style=\"font-size: 10.5pt\"><span style=\"line-height: normal\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">BARDA\n                                Digital Resources Team</span></span></span></b></span></span></span><br><span\n        style=\"font-size: 10.5pt\"><span style=\"background: rgba(255, 255, 255, 1)\"><span\n                style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">For assistance with the BDR Stakeholder Portal, please\n                                contact&nbsp;<a href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                                    style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\">BDR_Admin_Inbox@hhs.gov</a></span></span></span></span></span></span></span>\n</div>",
+                        "item/subject": "BARDA Digital Resources Stakeholder Portal: You Have Been Added to a Submission"
+                      },
+                      "authentication": {
+                        "type": "Raw",
+                        "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                      }
+                    }
+                  },
+                  "Bound_Action:__Send_Email": {
+                    "runAfter": {
+                      "Add_a_new_row:_Existing_Portal_User": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "f7bd75f0-3a12-4167-b57b-46d6c5abf52f"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps_1",
+                        "operationId": "PerformBoundAction",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "emails",
+                        "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                        "recordId": "@outputs('Add_a_new_row:_Existing_Portal_User')?['body/activityid']",
+                        "item/IssueSend": true
+                      },
+                      "authentication": {
+                        "type": "Raw",
+                        "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@outputs('Get_Contact')?['body/adx_identity_username']",
+                  "@null"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c0d45eb6-a601-4648-8e74-a8b7d80dae3b"
+              },
+              "type": "If"
+            },
+            "Respond_to_a_PowerApp_or_flow": {
+              "runAfter": {
+                "Condition:_Are_they_missing_a_Users_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1ee5ee77-0fcf-4d26-834f-98ea5b25e82f"
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "done": "true"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "title": "Done",
+                      "x-ms-dynamically-added": true,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "Set_Environment_URL": {
+              "runAfter": {
+                "Get_Contact": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "5b2da36f-1ab8-4069-95bc-7bd03f2c7842"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Environment URL",
+                "value": "@{uriHost(outputs('Get_Contact')?['body/@odata.id'])}"
+              }
             }
-          }
+          },
+          "runAfter": {
+            "Initialize_variable:_Portal_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0769b230-707f-4f91-af06-94c3a01fd220"
+          },
+          "type": "Scope"
         },
         "Initialize_Variable_-_Environment_URL": {
           "runAfter": {
-            "Get_Portal_Submission_Organization": [
+            "Initialize_variable:_Error_Message": [
               "Succeeded"
             ]
           },
@@ -126,209 +576,9 @@
             "variables": [
               {
                 "name": "Environment URL",
-                "type": "string",
-                "value": "@{uriHost(outputs('Get_Contact')?['body/@odata.id'])}"
+                "type": "string"
               }
             ]
-          }
-        },
-        "Condition:_Are_they_missing_a_Users_Name": {
-          "actions": {
-            "Add_a_new_row:_Unregistered_User": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "0b284f4f-861b-48e1-85c9-86e9b5321136"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "emails",
-                  "item/activitypointer_activity_parties": [
-                    {
-                      "participationtypemask": 2,
-                      "partyid@odata.bind": "/contacts/@{outputs('Get_Contact')?['body/contactid']}"
-                    },
-                    {
-                      "participationtypemask": 1,
-                      "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
-                    }
-                  ],
-                  "item/description": "<div data-wrapper=\"true\" style=\"font-size: 10.5pt\">\n    <font>@{variables('BDR Image Source')}</font><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><b><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">This is an automated notification from the BARDA Digital\n                                Resources (BDR) Stakeholder Portal and replies to this inbox are not\n                                monitored.</span></span></span></b></span></span></span><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">Dear\n                            @{outputs('Get_Contact')?['body/firstname']}\n                            @{outputs('Get_Contact')?['body/lastname']},</br></span></span></span>&nbsp;</span></span></span><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">You have been invited to create an account in the BARDA Digital Resources (BDR) Stakeholder Portal as part of the below submission: </span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><b><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">Submission Type:</span></span></span></b><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">&nbsp;@{outputs('Get_Portal_Submission')?['body/avtex_solicitationtype@OData.Community.Display.V1.FormattedValue']}</span></span></span><br><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\"><b>Submission Title:\n                            </b>@{outputs('Get_Portal_Submission')?['body/avtex_name']}<br><b>Organization:</b>&nbsp;@{outputs('Get_Portal_Submission_Organization')?['body/name']}</span></span></span></span></span></span><br><br>\n    <span style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\">To confirm your BDR Stakeholder Portal account creation, please click the link below:</span><br><a style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"\n        href=\"@{parameters('B2C-SignUpUrl (avtex_B2CSignUpUrl)')}&email=@{outputs('Get_Contact')?['body/emailaddress1']}\">Complete\n        Registration</a>\n</div>\n<div data-wrapper=\"true\" style=\"font-size: 10.5pt\"><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"vertical-align: baseline\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">If you believe you have received this email in error or are\n                            not affiliated with the above submission, please contact </span></span></span><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><a\n                            href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                            style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\" target=\"_blank\"><span\n                                style=\"color: rgba(5, 99, 193, 1)\">BDR_Admin_Inbox@hhs.gov</span></a></span></span></span></span></span><br><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"background: rgba(255, 255, 255, 1)\"><span style=\"line-height: normal\"><span\n                    style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Thank\n                                you,</span></span></span></span></span></span></span><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><b><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">BARDA Digital Resources\n                                Team</span></span></span></b></span></span></span><br><span\n        style=\"font-family: 'Verdana', sans-serif; font-size: 10.5pt\"><span\n            style=\"background: rgba(255, 255, 255, 1)\"><span style=\"line-height: normal\"><span\n                    style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">For\n                                assistance with the BDR Stakeholder Portal, please contact&nbsp;<a\n                                    href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                                    style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\">BDR_Admin_Inbox@hhs.gov</a></span></span></span></span></span></span></span>\n</div>",
-                  "item/subject": "Welcome to the BARDA Digital Resources Stakeholder Portal"
-                },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
-              }
-            },
-            "Bound_Action:_Send_Email_2": {
-              "runAfter": {
-                "Add_a_new_row:_Unregistered_User": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "734efc73-caa9-4acf-a0d3-5b6408b4dc9b"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "PerformBoundAction",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "emails",
-                  "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                  "recordId": "@outputs('Add_a_new_row:_Unregistered_User')?['body/activityid']",
-                  "item/IssueSend": true
-                },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
-              }
-            },
-            "Relate_rows_-_Add_Authtenticated_Web_Role_to_Portal_Contact_2": {
-              "runAfter": {
-                "Bound_Action:_Send_Email_2": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "9e1c358e-173a-4e5d-ba89-b653951ad520"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "AssociateEntities",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "contacts",
-                  "recordId": "@triggerBody()['text']",
-                  "associationEntityRelationship": "adx_webrole_contact",
-                  "item/@odata.id": "https://@{variables('Environment URL')}/api/data/v9.1/adx_webroles(@{parameters('Authenticated Users Web Role GUID (avtex_AuthenticatedUsersWebRoleGUID)')})"
-                },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
-              }
-            }
-          },
-          "runAfter": {
-            "Initialize_variable:_Portal_URL": [
-              "Succeeded"
-            ]
-          },
-          "else": {
-            "actions": {
-              "Add_a_new_row:_Existing_Portal_User": {
-                "runAfter": {},
-                "metadata": {
-                  "operationMetadataId": "4fd44c2f-af3f-4793-bf91-5fad02290ffe"
-                },
-                "type": "OpenApiConnection",
-                "inputs": {
-                  "host": {
-                    "connectionName": "shared_commondataserviceforapps_1",
-                    "operationId": "CreateRecord",
-                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                  },
-                  "parameters": {
-                    "entityName": "emails",
-                    "item/activitypointer_activity_parties": [
-                      {
-                        "participationtypemask": 2,
-                        "partyid@odata.bind": "/contacts/@{outputs('Get_Contact')?['body/contactid']}"
-                      },
-                      {
-                        "participationtypemask": 1,
-                        "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
-                      }
-                    ],
-                    "item/description": "<div data-wrapper=\"true\" style=\"font-size: 10.5pt; font-family: 'Segoe UI', 'Helvetica Neue', sans-serif\">\n    @{variables('BDR Image Source')}<br><br><span style=\"font-size: 10.5pt\"><span style=\"line-height: normal\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">This is an\n                                automated notification from the BARDA Digital Resources (BDR) Stakeholder Portal and\n                                replies to this inbox are not\n                                monitored.</span></span></span></b></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Dear\n                            @{outputs('Get_Contact')?['body/firstname']}\n                            @{outputs('Get_Contact')?['body/lastname']},</span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">You have been\n                            added to the below submission within the BARDA Digital Resources (BDR) Stakeholder\n                            Portal:</span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Submission\n                                Type:</span></span></span></b><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">&nbsp;@{outputs('Get_Portal_Submission')?['body/avtex_solicitationtype@OData.Community.Display.V1.FormattedValue']}</span></span></span><br><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\"><b>Submission Title:\n                            </b>@{outputs('Get_Portal_Submission')?['body/avtex_name']}<br><b>Organization:</b>&nbsp;@{outputs('Get_Portal_Submission_Organization')?['body/av_orgname']}</span></span></span></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">Our records\n                            indicate you already have a BDR Stakeholder Portal account. Using the below username, you\n                            may </span></span></span><a href=\"@{variables('Portal URL')}/SignIn\"><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 112, 192, 1)\">log-in to the portal</span></span></span></a> <span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">to access this\n                            submission.</span></span></span>&nbsp;</span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">Username:</span></span></span></b><span\n                    style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                            style=\"color: rgba(0, 0, 0, 1)\">&nbsp;@{outputs('Get_Contact')?['body/emailaddress1']}</span></span></span></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"vertical-align: baseline\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">If you believe\n                            you have received this email in error or are not affiliated with the above submission,\n                            please contact </span></span></span><span style=\"font-size: 10.5pt\"><span\n                        style=\"font-family: 'Verdana', sans-serif\"><a href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                            style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\" target=\"_blank\"><span\n                                style=\"color: rgba(5, 99, 193, 1)\">BDR_Admin_Inbox@hhs.gov</span></a></span></span></span></span></span><br><br><span\n        style=\"font-size: 10.5pt\"><span style=\"background: rgba(255, 255, 255, 1)\"><span\n                style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">Thank\n                                you,</span></span></span></span></span></span></span><br><span\n        style=\"font-size: 10.5pt\"><span style=\"line-height: normal\"><span\n                style=\"font-family: 'Verdana', sans-serif\"><b><span style=\"font-size: 10.5pt\"><span\n                            style=\"font-family: 'Verdana', sans-serif\"><span style=\"color: rgba(0, 0, 0, 1)\">BARDA\n                                Digital Resources Team</span></span></span></b></span></span></span><br><span\n        style=\"font-size: 10.5pt\"><span style=\"background: rgba(255, 255, 255, 1)\"><span\n                style=\"line-height: normal\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                        style=\"font-size: 10.5pt\"><span style=\"font-family: 'Verdana', sans-serif\"><span\n                                style=\"color: rgba(0, 0, 0, 1)\">For assistance with the BDR Stakeholder Portal, please\n                                contact&nbsp;<a href=\"mailto:BDR_Admin_Inbox@hhs.gov\"\n                                    style=\"color: rgba(5, 99, 193, 1); text-decoration: underline\">BDR_Admin_Inbox@hhs.gov</a></span></span></span></span></span></span></span>\n</div>",
-                    "item/subject": "BARDA Digital Resources Stakeholder Portal: You Have Been Added to a Submission"
-                  },
-                  "authentication": {
-                    "type": "Raw",
-                    "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                  }
-                }
-              },
-              "Bound_Action:__Send_Email": {
-                "runAfter": {
-                  "Add_a_new_row:_Existing_Portal_User": [
-                    "Succeeded"
-                  ]
-                },
-                "metadata": {
-                  "operationMetadataId": "f7bd75f0-3a12-4167-b57b-46d6c5abf52f"
-                },
-                "type": "OpenApiConnection",
-                "inputs": {
-                  "host": {
-                    "connectionName": "shared_commondataserviceforapps_1",
-                    "operationId": "PerformBoundAction",
-                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                  },
-                  "parameters": {
-                    "entityName": "emails",
-                    "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                    "recordId": "@outputs('Add_a_new_row:_Existing_Portal_User')?['body/activityid']",
-                    "item/IssueSend": true
-                  },
-                  "authentication": {
-                    "type": "Raw",
-                    "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                  }
-                }
-              }
-            }
-          },
-          "expression": {
-            "equals": [
-              "@outputs('Get_Contact')?['body/adx_identity_username']",
-              "@null"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "c0d45eb6-a601-4648-8e74-a8b7d80dae3b"
-          },
-          "type": "If"
-        },
-        "Get_Portal_Submission": {
-          "runAfter": {
-            "Get_Contact": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "4ec87749-bf11-4ea2-8a57-c2eaae91f86a"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_portalsubmissions",
-              "recordId": "@triggerBody()['text_3']"
-            },
-            "authentication": {
-              "type": "Raw",
-              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-            }
           }
         },
         "Initialize_variable:_Image_Source": {
@@ -369,60 +619,6 @@
                 "value": "@parameters('Portal URL (avtex_PortalURL)')"
               }
             ]
-          }
-        },
-        "Respond_to_a_PowerApp_or_flow": {
-          "runAfter": {
-            "Condition:_Are_they_missing_a_Users_Name": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "1ee5ee77-0fcf-4d26-834f-98ea5b25e82f"
-          },
-          "type": "Response",
-          "kind": "PowerApp",
-          "inputs": {
-            "statusCode": 200,
-            "body": {
-              "done": "true"
-            },
-            "schema": {
-              "type": "object",
-              "properties": {
-                "done": {
-                  "title": "Done",
-                  "x-ms-dynamically-added": true,
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "Get_Portal_Submission_Organization": {
-          "runAfter": {
-            "Get_Portal_Submission": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "a4e9655d-4c46-4a71-85bf-c10491678506"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "accounts",
-              "recordId": "@outputs('Get_Portal_Submission')?['body/_avtex_organization_value']"
-            },
-            "authentication": {
-              "type": "Raw",
-              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-            }
           }
         }
       }
