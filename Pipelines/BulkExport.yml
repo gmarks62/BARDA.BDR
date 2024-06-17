@@ -2,25 +2,29 @@ parameters:
 - name: PowerPlatformSPN
   displayName: Power Platform SPN
   type: string
-  default: Sprint Dev
+  default: SprintDev
 - name: SolutionNames
   displayName: SolutionNames
-  type: string
   default: BARDA0Placeholder
+  type: string
 - name: BranchName
   displayName: BranchName
-  type: string
   default: Development
+  type: string
 - name: CheckInExistingBranch
   displayName: Use Existing Branch?
   type: boolean
   default: true
-
+variables:
+  - name: ManagedSolutions
+    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA7DuplicateDetectionRules,BARDA8AppSettings
+  - name: UnmanagedSolutions
+    value: BARDA5ModernFlows,BARDA6EnvironmentVariables
 resources:
   repositories:
   - repository: self
     type: git
-    ref: refs/heads/Sprint-Dev
+    ref: refs/heads/Development
 
 steps:
 - checkout: self
@@ -43,18 +47,40 @@ steps:
 - ${{ each solution in split(parameters.SolutionNames, ',') }}:
   - task: PowerPlatformExportSolution@2
     displayName: 'Power Platform Export Solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
     inputs:
       authenticationType: PowerPlatformSPN
       PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
       SolutionName: ${{ solution }}
       SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      Managed: true
       
   - task: PowerPlatformUnpackSolution@2
     displayName: 'Unpack solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
     inputs:
       SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
       SolutionTargetFolder: UnpackedSolutions/${{ solution }}/src
-      OverwriteFiles: true
+      SolutionType: Managed
+
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:
+  - task: PowerPlatformExportSolution@2
+    displayName: 'Power Platform Export Solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+      SolutionName: ${{ solution }}
+      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      Managed: false
+      
+  - task: PowerPlatformUnpackSolution@2
+    displayName: 'Unpack solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      SolutionTargetFolder: UnpackedSolutions/${{ solution }}/src
+      SolutionType: Unmanaged
 
 - task: CmdLine@2
   displayName: Check-In & Create
