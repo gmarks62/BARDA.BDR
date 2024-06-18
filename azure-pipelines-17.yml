@@ -1,0 +1,57 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  - group: DataverseSecrets  # Replace with the name of your variable group containing ClientId, TenantId, and ClientSecret
+
+steps:
+- task: UseDotNet@2
+  inputs:
+    packageType: 'sdk'
+    version: '5.x.x'  # Specify the required .NET SDK version if needed
+    installationPath: $(Agent.ToolsDirectory)/dotnet
+
+- powershell: |
+    # Install the required module
+    Install-Module -Name Microsoft.PowerPlatform.Cds.Client -Force -Scope CurrentUser
+
+    # Import the module
+    Import-Module Microsoft.PowerPlatform.Cds.Client
+
+    # Define the connection string using service principal authentication
+    $connectionString = "AuthType=ClientSecret;ClientId=$(ClientId);ClientSecret=$(ClientSecret);Url=https://YOUR_ORG.crm.dynamics.com;Authority=https://login.microsoftonline.com/$(TenantId)"
+
+    # Connect to Dataverse
+    $serviceClient = Connect-CdsServiceClient -ConnectionString $connectionString
+
+    if ($serviceClient.IsReady) {
+        Write-Output "Connected to Dataverse successfully."
+
+        # Retrieve all duplicate detection rules
+        $query = New-Object Microsoft.Xrm.Sdk.Query.QueryExpression
+        $query.EntityName = "duplicaterule"
+        $query.ColumnSet = New-Object Microsoft.Xrm.Sdk.Query.ColumnSet("duplicateruleid", "statecode")
+
+        $duplicateRules = $serviceClient.RetrieveMultiple($query)
+
+        # Iterate through each rule and activate it if it is not already active
+        foreach ($rule in $duplicateRules.Entities) {
+            if ($rule.Attributes["statecode"].Value -ne 0) { # 0 indicates Active
+                $activateRequest = New-Object Microsoft.Xrm.Sdk.Messages.SetStateRequest
+                $activateRequest.EntityMoniker = $rule.ToEntityReference()
+                $activateRequest.State = 0 # Active
+                $activateRequest.Status = 1 # Status Reason: Active
+
+                $serviceClient.Execute($activateRequest)
+                Write-Output "Activated duplicate detection rule with ID: $($rule.Id)"
+            }
+        }
+
+        Write-Output "All duplicate detection rules have been processed."
+    } else {
+        Write-Output "Failed to connect to Dataverse. Error: $($serviceClient.LastError)"
+    }
+  displayName: 'Connect to Dataverse and Activate Duplicate Detection Rules'
