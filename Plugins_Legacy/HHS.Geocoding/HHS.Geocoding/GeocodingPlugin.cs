@@ -53,7 +53,14 @@ namespace HHS.Geocoding
         private string _configGeocodeOverride = null;
         private string _configGeocodeStatus = null;
         private string _configGeocodeConfig = null;
-        //private string _configEventLogPrefix = null;
+        private string _configRecordAutonumber = null;
+        private string _configEventLogSchemaName = null;
+        private string _configEventLogName = null;
+        private string _configEventLogMessage = null;
+        private string _configEventLogType = null;
+        private string _configEventLogRelatedTableName = null;
+        private string _configEventLogRelatedUniqueId = null;
+        private string _configEventLogRelatedAutoNumber = null;
 
         private XmlDocument doc = null;
         //
@@ -85,8 +92,15 @@ namespace HHS.Geocoding
             _configGeocodeDate = PluginConfiguration.GetConfigDataString(doc, "geocodedate");
             _configGeocodeStatus = PluginConfiguration.GetConfigDataString(doc, "geocodestatus");
             _configGeocodeConfig = PluginConfiguration.GetConfigDataString(doc, "GeocodingConfig");
+            _configRecordAutonumber = PluginConfiguration.GetConfigDataString(doc, "RecordAutonumber");
             _configGeocodeOverride = PluginConfiguration.GetConfigDataString(doc, "geocodeoverride");
-            //_configEventLogPrefix = PluginConfiguration.GetConfigDataString(doc, "EventLogPrefix");
+            _configEventLogSchemaName = PluginConfiguration.GetConfigDataString(doc, "EventLogSchemaName");
+            _configEventLogName = PluginConfiguration.GetConfigDataString(doc, "EventLogName");
+            _configEventLogMessage = PluginConfiguration.GetConfigDataString(doc, "EventLogMessage");
+            _configEventLogType = PluginConfiguration.GetConfigDataString(doc, "EventLogType");
+            _configEventLogRelatedTableName = PluginConfiguration.GetConfigDataString(doc, "EventLogRelatedTableName");
+            _configEventLogRelatedUniqueId = PluginConfiguration.GetConfigDataString(doc, "EventLogRelatedUniqueId");
+            _configEventLogRelatedAutoNumber = PluginConfiguration.GetConfigDataString(doc, "EventLogRelatedAutoNumber");
         }
         #endregion
 
@@ -128,6 +142,7 @@ namespace HHS.Geocoding
                     var errorMessage = "";
                     var autoNumber = "";
                     var isCountryNorthAmerica = true;
+                    var createdOn = DateTime.Now;
 
                     if (context.MessageName == "Update")
                     {
@@ -228,16 +243,24 @@ namespace HHS.Geocoding
                         }
 
                         //autonumber
-                        //if (entity.Contains(_configEventLogPrefix + "_autonumber"))
-                        //{
-                        //    autoNumber = entity.GetAttributeValue<string>(_configEventLogPrefix + "_autonumber");
-                        //}
-                        //else
-                        //{
-                        //    autoNumber = preimage.GetAttributeValue<string>(_configEventLogPrefix + "_autonumber");
-                        //}
+                        if (entity.Contains(_configRecordAutonumber))
+                        {
+                            autoNumber = entity.GetAttributeValue<string>(_configRecordAutonumber);
+                        }
+                        else
+                        {
+                            autoNumber = preimage.GetAttributeValue<string>(_configRecordAutonumber);
+                        }
 
-                        //if (string.IsNullOrEmpty(country) || string.IsNullOrEmpty(state))
+                        if (entity.Contains("createdon"))
+                        {
+                            createdOn = entity.GetAttributeValue<DateTime>("createdon");
+                        }
+                        else
+                        {
+                            if (preimage.Contains("createdon"))
+                                createdOn = preimage.GetAttributeValue<DateTime>("createdon");
+                        }
 
                         if (requiredFieldMissing.Count > 0)
                         {
@@ -327,19 +350,23 @@ namespace HHS.Geocoding
                                 if (!string.IsNullOrEmpty(errorMessage))
                                 {
                                     tracer.Trace("Writing inner error message from Exception");
-
-                                    //var _eventTypeValue = GetOptionsSetValueForLabel(service, _configEventLogPrefix + "_eventlog", _configEventLogPrefix + "_eventtype", "Error");
-                                    //OptionSetValue _eventType = new OptionSetValue(_eventTypeValue);
-
-                                    //Entity eventLog = new Entity(_configEventLogPrefix);
                                     
-                                    //eventLog[_configEventLogPrefix + "_message"] = errorMessage;
-                                    //eventLog[_configEventLogPrefix + "_eventtype"] = _eventType;
-                                    //eventLog[_configEventLogPrefix + "_relatedtablenane"] = entity.LogicalName;
-                                    //eventLog[_configEventLogPrefix + "_relateduniqueid"] = entity.Id.ToString();                                   
-                                    //eventLog[_configEventLogPrefix + "_relatedautonumber"] = autoNumber;
 
-                                    //service.Create(eventLog);
+                                    var _eventTypeValue = GetOptionsSetValueForLabel(service, _configEventLogSchemaName, _configEventLogType, "Error");
+                                    var _eventTypeText = GetOptionsSetTextForValue(service, _configEventLogSchemaName, _configEventLogType, _eventTypeValue);
+
+                                    OptionSetValue _eventType = new OptionSetValue(_eventTypeValue);
+
+                                    Entity eventLog = new Entity(_configEventLogSchemaName);
+                                    
+                                    eventLog[_configEventLogMessage] = errorMessage;
+                                    eventLog[_configEventLogType] = _eventType;
+                                    eventLog[_configEventLogRelatedTableName] = entity.LogicalName;
+                                    eventLog[_configEventLogRelatedUniqueId] = entity.Id.ToString();                                   
+                                    eventLog[_configEventLogRelatedAutoNumber] = autoNumber;
+                                    //eventLog[_configEventLogName] = string.Format("{0} | {1} | {2}", _eventTypeText, autoNumber, createdOn.ToString("yyyyMMddmmss"));
+
+                                    service.Create(eventLog);
 
                                     tracer.Trace("Logging error in Error Log table");
                                     
