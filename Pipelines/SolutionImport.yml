@@ -1,72 +1,70 @@
+parameters:
+- name: PowerPlatformSPN
+  displayName: Power Platform SPN
+  type: string
+  default: SprintTest
+- name: SolutionNames
+  displayName: SolutionNames
+  type: string
+  default: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA6EnvironmentVariables,BARDA7DuplicateDetectionRules,BARDA8AppSettings
+
 variables:
-  - name: Solutions
-    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA6EvironmentVariables,BARDA7EmailTemplates,BARDA8Reports,BARDA9DuplicateDetectionRules
-  - name: EnvironmentName
-    value: Sprint Dev Feature
-  - name: Environment
-    value: https://bardasprintdevfeature.crm9.dynamics.com/
+  - name: ManagedSolutions
+    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA7DuplicateDetectionRules,BARDA8AppSettings
+  - name: UnmanagedSolutions
+    value: BARDA6EnvironmentVariables
 
 resources:
   repositories:
   - repository: self
     type: git
     ref: refs/heads/Development
-    
-jobs:
-- job: Job_1
-  displayName: Get Solutions to Import
-  pool:
-    vmImage: windows-2019
-  steps:
-  - checkout: self
-    fetchDepth: 5
-  - powershell: |
-      $paths = git -C $(System.DefaultWorkingDirectory) diff --dirstat=files,0 HEAD^ | ForEach-Object { $_.Split(" ")[-1] }
-        $paths = $paths | Where-Object { $_ -like "UnpackedSolutions/*" }
-        if ($paths.Count -eq 0) {
-          Write-Host "No changes to UnpackedSolutions directories found."
-        } else {
-          $subfolders = foreach ($path in $paths) {
-            $subfolders = $path -split "/"
-            $subfolders[1]
-          }
-          $changeddirectories = $subfolders -join ","
-          Write-Host "##vso[task.setvariable variable=changeddirectories;isoutput=true]$changeddirectories"
-        }
-    name: GetChangedDirectories
-    displayName: Get Changed Solutions
-  - powershell: |
-        "Write-Host $env:GETCHANGEDDIRECTORIES_CHANGEDDIRECTORIES"
-    displayName: Set Changed Solutions
 
-- job: Job_2
-  displayName: Pack and Import Solutions
-  dependsOn: Job_1
-  variables:
-    solution_list: $[ dependencies.Job_1.outputs['GetChangedDirectories.changeddirectories'] ]  
-  steps:
-  - powershell: |
-      Write-Host "$(solution_list)"
-    displayName: Solutions To Import
-  - task: PowerPlatformToolInstaller@2
+steps:
+- checkout: self
+  persistCredentials: true
+
+- task: PowerPlatformToolInstaller@2
+  displayName: 'Power Platform Tool Installer'
+
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:      
+  - task: PowerPlatformPackSolution@2
+    displayName: 'Pack Solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
     inputs:
-      DefaultVersion: true
-  - ${{ each sln in split(variables['Solutions'], ',') }}:
-    - task: PowerPlatformPackSolution@2
-      displayName: 'Pack Solution - ${{ sln }}'
-      condition: contains(variables['solution_list'], '${{ sln }}')
-      inputs:
-        SolutionSourceFolder: UnpackedSolutions/${{ sln }}/src
-        SolutionOutputFile: Solutions/${{ sln }}/${{ sln }}_$(Build.BuildNumber).zip
-    - task: PowerPlatformImportSolution@2
-      displayName: 'Import Solution - ${{ sln }}'
-      condition: contains(variables['solution_list'], '${{ sln }}')
-      inputs:
-        authenticationType: PowerPlatformSPN
-        PowerPlatformSPN: Sprint Test
-        Environment: $(Environment)
-        SolutionInputFile: Solutions/${{ sln }}/${{ sln }}.zip
-        UseDeploymentSettingsFile: true
-        DeploymentSettingsFile: DeploymentSettings/$(EnvironmentName).json
-        PublishCustomizationChanges: true
-        ConvertToManaged: true
+      SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
+      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      SolutionType: Managed
+  - task: PowerPlatformImportSolution@2
+    displayName: 'Import Solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      UseDeploymentSettingsFile: true
+      DeploymentSettingsFile: DeploymentSettings/${{ parameters.PowerPlatformSPN }}Settings.json
+      PublishCustomizationChanges: true
+      ConvertToManaged: true
+      ActivatePlugins: true
+      StageAndUpgrade: true
+
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:      
+  - task: PowerPlatformPackSolution@2
+    displayName: 'Pack Solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
+      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+  - task: PowerPlatformImportSolution@2
+    displayName: 'Import Solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      UseDeploymentSettingsFile: true
+      DeploymentSettingsFile: DeploymentSettings/${{ parameters.PowerPlatformSPN }}Settings.json
+      PublishCustomizationChanges: true
+      ConvertToManaged: false
+      ActivatePlugins: true
