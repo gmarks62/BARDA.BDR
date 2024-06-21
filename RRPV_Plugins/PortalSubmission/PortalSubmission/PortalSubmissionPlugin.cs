@@ -28,25 +28,37 @@ namespace PortalSubmission
 
             try
             {
-                if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Update")
+                if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Update" || context.MessageName == "Create"))
                 {
                     Entity entity = (Entity)context.InputParameters["Target"];
-                    Entity preimage = (from x in context.PreEntityImages
-                                select x.Value).FirstOrDefault();
-
+                    Entity preimage = new Entity();
+                    if (context.MessageName == "Update")
+                    {
+                        preimage = (from x in context.PreEntityImages
+                                    select x.Value).FirstOrDefault();
+                    }
+                    //// FOR DEBUGGING
+                    //tracer.Trace("Attributes found: {0}", entity.Attributes.Count);
+                    //foreach (var singleAttribute in entity.Attributes)
+                    //{
+                    //    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
+                    //}
+                    //// END DEBUGGING
                     const string NoReturnValue = "Submitted";
+                    const string AllowedPortalStartedValue = "Started";
+                    const string AllowedPortalUpdatesRequestedValue = "Updates Requested";
                     string organizationId = context.OrganizationId.ToString();
                     string portalSignal = "3ec92d86-db48-4c40-91e8-5bb397654da6";
-                    if (preimage.Contains("avtex_fromportal") && preimage["avtex_fromportal"] != null)
+                    if (entity.Contains("avtex_fromportal") && entity["avtex_fromportal"] != null)
                     {
-                        if (preimage.GetAttributeValue<string>("avtex_fromportal") != context.OrganizationId.ToString() && preimage.GetAttributeValue<string>("avtex_fromportal") != portalSignal)
+                        if (entity.GetAttributeValue<string>("avtex_fromportal") != context.OrganizationId.ToString() && entity.GetAttributeValue<string>("avtex_fromportal") != portalSignal)
                         {
                             tracer.Trace("Bogus signal detected");
                             throw new InvalidPluginExecutionException("Not a valid operation - 1");
                         }
                         else
                         {
-                            if (preimage.GetAttributeValue<string>("avtex_fromportal") == context.OrganizationId.ToString())
+                            if (entity.GetAttributeValue<string>("avtex_fromportal") == context.OrganizationId.ToString())
                             {
                                 // Input from Dynamics - just clear value
                                 tracer.Trace("Normal Dynamics operation");
@@ -55,37 +67,29 @@ namespace PortalSubmission
                             else
                             {
                                 // Input from portal
-                                if (entity.Contains("rrpv_submissionstatus") && entity["rrpv_submissionstatus"] != null)
+                                if (context.MessageName == "Update")
                                 {
-                                    if (preimage.Contains("rrpv_submissionstatus") && preimage["rrpv_submissionstatus"] != null)
+                                    if (entity.Contains("rrpv_submissionstatus") && entity["rrpv_submissionstatus"] != null)
                                     {
-                                        if (entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value)
+                                        if (preimage.Contains("rrpv_submissionstatus") && preimage["rrpv_submissionstatus"] != null)
                                         {
-                                            if (GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", NoReturnValue, service) == preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value)
+                                            if (entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value)
                                             {
-                                                tracer.Trace("Hacking attempt in portal detected");
-                                                throw new Exception($"Invalid Operation: Submission Locked'");
+                                                if (GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", NoReturnValue, service) == preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value ||
+                                                    (entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", NoReturnValue, service)) ||
+                                                    (entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value == GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", NoReturnValue, service) &&
+                                                    preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", AllowedPortalStartedValue, service) &&
+                                                    preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", AllowedPortalUpdatesRequestedValue, service)))
+                                                {
+                                                    tracer.Trace("Hacking attempt in portal detected");
+                                                    throw new Exception($"Invalid Operation: Submission Locked'");
+                                                }
                                             }
                                         }
                                     }
                                 }
                                 entity["avtex_fromportal"] = null;
                             }
-                        }
-                    }
-                    else if (entity.Contains("avtex_fromportal") && entity["avtex_fromportal"] != null)
-                    {
-                        // From Dynamics
-                        if (entity.GetAttributeValue<string>("avtex_fromportal") == context.OrganizationId.ToString())
-                        {
-                            // Input from Dynamics - just clear value
-                            tracer.Trace("Normal Dynamics operation");
-                            entity["avtex_fromportal"] = null;
-                        }
-                        else
-                        {
-                            tracer.Trace("Invalid internal operation - Wrong signal from Dynamics");
-                            throw new InvalidPluginExecutionException("Not a valid operation - 3");
                         }
                     }
                     else
