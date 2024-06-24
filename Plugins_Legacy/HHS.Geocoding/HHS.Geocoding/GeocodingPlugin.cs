@@ -9,14 +9,11 @@ using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Xml;
 using System.Collections.Generic;
-using System.Linq.Expressions;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
-using System.ComponentModel;
-using System.Security.Policy;
 
 namespace HHS.Geocoding
-{   
+{
     [DataContract]
     public class GeocodingConfig
     {
@@ -47,20 +44,24 @@ namespace HHS.Geocoding
         private string _configStateOrProvince = null;
         private string _configLatitude = null;
         private string _configLongitude = null;
-        private string _configContactId = null;
-        private string _configLogicalName = null;
         private string _configGeocodeDate = null;
         private string _configGeocodeOverride = null;
         private string _configGeocodeStatus = null;
         private string _configGeocodeConfig = null;
         private string _configRecordAutonumber = null;
+
         private string _configEventLogSchemaName = null;
-        private string _configEventLogName = null;
         private string _configEventLogMessage = null;
-        private string _configEventLogType = null;
+        private string _configEventLogMessageRAW = null;
+        private string _configEventLogSource = null;
         private string _configEventLogRelatedTableName = null;
         private string _configEventLogRelatedUniqueId = null;
         private string _configEventLogRelatedAutoNumber = null;
+
+        private string _configEventLogTypeLookup = null;
+        private string _configEventLogTypeChoice = null;
+        private string _configEventLogTypeTable = null;
+        private string _configEventLogTypeTablePrimary = null;
 
         private XmlDocument doc = null;
         //
@@ -87,20 +88,25 @@ namespace HHS.Geocoding
             _configPostalCode = PluginConfiguration.GetConfigDataString(doc, "postalcode");
             _configLatitude = PluginConfiguration.GetConfigDataString(doc, "latitude");
             _configLongitude = PluginConfiguration.GetConfigDataString(doc, "longitude");
-            _configContactId = PluginConfiguration.GetConfigDataString(doc, "contactid");
-            _configLogicalName = PluginConfiguration.GetConfigDataString(doc, "LogicalName");
             _configGeocodeDate = PluginConfiguration.GetConfigDataString(doc, "geocodedate");
             _configGeocodeStatus = PluginConfiguration.GetConfigDataString(doc, "geocodestatus");
             _configGeocodeConfig = PluginConfiguration.GetConfigDataString(doc, "GeocodingConfig");
             _configRecordAutonumber = PluginConfiguration.GetConfigDataString(doc, "RecordAutonumber");
             _configGeocodeOverride = PluginConfiguration.GetConfigDataString(doc, "geocodeoverride");
-            _configEventLogSchemaName = PluginConfiguration.GetConfigDataString(doc, "EventLogSchemaName");
-            _configEventLogName = PluginConfiguration.GetConfigDataString(doc, "EventLogName");
-            _configEventLogMessage = PluginConfiguration.GetConfigDataString(doc, "EventLogMessage");
-            _configEventLogType = PluginConfiguration.GetConfigDataString(doc, "EventLogType");
+
+            _configEventLogSource = PluginConfiguration.GetConfigDataString(doc, "EventLogSource");
             _configEventLogRelatedTableName = PluginConfiguration.GetConfigDataString(doc, "EventLogRelatedTableName");
             _configEventLogRelatedUniqueId = PluginConfiguration.GetConfigDataString(doc, "EventLogRelatedUniqueId");
             _configEventLogRelatedAutoNumber = PluginConfiguration.GetConfigDataString(doc, "EventLogRelatedAutoNumber");
+            _configEventLogSchemaName = PluginConfiguration.GetConfigDataString(doc, "EventLogSchemaName");
+            _configEventLogMessage = PluginConfiguration.GetConfigDataString(doc, "EventLogMessage");
+            _configEventLogMessageRAW = PluginConfiguration.GetConfigDataString(doc, "EventLogMessageRAW");
+
+            _configEventLogTypeLookup = PluginConfiguration.GetConfigDataString(doc, "EventLogTypeLookup");
+            _configEventLogTypeChoice = PluginConfiguration.GetConfigDataString(doc, "EventLogTypeChoice");
+            _configEventLogTypeTable = PluginConfiguration.GetConfigDataString(doc, "EventLogTypeTable");
+            _configEventLogTypeTablePrimary = PluginConfiguration.GetConfigDataString(doc, "EventLogTypeTablePrimary");
+
         }
         #endregion
 
@@ -204,7 +210,8 @@ namespace HHS.Geocoding
                             country = preimage.GetAttributeValue<string>(_configCountry);
                         }
 
-                        isCountryNorthAmerica = isThisCountryNorthAmerica(country);
+                        if (!string.IsNullOrEmpty(country))
+                            isCountryNorthAmerica = isThisCountryNorthAmerica(country);
 
                         if (string.IsNullOrEmpty(country) && PluginConfiguration.isFieldRequired(doc, "country"))
                         {
@@ -242,6 +249,7 @@ namespace HHS.Geocoding
                             requiredFieldMissing.Add("postalcode");
                         }
 
+                        tracer.Trace("getting org record auto number");
                         //autonumber
                         if (entity.Contains(_configRecordAutonumber))
                         {
@@ -251,6 +259,7 @@ namespace HHS.Geocoding
                         {
                             autoNumber = preimage.GetAttributeValue<string>(_configRecordAutonumber);
                         }
+                        tracer.Trace("org record auto number is {0}", autoNumber);
 
                         if (entity.Contains("createdon"))
                         {
@@ -265,7 +274,7 @@ namespace HHS.Geocoding
                         if (requiredFieldMissing.Count > 0)
                         {
                             string missing = "";
-                            foreach (string s in requiredFieldMissing)                            
+                            foreach (string s in requiredFieldMissing)
                                 missing += string.Format("{0}, ", s);
 
                             if (missing.Length > 2)
@@ -346,37 +355,71 @@ namespace HHS.Geocoding
                                         }
                                     }
                                 }
-                                                                
+
+                                /////////////////////////////////////////
+                                /// Logging error here
                                 if (!string.IsNullOrEmpty(errorMessage))
                                 {
                                     tracer.Trace("Writing inner error message from Exception");
-                                    
-
-                                    var _eventTypeValue = GetOptionsSetValueForLabel(service, _configEventLogSchemaName, _configEventLogType, "Error");
-                                    var _eventTypeText = GetOptionsSetTextForValue(service, _configEventLogSchemaName, _configEventLogType, _eventTypeValue);
-
-                                    OptionSetValue _eventType = new OptionSetValue(_eventTypeValue);
-
                                     Entity eventLog = new Entity(_configEventLogSchemaName);
-                                    
+
+                                    QueryExpression qryEventType = new QueryExpression(_configEventLogTypeTable);
+                                    qryEventType.ColumnSet = new ColumnSet(true);
+                                    qryEventType.Criteria = new FilterExpression(LogicalOperator.And)
+                                    {
+                                        Conditions =
+                                        {
+                                            new ConditionExpression(
+                                                attributeName: _configEventLogTypeTablePrimary,
+                                                conditionOperator: ConditionOperator.Equal,
+                                                value: "Error")
+                                        }
+                                    };
+
+                                    tracer.Trace("querying event type for 'Error'");
+                                    EntityCollection collectedEventTypes = service.RetrieveMultiple(qryEventType);
+
+                                    if (collectedEventTypes != null)
+                                    {
+                                        tracer.Trace("collection is not null");
+                                        tracer.Trace("Entity Collection: {0}", collectedEventTypes.Entities.Count);
+                                        if (collectedEventTypes.Entities.Count > 0)
+                                        {
+                                            tracer.Trace("count is greater than zero");
+                                            Entity tmp = collectedEventTypes.Entities[0];
+                                            tracer.Trace("tmp id = {0}", tmp.Id);
+                                            eventLog[_configEventLogTypeLookup] = new EntityReference(_configEventLogTypeTable, tmp.Id); //_eventType;
+                                        }
+                                    }
+
+                                    var _eventTypeValue = GetOptionsSetValueForLabel(service, _configEventLogSchemaName, _configEventLogTypeChoice, "Error");
+                                    var _eventTypeText = GetOptionsSetTextForValue(service, _configEventLogSchemaName, _configEventLogTypeChoice, _eventTypeValue);
+
+                                    OptionSetValue _eventType = new OptionSetValue(_eventTypeValue);                                    
+
                                     eventLog[_configEventLogMessage] = errorMessage;
-                                    eventLog[_configEventLogType] = _eventType;
+                                    eventLog[_configEventLogMessageRAW] = errorMessage;
+                                    eventLog[_configEventLogTypeChoice] = _eventType;
+                                    
+                                    eventLog[_configEventLogSource] = "HHS.Geocoding Plugin";
                                     eventLog[_configEventLogRelatedTableName] = entity.LogicalName;
-                                    eventLog[_configEventLogRelatedUniqueId] = entity.Id.ToString();                                   
+                                    eventLog[_configEventLogRelatedUniqueId] = entity.Id.ToString();
                                     eventLog[_configEventLogRelatedAutoNumber] = autoNumber;
                                     //eventLog[_configEventLogName] = string.Format("{0} | {1} | {2}", _eventTypeText, autoNumber, createdOn.ToString("yyyyMMddmmss"));
 
                                     service.Create(eventLog);
 
                                     tracer.Trace("Logging error in Error Log table");
-                                    
+
                                     entity.Attributes[_configLongitude] = null;
                                     entity.Attributes[_configLatitude] = null;
                                     entity.Attributes[_configGeocodeStatus] = errorMessage;
                                     entity.Attributes[_configGeocodeDate] = null;
 
                                     tracer.Trace("Writing inner error completed from Exception");
-                                }                                
+                                }
+                                //////////////////////////////////////////
+                                /// end logging error
                             }//no address
                             else
                             {
@@ -395,7 +438,7 @@ namespace HHS.Geocoding
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 tracer.Trace("Writing outer error message from Exception");
 
@@ -453,7 +496,7 @@ namespace HHS.Geocoding
             {
                 string mapUri = string.Format("{0}?q={1}&key={2}", uri, address, mapKey);
                 HttpWebRequest request = (HttpWebRequest)WebRequest.Create(mapUri);
-                
+
                 using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
                 using (Stream stream = response.GetResponseStream())
                 using (StreamReader reader = new StreamReader(stream))
@@ -461,7 +504,7 @@ namespace HHS.Geocoding
                     return reader.ReadToEnd();
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 return "ERROR: " + ex.Message;
             }
@@ -474,7 +517,7 @@ namespace HHS.Geocoding
         /// <typeparam name="T"></typeparam>
         /// <param name="json"></param>
         /// <returns></returns>
-                      
+
         public T Deserialise<T>(string json)
         {
             DataContractJsonSerializer deserializer = new DataContractJsonSerializer(typeof(T));
@@ -564,7 +607,7 @@ namespace HHS.Geocoding
         private bool isThisCountryNorthAmerica(string country)
         {
             var countries = new List<string> { "us", "usa", "us of a", "united states", "united states of america", "canada", "ca", "can" };
-            
+
             bool contains = countries.Contains(country.ToLower(), StringComparer.OrdinalIgnoreCase);
 
             if (contains)
