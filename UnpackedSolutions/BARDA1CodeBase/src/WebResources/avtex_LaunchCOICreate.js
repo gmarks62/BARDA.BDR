@@ -167,7 +167,7 @@ function VerifyUsersTeamMembership(formContext) {
     memberIfPopulated = associatedTeams.filter(function (value) { return value == recordTeamOwnner });
     if (memberIfPopulated.length > 0) {
         parentXrmPage.getControl("avtex_assignabstracttome").setDisabled(false);
-    }
+    } 
 }
 
 function FetchUserTeamMembership(userId) {
