@@ -18,6 +18,15 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_119c2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -736,7 +745,7 @@
         },
         "Create_base_folder_-_Dynamics": {
           "runAfter": {
-            "Initialize_variable:_Folder_List": [
+            "Scope_-_Dynamics_Document_Location": [
               "Succeeded"
             ]
           },
@@ -1725,7 +1734,7 @@
         },
         "Initialize_variable:_ViewId": {
           "runAfter": {
-            "Get_SharepointSite": [
+            "Initialize_variable_-_Contract_Document_Location": [
               "Succeeded"
             ]
           },
@@ -1829,6 +1838,165 @@
               }
             ]
           }
+        },
+        "Initialize_variable_-_Contract_Document_Location": {
+          "runAfter": {
+            "Get_SharepointSite": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ce9bb887-42cc-47be-a690-b9daf8e5a010"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Contract Document Location",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Scope_-_Dynamics_Document_Location": {
+          "actions": {
+            "List_rows_-_Document_Location_(Contract)": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "d9585c07-7cce-43d1-a96f-14203f71a4e2"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sharepointdocumentlocations",
+                  "$select": "sharepointdocumentlocationid",
+                  "$filter": "relativeurl eq 'avtex_contract'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Set_variable_-_Contract_Document_Location": {
+              "runAfter": {
+                "List_rows_-_Document_Location_(Contract)": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "168dfd3d-ccd5-4864-8218-f23e494e2a10"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Contract Document Location",
+                "value": "@{outputs('List_rows_-_Document_Location_(Contract)')?['body/value'][0]['sharepointdocumentlocationid']}"
+              }
+            },
+            "List_rows_-_Document_Location_(record)": {
+              "runAfter": {
+                "Set_variable_-_Contract_Document_Location": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7a4c0f6e-4974-4fa9-9d71-a1e2516903dd"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sharepointdocumentlocations",
+                  "$select": "sharepointdocumentlocationid",
+                  "$filter": "relativeurl eq '@{triggerOutputs()?['body/avtex_name']}-@{toUpper(replace(triggerOutputs()?['body/avtex_contractid'], '-', ''))}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Condition_2": {
+              "actions": {
+                "Add_a_new_row_-_Document_Location": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "b9aaab0d-1132-46de-8f78-f9015fff0d84"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "sharepointdocumentlocations",
+                      "item/name": "Documents on Default Site 1",
+                      "item/servicetype": 0,
+                      "item/locationtype": 0,
+                      "item/parentsiteorlocation_sharepointdocumentlocation@odata.bind": "sharepointdocumentlocations(@{variables('Contract Document Location')})",
+                      "item/relativeurl": "@{triggerOutputs()?['body/avtex_name']}_@{toUpper(replace(triggerOutputs()?['body/avtex_contractid'], '-', ''))}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Relate_rows": {
+                  "runAfter": {
+                    "Add_a_new_row_-_Document_Location": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "170f7c15-8917-4687-abff-5fc202fe557f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "AssociateEntities",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_contracts",
+                      "recordId": "@triggerOutputs()?['body/avtex_contractid']",
+                      "associationEntityRelationship": "avtex_contract_SharePointDocumentLocations",
+                      "item/@odata.id": "@outputs('Add_a_new_row_-_Document_Location')?['body/@odata.id']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Document_Location_(record)": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@length(outputs('List_rows_-_Document_Location_(record)')?['body/value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "96f4a548-cd77-44e9-8035-5ae42b48270e"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Folder_List": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9c584889-7252-4a98-b5e4-a831bad2a3f1"
+          },
+          "type": "Scope"
         }
       },
       "outputs": {}
