@@ -87,6 +87,7 @@ $(document).ready(function () {
 	$("input[name='overwrite']").attr("checked", false);
 	$("input[name='overwrite']").closest(".form-group").hide();
     
+    refreshDocumentLocation(recParamVar);
 
 });
 //Main Loading
@@ -933,7 +934,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
     }
 }
 

@@ -46,6 +46,8 @@ $(document).ready(function () {
             //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
             window.location.replace("https://" + window.location.hostname + "/baa");//rec="+'{{request.params.rec}}');
         }
+
+        refreshDocumentLocation(recParamVar);
     }
 
     $("li.active").text(pageTitle);
