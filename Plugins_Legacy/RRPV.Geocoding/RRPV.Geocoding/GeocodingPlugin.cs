@@ -176,8 +176,11 @@ namespace RRPV.Geocoding
 
                                             if (Coordinates != null)
                                             {
-                                                entity.Attributes["address1_longitude"] = Coordinates[0];
-                                                entity.Attributes["address1_latitude"] = Coordinates[1];
+                                                double dblLong = Coordinates[1];
+                                                double dblLat = Coordinates[0];
+
+                                                entity.Attributes["address1_longitude"] = dblLong;
+                                                entity.Attributes["address1_latitude"] = dblLat;
 
                                                 if (Resource.Address != null)
                                                 {
@@ -221,7 +224,7 @@ namespace RRPV.Geocoding
                                     switch (entity.LogicalName)
                                     {
                                         case "account":
-                                            errorLog["rrpv_organization"] = entity.ToEntityReference();
+                                            errorLog["rrpv_accountid"] = entity.ToEntityReference();
                                             break;
 
                                         case "contact":
