@@ -1,0 +1,81 @@
+parameters:
+  - name: SolutionName
+    displayName: Solution Name
+    type: string
+    default: SprintNumber_DevName_TicketNumber
+  - name: BranchName
+    displayName: BranchName
+    default: Development
+    type: string
+  - name: CheckInExistingBranch
+    displayName: Use Existing Branch?
+    type: boolean
+    default: true
+
+resources:
+ repositories:
+   - repository: self
+     ref: refs/heads/Development
+
+steps:
+- task: CmdLine@2
+  displayName: Check-In Exisiting 
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git config user.email "noreply@build.avtex.com"
+      git config user.name "Azure DevOps Build Agent"
+      git fetch
+      git checkout ${{ parameters.BranchName }} 
+  condition: eq('${{ parameters.CheckInExistingBranch }}', 'true')
+
+- task: PowerPlatformToolInstaller@2
+  displayName: 'Power Platform Tool Installer'
+
+- task: PowerPlatformExportSolution@2
+  displayName: 'Power Platform Export Solution - ${{ parameters.SolutionName }}'
+  inputs:
+    authenticationType: PowerPlatformSPN
+    PowerPlatformSPN: $(SourcePowerPlatformSPN)
+    SolutionName: ${{ parameters.SolutionName }}
+    SolutionOutputFile: Solutions/$(SourcePowerPlatformSPN)/${{ parameters.SolutionName }}.zip
+    Managed: false
+
+- task: PowerPlatformUnpackSolution@2
+  displayName: 'Unpack solution - ${{ parameters.SolutionName }}'
+  inputs:
+    SolutionInputFile: Solutions/$(SourcePowerPlatformSPN)/${{ parameters.SolutionName }}.zip
+    SolutionTargetFolder: UnpackedSolutions/$(SourcePowerPlatformSPN)/${{ parameters.SolutionName }}/src
+    SolutionType: Unmanaged
+- task: CmdLine@2
+  displayName: Check-In & Create
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git config user.email "noreply@build.avtex.com"
+      git config user.name "Azure DevOps Build Agent"
+      git fetch
+      git checkout $(Build.SourceBranchName)
+      git checkout -b "${{ parameters.BranchName }}"
+      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.BranchName }}"
+  condition: eq('${{ parameters.CheckInExistingBranch }}', 'false')
+
+- task: CmdLine@2
+  displayName: Commit to git
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git add --all
+      git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
+      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
+
+- task: PowerPlatformImportSolution@2
+  displayName: 'Import Solution - ${{ parameters.SolutionName }}'
+  inputs:
+    authenticationType: PowerPlatformSPN
+    PowerPlatformSPN: $(TargetPowerPlatformSPN)
+    SolutionInputFile: Solutions/$(SourcePowerPlatformSPN)/${{ parameters.SolutionName }}.zip
+    PublishCustomizationChanges: true
+    ConvertToManaged: false
+    ActivatePlugins: true
+    StageAndUpgrade: false
