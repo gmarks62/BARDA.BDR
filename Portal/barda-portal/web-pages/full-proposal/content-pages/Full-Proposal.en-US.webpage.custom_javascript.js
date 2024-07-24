@@ -422,7 +422,7 @@ if (currentStage == "3") {
     var abstractHeaderTxt = "";
     $("table[data-name='Step3_PageHeader']").html(abstractHeaderTxt);
     $("table[data-name='Step3_PageHeader']").addClass("pageHeader");
-    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
+    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=1200,height=800'); return false;\">Add Technical POC</a>");
     
     setCurrencyField("avtex_amountrequestedfromdrive");
     setCurrencyField("avtex_costshareamount");

@@ -5,10 +5,10 @@ $(document).ready(function () {
     if ($("#avtex_proposaltype").val() == "857220003") {
         pagetitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
 
-        $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
-        docTitle += ("</div></br>");
-        $('table[data-name="document_templates"]').before(docTitle);
+        //$('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
+        //var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
+        //docTitle += ("</div></br>");
+        //$('table[data-name="document_templates"]').before(docTitle);
 
 
         if ($("#avtex_submissionstatus").val() == "4") { //Rejected, show clone button
@@ -196,6 +196,9 @@ function successDialog(message, id, action) {
 };
 
 function proposaleDialog() {
+    debugger;
+    $("#btnProposal").attr("disabled", "disabled");
+
     if ($("#avtex_primarycontact").val() == userIdVar) {
         createFullProposal(userIdVar);
     }
