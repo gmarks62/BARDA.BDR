@@ -1,0 +1,342 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser1"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        },
+        "Constant_SharePointFolder_PortalTechWatchSubmission (avtex_Constant_SharePointFolder_PortalTechWatchSubmission)": {
+          "defaultValue": "Portal TechWatch Request",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_Constant_SharePointFolder_PortalTechWatchSubmission",
+            "description": "Portal TechWatch Request"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_file_is_created_or_modified_(properties_only)": {
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "01942359-dffb-435e-88cd-dea3b935d30f"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline_1",
+              "operationId": "GetOnUpdatedFileItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "@parameters('Constant_SharePointFolder_PortalTechWatchSubmission (avtex_Constant_SharePointFolder_PortalTechWatchSubmission)')",
+              "folderPath": "/avtex_portaltechwatchrequest"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Condition": {
+          "actions": {
+            "Condition_2": {
+              "actions": {
+                "Apply_to_each": {
+                  "foreach": "@outputs('Fetch_TW_Submission')?['body/value']",
+                  "actions": {
+                    "Copy_file": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "b2bc5258-b7af-4f5c-9292-6305f994fa77"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline_1",
+                          "operationId": "CopyFileAsync",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
+                        "parameters": {
+                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/sourceFileId": "@triggerOutputs()?['body/{Identifier}']",
+                          "parameters/destinationDataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/destinationFolderPath": "@concat('/avtex_techwatchsubmission/',items('Apply_to_each')?['avtex_name'],'_',toUpper(replace(items('Apply_to_each')?['avtex_techwatchsubmissionid'], '-', '')))",
+                          "parameters/nameConflictBehavior": 1
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "e9e405e0-9e34-48ae-96b2-680be7a5b024"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "Fetch_TW_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('Fetch_TW_Submission')?['body/value'])",
+                  false
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "005a3d67-e9be-4482-980c-c7a82bd600b3"
+              },
+              "type": "If"
+            },
+            "Set_variable:_TargetPath": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "8bd5cdb1-8367-40ea-bb90-c2a38fa5828f"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "TargetPath",
+                "value": "@triggerOutputs()?['body/{Path}']"
+              }
+            },
+            "Fetch_TW_Submission": {
+              "runAfter": {
+                "Set_variable:_GuidID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ebd54d97-d48c-440c-95e7-0697c6532015"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_techwatchsubmissions",
+                  "$select": "avtex_techwatchsubmissionid,avtex_name",
+                  "$filter": "_avtex_portaltechwatchrequest_value eq '@{variables('GuidID')}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Set_variable:_FullPath": {
+              "runAfter": {
+                "Set_variable:_TargetPath": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "aad39bfd-5c4f-47f5-b905-b84b4729100c"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "FullPath",
+                "value": "@{split(variables('TargetPath'),'/')[1]}"
+              }
+            },
+            "Set_variable:_LastUnderscore": {
+              "runAfter": {
+                "Set_variable:_FullPath": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "877bd4b9-cb63-4269-ae93-a9c9db1991ea"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "LastUnderscore",
+                "value": "@add(lastIndexOf(variables('FullPath'),'_'),1)"
+              }
+            },
+            "Set_variable:_TargetId": {
+              "runAfter": {
+                "Set_variable:_LastUnderscore": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8c587c99-25a2-431a-976a-b99db4d70e3b"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "TargetId",
+                "value": "@{substring(variables('FullPath'),variables('LastUnderscore'))}"
+              }
+            },
+            "Set_variable:_GuidID": {
+              "runAfter": {
+                "Set_variable:_TargetId": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4b6f99bb-f76a-4fba-aca8-065f12a0b6de"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "GuidID",
+                "value": "@{concat(substring(variables('TargetId'),0,8),'-',substring(variables('TargetId'),8,4),'-',substring(variables('TargetId'),12,4),'-',substring(variables('TargetId'),16,4),'-',substring(variables('TargetId'),20))}"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_GuidID": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "contains": [
+              "@triggerOutputs()?['body/{FilenameWithExtension}']",
+              "."
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c100d0d7-d183-4605-b70b-d69dcfcc31fd"
+          },
+          "type": "If"
+        },
+        "Initialize_variable:_TargetPath": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "78c905e3-c16a-4a12-860d-55628fc5fc13"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "TargetPath",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_TargetId": {
+          "runAfter": {
+            "Initialize_variable:_LastUnderscore": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "21244469-509f-4e54-8b89-22047aff96dc"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "TargetId",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_GuidID": {
+          "runAfter": {
+            "Initialize_variable:_TargetId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dd73ef06-5d57-473b-aa78-deebb5426ca6"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "GuidID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_FullPath": {
+          "runAfter": {
+            "Initialize_variable:_TargetPath": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "326fa5aa-a5a7-4258-b9d1-e22fe2fddd17"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FullPath",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_LastUnderscore": {
+          "runAfter": {
+            "Initialize_variable:_FullPath": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "86fa0ed6-5939-49aa-95ac-967562d5cc58"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "LastUnderscore",
+                "type": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,242 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "95ee7118-238f-4432-b8cb-f306ad777833"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          },
+          "description": "ATTENTION: Make sure that the ProductLot plugin is disabled BEFORE running this flow."
+        }
+      },
+      "actions": {
+        "List_rows:_Lots_(No_Shipments)": {
+          "runAfter": {
+            "Initialize_variable:_ProductLotArray": [
+              "Succeeded"
+            ]
+          },
+          "limit": {
+            "timeout": "P1D"
+          },
+          "metadata": {
+            "operationMetadataId": "f207db0d-761c-41f6-adfa-7d01b33af0bb"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_productlotreviews",
+              "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"true\">\n  <entity name=\"avtex_productlotreview\">\n    <attribute name=\"avtex_productlotreviewid\" />\n    <attribute name=\"avtex_treatmentcoursesinlot\" />\n    <attribute name=\"avtex_quantityinlot\" />\n    <attribute name=\"avtex_dosesinlot\" />\n    <attribute name=\"avtex_quantityreallocated\" />\n    <attribute name=\"avtex_quantityshipped\" />\n    <link-entity name=\"avtex_productlotshipment\" from=\"avtex_productlot\" to=\"avtex_productlotreviewid\" link-type=\"outer\" alias=\"ao\" />\n    <filter type=\"and\">\n      <condition entityname=\"ao\" attribute=\"avtex_productlot\" operator=\"null\" />\n    </filter>\n  </entity>\n</fetch>"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 5000
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Lots_(No_Shipments)')?['body/value']",
+          "actions": {
+            "Perform_a_bound_action": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "757ac956-331c-4409-8fbd-c0d419dee9ac"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformBoundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotreviews",
+                  "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotLaunchLotRecalculationReallocationSummary",
+                  "recordId": "@items('Apply_to_each')?['avtex_productlotreviewid']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Append_to_array_variable": {
+              "runAfter": {
+                "Perform_a_bound_action": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4f37ce49-fa24-46bd-b112-812021906680"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "ProductLotArray",
+                "value": "@items('Apply_to_each')?['avtex_productlotreviewid']"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Lots_(No_Shipments)": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2ba861e8-2490-48f9-9ed9-51881f495683"
+          },
+          "type": "Foreach"
+        },
+        "List_rows:_Lots_(No_Reallocations)": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "limit": {
+            "timeout": "P1D"
+          },
+          "metadata": {
+            "operationMetadataId": "f207db0d-761c-41f6-adfa-7d01b33af0bb"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_productlotreviews",
+              "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"true\">\n  <entity name=\"avtex_productlotreview\">\n    <attribute name=\"avtex_productlotreviewid\" />\n    <attribute name=\"avtex_treatmentcoursesinlot\" />\n    <attribute name=\"avtex_quantityinlot\" />\n    <attribute name=\"avtex_dosesinlot\" />\n    <attribute name=\"avtex_quantityreallocated\" />\n    <attribute name=\"avtex_quantityshipped\" />\n    <link-entity name=\"avtex_productlotreallocation\" from=\"avtex_productlot\" to=\"avtex_productlotreviewid\" link-type=\"outer\" alias=\"al\" />\n    <filter type=\"and\">\n      <condition entityname=\"al\" attribute=\"avtex_productlot\" operator=\"null\" />\n    </filter>\n  </entity>\n</fetch>"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 5000
+            }
+          }
+        },
+        "Apply_to_each_2": {
+          "foreach": "@outputs('List_rows:_Lots_(No_Reallocations)')?['body/value']",
+          "actions": {
+            "Condition": {
+              "actions": {},
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Perform_a_bound_action_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "9c362789-af6d-4e28-a3b6-6a8aa3c5560f"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "PerformBoundAction",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "avtex_productlotreviews",
+                        "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotLaunchLotRecalculationReallocationSummary",
+                        "recordId": "@items('Apply_to_each_2')?['avtex_productlotreviewid']"
+                      },
+                      "authentication": {
+                        "type": "Raw",
+                        "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@contains(variables('ProductLotArray'),items('Apply_to_each_2')?['avtex_productlotreviewid'])",
+                  true
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "31fe4f45-1f2d-42a9-90cf-9c61ca39f01b"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Lots_(No_Reallocations)": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "19805cab-c110-499d-803a-7fad991eaae9"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable:_ProductLotArray": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b873e9d6-260f-46d1-ba91-80eff0e9acee"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ProductLotArray",
+                "type": "array"
+              }
+            ]
+          },
+          "description": "Store product lots so that they are processed only once"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

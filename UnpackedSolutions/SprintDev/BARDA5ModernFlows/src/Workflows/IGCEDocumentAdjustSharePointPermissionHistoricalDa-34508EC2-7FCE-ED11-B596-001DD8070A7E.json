@@ -1,0 +1,125 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "IGCE Document: Adjust SharePoint Access (URL) (avtex_IGCEDocumentAdjustSharePointAccessURL)": {
+          "defaultValue": "https://prod-23.usgovtexas.logic.azure.us:443/workflows/3ea5a5abc34247a1b40983f1c2a8f5d3/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=QXmluZS3SqY0utpWpJLZV2FI9Sq2kW7FoVK6POqjHIc",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_IGCEDocumentAdjustSharePointAccessURL"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "e7329b57-7bdc-4046-bb63-e3d63444fa05"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          },
+          "description": "Do not call as child flow, timeout issue"
+        }
+      },
+      "actions": {
+        "List_rows:_IGCE_Document": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "d0e9f77a-3c80-489f-96b7-766387cd7997"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_igcedocuments",
+              "$select": "avtex_igcedocumentid",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_IGCE_Document')?['body/value']",
+          "actions": {
+            "HTTP": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "ec9a0e1d-45b7-47ce-b0b2-f5115eb6f75f"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('IGCE Document: Adjust SharePoint Access (URL) (avtex_IGCEDocumentAdjustSharePointAccessURL)')",
+                "body": {
+                  "IGCE Document ID": "@{items('Apply_to_each')?['avtex_igcedocumentid']}"
+                }
+              }
+            },
+            "Delay": {
+              "runAfter": {
+                "HTTP": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f8187b69-7fff-42d1-b511-4b4ec8034e98"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 15,
+                  "unit": "Second"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_IGCE_Document": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bb261564-b9ef-452e-b827-e881d33ec549"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
