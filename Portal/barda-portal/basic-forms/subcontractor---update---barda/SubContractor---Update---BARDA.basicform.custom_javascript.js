@@ -1,11 +1,7 @@
  $(document).ready(function () {
        $("#avtex_name").parents('td').hide();
     markRequiredField("avtex_organization");
-      setTimeout(function(){
-        $("#avtex_organization_select").after("<div id='link_findorg' ><a href=\"#\" onclick=\"window.open('/new-org?stype=BAA&rtype=Submission Team Member','popup','width=1600,height=1480'); return false;\">Add Organization</a></div>");
-        $("#avtex_organization_select").change(onOrganizationChange);
-    }, 400)
-    
+      
       $("#avtex_primesub").change(onPrimeSubChange);
       onPrimeSubChange();
  //  onOrganizationChange();
@@ -15,7 +11,9 @@
  addMaskNumber('avtex_companycostshare');
  });
 
- 
+ function triggerAfterOrgLoad(){
+     $("#avtex_organization_select").change(onOrganizationChange);
+}
 
 function onPrimeSubChange(){
  var PrimeSub = $("#avtex_primesub").val();
@@ -127,23 +125,6 @@ function markNotRequiredField(fieldName) {
       .closest(".control")
       .prev()
       .removeClass("required");
-}
-
-function setOrganization(id, name) {
-    if (name != null){
-        $("#avtex_organization_name").attr("value", name);
-        $("#avtex_name").val(name);
-    }
-    if (id != null){
-        $('#avtex_organization_select').append($('<option>', {
-                value: id,
-                text: name
-            }));
-        $("#avtex_organization_select").val(id);
-        $("#avtex_organization").val(id);
-       
-    }
-    $("#avtex_organization_entityname").attr("value", "account");
 }
 
 var $jscomp=$jscomp||{};$jscomp.scope={};$jscomp.findInternal=function(a,n,f){a instanceof String&&(a=String(a));for(var p=a.length,k=0;k<p;k++){var b=a[k];if(n.call(f,b,k,a))return{i:k,v:b}}return{i:-1,v:void 0}};$jscomp.ASSUME_ES5=!1;$jscomp.ASSUME_NO_NATIVE_MAP=!1;$jscomp.ASSUME_NO_NATIVE_SET=!1;$jscomp.SIMPLE_FROUND_POLYFILL=!1;

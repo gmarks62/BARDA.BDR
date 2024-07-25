@@ -10,8 +10,8 @@ $(document).ready(function () {
     //For any SharePoint Subgrid, remove "New Folder" functionality
     $(".sharepoint-grid").find(".add-folder").hide();
 
-    var actions = $(".entity-action-button").closest(".actions").clone();
-    $(".tab.clearfix").prepend(actions);
+    var actions = $(".actions").clone();
+    $(".tab").prepend(actions);
 
     if(!$("#NextButton").prop('disabled') && $("#NextButton").val() != "Submit")
     {
