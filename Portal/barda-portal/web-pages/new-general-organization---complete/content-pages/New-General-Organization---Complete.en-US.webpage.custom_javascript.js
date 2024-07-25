@@ -26,9 +26,16 @@ $(document).ready(function() {
 
 
     if(getUrlParameter('type') == "behalfof")
-        opener.setBehalfOfOrganization(accountId, orgName);
+    {
+        opener.setBehalfOfOrganization(accountId, orgName, false);
+        opener.setOrganization(accountId,orgName, true);
+    } 
     else
-        opener.setOrganization(accountId,orgName);
+    {
+        opener.setBehalfOfOrganization(accountId, orgName, true);
+        opener.setOrganization(accountId,orgName, false);
+    }
+        
 
     //opener.location.reload();
 
