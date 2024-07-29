@@ -1,0 +1,413 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "709ea46c-ca7d-4410-a1b2-1e64cbb8f288"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_Abstracts": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "771b6656-887b-4869-a612-288de15b3354"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_abstracttechnicalreviews",
+              "$select": "_avtex_submissionid_value,avtex_abstracttechnicalreviewid",
+              "$filter": "(_avtex_organization_value eq null and _avtex_submissionid_value ne null)"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Update_Abstracts": {
+          "foreach": "@outputs('List_Abstracts')?['body/value']",
+          "actions": {
+            "Get_a_row_by_ID": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "76ad0b82-6529-409e-9d89-c260429b53a2"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@items('Update_Abstracts')?['_avtex_submissionid_value']",
+                  "$select": "avtex_submissionid,_avtex_organizationid_value"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Update_a_row": {
+              "runAfter": {
+                "Get_a_row_by_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6de8d022-7529-4884-b308-e19f12e732f4"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_abstracttechnicalreviews",
+                  "recordId": "@items('Update_Abstracts')?['avtex_abstracttechnicalreviewid']",
+                  "item/avtex_Organization@odata.bind": "accounts(@{outputs('Get_a_row_by_ID')?['body/_avtex_organizationid_value']})",
+                  "item/avtex_submissionidtext": "@outputs('Get_a_row_by_ID')?['body/avtex_submissionid']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_Abstracts": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ebc3b8c0-6a88-4944-9844-67920d7bf96d"
+          },
+          "type": "Foreach"
+        },
+        "List_Full_Proposals": {
+          "runAfter": {
+            "Update_Abstracts": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3e80dca2-1964-4645-a8c3-86dab91f57b1"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_fullproposaltechnicalreviews",
+              "$select": "_avtex_submissionid_value,avtex_fullproposaltechnicalreviewid",
+              "$filter": "(_avtex_organization_value eq null and _avtex_submissionid_value ne null)"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Update_Full_Proposals": {
+          "foreach": "@outputs('List_Full_Proposals')?['body/value']",
+          "actions": {
+            "Get_a_Submission_by_ID_": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "47bfa9f7-c68a-4620-b600-cfb67b07ee63"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@items('Update_Full_Proposals')?['_avtex_submissionid_value']",
+                  "$select": "avtex_submissionid,_avtex_organizationid_value"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Update_a_row_2": {
+              "runAfter": {
+                "Get_a_Submission_by_ID_": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0d32a06a-6b84-4123-bdef-75856b1a3496"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fullproposaltechnicalreviews",
+                  "recordId": "@items('Update_Full_Proposals')?['avtex_fullproposaltechnicalreviewid']",
+                  "item/avtex_Organization@odata.bind": "accounts(@{outputs('Get_a_Submission_by_ID_')?['body/_avtex_organizationid_value']})",
+                  "item/avtex_submissionidtext": "@outputs('Get_a_Submission_by_ID_')?['body/avtex_submissionid']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_Full_Proposals": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "19ce54da-9a82-4573-9bb3-c1e17e05ecf0"
+          },
+          "type": "Foreach"
+        },
+        "List_Abstracts_2": {
+          "runAfter": {
+            "Update_Full_Proposals": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "771b6656-887b-4869-a612-288de15b3354"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_abstracttechnicalreviews",
+              "$select": "_avtex_submissionid_value,avtex_abstracttechnicalreviewid",
+              "$filter": "(_avtex_submissionid_value ne null and avtex_submissionidtext eq null)"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Update_Abstracts_2": {
+          "foreach": "@outputs('List_Abstracts_2')?['body/value']",
+          "actions": {
+            "Get_a_row_by_ID_2": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "76ad0b82-6529-409e-9d89-c260429b53a2"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@items('Update_Abstracts_2')?['_avtex_submissionid_value']",
+                  "$select": "avtex_submissionid,_avtex_organizationid_value"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Update_a_row_3": {
+              "runAfter": {
+                "Get_a_row_by_ID_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6de8d022-7529-4884-b308-e19f12e732f4"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_abstracttechnicalreviews",
+                  "recordId": "@items('Update_Abstracts_2')?['avtex_abstracttechnicalreviewid']",
+                  "item/avtex_Organization@odata.bind": "accounts(@{outputs('Get_a_row_by_ID_2')?['body/_avtex_organizationid_value']})",
+                  "item/avtex_submissionidtext": "@outputs('Get_a_row_by_ID_2')?['body/avtex_submissionid']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_Abstracts_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ebc3b8c0-6a88-4944-9844-67920d7bf96d"
+          },
+          "type": "Foreach"
+        },
+        "List_Full_Proposals_2": {
+          "runAfter": {
+            "Update_Abstracts_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3e80dca2-1964-4645-a8c3-86dab91f57b1"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_fullproposaltechnicalreviews",
+              "$select": "_avtex_submissionid_value,avtex_fullproposaltechnicalreviewid",
+              "$filter": "(_avtex_submissionid_value ne null and avtex_submissionidtext eq null)"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Update_Full_Proposals_2": {
+          "foreach": "@outputs('List_Full_Proposals_2')?['body/value']",
+          "actions": {
+            "Get_a_Submission_by_ID__2": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "47bfa9f7-c68a-4620-b600-cfb67b07ee63"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@items('Update_Full_Proposals_2')?['_avtex_submissionid_value']",
+                  "$select": "avtex_submissionid,_avtex_organizationid_value"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Update_a_row_4": {
+              "runAfter": {
+                "Get_a_Submission_by_ID__2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0d32a06a-6b84-4123-bdef-75856b1a3496"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fullproposaltechnicalreviews",
+                  "recordId": "@items('Update_Full_Proposals_2')?['avtex_fullproposaltechnicalreviewid']",
+                  "item/avtex_Organization@odata.bind": "accounts(@{outputs('Get_a_Submission_by_ID__2')?['body/_avtex_organizationid_value']})",
+                  "item/avtex_submissionidtext": "@outputs('Get_a_Submission_by_ID__2')?['body/avtex_submissionid']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_Full_Proposals_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "19ce54da-9a82-4573-9bb3-c1e17e05ecf0"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

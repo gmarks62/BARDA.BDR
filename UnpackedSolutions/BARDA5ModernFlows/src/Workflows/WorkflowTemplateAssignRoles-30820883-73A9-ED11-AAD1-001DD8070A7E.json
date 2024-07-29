@@ -1,0 +1,414 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "a4a4e3cb-8c28-4aae-9461-b79c07fe1a28"
+          },
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "@@odata.context": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "avtex_submissionassignmenttype_m2m_workflowteid": {
+                        "type": "string"
+                      },
+                      "av_workflowtemplateid": {
+                        "type": "string"
+                      },
+                      "av_assignmenttypeid": {
+                        "type": "string"
+                      },
+                      "versionnumber": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "avtex_submissionassignmenttype_m2m_workflowteid",
+                      "av_workflowtemplateid",
+                      "av_assignmenttypeid",
+                      "versionnumber"
+                    ]
+                  }
+                }
+              }
+            },
+            "method": "PUT",
+            "triggerAuthenticationType": "All"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_AssignmentType": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f10c9ab8-6f98-44f8-9e62-f16d5ae3a6fc"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "AssignmentType",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Parse_JSON": {
+          "runAfter": {
+            "Initialize_variable:_domain": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "30081838-c074-4699-90ea-bbd95d7f56d7"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@triggerBody()",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "@@odata.context": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "avtex_submissionassignmenttype_m2m_workflowteid": {
+                        "type": "string"
+                      },
+                      "av_workflowtemplateid": {
+                        "type": "string"
+                      },
+                      "av_assignmenttypeid": {
+                        "type": "string"
+                      },
+                      "versionnumber": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "avtex_submissionassignmenttype_m2m_workflowteid",
+                      "av_workflowtemplateid",
+                      "av_assignmenttypeid",
+                      "versionnumber"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@body('Parse_JSON')?['value']",
+          "actions": {
+            "Set_variable:_AssignmentType": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "5994745e-30f2-435b-ae9a-5e04698e151d"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "AssignmentType",
+                "value": "@items('Apply_to_each')?['av_assignmenttypeid']"
+              }
+            },
+            "Set_variable:_WorkflowTemplate": {
+              "runAfter": {
+                "Set_variable:_AssignmentType": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "63304515-8a87-49bb-ad45-38fe2420bdf0"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "WorkflowTemplate",
+                "value": "@items('Apply_to_each')?['av_workflowtemplateid']"
+              }
+            },
+            "List_rows:_WorkflowTemplates": {
+              "runAfter": {
+                "Set_variable:_WorkflowTemplate": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3c8accc6-acd7-41b3-bf69-4982e3f9cdd8"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowtemplates",
+                  "$select": "av_workflowtemplateid",
+                  "$filter": "av_workflowtemplateid eq '@{variables('WorkflowTemplate')}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Condition": {
+              "actions": {
+                "List_rows:_Submission_Assignment_Types": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "14bd3344-752a-4e36-ae29-c78f753a23ce"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "av_assignmenttypes",
+                      "$select": "av_assignmenttypeid",
+                      "$filter": "av_assignmenttypeid eq '@{variables('AssignmentType')}'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Condition_2": {
+                  "actions": {
+                    "Condition_3": {
+                      "actions": {
+                        "Apply_to_each_2": {
+                          "foreach": "@outputs('List_rows:_Submission_Assignment_Types')?['body/value']",
+                          "actions": {
+                            "Set_variable:_domain": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "87a803aa-2338-49dd-a6fe-89dc5aea99ca"
+                              },
+                              "type": "SetVariable",
+                              "inputs": {
+                                "name": "domain",
+                                "value": "@{uriHost(items('Apply_to_each_2')?['@odata.id'])}"
+                              }
+                            }
+                          },
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "77196134-77af-4eb7-8f1a-f6a06f0ab857"
+                          },
+                          "type": "Foreach"
+                        }
+                      },
+                      "runAfter": {},
+                      "expression": {
+                        "equals": [
+                          "@variables('domain')",
+                          "no value"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "4314fb4b-5a7a-4365-ac6e-ed8f94cfae7c"
+                      },
+                      "type": "If"
+                    },
+                    "Relate_rows": {
+                      "runAfter": {
+                        "Condition_3": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1a2f5ac9-5fed-4f86-a496-6151ee4d8193"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "AssociateEntities",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "av_workflowtemplates",
+                          "recordId": "@variables('WorkflowTemplate')",
+                          "associationEntityRelationship": "avtex_SubmissionAssignmentType_M2M_WorkflowTemp",
+                          "item/@odata.id": "https://@{variables('domain')}/api/data/v9.1/av_assignmenttypes(@{variables('AssignmentType')})"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Submission_Assignment_Types": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {
+                      "Set_variable_Message": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "6273943d-5b7c-4c60-b1bc-e6ce10b8e19d"
+                        },
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Message",
+                          "value": "ATTENTION: At least one disposition did not get all roles."
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "equals": [
+                      "@empty(outputs('List_rows:_Submission_Assignment_Types')?['body/value'])",
+                      false
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a96a5df1-199f-48d1-bfda-edccd515c391"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "List_rows:_WorkflowTemplates": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Set_variable:_Message": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "8037fa75-485b-4523-a2f6-d17adf09450c"
+                    },
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Message",
+                      "value": "ATTENTION: At least one disposition did not get all roles."
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_WorkflowTemplates')?['body/value'])",
+                  false
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a9d285d6-d831-4c4c-b166-e4a7c684d8e8"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Parse_JSON": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7e5527b1-c1f7-4814-8267-0b21f70ec763"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable:_WorkflowTemplate": {
+          "runAfter": {
+            "Initialize_variable:_AssignmentType": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "83c0ef1b-0eae-4499-ac68-8a86dd567e5f"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "WorkflowTemplate",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Message": {
+          "runAfter": {
+            "Initialize_variable:_WorkflowTemplate": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0a01632e-1dcd-4608-87c1-57d9de3d789d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Message",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_domain": {
+          "runAfter": {
+            "Initialize_variable:_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "67ac7f15-0378-4ba0-b118-20bcb71e5b61"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "domain",
+                "type": "string",
+                "value": "no value"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

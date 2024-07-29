@@ -1,0 +1,271 @@
+{
+  "properties": {
+    "connectionReferences": {},
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "02287bc1-d8d9-4e20-b837-cd98e9565892"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "title": "Due Date",
+                  "type": "string",
+                  "format": "date",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter or select a date (YYYY-MM-DD)",
+                  "x-ms-content-hint": "DATE"
+                },
+                "number": {
+                  "title": "Business Days Prior",
+                  "type": "number",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter a number",
+                  "x-ms-content-hint": "NUMBER"
+                }
+              },
+              "required": [
+                "date",
+                "number"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Return_Date": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "a5b0f79e-2bb5-4105-98f7-ca287c77af52"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Return Date",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Iteration": {
+          "runAfter": {
+            "Initialize_variable:_Return_Date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4d2554d5-8917-4044-8349-a99bd194b9d9"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Iteration",
+                "type": "integer"
+              }
+            ]
+          }
+        },
+        "Do_until": {
+          "actions": {
+            "Increment_variable:_Iteration": {
+              "runAfter": {
+                "Have_we_reached_our_count": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "89c5d1d2-72a3-40ef-bf83-8dd1902fd830"
+              },
+              "type": "IncrementVariable",
+              "inputs": {
+                "name": "Iteration",
+                "value": 1
+              }
+            },
+            "Set_variable:_Temp_Date": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "09511793-8bcc-4a1e-bafa-4bac2602ff47"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Temp Date",
+                "value": "@{addDays(triggerBody()['date'],sub(0, variables('Iteration')))}"
+              }
+            },
+            "Is_Date_not_a_weekend": {
+              "actions": {
+                "Increment_variable:_Counter": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "34a45b0c-dc85-4308-80ea-f2e2c6bafcbd"
+                  },
+                  "type": "IncrementVariable",
+                  "inputs": {
+                    "name": "Counter",
+                    "value": 1
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable:_Temp_Date": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@dayOfWeek(formatDateTime(variables('Temp Date'),'MM/dd/yyyy'))",
+                        6
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "equals": [
+                        "@dayOfWeek(formatDateTime(variables('Temp Date'),'MM/dd/yyyy'))",
+                        0
+                      ]
+                    }
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "30b08050-25fd-480f-a85c-3bb5fbf7e800"
+              },
+              "type": "If"
+            },
+            "Have_we_reached_our_count": {
+              "actions": {
+                "Set_variable:_Return_Date": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c255742a-acbd-4599-b7cf-d710bf1b1177"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Return Date",
+                    "value": "@{formatDateTime(variables('Temp Date'),'MM/dd/yyyy')}"
+                  }
+                }
+              },
+              "runAfter": {
+                "Is_Date_not_a_weekend": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@variables('Counter')",
+                      "@triggerBody()['number']"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@empty(variables('Return Date'))",
+                      "@true"
+                    ]
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a66e5762-b94d-4bbf-a884-90925bd33b88"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Counter": [
+              "Succeeded"
+            ]
+          },
+          "expression": "@greaterOrEquals(variables('Counter'), mul(triggerBody()['number'], 2))",
+          "limit": {
+            "count": 60,
+            "timeout": "PT1H"
+          },
+          "metadata": {
+            "operationMetadataId": "9ff0daa6-7ed2-4db1-aec2-2b1cd1d74297"
+          },
+          "type": "Until"
+        },
+        "Initialize_variable:_Temp_Date": {
+          "runAfter": {
+            "Initialize_variable:_Iteration": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7851706a-c5d3-4457-9355-a871ffaf5dd6"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Temp Date",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Counter": {
+          "runAfter": {
+            "Initialize_variable:_Temp_Date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dcc876e2-2572-4acc-9a10-389a0e7bce95"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Counter",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Response": {
+          "runAfter": {
+            "Do_until": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1b2ae761-24c3-43a8-9eb2-3a9167935885"
+          },
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "body": "@variables('Return Date')"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
