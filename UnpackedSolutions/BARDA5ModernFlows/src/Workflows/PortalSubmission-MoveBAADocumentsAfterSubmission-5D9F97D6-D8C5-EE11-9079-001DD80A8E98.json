@@ -85,47 +85,9 @@
                 "value": "@{replace(replace(triggerOutputs()?['body/{Path}'], 'avtex_portalsubmission/', ''), '/', '')}"
               }
             },
-            "Set_Portal_Submission_ID": {
-              "runAfter": {
-                "Set_Portal_Submission_Folder_Guid": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "854b06c9-4986-4d54-a392-a7387b398896"
-              },
-              "type": "SetVariable",
-              "inputs": {
-                "name": "Portal Submission ID",
-                "value": "@{concat(substring(variables('Portal Submission Folder Guid'),0,8),'-',substring(variables('Portal Submission Folder Guid'),8,4),'-',substring(variables('Portal Submission Folder Guid'),12,4),'-',substring(variables('Portal Submission Folder Guid'),16,4),'-',substring(variables('Portal Submission Folder Guid'),20,12),'')}"
-              }
-            },
-            "Get_Portal_Submission": {
-              "runAfter": {
-                "Set_Portal_Submission_ID": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "dc1e1f8a-78be-4745-a07b-a3e15eb479dc"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_2",
-                  "operationId": "GetItem",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_portalsubmissions",
-                  "recordId": "@variables('Portal Submission ID')"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
             "Get_Submission": {
               "runAfter": {
-                "Get_Portal_Submission": [
+                "Pause_until_portal_submission_has_a_submission": [
                   "Succeeded"
                 ]
               },
@@ -141,7 +103,7 @@
                 },
                 "parameters": {
                   "entityName": "av_submissions",
-                  "recordId": "@outputs('Get_Portal_Submission')?['body/_avtex_submission_value']"
+                  "recordId": "@variables('Submission ID')"
                 },
                 "authentication": "@parameters('$authentication')"
               }
@@ -1557,6 +1519,90 @@
                 "name": "Portal Submission Folder Guid",
                 "value": "@{last(split(variables('Portal Submission Folder'), '_'))}"
               }
+            },
+            "Pause_until_portal_submission_has_a_submission": {
+              "actions": {
+                "Delay": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "f9af26e7-1f55-48da-8c5e-7cd5d779cc42"
+                  },
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 2,
+                      "unit": "Minute"
+                    }
+                  }
+                },
+                "Set_Submission_ID": {
+                  "runAfter": {
+                    "Get_Portal_Submission": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "94eaac29-df7d-42f0-84ee-01e2f3ef5432"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Submission ID",
+                    "value": "@{outputs('Get_Portal_Submission')?['body/_avtex_submission_value']}"
+                  }
+                },
+                "Get_Portal_Submission": {
+                  "runAfter": {
+                    "Delay": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "dc1e1f8a-78be-4745-a07b-a3e15eb479dc"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_2",
+                      "operationId": "GetItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_portalsubmissions",
+                      "recordId": "@variables('Portal Submission ID')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_Portal_Submission_ID": [
+                  "Succeeded"
+                ]
+              },
+              "expression": "@not(equals(variables('Submission ID'), null))",
+              "limit": {
+                "count": 60,
+                "timeout": "PT1H"
+              },
+              "metadata": {
+                "operationMetadataId": "47d3ab52-5701-4a96-af57-762524efa270"
+              },
+              "type": "Until"
+            },
+            "Set_Portal_Submission_ID": {
+              "runAfter": {
+                "Set_Portal_Submission_Folder_Guid": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "854b06c9-4986-4d54-a392-a7387b398896"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Portal Submission ID",
+                "value": "@{concat(substring(variables('Portal Submission Folder Guid'),0,8),'-',substring(variables('Portal Submission Folder Guid'),8,4),'-',substring(variables('Portal Submission Folder Guid'),12,4),'-',substring(variables('Portal Submission Folder Guid'),16,4),'-',substring(variables('Portal Submission Folder Guid'),20,12),'')}"
+              }
             }
           },
           "runAfter": {
@@ -1767,7 +1813,7 @@
         },
         "Init_site": {
           "runAfter": {
-            "Init_Portal_Submission_ID": [
+            "Init_Submission_ID": [
               "Succeeded"
             ]
           },
@@ -1844,6 +1890,25 @@
             "variables": [
               {
                 "name": "Portal Submission Folder Guid",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Init_Submission_ID": {
+          "runAfter": {
+            "Init_Portal_Submission_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "84f4c718-502b-4bc7-b8fe-68d49652d776"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission ID",
                 "type": "string"
               }
             ]
