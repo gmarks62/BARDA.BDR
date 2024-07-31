@@ -36,9 +36,9 @@ namespace FOIATaskCreation_CO_COR_Research
                 List<Entity> associatedCOR = FetchMultipleRecords("avtex_foiarequest_nn_systemuser_cor", filterCOR, new ColumnSet(new string[] { "systemuserid" }), service);
                 tracer.Trace("About to create");
                 // generate CO Research Tasks
-                foreach(Entity singleCO in associatedCO)
+                foreach (Entity singleCO in associatedCO)
                 {
-                    CreateFOIATask(parentRequest, requestType, "CO/COR Research", "CO",new EntityReference() { LogicalName = "systemuser", Id = singleCO.GetAttributeValue<Guid>("systemuserid") }, new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId }, service);
+                    CreateFOIATask(parentRequest, requestType, "CO/COR Research", "CO", new EntityReference() { LogicalName = "systemuser", Id = singleCO.GetAttributeValue<Guid>("systemuserid") }, new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId }, service);
                 }
                 tracer.Trace("{0} CO Research tasks created", associatedCO.Count);
                 // generate COR Research Tasks
