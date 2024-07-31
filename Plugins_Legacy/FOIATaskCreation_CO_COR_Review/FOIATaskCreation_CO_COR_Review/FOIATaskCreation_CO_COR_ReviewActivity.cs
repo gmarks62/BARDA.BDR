@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 using Microsoft.Xrm.Sdk.Workflow;
 using System;
@@ -20,7 +21,7 @@ namespace FOIATaskCreation_CO_COR_Review
 
             try
             {
-                tracer.Trace("CO/COR Review taks Creation starts");
+                tracer.Trace("CO/COR Review task Creation starts");
                 // fetch parent FOIA Request
                 Entity parentRequest = service.Retrieve(context.PrimaryEntityName, context.PrimaryEntityId, new ColumnSet(new string[] { "avtex_osnumber", "avtex_requesttasktype", "avtex_subject" }));
                 // fetch request type
@@ -93,6 +94,13 @@ namespace FOIATaskCreation_CO_COR_Review
             newTask["subject"] = string.Format("{0} - FOIA Request - {1}", stage, foiaRequest.GetAttributeValue<string>("avtex_subject"));
             newTask["ownerid"] = userReference;
             newTask["regardingobjectid"] = requestReference;
+
+            //User Story #8550 - GLM - 07/09/2024
+            int taskTypeValue = getOptionSetValue("avtex_foiatask", "avtex_foiatasktype", "CO/COR Review Task", service);
+            OptionSetValue osvTaskType = new OptionSetValue(taskTypeValue);
+            newTask["avtex_foiatasktype"] = osvTaskType;
+            //end user story 8550
+
             // save
             service.Create(newTask);
         }
@@ -152,6 +160,33 @@ namespace FOIATaskCreation_CO_COR_Review
                 }
             }
             return processedDate;
+        }
+
+        private int getOptionSetValue(string entityName, string attributeName, string optionsetText, IOrganizationService service)
+        {
+            int optionSetValue = 0;
+            RetrieveAttributeRequest retrieveAttributeRequest = new RetrieveAttributeRequest();
+            retrieveAttributeRequest.EntityLogicalName = entityName;
+            retrieveAttributeRequest.LogicalName = attributeName;
+            retrieveAttributeRequest.RetrieveAsIfPublished = true;
+
+            RetrieveAttributeResponse retrieveAttributeResponse =
+              (RetrieveAttributeResponse)service.Execute(retrieveAttributeRequest);
+            PicklistAttributeMetadata picklistAttributeMetadata =
+              (PicklistAttributeMetadata)retrieveAttributeResponse.AttributeMetadata;
+
+            OptionSetMetadata optionsetMetadata = picklistAttributeMetadata.OptionSet;
+
+            foreach (OptionMetadata optionMetadata in optionsetMetadata.Options)
+            {
+                if (optionMetadata.Label.UserLocalizedLabel.Label.ToLower() == optionsetText.ToLower())
+                {
+                    optionSetValue = optionMetadata.Value.Value;
+                    return optionSetValue;
+                }
+
+            }
+            return optionSetValue;
         }
         #endregion
     }
