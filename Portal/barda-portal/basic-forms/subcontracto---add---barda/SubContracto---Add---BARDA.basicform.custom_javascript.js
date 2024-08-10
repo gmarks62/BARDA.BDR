@@ -1,14 +1,9 @@
 $(document).ready(function () {
     $("#avtex_name").parents('td').hide();
     markRequiredField("avtex_organization");
-    //$("#avtex_organization").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
-    setTimeout(function(){
-        setAddOrgLink();
-        $("#avtex_organization_select").change(onOrganizationChange);
-    }, 400)
-    
+    $("#avtex_organization").after("<div id='link_findorg' ><a href='#' onclick='findOrg();' >Find Organization</a></div>");
     /*   $("#link_findorg").after("<div id='linke_neworg' ><a href='#' onclick='newOrg();' >Add New Organization</a></div>");*/
-    
+    $("#avtex_organization").change(onOrganizationChange);
     var subcontractorOrg = localStorage.getItem('subcontractorOrg');
     $("#avtex_primesub").change(onPrimeSubChange);
     if (subcontractorOrg != null && subcontractorOrg.length > 10) {
@@ -38,16 +33,6 @@ $(document).ready(function () {
 
 });
 
-function setAddOrgLink(){
-    $("#link_findorg").remove();
-
-    let relationshipType = "Submission Subcontractor";
-    if($( "#avtex_primesub option:selected" ).text() == "Prime")
-        relationshipType = "Submission Prime";
-
-    $("#avtex_organization_select").after("<div id='link_findorg' ><a href=\"#\" onclick=\"window.open('/new-org?stype=BAA&rtype=" + relationshipType + "','popup','width=1600,height=1480'); return false;\">Add Organization</a></div>");
-
-}
 
 
 function findOrg() {
@@ -71,9 +56,9 @@ function getUrlParameter(sParam) {
     }
 
 function onOrganizationChange() {
-    var orgId = $("#avtex_organization_select").val();
+    var orgId = $("#avtex_organization").val();
     if (orgId != "") {
-        $("#avtex_name").val($("#avtex_organization_select option:selected").text());
+        $("#avtex_name").val($("#avtex_organization option:selected").text());
     }
     else {
         $("#avtex_name").val('');
@@ -81,7 +66,6 @@ function onOrganizationChange() {
 }
 
 function onPrimeSubChange() {
-    setAddOrgLink();
     var PrimeSub = $("#avtex_primesub").val();
     if (PrimeSub == "857220001") {
         makeRequired("avtex_scopeofwork");
@@ -105,23 +89,6 @@ function setCurrencyField(fieldName) {
         $(name).parent().addClass('input-group');
         $(name).before('<span class="input-group-addon">US$</span>');
     }
-}
-
-function setOrganization(id, name) {
-    if (name != null){
-        $("#avtex_organization_name").attr("value", name);
-        $("#avtex_name").val(name);
-    }
-    if (id != null){
-        $('#avtex_organization_select').append($('<option>', {
-                value: id,
-                text: name
-            }));
-        $("#avtex_organization_select").val(id);
-        $("#avtex_organization").val(id);
-       
-    }
-    $("#avtex_organization_entityname").attr("value", "account");
 }
 
 {% include "BasicForms-RequiredField-Functions" %}

@@ -10,7 +10,7 @@ var indicationRequiredFields = [
 $(document).ready(function () {
 
 //MCM links
-//$('#TechWatch_Product_ThreatAreas').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/Request-BARDA-TechWatch-Meeting#twevaluation' id='trl_link' target='popup'>Active BARDA TechWatch Evaluation Areas</a>");
+$('#TechWatch_Product_ThreatAreas').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/Request-BARDA-TechWatch-Meeting#twevaluation' id='trl_link' target='popup'>Active BARDA TechWatch Evaluation Areas</a>");
 
 
     

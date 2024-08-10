@@ -33,7 +33,7 @@ function callSharePointUpdateFlow(url,dataRequest)
 function refreshDocumentLocation(recordId){
     webapi.safeAjax({
         type: "GET",
-        url: "/_api/sharepointdocumentlocations?$filter=_regardingobjectid_value eq '" + recordId + "' and name ne '" + Date.now() + "'&$select=sharepointdocumentlocationid",
+        url: "/_api/sharepointdocumentlocations?$filter=_regardingobjectid_value%20eq%20%27" + recordId + "%27&$select=sharepointdocumentlocationid",
         contentType: "application/json",
         success: function (res) {
             if(res.value.length > 0)

@@ -10,8 +10,8 @@ $(document).ready(function () {
     //For any SharePoint Subgrid, remove "New Folder" functionality
     $(".sharepoint-grid").find(".add-folder").hide();
 
-    var actions = $(".entity-action-button").closest(".actions").clone();
-    $(".tab.clearfix").prepend(actions);
+    var actions = $(".actions").clone();
+    $(".tab").prepend(actions);
 
     if(!$("#NextButton").prop('disabled') && $("#NextButton").val() != "Submit")
     {
@@ -92,55 +92,37 @@ function removeRequiredValidator(fieldName) {
 }
 
 //ABOUT
-function setOrganization(id, name, onlyAddOption) {
-    $('#avtex_organization_select').append($('<option>', {
+function setOrganization(id, name) {
+    if (name != null){
+        $("#avtex_organization_name").attr("value", name);
+    }
+    if (id != null){
+        $('#avtex_organization_select').append($('<option>', {
                 value: id,
                 text: name
             }));
-
-    if(!onlyAddOption)
-    {
-        if (name != null){
-            $("#avtex_organization_name").attr("value", name);
-        }
-        if (id != null){
-            
-            $("#avtex_organization_select").val(id);
-            $("#avtex_organization").val(id);
-        
-        }
-        $("#avtex_organization_entityname").attr("value", "account");
-        setCookie('tw_organization_id', id, 10);
+        $("#avtex_organization_select").val(id);
+        $("#avtex_organization").val(id);
+       
     }
-
-
-    
+    $("#avtex_organization_entityname").attr("value", "account");
+    setCookie('tw_organization_id', id, 10);
 }
 
-function setBehalfOfOrganization(id, name, onlyAddOption){
-    $('#avtex_onbehalfoforganization_select').append($('<option>', {
-                    value: id,
-                    text: name
-                }));
-
-    if(!onlyAddOption)
-    {
-        if (name != null){
-            $("#avtex_onbehalfoforganization_name").attr("value", name);
-        }
-        if (id != null){
-            $('#avtex_onbehalfoforganization_select').append($('<option>', {
-                    value: id,
-                    text: name
-                }));
-            $("#avtex_onbehalfoforganization").val(id);
-            $("#avtex_onbehalfoforganization_select").val(id);
-            
-        }
-        $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
+function setBehalfOfOrganization(id, name){
+    if (name != null){
+        $("#avtex_onbehalfoforganization_name").attr("value", name);
     }
-
-    
+    if (id != null){
+        $('#avtex_onbehalfoforganization_select').append($('<option>', {
+                value: id,
+                text: name
+            }));
+        $("#avtex_onbehalfoforganization").val(id);
+        $("#avtex_onbehalfoforganization_select").val(id);
+        
+    }
+    $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
 
 }
 
@@ -188,30 +170,23 @@ var isYesChecked = $("#avtex_pendinganyproduct_choice option:selected").val();
 }
 //TECHWATCH
 function techwatch_setFieldsOnChange() {
-    $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa", true));
-    handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa", true); 
+    $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"));
+    handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"); 
    
-    $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa", true));
-    handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa", true); 
+    $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"));
+    handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"); 
    
-    $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign", false));
-    handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign", false); 
+    $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"));
+    handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"); 
   }
    
-  function handleFieldChange(checkboxId, fieldId, setRequired) {
+  function handleFieldChange(checkboxId, fieldId) {
     var isChecked = $(`#${checkboxId}`).is(":checked");
     if (!isChecked) {
-      if(setRequired)
-      {
-          addRequiredValidator(fieldId);
-      }
+      addRequiredValidator(fieldId);
       $(`#${fieldId}_label`).parents('td').show();
     } else {
-        if(setRequired)
-        {
-            removeRequiredValidator(fieldId);
-        }
-      
+      removeRequiredValidator(fieldId);
       $(`#${fieldId}`).val("");
       $(`#${fieldId}_label`).parents('td').hide();
     }

@@ -25,7 +25,7 @@ $(document).ready(function () {
 
 
   //MCM links
-  //$('#Summary_Threat_Areas').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/Request-BARDA-TechWatch-Meeting#twevaluation' id='trl_link' target='popup'>Active BARDA TechWatch Evaluation Areas</a>");
+  $('#Summary_Threat_Areas').parents('.control').after("<a href='https://www.medicalcountermeasures.gov/Request-BARDA-TechWatch-Meeting#twevaluation' id='trl_link' target='popup'>Active BARDA TechWatch Evaluation Areas</a>");
 
 
   summary_about_SetFieldsOnChange();
