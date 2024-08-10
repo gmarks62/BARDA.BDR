@@ -32,7 +32,10 @@ $(document).ready(function() {
     } 
     else
     {
-        opener.setBehalfOfOrganization(accountId, orgName, true);
+        if(typeof opener.setBehalfOfOrganization === 'function')
+        {
+            opener.setBehalfOfOrganization(accountId, orgName, true);
+        }
         opener.setOrganization(accountId,orgName, false);
     }
         
