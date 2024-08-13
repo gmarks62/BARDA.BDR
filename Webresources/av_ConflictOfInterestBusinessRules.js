@@ -81,6 +81,22 @@ function formBusinessRules(formContext) {
 
 }
 
+function SuppressAutoSave(formContext)
+{
+    LoadFormContext(formContext);
+    debugger;
+    var saveType = null;
+    if (formContext.getEventArgs() != null) {
+        saveType = formContext.getEventArgs().getSaveMode();
+        if (saveType == 70 )
+        {
+            // 9050
+            // Autosave triggered
+            formContext.getEventArgs().preventDefault();
+        }
+    }
+}
+
 function showStatusesForNonReviewer(formContext) {
     LoadFormContext(formContext);
     debugger;
