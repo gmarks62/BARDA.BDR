@@ -201,6 +201,72 @@ function enforceUserSelection(formContext) {
                 break;
 				
             case "TEP Reviewer":
+                userId = removeCurlyBrackets(userId);
+                // 9041
+                var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; });
+                var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    branchChiefArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]);
+                var ssebArray = assignmentTypeArray.find(function (value) { return value.av_name == "SSEB"; });
+                var sseb = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    ssebArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]);
+                var ssaArray = assignmentTypeArray.find(function (value) { return value.av_name == "SSA"; });
+                var ssa = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    ssaArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]);
+                // end 9041
+                var tepChairArray = assignmentTypeArray.find(function (value) { return value.av_name == "TEP Chair"; }); // 4684
+                var tepChair = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    tepChairArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                var programOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Officer"; }); // 4684
+                var programOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    programOfficerArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                if (typeof tepChairArray != "undefined" || typeof programOfficerArray != "undefined" || typeof branchChiefArray != "undefined" || typeof ssebArray != "undefined" || typeof ssaArray != "undefined") {
+                    if (tepChair.length > 0 || programOfficer.length > 0 || branchChief.length >0 || sseb.length > 0 || ssa.length > 0) {
+                        parentXrmPage.ui.clearFormNotification("noTep");
+                        // Reviewer needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+                        // Contact not needed
+                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+                        parentXrmPage.getControl("av_contactid").setVisible(false);
+                        parentXrmPage.getAttribute("av_contactid").setValue(null);
+                        //
+                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+                    } else {
+                        // User not needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                        parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to 'TEP Chair', 'Program Officer', 'Program Branch Chief', 'SSEB', or 'SSA'", "WARNING", "noTep");
+                        // 2119
+                        canSave = false;
+                    }
+                }
+                else {
+                    // No TEP Chair , Program Officer, Program Branch Chief, SSEB or SSA
+                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                    parentXrmPage.ui.setFormNotification("Configuration Error - 'TEP Chair', 'Program Officer', 'Program Branch Chief', 'SSEB', or 'SSA' not defined on 'Assignment Types'", "WARNING", "noTep");
+                    // 2119
+                    canSave = false;
+                }
+                break;
             case "Technical Review Observer":
                 userId = removeCurlyBrackets(userId);
                 var tepChairArray = assignmentTypeArray.find(function (value) { return value.av_name == "TEP Chair"; }); // 4684
