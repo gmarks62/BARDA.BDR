@@ -2,18 +2,10 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
+        "impersonation": {},
         "runtimeSource": "embedded",
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
-        },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
-      },
-      "shared_commondataserviceforapps_2": {
-        "runtimeSource": "embedded",
-        "connection": {
-          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
         },
         "api": {
           "name": "shared_commondataserviceforapps"
@@ -31,6 +23,14 @@
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "BDR Queue GUID (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
         }
       },
       "triggers": {
@@ -41,14 +41,15 @@
           "type": "OpenApiConnectionWebhook",
           "inputs": {
             "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
               "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "SubscribeWebhookTrigger",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              "operationId": "SubscribeWebhookTrigger"
             },
             "parameters": {
               "subscriptionRequest/message": 1,
               "subscriptionRequest/entityname": "avtex_eventlog",
-              "subscriptionRequest/scope": 4
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/name": "21c83c9b-5854-eb11-a812-001dd8018866"
             },
             "authentication": "@parameters('$authentication')"
           }
@@ -63,9 +64,9 @@
           "type": "OpenApiConnection",
           "inputs": {
             "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
               "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              "operationId": "GetItem"
             },
             "parameters": {
               "entityName": "avtex_eventlogtypes",
@@ -87,9 +88,9 @@
           "type": "OpenApiConnection",
           "inputs": {
             "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
               "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              "operationId": "ListRecords"
             },
             "parameters": {
               "entityName": "connections",
@@ -102,85 +103,30 @@
         "Apply_to_each": {
           "foreach": "@outputs('Fetch_all_connected_users')?['body/value']",
           "actions": {
-            "Append_to_array_variable_-_PartyList": {
+            "Create_a_new_Email": {
               "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "9c4da71a-4148-41fb-8fd0-83fa59fcb180"
-              },
-              "type": "AppendToArrayVariable",
-              "inputs": {
-                "name": "PartyList",
-                "value": {
-                  "participationtypemask": 2,
-                  "partyid@odata.bind": "systemusers(@{items('Apply_to_each')?['_record2id_value']})"
-                }
-              }
-            }
-          },
-          "runAfter": {
-            "Initialize_variable_-_EmptyString": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "02b9266d-0fc1-4df7-8151-0d18387f45bc"
-          },
-          "type": "Foreach"
-        },
-        "Initialize_variable_-_PartyList": {
-          "runAfter": {
-            "Fetch_all_connected_users": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "65f41719-78a5-4811-b11c-06336a4f2e09"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "PartyList",
-                "type": "array"
-              }
-            ]
-          }
-        },
-        "Condition": {
-          "actions": {
-            "Append_to_array_variable_-_Sender_to_PartyList": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "d5ddbf2b-dc54-4d3f-8c17-9b12ba685410"
-              },
-              "type": "AppendToArrayVariable",
-              "inputs": {
-                "name": "PartyList",
-                "value": {
-                  "participationtypemask": 1,
-                  "partyid@odata.bind": "systemusers(@{variables('Sender User')})"
-                }
-              }
-            },
-            "Create_a_new_Email_-_Single_Email": {
-              "runAfter": {
-                "Append_to_array_variable_-_Sender_to_PartyList": [
-                  "Succeeded"
-                ]
-              },
               "metadata": {
                 "operationMetadataId": "9a016ff7-b514-42f4-bf9c-38c1c5a4881b"
               },
               "type": "OpenApiConnection",
               "inputs": {
                 "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  "operationId": "CreateRecord"
                 },
                 "parameters": {
                   "entityName": "emails",
-                  "item/activitypointer_activity_parties": "@variables('PartyList')",
+                  "item/activitypointer_activity_parties": [
+                    {
+                      "participationtypemask": 2,
+                      "partyid@odata.bind": "/systemusers/@{items('Apply_to_each')?['_record2id_value']}"
+                    },
+                    {
+                      "participationtypemask": 1,
+                      "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
+                    }
+                  ],
                   "item/description": "@triggerOutputs()?['body/avtex_message']",
                   "item/activityid": "@guid()",
                   "item/deliveryattempts": 0,
@@ -189,26 +135,26 @@
                 "authentication": "@parameters('$authentication')"
               }
             },
-            "Perform_a_bound_action": {
+            "Perform_a_bound_action:_Actual_email_send": {
               "runAfter": {
-                "Create_a_new_Email_-_Single_Email": [
+                "Create_a_new_Email": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "2cd69db6-d50c-4267-87e3-35a62a58df25"
+                "operationMetadataId": "ea1b3f6d-994a-4e11-9c37-78ead92611bc"
               },
               "type": "OpenApiConnection",
               "inputs": {
                 "host": {
-                  "connectionName": "shared_commondataserviceforapps_2",
-                  "operationId": "PerformBoundAction",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "PerformBoundAction"
                 },
                 "parameters": {
                   "entityName": "emails",
                   "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                  "recordId": "@outputs('Create_a_new_Email_-_Single_Email')?['body/activityid']",
+                  "recordId": "@outputs('Create_a_new_Email')?['body/activityid']",
                   "item/IssueSend": true
                 },
                 "authentication": "@parameters('$authentication')"
@@ -216,135 +162,19 @@
             }
           },
           "runAfter": {
-            "Condition_2": [
-              "Succeeded"
-            ]
-          },
-          "expression": {
-            "greater": [
-              "@length(variables('PartyList'))",
-              0
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "79680717-4aa0-4670-a68b-6fe45e47ffb3"
-          },
-          "type": "If"
-        },
-        "Initialize_variable_-_Sender_User": {
-          "runAfter": {
-            "Initialize_variable_-_PartyList": [
+            "Fetch_all_connected_users": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "29f23a79-443d-4e17-a698-e4eabd66f785"
+            "operationMetadataId": "02b9266d-0fc1-4df7-8151-0d18387f45bc"
           },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "Sender User",
-                "type": "string"
-              }
-            ]
-          }
-        },
-        "List_rows_-_Users": {
-          "runAfter": {
-            "Apply_to_each": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "25485ac9-9290-41c3-ab91-309e452aaa79"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_2",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "systemusers",
-              "$select": "systemuserid",
-              "$filter": "fullname eq 'Michael Dodd'",
-              "$top": 1
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Initialize_variable_-_EmptyString": {
-          "runAfter": {
-            "Initialize_variable_-_Sender_User": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "f2c0a3f8-b909-4930-a94b-914d6e130101"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "EmptyString",
-                "type": "string"
-              }
-            ]
-          }
-        },
-        "Condition_2": {
-          "actions": {
-            "Set_variable_-_Sender_User": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "49815067-04a0-4ed8-9642-ca3647a11608"
-              },
-              "type": "SetVariable",
-              "inputs": {
-                "name": "Sender User",
-                "value": "@{outputs('List_rows_-_Users')?['body/value'][0]['systemuserid']}"
-              }
-            }
-          },
-          "runAfter": {
-            "List_rows_-_Users": [
-              "Succeeded"
-            ]
-          },
-          "else": {
-            "actions": {
-              "Terminate": {
-                "runAfter": {},
-                "metadata": {
-                  "operationMetadataId": "77cee14c-0b70-41a8-958b-e170a98af525"
-                },
-                "type": "Terminate",
-                "inputs": {
-                  "runStatus": "Failed",
-                  "runError": {
-                    "message": "Non existent user"
-                  }
-                }
-              }
-            }
-          },
-          "expression": {
-            "greater": [
-              "@length(outputs('List_rows_-_Users')?['body/value'])",
-              0
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "c9a4f61e-cc28-4f4f-b099-19e79eff9305"
-          },
-          "type": "If"
+          "type": "Foreach"
         }
       },
       "outputs": {}
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

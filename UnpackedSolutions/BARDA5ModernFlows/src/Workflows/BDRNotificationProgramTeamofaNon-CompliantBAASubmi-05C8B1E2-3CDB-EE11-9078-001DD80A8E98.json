@@ -9,15 +9,6 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
-      },
-      "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
-        "connection": {
-          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_62a74"
-        },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
       }
     },
     "definition": {
@@ -31,6 +22,13 @@
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "BARDA Admin Inbox (avtex_BARDAAdminInbox)": {
+          "defaultValue": "414017f7-2391-ed11-aad1-001dd8072538",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDAAdminInbox"
+          }
         }
       },
       "triggers": {
@@ -110,7 +108,7 @@
         },
         "Get_a_row_by_ID:_WorkflowStep": {
           "runAfter": {
-            "Condition_4": [
+            "Initialize_variable_-_PartyList": [
               "Succeeded"
             ]
           },
@@ -132,8 +130,28 @@
             "authentication": "@parameters('$authentication')"
           }
         },
-        "Check_if_Response_is_No_and_Queue_was_found": {
+        "Check_if_Response_is_No": {
           "actions": {
+            "Get_a_row_by_ID_-_Parent_Submission": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "11df48b2-11fe-41bf-813e-278d5043df83"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@outputs('Get_a_row_by_ID:_WorkflowStep')?['body/_av_submissionid_value']",
+                  "$select": "av_name,avtex_submissionid,_av_submissiontypeid_value,_avtex_organizationid_value,_avtex_areaofinterest_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
             "List_rows:_Submission_Assignments": {
               "runAfter": {
                 "Get_a_row_by_ID_-_Parent_Submission": [
@@ -294,7 +312,7 @@
                     "name": "PartyList",
                     "value": {
                       "participationtypemask": 1,
-                      "partyid@odata.bind": "queues(@{variables('SenderQueue')})"
+                      "partyid@odata.bind": "queues(@{parameters('BARDA Admin Inbox (avtex_BARDAAdminInbox)')})"
                     }
                   }
                 },
@@ -365,26 +383,6 @@
                 "operationMetadataId": "3ad89dba-bf19-4333-8bf9-01cc45802026"
               },
               "type": "If"
-            },
-            "Get_a_row_by_ID_-_Parent_Submission": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "11df48b2-11fe-41bf-813e-278d5043df83"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "GetItem",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "av_submissions",
-                  "recordId": "@outputs('Get_a_row_by_ID:_WorkflowStep')?['body/_av_submissionid_value']",
-                  "$select": "av_name,avtex_submissionid,_av_submissiontypeid_value,_avtex_organizationid_value,_avtex_areaofinterest_value"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
             }
           },
           "runAfter": {
@@ -407,21 +405,9 @@
             }
           },
           "expression": {
-            "and": [
-              {
-                "equals": [
-                  "@outputs('Get_a_row_by_ID:_WorkflowStep')?['body/av_iscompleted@OData.Community.Display.V1.FormattedValue']",
-                  "No"
-                ]
-              },
-              {
-                "not": {
-                  "equals": [
-                    "@variables('SenderQueue')",
-                    "@variables('Empty String')"
-                  ]
-                }
-              }
+            "equals": [
+              "@outputs('Get_a_row_by_ID:_WorkflowStep')?['body/av_iscompleted@OData.Community.Display.V1.FormattedValue']",
+              "No"
             ]
           },
           "metadata": {
@@ -466,99 +452,6 @@
               }
             ]
           }
-        },
-        "Initialize_variable_-_SenderQueue": {
-          "runAfter": {
-            "Initialize_variable_-_PartyList": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "f27b2ece-bead-4b0f-8e47-7df47df5dd07"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "SenderQueue",
-                "type": "string"
-              }
-            ]
-          }
-        },
-        "Initialize_variable_-_Empty_String": {
-          "runAfter": {
-            "Initialize_variable_-_SenderQueue": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "4594e3be-dfcb-491a-af04-8ca57e125dde"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "Empty String",
-                "type": "string"
-              }
-            ]
-          }
-        },
-        "List_rows_-_Queues": {
-          "runAfter": {
-            "Initialize_variable_-_Empty_String": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "65da162c-ffaa-48ff-bbc5-7673a3bae811"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "queues",
-              "$select": "queueid",
-              "$filter": "name eq 'BARDA Digital Resource Queue'",
-              "$top": 1
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Condition_4": {
-          "actions": {
-            "Set_variable_-_SenderQueue": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "1cb43a09-0f73-4f81-afdf-592ba1c8b5e9"
-              },
-              "type": "SetVariable",
-              "inputs": {
-                "name": "SenderQueue",
-                "value": "@{outputs('List_rows_-_Queues')?['body/value'][0]['queueid']}"
-              }
-            }
-          },
-          "runAfter": {
-            "List_rows_-_Queues": [
-              "Succeeded"
-            ]
-          },
-          "expression": {
-            "greater": [
-              "@length(outputs('List_rows_-_Queues')?['body/value'])",
-              0
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "1f186b6d-23dc-49c8-9a62-ba18c8501631"
-          },
-          "type": "If"
         }
       },
       "outputs": {}
