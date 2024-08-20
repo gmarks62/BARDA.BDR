@@ -10,8 +10,8 @@ $(document).ready(function () {
     //For any SharePoint Subgrid, remove "New Folder" functionality
     $(".sharepoint-grid").find(".add-folder").hide();
 
-    var actions = $(".actions").clone();
-    $(".tab").prepend(actions);
+    var actions = $(".entity-action-button").closest(".actions").clone();
+    $(".tab.clearfix").prepend(actions);
 
     if(!$("#NextButton").prop('disabled') && $("#NextButton").val() != "Submit")
     {
@@ -41,6 +41,7 @@ $(document).ready(function () {
 });  
 function addRequiredValidator(fieldName) {
     try {
+        
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).prop("required", true);
             $("#" + fieldName).closest(".control").prev().addClass("required"); // adds the '*'           
@@ -74,6 +75,7 @@ function addRequiredValidator(fieldName) {
 }
 function removeRequiredValidator(fieldName) {
     try {
+        
         if ($("#" + fieldName) != undefined) {
             $("#" + fieldName).closest(".control").prev().removeClass("required"); 
             $("#" + fieldName).prop("required", false);
@@ -90,16 +92,58 @@ function removeRequiredValidator(fieldName) {
 }
 
 //ABOUT
-function setOrganization(id, name) {
-    if (name != null){
-    $("#avtex_organization_name").attr("value", name);
+function setOrganization(id, name, onlyAddOption) {
+    $('#avtex_organization_select').append($('<option>', {
+                value: id,
+                text: name
+            }));
+
+    if(!onlyAddOption)
+    {
+        if (name != null){
+            $("#avtex_organization_name").attr("value", name);
+        }
+        if (id != null){
+            
+            $("#avtex_organization_select").val(id);
+            $("#avtex_organization").val(id);
+        
+        }
+        $("#avtex_organization_entityname").attr("value", "account");
+        setCookie('tw_organization_id', id, 10);
     }
-    if (id != null){
-    $("#avtex_organization").attr("value", id);
-    }
-    $("#avtex_organization_entityname").attr("value", "account");
-    setCookie('tw_organization_id', id, 10);
+
+
+    
 }
+
+function setBehalfOfOrganization(id, name, onlyAddOption){
+    $('#avtex_onbehalfoforganization_select').append($('<option>', {
+                    value: id,
+                    text: name
+                }));
+
+    if(!onlyAddOption)
+    {
+        if (name != null){
+            $("#avtex_onbehalfoforganization_name").attr("value", name);
+        }
+        if (id != null){
+            $('#avtex_onbehalfoforganization_select').append($('<option>', {
+                    value: id,
+                    text: name
+                }));
+            $("#avtex_onbehalfoforganization").val(id);
+            $("#avtex_onbehalfoforganization_select").val(id);
+            
+        }
+        $("#avtex_onbehalfoforganization_entityname").attr("value", "account");
+    }
+
+    
+
+}
+
 function about_SetFieldsOnChange(){ 
  $("#avtex_submittingonbehalfofanothercompany").change(onBehalfOfChange);
  onBehalfOfChange();
@@ -144,41 +188,34 @@ var isYesChecked = $("#avtex_pendinganyproduct_choice option:selected").val();
 }
 //TECHWATCH
 function techwatch_setFieldsOnChange() {
-    
-  $("#avtex_doesrelatetoactiveezbaa_aoi").change(onRelatedEzBaaAOIChange);
-  onRelatedEzBaaAOIChange();
-  $("#avtex_doesrelatetoactivebaaa_aoi").change(onRelatedBaaAOIChange);
-  onRelatedBaaAOIChange();
-
-}
-function onRelatedEzBaaAOIChange() {
- 
-  var isYesChecked = $("#avtex_doesrelatetoactiveezbaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
-    addRequiredValidator("avtex_areaofinterestezbaa");
-    $("#avtex_areaofinterestezbaa_label").parents('td').show();   
+    $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa", true));
+    handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa", true); 
+   
+    $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa", true));
+    handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa", true); 
+   
+    $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign", false));
+    handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign", false); 
   }
-  else {
-    removeRequiredValidator("avtex_areaofinterestezbaa");
-   //lookup - #avtex_areaofinterestezbaa_name
-   //rendered as dropdown - #avtex_areaofinterestezbaa_label
-    $("#avtex_areaofinterestezbaa_label").parents('td').hide(); 
+   
+  function handleFieldChange(checkboxId, fieldId, setRequired) {
+    var isChecked = $(`#${checkboxId}`).is(":checked");
+    if (!isChecked) {
+      if(setRequired)
+      {
+          addRequiredValidator(fieldId);
+      }
+      $(`#${fieldId}_label`).parents('td').show();
+    } else {
+        if(setRequired)
+        {
+            removeRequiredValidator(fieldId);
+        }
+      
+      $(`#${fieldId}`).val("");
+      $(`#${fieldId}_label`).parents('td').hide();
+    }
   }
-}
-function onRelatedBaaAOIChange() {
- 
-  var isYesChecked = $("#avtex_doesrelatetoactivebaaa_aoi_1").is(":checked");
-  if (isYesChecked == true){
-    addRequiredValidator("avtex_areaofinterestbaa");
-    $("#avtex_areaofinterestbaa_label").parents('td').show();
-  }
-  else {
-    removeRequiredValidator("avtex_areaofinterestbaa");
-    $("#avtex_areaofinterestbaa_label").parents('td').hide();
-  }
-}
-
-
 //PRODUCT
 function product_addSubGridValidation(gridProductSubType, gridThreatArea) {   
    if (typeof (webFormClientValidate) != 'undefined') {
@@ -298,7 +335,8 @@ function onProductTypeChange() {
     switch (sel.options[sel.selectedIndex].value) {
         case "20c0b69f-7874-ec11-8f8e-001dd801e3d4": //<option value="20c0b69f-7874-ec11-8f8e-001dd801e3d4">Vaccine</option>
             //show Proposed Indication for Use
-            $('[data-name="tab_Step5_section_Indication"]').parent().show();
+            $('[data-name="tab_Step5_section_Indication"]').parent().show();jquery
+
             //show Route of Administration
             $('[data-name="tab_Step5_section_Route"]').parent().show();
             //show Efficacy
@@ -358,6 +396,8 @@ function countCharacterDescriptionFields() {
     $('#avtex_iuedescription').before("<span id='word_count_iuedescription' class='badge alert-success'>0</span> characters</p>");
 
     var text = $('#avtex_iuedescription').val();
+    if(nbrChar)
+    {
     var nbrChar = text.length;
     setCharacterCount('span#word_count_iuedescription', nbrChar, 100);
 
@@ -365,6 +405,7 @@ function countCharacterDescriptionFields() {
         var text = $(this).val();
         setCharacterCount('span#word_count_iuedescription', text.length, 100);
     });
+    }
 }
 
 

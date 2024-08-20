@@ -8,7 +8,7 @@ var worklocation = getUrlParameter('worklocation');
 
 $(document).ready(function () {
     var pageTitle = '';
-    
+
 
     var m1 = Math.random();
     var m2 = Math.random();
@@ -34,14 +34,19 @@ $(document).ready(function () {
     }
     else if ($("#avtex_proposaltype").val() == "857220003") {
         if ($("#avtex_submissionstatus").val() != "857220005") {
-            var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
-            window.location.replace("https://" + window.location.hostname + "/abstract-submitted?" + query);//rec="+'{{request.params.rec}}');
+            //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
+            window.location.replace("https://" + window.location.hostname + "/ez-baa");//rec="+'{{request.params.rec}}');
         }
         pageTitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
     }
-    else if($("#avtex_proposaltype").val() == "857220000")
-    {
-        pageTitle = 'White Paper : ' + $("#avtex_name").val();
+    else if ($("#avtex_proposaltype").val() == "857220004") {
+        pageTitle = 'Market Research Abstract : ' + $("#avtex_name").val();
+        if ($("#avtex_submissionstatus").val() != "857220005") {
+            //var query = '?id=' + btoa(ids) + "&rec=" + recParamVar;
+            window.location.replace("https://" + window.location.hostname + "/baa");//rec="+'{{request.params.rec}}');
+        }
+
+        refreshDocumentLocation(recParamVar);
     }
 
     $("li.active").text(pageTitle);
@@ -72,45 +77,37 @@ $(document).ready(function () {
     if (saveClose == "1") {
         localStorage.removeItem('saveclose');
         //window.location.replace("https://" + window.location.hostname + "/ez-baa/");
-        if($("#avtex_proposaltype").val() == "857220003")
+        if ($("#avtex_proposaltype").val() == "857220003")
             window.location.replace("https://" + window.location.hostname + "/ez-baa/");
-        else if($("#avtex_proposaltype").val() == "857220000")
+        else if ($("#avtex_proposaltype").val() == "857220004")
             window.location.replace("https://" + window.location.hostname + "/baa/");
     }
 
-    $("#WebResource_NewSubmissionOptions").load(function () {
-        var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
-        resizeIframe(this);
-        var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
-        var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
-        findOrgButton.onclick = function (e) {
-            e.preventDefault();
-            window.location.href = '../get-started-new/?id=' + recParamVar + "&source=" + document.location.pathname;
-            return false;
-        };
-		
+    $("#avtex_proposedperiodofperformancestartdate").next().on("dp.change", function (e) {
+        performanceDateOnChange();
     });
 
-    $("#avtex_proposedperiodofperformancestartdate").next().on("dp.change", function (e) {
-    performanceDateOnChange();
-	});
+    $("#avtex_proposedperiodsofperformanceenddate").next().on("dp.change", function (e) {
+        performanceDateOnChange();
+    });
 
-	$("#avtex_proposedperiodsofperformanceenddate").next().on("dp.change", function (e) {
-		performanceDateOnChange();
-	});
-	
-	//Hide and disable overwrite option when uploading
-	$("input[name='overwrite']").attr("checked", false);
-	$("input[name='overwrite']").closest(".form-group").hide();
-	
-	$("#avtex_submitforreview").attr("checked", false);
+    //Hide and disable overwrite option when uploading
+    $("input[name='overwrite']").attr("checked", false);
+    $("input[name='overwrite']").closest(".form-group").hide();
+
+
+    $("#avtex_submitforreview").attr("checked", false);
+    //$("#avtex_durationinmonths").attr("placeholder", "Calculated..");
 
 });
 
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
         localStorage.removeItem("newCOI");
-        $("#COIpersonnel a.btn:first-child").on('click');
+        setTimeout(function () {
+            $("#COIpersonnel a.btn:first-child").on('click');
+        }, 700)
+
     }
 }
 
@@ -118,14 +115,20 @@ function openNewCOI() {
 function openNewKeyOrganization() {
     if (localStorage.getItem("newKO") != null) {
         localStorage.removeItem("newKO");
-        $("#KeyOrganizations a.btn:first-child").click();
+        setTimeout(function () {
+            $("#KeyOrganizations a.btn:first-child").click();
+        }, 700)
+
     }
 }
 
 function openNewKeyPersonnel() {
     if (localStorage.getItem("newKP") != null) {
         localStorage.removeItem("newKP");
-        $("#KeyPersonnel a.btn:first-child").click();
+        setTimeout(function () {
+            $("#KeyPersonnel a.btn:first-child").click();
+        }, 700)
+
     }
 }
 
@@ -167,7 +170,7 @@ function saveForm() {
 
 function makeNotRequired(fieldName) {
     try {
-        if ($("#" + fieldName) != undefined  && $("#" + fieldName).length > 0) {
+        if ($("#" + fieldName) != undefined && $("#" + fieldName).length > 0) {
             /* $("#" + fieldName)
                .closest(".control")
                .prev()
@@ -201,22 +204,43 @@ function makeRequired(fieldName) {
             Requiredvalidator.style.display = "none";
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
-            Requiredvalidator.errormessage =
-                "<a href='#" +
-                fieldName +
-                "_label'>" + label +
-                " is a required field.</a>";
+
+            if (fieldName == "avtex_technicalproposalhasfile") {
+                Requiredvalidator.errormessage =
+                    "<a href='#SPDocuments'>" +
+                    " At least one document must be added within the technical proposal folder under the document upload section.</a>";
+            }
+            else {
+                Requiredvalidator.errormessage =
+
+                    "<a href='#" +
+                    fieldName +
+                    "_label'>" + label +
+                    " is a required field.</a>";
+            }
+
+
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
-                if (fieldName == "avtex_registeredsam") {
-                    if ($("#avtex_registeredsam input[type='radio']:checked").val() == "1") {
+                if (fieldName == "avtex_registeredsam" || fieldName == "avtex_technicalproposalhasfile") {
+                    if ($("#" + fieldName + " input[type='radio']:checked").val() == "1") {
                         $("#" + fieldName + "_label").removeClass("required-error");
                         return true;
                     }
                     else {
                         $("#" + fieldName + "_label").addClass("required-error");
                         return false;
+                    }
+                }
+                //validation for radio buttons
+                else if ($("input[id^='" + fieldName + "']").attr("type") == "radio") {
+                    if ($("input[id^='" + fieldName + "']:checked").length == 0) {
+                        $("#" + fieldName + "_label").addClass("required-error");
+                        return false;
+                    } else {
+                        $("#" + fieldName + "_label").removeClass("required-error");
+                        return true;
                     }
                 }
                 else {
@@ -240,7 +264,6 @@ function makeRequired(fieldName) {
 
 function makeRequiredSubgrid(subgrid, fieldName, labelDesc) {
     try {
-        debugger;
         if ($("#" + fieldName) != undefined && $("#" + fieldName).length > 0) {
             $("#" + fieldName).prop("required", true);
             var label = $("#" + fieldName + "_label").html();
@@ -370,46 +393,56 @@ function loading() {
     var currentStage = $('#avtex_currentstep option:selected').val();
     var currentStageInt = parseInt(currentStage);
 
+    //Fix any legacy forms to ensure an empty screen is not shown
+    if (currentStageInt == 2 && $("#avtex_proposaltype").val() == "857220004")
+        currentStageInt = 1;
+
+    if (currentStageInt == 5 && $("#avtex_proposaltype").val() == "857220003")
+        currentStageInt = 4;
+
+
     //Show and hide as needed
     var array = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
-    
+
     var summaryTabIndex = 8;
-    if ($("#avtex_proposaltype").val() == "857220003")
-    {
+    if ($("#avtex_proposaltype").val() == "857220003") {
         summaryTabIndex = 8;
     }
-    else if($("#avtex_proposaltype").val() == "857220000")
-    {
+    else if ($("#avtex_proposaltype").val() == "857220004") {
         summaryTabIndex = 6;
     }
-    
-    if(currentStage != null && currentStage != "")
-    {
-        for(i = 1; i <= summaryTabIndex; i++)
-        {
-            if(currentStageInt == i)
-            {
+
+    if (currentStage != null && currentStage != "") {
+        for (i = 1; i <= summaryTabIndex; i++) {
+            if (currentStageInt == i) {
                 $("div[data-name='Step" + i + "']").show();
-                $('.step-' + array[i] +'').addClass('current');
+                $('.step-' + array[i] + '').addClass('current');
             }
-            else{
+            else {
                 $("div[data-name='Step" + i + "']").hide();
-                $('.step-' + array[i] +'').removeClass('current');
+                $('.step-' + array[i] + '').removeClass('current');
             }
 
-            if(currentStageInt == summaryTabIndex)
-            {
+            if (currentStageInt == summaryTabIndex) {
                 $("div[data-name='Step" + i + "']").show();
             }
         }
 
         $("#UpdateButton").on("mouseover", function () {
-            $('#avtex_currentstep').val(currentStageInt + 1);
+            //Hack when removing the contact form, need to do this until updates are made for abstract as well!
+            if (currentStageInt == 1) {
+                $('#avtex_currentstep').val(currentStageInt + 2);
+            }
+            else if ($("#avtex_proposaltype").val() == "857220003" && currentStageInt == 4) {
+                $('#avtex_currentstep').val(currentStageInt + 2);
+            }
+            else {
+                $('#avtex_currentstep').val(currentStageInt + 1);
+            }
         });
-        
 
-        if(currentStageInt == 1 || currentStageInt == 2)
-        {
+
+        if (currentStageInt == 1 || currentStageInt == 2) {
             $('#avtex_updatecontact').val('1');
         }
     }
@@ -424,12 +457,45 @@ function loading() {
         }
         onOrganizationChange();
         setRequiredFieldsTab1();
-
-    }
-
-    if (currentStage == "2") {
         contact_setFieldsOnChange();
         setRequiredFieldsTab2();
+
+        var sType = "";
+        if($("#avtex_proposaltype").val() == "857220003")
+            sType = "EZ-BAA";
+        else if($("#avtex_proposaltype").val() == "857220004")
+            sType = "BAA";
+
+        const htmlContent = `
+<div class="row submission-options" style="margin-right: 0px; font-family: inherit;">
+  <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
+    <div class="box-part text-center">
+      <div class="title">
+        <h4 style="font-weight:bold">Add an Organization</h4>
+      </div>
+      <div class="text">
+        <span>If you are not associated to any organizations yet, you can click the Add an Organization button to add your Organization</span>
+      </div>
+      <a class="btn btn-info find-organization" href="#" onclick=\"window.open('../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\">Add Organization</a>
+      <br><br>
+    </div>
+  </div>
+  <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
+    <div class="box-part text-center">
+      <div class="title">
+        <h4 style="font-weight:bold">Help</h4>
+      </div>
+      <div class="text">
+        <span>Not sure how to find or create your organization? Here are instructions on all the details you need to get started</span>
+      </div>
+      <a class="btn btn-info get-help" href="/resources/">Get Help</a>
+    </div>
+  </div>
+</div>`;
+
+        let element = $("table[data-name='Step1_section_3']").parent();
+        element.empty();
+        element.html(htmlContent);
     }
 
     if (currentStage == "3") {
@@ -438,7 +504,9 @@ function loading() {
         //  setCurrencyField("avtex_hascurrentbardacontracttotalvalue");
         // addMaskNumber('avtex_hascurrentbardacontracttotalvalue');
         setRequiredFieldsTab3();
+        site_setFieldsOnChange();
     }
+
 
     if (currentStage == "4" && $("#avtex_proposaltype").val() == "857220003") {
 
@@ -446,38 +514,33 @@ function loading() {
         setRequiredFieldsTab4();
     }
 
-    if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220003") {
+    if (currentStage == "4" && $("#avtex_proposaltype").val() == "857220004") {
 
-        site_setFieldsOnChange();
-    }
-	
-	if (currentStage == "3" && $("#avtex_proposaltype").val() == "857220000") {
-
-        site_setFieldsOnChange();
+        setTitleHiddenField("avtex_name", $("avtex_name").val());
     }
 
-    if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220000") {
+    if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220004") {
 
         setAddFilesDialogue();
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>White Paper Document Templates</h3></div>")
+        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>Market Research Abstract Document Templates</h3></div>")
         //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
         // var link2 = "<li><a href='../EZBAA_Sample_Cost_Estimate.pdf' target='_blank'>EZ-BAA Sample Cost Estimate</a></li>";
         // var link3 = "<li><a href='../DRIVe_Therapeutic_WBS_Reference_Template.pdf' target='_blank'>DRIVe Therapeutic WBS Reference Template</a></li>";
         // var link4 = "<li><a href='../DRIVe_Diagnostics_and_Device_WBS_Reference_Template.pdf' target='_blank'>DRIVe Diagnostics and Device WBS Reference Template</a></li>";
-        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.phe.gov/about/amcg/BARDA-BAA/Pages/barda-baa-toolkit.aspx'>BARDA BAA Toolkit</a></div>");
-        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and White Paper, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, White Paper not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
+        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
+        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and Market Research Abstract, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, Market Research Abstract not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
         docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
         docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
-		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+        docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
 
-    if ((currentStage == "6" && $("#avtex_proposaltype").val() == "857220003") || (currentStage == "4" && $("#avtex_proposaltype").val() == "857220000")) {
+    if ((currentStage == "6" && $("#avtex_proposaltype").val() == "857220003") || (currentStage == "4" && $("#avtex_proposaltype").val() == "857220004")) {
 
-        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
+        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=1000,height=800'); return false;\">Add Technical POC</a>");
         countWordDescriptionFields();
         setDefaultSolicitation();
         $("#avtex_name").change(titleOnChange);
@@ -497,6 +560,27 @@ function loading() {
         $("#avtex_totalprojectcost").change(amountOnChange);
         $("#avtex_producttypeid").change(onProductTypeOnChange);
         onProductTypeOnChange();
+
+    }
+
+    if ((currentStage == "6" && $("#avtex_proposaltype").val() == "857220003")) {
+        var solicitationText = "<div id='solicitationText'> ";
+        solicitationText += "</br>";
+        solicitationText += "<h5>BAA-22-100-SOL-00003</h5>";
+        solicitationText += "<ul>";
+        solicitationText += "<li><strong>Primary solicitation - this option should be selected for all initial submissions.</strong>";
+        solicitationText += "<li>Awards may not exceed $750,000 USG funding.";
+        solicitationText += "</ul>";
+        solicitationText += "<h5>BAA-22-100-SOL-00003 Plus</h5>";
+        solicitationText += "<ul>";
+        solicitationText += "<li><strong>Open ONLY to Respondents who have received an initial award under the EZ-BAA (i.e. under $750,000).</strong>";
+        solicitationText += "<li>Submissions must be for the development of the same technology supported by the EZ-BAA award and must be received by BARDA DRIVe before two years after the completion date of the initial EZ-BAA award.";
+        solicitationText += "<li>All other submissions will be deemed ineligible and will be directed to submit an Abstract Submission under BAA-22-100-SOL-00003 for consideration of an initial award under this EZ-BAA.";
+        solicitationText += "<li>Awards may not exceed $20 million USG funding. Note: The majority of + Phase awards under this EZ-BAA area‚ anticipated to be in the $2 to $12 million range.";
+        solicitationText += "</ul>";
+        solicitationText += "</br>";
+        solicitationText += "</div>";
+        $("#avtex_solicitation_label").after(solicitationText);
     }
 
 
@@ -505,34 +589,33 @@ function loading() {
         setAddFilesDialogue();
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
         $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>EZ-BAA Document Templates</h3></div>")
-        var link1 = "<li><a href='../EZBAA_ROM_Template.docx' target='_blank'>EZ-BAA ROM Template</a></li>";
+        var link1 = "<li><a href='../EZBAA_ROM_Template.xlsx' target='_blank'>EZ-BAA ROM Template</a></li>";
         // var link2 = "<li><a href='../EZBAA_Sample_Cost_Estimate.pdf' target='_blank'>EZ-BAA Sample Cost Estimate</a></li>";
         // var link3 = "<li><a href='../DRIVe_Therapeutic_WBS_Reference_Template.pdf' target='_blank'>DRIVe Therapeutic WBS Reference Template</a></li>";
         // var link4 = "<li><a href='../DRIVe_Diagnostics_and_Device_WBS_Reference_Template.pdf' target='_blank'>DRIVe Diagnostics and Device WBS Reference Template</a></li>";
         $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
-		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+        docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
 
     if (currentStage == summaryTabIndex) {
         $("#WebResource_NewSubmissionOptions").parents('fieldset').hide();
-        
+
         $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
         //  setSolicitationCloseDate();
         site_setFieldsOnChange();
         contact_setFieldsOnChange();
         organization_setFieldsOnChange();
 
-        if($("#avtex_proposaltype").val() == "857220003")
-        {
+        if ($("#avtex_proposaltype").val() == "857220003") {
             funding_setFieldsOnChange();
         }
 
-        
-        
+
+
         $("#avtex_name").change(titleOnChange);
         setDefaultSolicitation();
         $("#avtex_solicitation").change(onSolicitationChange);
@@ -564,6 +647,9 @@ function loading() {
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', '').text(''));
         $("#avtex_submittedbycontactid").append($('<option></option>').attr('value', userid).text(userFullNameVar));
         $("#avtex_submitforreview").change(validateSubmission);
+
+        //$("#avtex_organization").css('pointer-events','none');
+        $("#avtex_organization").attr('readonly', 'readonly');
     }
 }
 
@@ -589,22 +675,22 @@ function countWordDescriptionFields() {
     setWordCount('span#word_count1', nbrWord, 100);
 
     text = $('#avtex_projectdescription').val();
-    if(text != null && text != undefined)
+    if (text != null && text != undefined)
         setCharCount('span#word_count2', text.length, 12500);
 
     text = $('#avtex_projectcosts').val();
-    if(text != null && text != undefined)
+    if (text != null && text != undefined)
         setCharCount('span#word_count3', text.length, 12500);
 
     $('#avtex_projectcosts').keyup(function () {
         var text = $(this).val();
-        if(text != null && text != undefined)
+        if (text != null && text != undefined)
             setCharCount('span#word_count3', text.length, 12500);
     });
 
     $('#avtex_projectdescription').keyup(function () {
         var text = $(this).val();
-        if(text != null && text != undefined)
+        if (text != null && text != undefined)
             setCharCount('span#word_count2', text.length, 12500);
     });
 }
@@ -644,6 +730,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_proposaldescription");
     makeNotRequired("avtex_fundingimpact");
     makeNotRequired("avtex_iptype");
+    makeNotRequired("avtex_hadmarketresearchcall");
     makeNotRequired("avtex_majorprojectdeliverable");
     makeNotRequired("avtex_projectdescription");
     makeNotRequired("avtex_projectcosts");
@@ -672,6 +759,7 @@ function clearRequiredFields() {
     makeNotRequired("avtex_othergovernmententities");
     makeNotRequired("avtex_keypersonnel");
     makeNotRequired("avtex_keyorganizations");
+    makeNotRequired("avtex_technicalproposalhasfile");
 }
 function validateSubmission() {
 
@@ -806,6 +894,8 @@ function validateSubmission() {
         makeRequired("avtex_proposedperiodofperformancestartdate");
         makeRequired("avtex_proposedperiodsofperformanceenddate");
 
+        makeRequired("avtex_technicalproposalhasfile");
+
         if ($("#avtex_proposaltype").val() == "857220003") {
             makeRequired("avtex_fundingimpact");
             addFieldLengthValidation("avtex_fundingimpact", "DRIVe funding Impact", 100);
@@ -816,10 +906,10 @@ function validateSubmission() {
             makeRequired("avtex_projectcosts");
             addFieldLengthCharValidation("avtex_projectcosts", "Proposed Project Costs", 12500);
         }
-            
+
         makeRequired("avtex_iptype");
-        
-        
+        makeRequired("avtex_hadmarketresearchcall");
+
 
         makeRequiredSubgrid("KeyPersonnel", "avtex_keypersonnel", "Please provide a list of key personnel that would be involved in this project, if awarded");
         makeRequiredSubgrid("KeyOrganizations", "avtex_keyorganizations", "Key Organizations");
@@ -838,7 +928,7 @@ function validateSubmission() {
         $("#avtex_submitteddate_datepicker_description")[0].value = getTodayDate("mdy");
         $("#avtex_submitteddate")[0].value = getTodayDate();
 
-        localStorage.setItem('saveclose', '1');
+        //localStorage.setItem('saveclose', '1');
         /*  $("#avtex_submittedbycontactid").val('{{ user.id}}');
           $("#avtex_submittedbycontactid_name").val('{{ user.fullname}}');
           $("#avtex_submittedbycontactid_entityname").val("contact");*/
@@ -867,7 +957,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
     }
 }
 
@@ -876,7 +966,8 @@ function funding_setFieldsOnChange() {
      $("#avtex_fundingsource_dod_otherdodtext_label").hide();
      $("#avtex_fundingsource_otherdepartmenttext_label").hide();*/
     $("#avtex_fundingsource").hide();
-    $("#avtex_fundingsource_label").attr("class", "custom-section");
+    //$("#avtex_fundingsource_label").attr("class", "custom-section");
+    $("#avtex_fundingsource_label").attr("style", "margin-left:-30px");
     $('table[data-name="fundingsource"]').attr("style", "margin-left:30px");
 
 
@@ -1033,14 +1124,13 @@ function sameAddressOnChange() {
         $("#avtex_primaryworksitezippostalcode").val($("#avtex_address1_postalcode").val());
         $("#avtex_primaryworksitecountry").val($("#avtex_address1_country").val());
     }
-	else
-    {
-                $("#avtex_primaryworksitestreet1").val("");
-                $("#avtex_primaryworksitestreet2").val("");
-                $("#avtex_primaryworksitecity").val("");
-                $("#avtex_primaryworksitestateprovince").val("");
-                $("#avtex_primaryworksitezippostalcode").val("");
-                $("#avtex_primaryworksitecountry").val("");
+    else {
+        $("#avtex_primaryworksitestreet1").val("");
+        $("#avtex_primaryworksitestreet2").val("");
+        $("#avtex_primaryworksitecity").val("");
+        $("#avtex_primaryworksitestateprovince").val("");
+        $("#avtex_primaryworksitezippostalcode").val("");
+        $("#avtex_primaryworksitecountry").val("");
     }
 }
 
@@ -1259,8 +1349,7 @@ $(function () {
     }
     $('#avtex_fundingimpact').keyup(function () {
         var text = $(this).val();
-        if(text != null && text != undefined)
-        {
+        if (text != null && text != undefined) {
             var nbrWord = getWordCount(text);
             setWordCount('span#word_count0', nbrWord, 100);
         }
@@ -1276,26 +1365,24 @@ $(function () {
     }
     $('#avtex_proposaldescription').keyup(function () {
         var text = $(this).val();
-        if(text != null && text != undefined)
-        {
+        if (text != null && text != undefined) {
             var nbrWord = getWordCount(text);
             setWordCount('span#word_count5', nbrWord, 100);
         }
-        
+
     });
 });
 
 
 function getWordCount(text) {
     var nbrWord = 0;
-    if(text != null && text != undefined)
-    {
+    if (text != null && text != undefined) {
         var textString = text.replace(/\s/g, ' ').split(' ');
         for (i = 0; i < textString.length; i++) {
             if (textString[i].length > 0) nbrWord++;
         }
     }
-    
+
     return nbrWord;
 }
 
@@ -1480,8 +1567,7 @@ function addFieldLengthValidation(name, labelname, length) {
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         var text = $("#" + fieldName).val();
-        if(text != null && text != undefined)
-        {
+        if (text != null && text != undefined) {
             var nbrWord = 0;
             var textString = text.replace(/\s/g, ' ').split(' ');
             for (i = 0; i < textString.length; i++) {
@@ -1515,8 +1601,7 @@ function addFieldLengthCharValidation(name, labelname, length) {
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         var text = $("#" + fieldName).val();
-        if(text != null && text != undefined)
-        {
+        if (text != null && text != undefined) {
             if (text.length > 12500) {
                 $("#" + fieldName + "_label").addClass("required-error");
                 return false;
@@ -1576,7 +1661,7 @@ if((event.which != 8 && isNaN(String.fromCharCode(event.which))) ||$("#avtex_dun
 
 function performanceDateOnChange() {
     if ($("#avtex_durationinmonths").length > 0) {
-        var month = "";
+        var month = "0";
         var startDate = $("#avtex_proposedperiodofperformancestartdate_datepicker_description").val();
         var endDate = $("#avtex_proposedperiodsofperformanceenddate_datepicker_description").val();
 
@@ -1601,14 +1686,14 @@ function monthDiff(d1, d2) {
 function markRequiredField(fieldName) {
     $("#" + fieldName)
         .closest(".control")
-        .prev()
+        .prevAll(".info")
         .addClass("required");
 }
 
 function markNotRequiredField(fieldName) {
     $("#" + fieldName)
         .closest(".control")
-        .prev()
+        .prevAll("info")
         .removeClass("required");
 }
 
@@ -1670,6 +1755,7 @@ function setRequiredFieldsTab6() {
     markRequiredField("avtex_projectcosts");
     markRequiredField("avtex_keypersonnel");
     markRequiredField("avtex_keyorganizations");
+    markRequiredField("avtex_hadmarketresearchcall");
 }
 
 function setRequiredFieldsTab8() {
@@ -1772,5 +1858,40 @@ function titleOnChange() {
         }
     }
 
+    //Call Flow to update related sharepoint folder
+    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    {
+        var dataRequest = {
+            portalsubmissionid: recParamVar,
+            previoustitle: $("#previousProjectTitle").val(),
+            title: $("#avtex_name").val()
+          };
+
+        callSharePointUpdateFlow(SharPointUpdateFlowUrl, dataRequest)
+        setTitleHiddenField("avtex_name", $("#avtex_name").val());
+    }
+    
+
+
 }
 
+function callFlowToUpdateSharePointFolder(){
+
+}
+
+function setOrganization(id, name) {
+    if (name != null){
+        $("#avtex_organization_name").attr("value", name);
+    }
+    if (id != null){
+        $('#avtex_organization_select').append($('<option>', {
+                value: id,
+                text: name
+            }));
+        $("#avtex_organization_select").val(id);
+        $("#avtex_organization").val(id);
+       
+    }
+    $("#avtex_organization_entityname").attr("value", "account");
+    setCookie('tw_organization_id', id, 10);
+}
