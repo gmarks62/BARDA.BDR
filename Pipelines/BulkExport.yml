@@ -1,0 +1,107 @@
+parameters:
+- name: PowerPlatformSPN
+  displayName: Power Platform SPN
+  type: string
+  default: SprintDev
+- name: SolutionNames
+  displayName: SolutionNames
+  default: BARDA0Placeholder
+  type: string
+- name: BranchName
+  displayName: BranchName
+  default: Development
+  type: string
+- name: CheckInExistingBranch
+  displayName: Use Existing Branch?
+  type: boolean
+  default: true
+variables:
+  - name: ManagedSolutions
+    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA7DuplicateDetectionRules,BARDA8AppSettings
+  - name: UnmanagedSolutions
+    value: BARDA6EnvironmentVariables
+resources:
+  repositories:
+  - repository: self
+    type: git
+    ref: refs/heads/Development
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- task: CmdLine@2
+  displayName: Check-In Exisiting 
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git config user.email "noreply@build.avtex.com"
+      git config user.name "Azure DevOps Build Agent"
+      git fetch
+      git checkout ${{ parameters.BranchName }} 
+  condition: eq('${{ parameters.CheckInExistingBranch }}', 'true')
+
+- task: PowerPlatformToolInstaller@2
+  displayName: 'Power Platform Tool Installer'
+
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:
+  - task: PowerPlatformExportSolution@2
+    displayName: 'Power Platform Export Solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+      SolutionName: ${{ solution }}
+      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      Managed: true
+      
+  - task: PowerPlatformUnpackSolution@2
+    displayName: 'Unpack solution - ${{ solution }}'
+    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
+    inputs:
+      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      SolutionTargetFolder: UnpackedSolutions/${{ solution }}/src
+      SolutionType: Managed
+
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:
+  - task: PowerPlatformExportSolution@2
+    displayName: 'Power Platform Export Solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+      SolutionName: ${{ solution }}
+      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      Managed: false
+      
+  - task: PowerPlatformUnpackSolution@2
+    displayName: 'Unpack solution - ${{ solution }}'
+    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+    inputs:
+      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+      SolutionTargetFolder: UnpackedSolutions/${{ solution }}/src
+      SolutionType: Unmanaged
+
+- task: CmdLine@2
+  displayName: Check-In & Create
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git config user.email "noreply@build.avtex.com"
+      git config user.name "Azure DevOps Build Agent"
+      git fetch
+      git checkout $(Build.SourceBranchName)
+      git checkout -b "${{ parameters.BranchName }}"
+      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.BranchName }}"
+  condition: eq('${{ parameters.CheckInExistingBranch }}', 'false')
+
+- task: CmdLine@2
+  displayName: Commit to git
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git add --all
+      git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
+      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
+
+

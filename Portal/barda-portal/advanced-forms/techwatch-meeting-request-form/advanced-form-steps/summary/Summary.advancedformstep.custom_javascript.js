@@ -34,7 +34,7 @@ $('#avtex_technologyreadinesslevel_entityname').parents('.control').after("<a hr
   product_setOtherCheckboxOnChange();
   product_setExistingIndicationOnChange();
   product_addSubGridValidation("#Summary_ProductSubTypes","#Summary_Threat_Areas");
-  techwatch_setFieldsOnChange();
+  
   summary_SetFieldsOnChange();
   //Add Organization Link
    $('#avtex_organization').parents('.input-group').after("<a href='#' id='new_org_link' target='popup' onclick=\"window.open('../new-techwatch-org','popup','width=1600,height=1480'); return false;\">Add Organization</a>");

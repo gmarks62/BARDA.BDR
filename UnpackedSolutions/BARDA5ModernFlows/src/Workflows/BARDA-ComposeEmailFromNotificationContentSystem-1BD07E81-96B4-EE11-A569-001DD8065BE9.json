@@ -1,0 +1,620 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "6974bb51-fd9e-4d56-ba30-0344b2a894f9"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "WorkflowID",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "DynamicContentBody",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "DynamicContentSubject",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows_-_Notification_Content": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "51d8513b-c01d-40d0-b498-0c5a2501041d"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_notificationcontents",
+              "$select": "avtex_subjectline,_avtex_bardalogoid_value,avtex_emailcontent",
+              "$filter": "_avtex_workflow_value eq '@{triggerBody()['text']}' and avtex_flowstepname eq 'Add a new EmailMessage'"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Get_a_row_by_ID_-_BARDA_Logo": {
+          "runAfter": {
+            "List_rows_-_Notification_Content": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d5709b43-4aa7-477f-b90d-89697530a73c"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_bardalogos",
+              "recordId": "@outputs('List_rows_-_Notification_Content')?['body/value'][0]['_avtex_bardalogoid_value']",
+              "$select": "avtex_bardalogobase64"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Initialize_variable_-_Email_Content": {
+          "runAfter": {
+            "Initialize_variable_-_Image_Source": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "25f81d47-dc6b-480e-92bf-a16e5ee9b9e1"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Email Content",
+                "type": "string",
+                "value": "@{outputs('List_rows_-_Notification_Content')?['body/value'][0]['avtex_emailcontent']}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Subject_Content": {
+          "runAfter": {
+            "Initialize_variable_-_Email_Content": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1e557552-f410-45cb-840e-11fe2842fcde"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Subject Content",
+                "type": "string",
+                "value": "@{outputs('List_rows_-_Notification_Content')?['body/value'][0]['avtex_subjectline']}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Corrected_Content": {
+          "runAfter": {
+            "Initialize_variable_-_Subject_Dynamic_Component": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a26abd3-815b-4bb2-ae31-c1ed72026df5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Corrected Content",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Corrected_Subject_Content": {
+          "runAfter": {
+            "Initialize_variable_-_Corrected_Content": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a26abd3-815b-4bb2-ae31-c1ed72026df5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Corrected Subject Content",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Iteration": {
+          "runAfter": {
+            "Initialize_variable_-_Corrected_Subject_Content": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f88076c0-0e7e-4c04-bb7b-e0226965c897"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Iteration",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Empty_String": {
+          "runAfter": {
+            "Initialize_variable_-_Iteration": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "401fd71e-e17e-4d15-8847-f35f32285966"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty String",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Chunks": {
+          "runAfter": {
+            "Initialize_variable_-_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d49fecf7-8845-40a4-8b4b-639187d6e8d2"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Chunks",
+                "type": "array",
+                "value": "@split(variables('Email Content'), '@{')"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Subject_Chunks": {
+          "runAfter": {
+            "Initialize_variable_-_Chunks": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d49fecf7-8845-40a4-8b4b-639187d6e8d2"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Subject Chunks",
+                "type": "array",
+                "value": "@split(variables('Subject Content'), '@{')"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Dynamic_Component": {
+          "runAfter": {
+            "Initialize_variable_-_Subject_Content": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b2b506a7-8f52-4ff4-891d-7deda77171a5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dynamic Component",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Subject_Dynamic_Component": {
+          "runAfter": {
+            "Initialize_variable_-_Dynamic_Component": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b2b506a7-8f52-4ff4-891d-7deda77171a5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Subject Dynamic Component",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Response": {
+          "runAfter": {
+            "Parse_Subject_Chunks": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "76e9d368-3862-45d0-a899-422d548ae355"
+          },
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "description": "@{variables('Corrected Content')}",
+              "subject": "@{variables('Corrected Subject Content')}"
+            }
+          }
+        },
+        "Initialize_variable_-_Image_Source": {
+          "runAfter": {
+            "Get_a_row_by_ID_-_BARDA_Logo": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5a78bc2a-3c98-4c10-b379-5cb986a44b68"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Image Source",
+                "type": "string",
+                "value": "@outputs('Get_a_row_by_ID_-_BARDA_Logo')?['body/avtex_bardalogobase64']"
+              }
+            ]
+          }
+        },
+        "Compose_-_Parse_Email_Body": {
+          "runAfter": {
+            "Initialize_variable_-_Subject_Chunks": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7d6a8f2e-fbd5-44fc-8cdb-860a42133caf"
+          },
+          "type": "Compose",
+          "inputs": "@split(triggerBody()['text_1'],'|')"
+        },
+        "Apply_to_each_-_Build_Dynamic_Component": {
+          "foreach": "@outputs('Compose_-_Parse_Email_Body')",
+          "actions": {
+            "Condition": {
+              "actions": {
+                "Append_to_array_variable_-_Dynamic_Component_(image)": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "71ab2d10-0854-43b4-99e9-99af6f7b87fc"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "Dynamic Component",
+                    "value": "@variables('Image Source')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Append_to_array_variable_-_Dynamic_Component_(non_image)": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "0aff5220-3f28-4a79-81d0-59408c62b73d"
+                    },
+                    "type": "AppendToArrayVariable",
+                    "inputs": {
+                      "name": "Dynamic Component",
+                      "value": "@items('Apply_to_each_-_Build_Dynamic_Component')"
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@items('Apply_to_each_-_Build_Dynamic_Component')",
+                  "[[Image Source]]"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "05cba45c-367f-4901-adb7-eb46370c1d92"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Compose_-_Parse_Email_Subject": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4b31f2f0-38b5-42b4-ba24-ae98250a1af3"
+          },
+          "type": "Foreach"
+        },
+        "Compose_-_Parse_Email_Subject": {
+          "runAfter": {
+            "Compose_-_Parse_Email_Body": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "273b7eee-3800-41df-b438-7d4893155066"
+          },
+          "type": "Compose",
+          "inputs": "@split(triggerBody()['text_2'],'|')"
+        },
+        "Apply_to_each_-_Build_Dynamics_Subject_Component": {
+          "foreach": "@outputs('Compose_-_Parse_Email_Subject')",
+          "actions": {
+            "Append_to_array_variable_-_Dynamic_Subject_Component": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3a647dae-299d-4aef-a7af-d60ac4dab3a9"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "Subject Dynamic Component",
+                "value": "@items('Apply_to_each_-_Build_Dynamics_Subject_Component')"
+              }
+            }
+          },
+          "runAfter": {
+            "Apply_to_each_-_Build_Dynamic_Component": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "275979e2-79ac-49e3-9a67-fd52fe70c8e3"
+          },
+          "type": "Foreach"
+        },
+        "Parse_Chunks": {
+          "foreach": "@variables('Chunks')",
+          "actions": {
+            "Condition_3": {
+              "actions": {
+                "Append_to_string_variable_-_Initial_chunk": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "8e75a1ba-f195-48f0-960c-b6178703f829"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Corrected Content",
+                    "value": "@items('Parse_Chunks')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Append_to_string_variable_-_With_dynamic_content": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "719b7f5d-3b96-4ddc-8d4f-66216634272b"
+                    },
+                    "type": "AppendToStringVariable",
+                    "inputs": {
+                      "name": "Corrected Content",
+                      "value": "@concat(variables('Dynamic Component')[variables('Iteration')],if(equals(substring(items('Parse_Chunks'),indexOf(items('Parse_Chunks'),'}')),'}'),'',substring(substring(items('Parse_Chunks'),indexOf(items('Parse_Chunks'),'}')),1)))"
+                    }
+                  },
+                  "Increment_variable_-_Iteration": {
+                    "runAfter": {
+                      "Append_to_string_variable_-_With_dynamic_content": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "538eea58-f602-4dc2-a3ba-0ed9f34aec89"
+                    },
+                    "type": "IncrementVariable",
+                    "inputs": {
+                      "name": "Iteration",
+                      "value": 1
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@variables('Corrected Content')",
+                  "@variables('Empty String')"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3031b013-cde6-41f2-963b-7b68110bde20"
+              },
+              "type": "If",
+              "description": "First chunk is appended untouched"
+            }
+          },
+          "runAfter": {
+            "Apply_to_each_-_Build_Dynamics_Subject_Component": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d5306a8c-633a-4798-91ca-846d1c9110d0"
+          },
+          "type": "Foreach"
+        },
+        "Reset_Iteration": {
+          "runAfter": {
+            "Parse_Chunks": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c5bc88ce-725f-41b4-a67c-4a5215875d29"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Iteration",
+            "value": 0
+          }
+        },
+        "Parse_Subject_Chunks": {
+          "foreach": "@variables('Subject Chunks')",
+          "actions": {
+            "Condition_4": {
+              "actions": {
+                "Append_to_string_variable_-_Initial_chunk_2": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "8e75a1ba-f195-48f0-960c-b6178703f829"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Corrected Subject Content",
+                    "value": "@items('Parse_Subject_Chunks')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Append_to_string_variable_-_With_dynamic_content_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "719b7f5d-3b96-4ddc-8d4f-66216634272b"
+                    },
+                    "type": "AppendToStringVariable",
+                    "inputs": {
+                      "name": "Corrected Subject Content",
+                      "value": "@concat(variables('Subject Dynamic Component')[variables('Iteration')],if(equals(substring(items('Parse_Subject_Chunks'),indexOf(items('Parse_Subject_Chunks'),'}')),'}'),'',substring(substring(items('Parse_Subject_Chunks'),indexOf(items('Parse_Subject_Chunks'),'}')),1)))"
+                    }
+                  },
+                  "Increment_variable_-_Iteration_2": {
+                    "runAfter": {
+                      "Append_to_string_variable_-_With_dynamic_content_2": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "538eea58-f602-4dc2-a3ba-0ed9f34aec89"
+                    },
+                    "type": "IncrementVariable",
+                    "inputs": {
+                      "name": "Iteration",
+                      "value": 1
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@variables('Corrected Subject Content')",
+                  "@variables('Empty String')"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3031b013-cde6-41f2-963b-7b68110bde20"
+              },
+              "type": "If",
+              "description": "First chunk is appended untouched"
+            }
+          },
+          "runAfter": {
+            "Reset_Iteration": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d5306a8c-633a-4798-91ca-846d1c9110d0"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

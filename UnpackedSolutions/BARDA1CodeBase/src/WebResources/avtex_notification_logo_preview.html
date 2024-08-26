@@ -1,0 +1,84 @@
+<html><head>
+    <meta>
+<meta><meta><meta></head>
+ 
+<body onfocusout="parent.setEmailRange();" style="overflow-wrap: break-word;">
+    <script>
+        // 9.0 conversion
+        var parentXrmPage = null;
+        var parentXrmPageContext = null;
+        var userId = null;
+        // jQuery hack
+        if (typeof ($) === 'undefined') {
+            $ = window.parent.$;
+            jQuery = window.parent.jQuery;
+        }
+        //Page_Load
+        $(document).ready(function () {
+            LoadFormContext();
+            FetchScript("avtex_notify_logo_preview.js");
+        });
+        //
+        function FetchScript(scriptName) {
+            var req = new XMLHttpRequest();
+            req.open("GET", getClientUrl() + "/api/data/v9.2/webresourceset?$select=content&$filter=name eq '" + scriptName + "'", false);
+            req.setRequestHeader("OData-MaxVersion", "4.0");
+            req.setRequestHeader("OData-Version", "4.0");
+            req.setRequestHeader("Accept", "application/json");
+            req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+            req.setRequestHeader("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+            req.onreadystatechange = function () {
+                if (this.readyState === 4) {
+                    req.onreadystatechange = null;
+                    if (this.status === 200) {
+                        var results = JSON.parse(this.response);
+                        for (var i = 0; i < results.value.length; i++) {
+                            // since webresources cannot have duplicated names, this will allegedly run only once
+                            var content = atob(results.value[i]["content"]);
+                            window.eval(content); // just load script
+                        }
+                    }
+                    else {
+                        alert(this.statusText);
+                    }
+                }
+            };
+            req.send();
+        }
+        function getClientUrl() {
+            //Get the organization URL
+            return parentXrmPageContext.getClientUrl();
+        }
+ 
+        function LoadFormContext(formContext) {
+            if (parentXrmPage == null) {
+                // For 9.0 and webresources
+                if (typeof formContext != "undefined") {
+                    if (typeof formContext.getFormContext != "undefined") {
+                        parentXrmPage = formContext.getFormContext();
+                    } else {
+                        parentXrmPage = formContext;
+                    }
+                } else if (typeof parent.Xrm != "undefined") {
+                    parentXrmPage = parent.Xrm.Page;
+                } else {
+                    parentXrmPage = window.top.opener.Xrm.Page;
+                }
+                if (typeof parent.Xrm != "undefined" &&
+                    typeof parent.Xrm.Utility != "undefined" &&
+                    typeof parent.Xrm.Utility.getGlobalContext != "undefined") {
+                    // 9.0 +
+                    parentXrmPageContext = parent.Xrm.Utility.getGlobalContext();
+                    userId = parentXrmPageContext.userSettings.userId;
+                } else if (parentXrmPage.context) {
+                    //pre 9.0
+                    parentXrmPageContext = parentXrmPage.context;
+                    userId = parentXrmPageContext.getUserId();
+                }
+            }
+        }
+    </script>
+    <div id="logoImage"></div>
+
+ 
+</body></html>
