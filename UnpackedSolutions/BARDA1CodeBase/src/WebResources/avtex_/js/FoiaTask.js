@@ -71,26 +71,72 @@ function updateFormFromFoiaTask(formContext)
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
+function resetResearchTabFields(executionContext)
+{
+	var formContext = executionContext.getFormContext();
+	setupResearchTab(formContext);
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
 function setupResearchTab(formContext)
 {
+	debugger;
 	resetAllFields(formContext);
 	
 	formContext.getAttribute("avtex_roledescription").setRequiredLevel("required");
 	formContext.getAttribute("avtex_keywordsused").setRequiredLevel("required");
+	
+	//N/A = 721380000
+	//No  = 721380001
+	//Yes = 721380002
+	
 	formContext.getAttribute("avtex_searchlocationonedrivefiles").setRequiredLevel("required");
-	formContext.getAttribute("avtex_searchlocationonedrivefilesdetails").setRequiredLevel("required");
+	if (formContext.getAttribute("avtex_searchlocationonedrivefiles") !== null && formContext.getAttribute("avtex_searchlocationonedrivefiles").getValue() === 721380002)
+		formContext.getAttribute("avtex_searchlocationonedrivefilesdetails").setRequiredLevel("required");
+	else
+		formContext.getAttribute("avtex_searchlocationonedrivefilesdetails").setRequiredLevel("none");
+	
 	formContext.getAttribute("avtex_searchlocationsharepoint").setRequiredLevel("required");
-	formContext.getAttribute("avtex_searchlocationsharepointdetails").setRequiredLevel("required");
+	if (formContext.getAttribute("avtex_searchlocationsharepoint") !== null && formContext.getAttribute("avtex_searchlocationsharepoint").getValue() === 721380002)
+		formContext.getAttribute("avtex_searchlocationsharepointdetails").setRequiredLevel("required");
+	else
+		formContext.getAttribute("avtex_searchlocationsharepointdetails").setRequiredLevel("none");
+		
 	formContext.getAttribute("avtex_searchlocationprism").setRequiredLevel("required");
-	formContext.getAttribute("avtex_searchlocationprismdetails").setRequiredLevel("required");
+	if(formContext.getAttribute("avtex_searchlocationprism") !== null && formContext.getAttribute("avtex_searchlocationprism").getValue() === 721380002)
+		formContext.getAttribute("avtex_searchlocationprismdetails").setRequiredLevel("required");
+	else
+		formContext.getAttribute("avtex_searchlocationprismdetails").setRequiredLevel("none");
+	
 	formContext.getAttribute("avtex_searchlocationtextmessages").setRequiredLevel("required");
-	formContext.getAttribute("avtex_searchlocationtextmessagesdetails").setRequiredLevel("required");
+	if(formContext.getAttribute("avtex_searchlocationtextmessages") !== null && formContext.getAttribute("avtex_searchlocationtextmessages").getValue() === 721380002)
+		formContext.getAttribute("avtex_searchlocationtextmessagesdetails").setRequiredLevel("required");
+	else
+		formContext.getAttribute("avtex_searchlocationtextmessagesdetails").setRequiredLevel("none");
+	
 	formContext.getAttribute("avtex_searchlocationoutlookemails").setRequiredLevel("required");
-	formContext.getAttribute("avtex_searchlocationoutlookemailsdetails").setRequiredLevel("required");
+	if(formContext.getAttribute("avtex_searchlocationoutlookemails") !== null && formContext.getAttribute("avtex_searchlocationoutlookemails").getValue() === 721380002)
+		formContext.getAttribute("avtex_searchlocationoutlookemailsdetails").setRequiredLevel("required");
+	else
+		formContext.getAttribute("avtex_searchlocationoutlookemailsdetails").setRequiredLevel("none");
+	
 	formContext.getAttribute("avtex_searchlocationhandwrittennotes").setRequiredLevel("required");
-	formContext.getAttribute("avtex_searchlocationhandwrittennotesdetails").setRequiredLevel("required");
-	//formContext.getAttribute("avtex_icompletedasearchandrecordswerelocated").setRequiredLevel("required");
-	//formContext.getAttribute("avtex_asearchwasperformedandnorecordswerelocated").setRequiredLevel("required");
+	if(formContext.getAttribute("avtex_searchlocationhandwrittennotes") !== null && formContext.getAttribute("avtex_searchlocationhandwrittennotes").getValue() === 721380002)
+		formContext.getAttribute("avtex_searchlocationhandwrittennotesdetails").setRequiredLevel("required");
+	else
+		formContext.getAttribute("avtex_searchlocationhandwrittennotesdetails").setRequiredLevel("none");
+	
+	if(formContext.getAttribute("avtex_searchlocationother") !== null && formContext.getAttribute("avtex_searchlocationother").getValue() === 721380002)
+	{
+		formContext.getAttribute("avtex_searchlocationotherpleaseexplain").setRequiredLevel("required");
+		formContext.getAttribute("avtex_searchlocationotherdetails").setRequiredLevel("required");
+	}
+	else
+	{
+		formContext.getAttribute("avtex_searchlocationotherpleaseexplain").setRequiredLevel("none");
+		formContext.getAttribute("avtex_searchlocationotherdetails").setRequiredLevel("none");		
+	}
+	
 	formContext.getAttribute("avtex_recordsearch").setRequiredLevel("required");
 	formContext.getAttribute("avtex_totaltimespentsearchingfordocuments").setRequiredLevel("required");
 
@@ -111,6 +157,7 @@ function setupReviewOrOtherTab(formContext, taskType)
 	if (taskType === 2) //CO/COR Review
 	{
 		formContext.getAttribute("avtex_roledescription").setRequiredLevel("required");
+		formContext.getAttribute("avtex_totaltimespentreviewingdocuments").setRequiredLevel("required");
 		
 		if(formContext.getAttribute("avtex_noexemptionsapplied") !== null)
 		{
@@ -152,7 +199,10 @@ function resetAllFields(formContext)
 	formContext.getAttribute("avtex_searchlocationhandwrittennotes").setRequiredLevel("none");
 	formContext.getAttribute("avtex_searchlocationhandwrittennotesdetails").setRequiredLevel("none");
 	formContext.getAttribute("avtex_totaltimespentsearchingfordocuments").setRequiredLevel("none");
+	formContext.getAttribute("avtex_totaltimespentreviewingdocuments").setRequiredLevel("none");
 	formContext.getAttribute("avtex_recordsearch").setRequiredLevel("none");
+	formContext.getAttribute("avtex_searchlocationotherpleaseexplain").setRequiredLevel("none");
+	formContext.getAttribute("avtex_searchlocationotherdetails").setRequiredLevel("none");
 
 	formContext.getAttribute("avtex_foiaexemption3").setRequiredLevel("none");
 	formContext.getAttribute("avtex_foiaexemption3rationale").setRequiredLevel("none");
@@ -213,6 +263,10 @@ function onChangeNoExemptionsApplied(executionContext)
 			formContext.getAttribute("avtex_foiaexemption3").setValue(2);
 			formContext.getAttribute("avtex_foiaexemption5").setValue(2);
 			formContext.getAttribute("avtex_foiaexemption6").setValue(2);	
+			
+			formContext.getAttribute("avtex_foiaexemption3rationale").setValue(null);
+			formContext.getAttribute("avtex_foiaexemption5rationale").setValue(null);
+			formContext.getAttribute("avtex_foiaexemption6rationale").setValue(null);
 		}
 		else if (value !== null && value === false)
 		{
