@@ -1,0 +1,37 @@
+parameters:
+  - name: SolutionName
+    displayName: Solution Name
+    type: string
+    default: SprintNumber_DevName_TicketNumber
+
+resources:
+ repositories:
+   - repository: self
+     ref: refs/heads/Development
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- task: PowerPlatformToolInstaller@2
+  displayName: 'Power Platform Tool Installer'
+
+- task: PowerPlatformExportSolution@2
+  displayName: 'Power Platform Export Solution - ${{ parameters.SolutionName }}'
+  inputs:
+    authenticationType: PowerPlatformSPN
+    PowerPlatformSPN: $(SourcePowerPlatformSPN)
+    SolutionName: ${{ parameters.SolutionName }}
+    SolutionOutputFile: Solutions/$(SourcePowerPlatformSPN)/${{ parameters.SolutionName }}.zip
+    Managed: false
+
+- task: PowerPlatformImportSolution@2
+  displayName: 'Import Solution - ${{ parameters.SolutionName }}'
+  inputs:
+    authenticationType: PowerPlatformSPN
+    PowerPlatformSPN: $(TargetPowerPlatformSPN)
+    SolutionInputFile: Solutions/$(SourcePowerPlatformSPN)/${{ parameters.SolutionName }}.zip
+    PublishCustomizationChanges: true
+    ConvertToManaged: false
+    ActivatePlugins: true
+    StageAndUpgrade: false

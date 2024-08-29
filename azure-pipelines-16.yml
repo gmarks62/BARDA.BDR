@@ -1,0 +1,86 @@
+jobs:
+- job: Job_1
+  displayName: Agent job 1
+  pool:
+    vmImage: windows-2019
+  steps:
+  - checkout: self
+    persistCredentials: true
+    fetchDepth: 1
+  - task: microsoft-IsvExpTools.PowerPlatform-BuildTools.tool-installer.PowerPlatformToolInstaller@2
+    displayName: 'Power Platform Tool Installer '
+  - task: CmdLine@2
+    displayName: Checkout Source Branch - Staging
+    inputs:
+      script: >-
+        git config --global user.email "$Build.RequestedForEmail"
+
+        git config --global user.name "$Build.QueuedBy"
+
+        git fetch
+
+        git checkout -f "Staging"
+  - task: microsoft-IsvExpTools.PowerPlatform-BuildTools.download-paportal.PowerPlatformDownloadPaportal@2
+    displayName: Power Platform Download PAPortal - Staging
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: 84ea6fbc-1ca0-412e-a385-e7cdbe86f504
+      DownloadPath: Portal
+      WebsiteId: 7b138792-1090-45b6-9241-8f8d96d8c372
+      Overwrite: true
+  - task: CmdLine@2
+    displayName: Push To Repo - Staging
+    inputs:
+      script: >-
+        git add .
+
+        git commit -m "Downloaded latest from branch"
+
+        git push
+  - task: CmdLine@2
+    displayName: Checkout Source Branch - Staging
+    inputs:
+      script: >-
+        git config --global user.email "$Build.RequestedForEmail"
+
+        git config --global user.name "$Build.QueuedBy"
+
+        git fetch
+
+        git checkout -f "Staging"
+  - task: microsoft-IsvExpTools.PowerPlatform-BuildTools.upload-paportal.PowerPlatformUploadPaportal@2
+    displayName: Power Platform Upload PAPortal - Hotfix
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: f3a446c8-6a3a-49eb-83e9-f2b14b05cfbb
+      UploadPath: Portal/barda-portal
+      DeploymentProfile: hotfixdev
+  - task: CmdLine@2
+    displayName: Checkout Source Branch - Hotfix
+    inputs:
+      script: >-
+        git config --global user.email "$Build.RequestedForEmail"
+
+        git config --global user.name "$Build.QueuedBy"
+
+        git fetch
+
+        git checkout -f "Hotfix-Development"
+  - task: microsoft-IsvExpTools.PowerPlatform-BuildTools.download-paportal.PowerPlatformDownloadPaportal@2
+    displayName: Power Platform Download PAPortal - Hotfix
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: f3a446c8-6a3a-49eb-83e9-f2b14b05cfbb
+      DownloadPath: Portal
+      WebsiteId: 7b138792-1090-45b6-9241-8f8d96d8c372
+      Overwrite: true
+  - task: CmdLine@2
+    displayName: Push To Repo - Hotfix
+    inputs:
+      script: >-
+        git add .
+
+        git commit -m "Downloaded latest from branch"
+
+        git push
+...
