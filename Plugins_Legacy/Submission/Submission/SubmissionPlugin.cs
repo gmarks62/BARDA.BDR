@@ -1,7 +1,6 @@
 ﻿using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Query;
-using Microsoft.Xrm.Sdk.Workflow;
 using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Crm.Sdk.Messages;
 using System;
@@ -269,6 +268,50 @@ namespace Submission
                     if (submissionTypeName == "EZ BAA (Full Proposal)")
                     {
                         createCOIandSubmissionAssignment = false;
+                        // 9154
+                        // Loop thru Abstract Technical Reviews
+                        FilterExpression filterAbstractTechnicalReviews = new FilterExpression();
+                        if (entity.Contains("avtex_whitepaper") && entity["avtex_whitepaper"] != null)
+                        {
+                            filterAbstractTechnicalReviews.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        filterAbstractTechnicalReviews.AddCondition("avtex_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id);
+                        List<Entity> relateAbstractTechReviews = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAbstractTechnicalReviews, new ColumnSet(new string[] { "avtex_name", "ownerid" }), service);
+                        foreach (var singleAbstractTechReview in relateAbstractTechReviews)
+                        {
+                            Entity newFullProposalTechnicalReview = new Entity("avtex_fullproposaltechnicalreview");
+                            newFullProposalTechnicalReview.Attributes.Add("avtex_submissionid", new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId });
+                            newFullProposalTechnicalReview.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("ownerid").Id });
+                            newFullProposalTechnicalReview.Attributes.Add("avtex_name", string.Format("Full Proposal Review - {0}", entity.GetAttributeValue<string>("av_name")));
+                            var newFullProposalTechReviewId = service.Create(newFullProposalTechnicalReview);
+                        }
+                        // Loop thru users with access to Submission (all reviewers in av_workflowstepassignment)
+                        FilterExpression filterAbstractReviewers = new FilterExpression();
+                       
+                            filterAbstractReviewers.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id);
+                            filterAbstractReviewers.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            List<Entity> abstractReviewerList = FetchMultipleRecords("av_workflowstepassignment", filterAbstractReviewers, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                            foreach(var singleAbstractReviewer in abstractReviewerList)
+                            {
+                                RetrievePrincipalAccessRequest submissionPrincipals = new RetrievePrincipalAccessRequest();
+                                submissionPrincipals.Principal = new EntityReference() { LogicalName = "systemuser", Id = singleAbstractReviewer.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                                submissionPrincipals.Target = new EntityReference() { LogicalName = "av_submission", Id = entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id };
+                                RetrievePrincipalAccessResponse submissionPrincipalsResponse = (RetrievePrincipalAccessResponse)service.Execute(submissionPrincipals);
+                                AccessRights individualRights = submissionPrincipalsResponse.AccessRights;
+                                if (individualRights != AccessRights.None)
+                                {
+                                    PrincipalAccess fullProposalReviewerAccess = new PrincipalAccess();
+                                    fullProposalReviewerAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = singleAbstractReviewer.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                                    fullProposalReviewerAccess.AccessMask = individualRights;
+                                    GrantAccessRequest accessRequest = new GrantAccessRequest();
+                                    accessRequest.PrincipalAccess = fullProposalReviewerAccess;
+                                    accessRequest.Target = new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId };
+                                    service.Execute(accessRequest);
+                                    tracer.Trace("Rights copied for {0}: {1}", singleAbstractReviewer.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, individualRights.ToString());
+                                }
+
+                            }
+                        }
+                        // end 9154
                     }
                     // Contact lookups
                     if (createCOIandSubmissionAssignment)
@@ -719,17 +762,31 @@ namespace Submission
                     FilterExpression filterCoiPrivilege = new FilterExpression();
                     filterCoiPrivilege.AddCondition("name", ConditionOperator.Equal, "prvReadav_coiassessment");
                     var readCOIPrivilege = FetchMultipleRecords("privilege", filterCoiPrivilege, new ColumnSet(false), service).FirstOrDefault();
-                    // Get all roles that have this privilege
+                    // Get all roles that have this privilege (include lookup to role to grab name)
                     FilterExpression filterRolePrivileges = new FilterExpression();
                     filterRolePrivileges.AddCondition("privilegeid", ConditionOperator.Equal, readCOIPrivilege.Id);
-                    var rolePrivilegesEntity = FetchMultipleRecords("roleprivileges", filterRolePrivileges, new ColumnSet(new string[] { "roleid" }), service);
-                    // Get roles for current user
+                    QueryExpression queryRolePrivileges = new QueryExpression("roleprivileges");
+                    queryRolePrivileges.NoLock = true;
+                    queryRolePrivileges.ColumnSet = new ColumnSet(new string[] { "roleid" });
+                    queryRolePrivileges.Criteria = filterRolePrivileges;
+                    LinkEntity linkPriv_Roles = new LinkEntity("roleprivileges", "role", "roleid", "roleid", JoinOperator.Inner);
+                    linkPriv_Roles.Columns = new ColumnSet(new string[] { "name" });
+                    queryRolePrivileges.LinkEntities.Add(linkPriv_Roles);
+                    var rolePrivilegesEntity = service.RetrieveMultiple(queryRolePrivileges);
+                    // Get roles for current user (include lookup to role to grab name)
                     FilterExpression filterUserRoles = new FilterExpression();
                     filterUserRoles.AddCondition("systemuserid", ConditionOperator.Equal, userEntityReference.Id);
-                    var userRolesEntity = FetchMultipleRecords("systemuserroles", filterUserRoles, new ColumnSet(new string[] { "roleid" }), service);
+                    QueryExpression queryUserRoles = new QueryExpression("systemuserroles");
+                    queryUserRoles.NoLock = true;
+                    queryUserRoles.ColumnSet = new ColumnSet(new string[] { "roleid" });
+                    queryUserRoles.Criteria = filterUserRoles;
+                    LinkEntity linkUserRole_Role = new LinkEntity("systemuserroles", "role", "roleid", "roleid", JoinOperator.Inner);
+                    linkUserRole_Role.Columns = new ColumnSet(new string[] { "name" });
+                    queryUserRoles.LinkEntities.Add(linkUserRole_Role);
+                    var userRolesEntity = service.RetrieveMultiple(queryUserRoles);
                     // FIND Matches
-                    var rolePrivilegesList = rolePrivilegesEntity.Select(x => x.GetAttributeValue<Guid>("roleid"));
-                    var userRolesList = userRolesEntity.Select(y => y.GetAttributeValue<Guid>("roleid"));
+                    var rolePrivilegesList = rolePrivilegesEntity.Entities.Select(x => x.GetAttributeValue<String>("name"));
+                    var userRolesList = userRolesEntity.Entities.Select(y => y.GetAttributeValue<String>("name"));
                     var intersectArrays = rolePrivilegesList.Intersect(userRolesList);
                     //
                     if (intersectArrays.Count() > 0)
