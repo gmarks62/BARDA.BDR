@@ -1,0 +1,138 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "7b794006-fcec-48fa-a444-79b0c3413230"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows_-_Get_all_BAA_Technical_Reviews_with_Data_in_Pre-Score_Notes": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "01ce5580-f8fe-4fa4-b017-334d99e9ccaf"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_baatechnicalreviews",
+              "$select": "avtex_scientificandtechnicalmeritprediscussionnote, avtex_offerorprediscussionnotes, avtex_programrelevanceprediscussionnotes, avtex_offerorprediscussionnote, avtex_programrelevanceprediscussionnote, avtex_scientifictechnicalmeritprediscussionnote, avtex_baatechnicalreviewid",
+              "$filter": "(avtex_scientificandtechnicalmeritprediscussionnote ne null) or (avtex_offerorprediscussionnotes ne null) or (avtex_programrelevanceprediscussionnotes ne null)"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Apply_to_each:_BAA_Technical_Review_Rows_Returned": {
+          "foreach": "@outputs('List_rows_-_Get_all_BAA_Technical_Reviews_with_Data_in_Pre-Score_Notes')?['body/value']",
+          "actions": {
+            "Get_a_row_by_ID_-_Get_the_BAA_Technical_Review_Row": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6ba81ad5-1084-497e-9c80-4493fb5e481a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_baatechnicalreviews",
+                  "recordId": "@items('Apply_to_each:_BAA_Technical_Review_Rows_Returned')?['avtex_baatechnicalreviewid']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Update_a_row_-_Write_Data_From_Deprecated_Columns_to_New_Columns": {
+              "runAfter": {
+                "Get_a_row_by_ID_-_Get_the_BAA_Technical_Review_Row": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "567fa822-7bd6-4c89-8ddb-320a6dcd652a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_baatechnicalreviews",
+                  "recordId": "@body('Get_a_row_by_ID_-_Get_the_BAA_Technical_Review_Row')?['avtex_baatechnicalreviewid']",
+                  "item/avtex_offerorprediscussionnote": "@body('Get_a_row_by_ID_-_Get_the_BAA_Technical_Review_Row')?['avtex_offerorprediscussionnotes']",
+                  "item/avtex_programrelevanceprediscussionnote": "@body('Get_a_row_by_ID_-_Get_the_BAA_Technical_Review_Row')?['avtex_programrelevanceprediscussionnotes']",
+                  "item/avtex_scientifictechnicalmeritprediscussionnote": "@body('Get_a_row_by_ID_-_Get_the_BAA_Technical_Review_Row')?['avtex_scientificandtechnicalmeritprediscussionnote']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              },
+              "description": "Columns Updated: Pre-Discussion Notes"
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_all_BAA_Technical_Reviews_with_Data_in_Pre-Score_Notes": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c6a305ad-8d9e-4839-bec8-c3023711d62f"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

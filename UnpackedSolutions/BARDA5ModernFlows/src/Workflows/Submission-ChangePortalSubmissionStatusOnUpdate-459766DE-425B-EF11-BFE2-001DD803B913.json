@@ -1,0 +1,384 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "33a9c175-2e65-4d23-b4c8-53a6d75ca7d3"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "av_submission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_submissionstatus"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_OrganizationID": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "1754cf3e-e945-4c96-9d2f-6dc3813c68fe"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "OrganizationID",
+                "type": "string"
+              }
+            ]
+          },
+          "description": "US 8854 - Need to store the real Organization Id"
+        },
+        "Try": {
+          "actions": {
+            "Onlyl_for_BAA_or_EZ-BAA": {
+              "actions": {
+                "Get_Portal_Submission": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "971ed61e-2697-4310-a857-902bf1d4d9bd"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_portalsubmissions",
+                      "recordId": "@triggerOutputs()?['body/_avtex_portalsubmission_value']",
+                      "$select": "avtex_submissionstatus"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Ensure_Submission_Status's_are_not_the_same": {
+                  "actions": {
+                    "List_rows_-_Fetch_Organization": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "9eaf9476-2980-45e7-90dc-ee614d9ece64"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "organizations",
+                          "$select": "organizationid"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "description": "US8854"
+                    },
+                    "Set_variable_-_OrganizationID": {
+                      "runAfter": {
+                        "List_rows_-_Fetch_Organization": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "584fcfe5-eaf6-4b08-8c74-2f1e8c9de1b7"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "OrganizationID",
+                        "value": "@{outputs('List_rows_-_Fetch_Organization')?['body/value'][0]['organizationid']}"
+                      }
+                    },
+                    "Update_Portal_Submission": {
+                      "runAfter": {
+                        "Set_variable_-_OrganizationID": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "7aa0fea5-d934-4468-bb1b-ecfd0b8a04b4"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_portalsubmissions",
+                          "recordId": "@triggerOutputs()?['body/_avtex_portalsubmission_value']",
+                          "item/avtex_fromportal": "@variables('OrganizationID')",
+                          "item/avtex_submissionstatus": "@triggerOutputs()?['body/avtex_submissionstatus']"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Get_Portal_Submission": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@outputs('Get_Portal_Submission')?['body/avtex_submissionstatus']",
+                        "@triggerOutputs()?['body/avtex_submissionstatus']"
+                      ]
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "9901003b-8dc8-4f62-be40-0be6eb08dcb0"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Terminate": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "87c4dba9-1616-46be-9717-521a1e22738f"
+                    },
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Cancelled"
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@triggerOutputs()?['body/_avtex_solicitationtype_label']",
+                      "BAA"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@triggerOutputs()?['body/_avtex_solicitationtype_label']",
+                      "EZ-BAA"
+                    ]
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6634d460-5876-4c83-ad3e-fbbeb7dad5c2"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "21360f9b-c9ab-4cd4-8b94-f3a68dfb6b2c"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Compose:_Get_Execution_Info": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "0490450a-94a8-4e14-b121-8a5c9ac592fa"
+              },
+              "type": "Compose",
+              "inputs": "@workflow()"
+            },
+            "Filter_array:_Just_Failed_or_TimedOut": {
+              "runAfter": {
+                "Compose:_Get_Execution_Info": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e1013266-f02f-41e9-8b75-c5311e07cd2d"
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
+              }
+            },
+            "Apply_to_each:_Concatenate_Errors": {
+              "foreach": "@body('Filter_array:_Just_Failed_or_TimedOut')",
+              "actions": {
+                "Append_to_string_variable:_Error_Message": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "35974e81-0d2f-4f5e-93d0-24c0cab6a5ad"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Error Message",
+                    "value": "@concat(items('Apply_to_each:_Concatenate_Errors')?['error']?['message'], ' * ')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Filter_array:_Just_Failed_or_TimedOut": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "428148a7-139a-47ef-844c-2324f7256954"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Event_Log_Type": {
+              "runAfter": {
+                "Apply_to_each:_Concatenate_Errors": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ff42bc1d-b53e-4c94-97d3-740b6218b41d"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$select": "avtex_eventlogtypeid",
+                  "$filter": "avtex_name eq 'Flow Failure'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_7": {
+              "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
+              "actions": {
+                "Add_a_new_row:_Event_Log": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "d0149c4d-f31d-47d1-bf34-a65aa90807e6"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogs",
+                      "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('Apply_to_each_7')?['avtex_eventlogtypeid']})",
+                      "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']} '>Click Here</a></p>",
+                      "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['name']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4afdf953-79dc-4f5e-9b2e-a31d0898dd44"
+              },
+              "type": "Foreach"
+            },
+            "Terminate_2": {
+              "runAfter": {
+                "Apply_to_each_7": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8c6241fe-b9c7-483f-a0f2-5dd6e62dce73"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "@variables('Error Message')"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "66c043db-44c5-442e-9ea9-fc0324ed038b"
+          },
+          "type": "Scope"
+        },
+        "Initialize_variable:_Error_Message": {
+          "runAfter": {
+            "Initialize_variable_-_OrganizationID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6ca84968-e6d2-4e2e-acda-1ea2a7922ce0"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          },
+          "description": "User story 6847"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
