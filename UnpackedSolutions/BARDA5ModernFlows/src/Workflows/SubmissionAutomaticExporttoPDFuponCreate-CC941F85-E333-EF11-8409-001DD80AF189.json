@@ -71,6 +71,13 @@
             "schemaName": "avtex_BARDASubmissionDocumentLibraryID",
             "description": "The Document Library ID of the Submission Folders"
           }
+        },
+        "BARDA SharePoint File Name Special Characters (avtex_BARDASharePointFileNameSpecialCharacters)": {
+          "defaultValue": "(,),!,@,\",#,%,*,:,;,?,<,>,/,\\,|,$,+,[,],',=,&,^,~,{,},`",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDASharePointFileNameSpecialCharacters"
+          }
         }
       },
       "triggers": {
@@ -612,7 +619,7 @@
               "type": "SetVariable",
               "inputs": {
                 "name": "File Name",
-                "value": "@{concat(replace(triggerOutputs()?['body/avtex_submissionid'],'.','-'),' Submission Review.docx')}"
+                "value": "@{concat(variables('New File Name'),' Submission Review.docx')}"
               }
             },
             "Create_temporary_DOCX_file": {
@@ -688,7 +695,7 @@
                 "parameters": {
                   "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                   "folderPath": "/av_submission/@{variables('Folder Name')}/",
-                  "name": "@concat(replace(triggerOutputs()?['body/avtex_submissionid'],'.','-'),' Submission Review.pdf')",
+                  "name": "@concat(variables('New File Name'),' Submission Review.pdf')",
                   "body": "@body('Convert_Word_Document_to_PDF')"
                 },
                 "authentication": "@parameters('$authentication')"
@@ -830,7 +837,7 @@
         },
         "Initialize_variable:_File_Name": {
           "runAfter": {
-            "Initialize_variable:_Folder_Name": [
+            "Initialize_variable:_New_File_Name": [
               "Succeeded"
             ]
           },
@@ -995,6 +1002,125 @@
             "operationMetadataId": "432c6742-78c0-4e48-b7cb-74ecbb20c3c1"
           },
           "type": "Scope"
+        },
+        "Initialize_variable:_temp": {
+          "runAfter": {
+            "Initialize_variable:_Raw_File_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fd82d384-ec15-49f7-936d-8abab94cafd7"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "temp",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_characters": {
+          "runAfter": {
+            "Initialize_variable:_temp": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b9c3a43b-293f-4fda-9130-f20c138ce173"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "characters",
+                "type": "array",
+                "value": "@split(parameters('BARDA SharePoint File Name Special Characters (avtex_BARDASharePointFileNameSpecialCharacters)'), ',')"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Raw_File_Name": {
+          "runAfter": {
+            "Initialize_variable:_Folder_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7296023f-dac7-41ed-ab27-de44fba00d90"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Raw File Name",
+                "type": "string",
+                "value": "@{triggerOutputs()?['body/avtex_submissionid']}"
+              }
+            ]
+          }
+        },
+        "Apply_to_each_special_character": {
+          "foreach": "@variables('characters')",
+          "actions": {
+            "Set_variable:_temp": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "d0fb85e9-8041-4639-aa22-fa9ffc5eeafe"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "temp",
+                "value": "@variables('Raw File Name')"
+              }
+            },
+            "Set_variable:_Raw_File_Name": {
+              "runAfter": {
+                "Set_variable:_temp": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7c794f47-60f0-46ed-b69c-0b1313a36a2c"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Raw File Name",
+                "value": "@{replace(variables('temp'),item(),'')}"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_characters": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4ae4bae6-9214-4a07-9364-e036b4b86fd9"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable:_New_File_Name": {
+          "runAfter": {
+            "Apply_to_each_special_character": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "db2a57a7-b933-44b2-91c6-54766c11daa9"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "New File Name",
+                "type": "string",
+                "value": "@{replace(replace(variables('Raw File Name'),',',''),'.','-')}"
+              }
+            ]
+          }
         }
       }
     },
