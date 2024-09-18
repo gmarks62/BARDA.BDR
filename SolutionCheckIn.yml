@@ -11,27 +11,22 @@ parameters:
   displayName: BranchName
   default: Development
   type: string
-- name: CheckInExistingBranch
+- name: UseExistingBranch
   displayName: Use Existing Branch?
   type: boolean
   default: true
 variables:
-  - name: ManagedSolutions
-    value: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA7EmailTemplates,BARDA8Reports,BARDA9DuplicateDetectionRules,BARDA10SLAs,BARDA12AppSettings
-  - name: UnmanagedSolutions
-    value: BARDA6EnvironmentVariables
+  - group: SP-BARDA-AZ-BEAM-DYNAMICS-BARDA-NP
 resources:
   repositories:
   - repository: self
     type: git
     ref: refs/heads/Development
-
 steps:
 - checkout: self
   persistCredentials: true
-
 - task: CmdLine@2
-  displayName: Check-In Exisiting 
+  displayName: Check-Out ${{ parameters.BranchName }} 
   inputs:
     script: |
       cd $(Build.SourcesDirectory)
@@ -39,49 +34,68 @@ steps:
       git config user.name "Azure DevOps Build Agent"
       git fetch
       git checkout ${{ parameters.BranchName }} 
-  condition: eq('${{ parameters.CheckInExistingBranch }}', 'true')
-
+  condition: eq('${{ parameters.UseExistingBranch }}', 'true')
 - task: PowerPlatformToolInstaller@2
+  inputs:
+    DefaultVersion: true
+    AddToolsToPath: true
   displayName: 'Power Platform Tool Installer'
-
 - ${{ each solution in split(parameters.SolutionNames, ',') }}:
-  - task: PowerPlatformExportSolution@2
-    displayName: 'Power Platform Export Solution - ${{ solution }}'
-    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
-    inputs:
-      authenticationType: PowerPlatformSPN
-      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
-      SolutionName: ${{ solution }}
-      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
-      Managed: true
-      
-  - task: PowerPlatformUnpackSolution@2
-    displayName: 'Unpack solution - ${{ solution }}'
-    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
-    inputs:
-      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
-      SolutionTargetFolder: UnpackedSolutions/${{ solution }}/src
-      SolutionType: Managed
+  - powershell: |
+        pac auth create --url https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com `
+                          --tenant $(TenantId) `
+                          --applicationId $(ClientId) `
+                          --clientSecret $(ClientSecret) `
+                          
+        # Define variables
+        $solutionName = "${{ solution }}"
 
-- ${{ each solution in split(parameters.SolutionNames, ',') }}:
-  - task: PowerPlatformExportSolution@2
-    displayName: 'Power Platform Export Solution - ${{ solution }}'
-    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
-    inputs:
-      authenticationType: PowerPlatformSPN
-      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
-      SolutionName: ${{ solution }}
-      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
-      Managed: false
-      
-  - task: PowerPlatformUnpackSolution@2
-    displayName: 'Unpack solution - ${{ solution }}'
-    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
-    inputs:
-      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
-      SolutionTargetFolder: UnpackedSolutions/${{ solution }}/src
-      SolutionType: Unmanaged
+        # Get the solution details (plain text)
+        $solutionDetails = pac solution list
 
+        # Use Select-String to filter for the exact solution name
+        $filteredSolution = $solutionDetails | Select-String -Pattern $solutionName
+
+        # Check if the solution was found
+        if ($filteredSolution) {
+            # Split the line into parts (assuming space/tab delimited)
+            $parts = $filteredSolution -split '\s+'
+
+            # Extract the version number (usually the second to last part)
+            $solutionVersion = $parts[-2]
+
+            # Increment the last digit of the version number
+            $versionParts = $solutionVersion -split '\.'
+            $versionParts[3] = [int]$versionParts[3] + 1
+            $newSolutionVersion = $versionParts -join '.'
+
+            # Set the new version as a pipeline variable
+            echo "##vso[task.setvariable variable=newSolutionVersion]$newSolutionVersion"
+
+            # Output the new version for confirmation
+            echo "Old Version: $solutionVersion"
+            echo "New Version: $newSolutionVersion"
+        } else {
+            echo "Solution with name '$solutionName' not found."
+            exit 1
+        }
+    displayName: Get Incremented Solution Version
+  - task: PowerPlatformSetSolutionVersion@2
+    inputs:
+      authenticationType: "PowerPlatformSPN"
+      PowerPlatformSPN: "${{ parameters.PowerPlatformSPN }}"
+      SolutionName: "${{ solution }}"
+      SolutionVersionNumber: "$(newSolutionVersion)"
+    displayName: Set Incremented Solution Version
+  - powershell: |
+      pac auth create --url https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com `
+      --tenant $(TenantId) `
+      --applicationId $(ClientId) `
+      --clientSecret $(ClientSecret) `
+
+      # get changes from base solution
+      pac solution sync -f UnpackedSolutions/${{ solution }}/src -a
+    displayName: Get ${{ solution }} Changes
 - task: CmdLine@2
   displayName: Check-In & Create
   inputs:
@@ -90,11 +104,10 @@ steps:
       git config user.email "noreply@build.avtex.com"
       git config user.name "Azure DevOps Build Agent"
       git fetch
-      git checkout Development
+      git checkout $(Build.SourceBranchName)
       git checkout -b "${{ parameters.BranchName }}"
       git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.BranchName }}"
-  condition: eq('${{ parameters.CheckInExistingBranch }}', 'false')
-
+  condition: eq('${{ parameters.UseExistingBranch }}', 'false')
 - task: CmdLine@2
   displayName: Commit to git
   inputs:
@@ -103,5 +116,3 @@ steps:
       git add --all
       git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
       git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
-
-
