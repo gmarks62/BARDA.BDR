@@ -17,70 +17,69 @@ parameters:
   displayName: Branch Name
   type: string
   default: Development
-
 resources:
   repositories:
   - repository: self
     ref: refs/heads/Development
-
-steps:
-- checkout: self
-  persistCredentials: true
-
-- task: CmdLine@2
-  displayName: Check-In Exisiting 
-  inputs:
-    script: |
-      cd $(Build.SourcesDirectory)
-      git config user.email "noreply@build.avtex.com"
-      git config user.name "Azure DevOps Build Agent"
-      git fetch
-      git checkout ${{ parameters.BranchName }} 
-
-- script: echo '$(Build.BuildNumber)'
-
-- task: PowerPlatformToolInstaller@2
-  displayName: 'Power Platform Tool Installer'
-
-- ${{ each solution in split(parameters.SolutionNames, ',') }}:      
-  - task: PowerPlatformPackSolution@2
-    displayName: 'Pack Solution - ${{ solution }}'
-    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
+jobs:
+- job: Deploy
+  timeoutInMinutes: 720
+  cancelTimeoutInMinutes: 5
+  steps:
+  - checkout: self
+    persistCredentials: true
+  - script: echo '$(Build.BuildNumber)'
+  - task: CmdLine@2
+    displayName: Check-In Exisiting 
     inputs:
-      SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
-      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
-      SolutionType: Managed
-  - task: PowerPlatformImportSolution@2
-    displayName: 'Import Solution - ${{ solution }}'
-    condition: contains(variables['ManagedSolutions'], '${{ solution }}')
-    inputs:
-      authenticationType: PowerPlatformSPN
-      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
-      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
-      UseDeploymentSettingsFile: true
-      DeploymentSettingsFile: DeploymentSettings/${{ parameters.PowerPlatformSPN }}.json
-      PublishCustomizationChanges: true
-      ConvertToManaged: true
-      ActivatePlugins: true
-      StageAndUpgrade: ${{ parameters.StageAndUpgrade }}
-      MaxAsyncWaitTime: 180
+      script: |
+        cd $(Build.SourcesDirectory)
+        git config user.email "noreply@build.avtex.com"
+        git config user.name "Azure DevOps Build Agent"
+        git fetch
+        git checkout ${{ parameters.BranchName }} 
+  - task: PowerPlatformToolInstaller@2
+    displayName: 'Power Platform Tool Installer'
 
-- ${{ each solution in split(parameters.SolutionNames, ',') }}:      
-  - task: PowerPlatformPackSolution@2
-    displayName: 'Pack Solution - ${{ solution }}'
-    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
-    inputs:
-      SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
-      SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
-  - task: PowerPlatformImportSolution@2
-    displayName: 'Import Solution - ${{ solution }}'
-    condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
-    inputs:
-      authenticationType: PowerPlatformSPN
-      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
-      SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
-      UseDeploymentSettingsFile: false
-      PublishCustomizationChanges: true
-      ConvertToManaged: false
-      ActivatePlugins: true
-      MaxAsyncWaitTime: 180
+  - ${{ each solution in split(parameters.SolutionNames, ',') }}:      
+    - task: PowerPlatformPackSolution@2
+      displayName: 'Pack Solution - ${{ solution }}'
+      condition: contains(variables['ManagedSolutions'], '${{ solution }}')
+      inputs:
+        SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
+        SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+        SolutionType: Managed
+    - task: PowerPlatformImportSolution@2
+      displayName: 'Import Solution - ${{ solution }}'
+      condition: contains(variables['ManagedSolutions'], '${{ solution }}')
+      inputs:
+        authenticationType: PowerPlatformSPN
+        PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+        SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+        UseDeploymentSettingsFile: true
+        DeploymentSettingsFile: DeploymentSettings/${{ parameters.PowerPlatformSPN }}.json
+        PublishCustomizationChanges: true
+        ConvertToManaged: true
+        ActivatePlugins: true
+        StageAndUpgrade: ${{ parameters.StageAndUpgrade }}
+        MaxAsyncWaitTime: 180
+
+  - ${{ each solution in split(parameters.SolutionNames, ',') }}:      
+    - task: PowerPlatformPackSolution@2
+      displayName: 'Pack Solution - ${{ solution }}'
+      condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+      inputs:
+        SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
+        SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+    - task: PowerPlatformImportSolution@2
+      displayName: 'Import Solution - ${{ solution }}'
+      condition: contains(variables['UnmanagedSolutions'], '${{ solution }}')
+      inputs:
+        authenticationType: PowerPlatformSPN
+        PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+        SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+        UseDeploymentSettingsFile: false
+        PublishCustomizationChanges: true
+        ConvertToManaged: false
+        ActivatePlugins: true
+        MaxAsyncWaitTime: 180
