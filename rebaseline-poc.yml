@@ -1,0 +1,64 @@
+name: ${{ parameters.SolutionNames }}_to_${{ parameters.PowerPlatformSPN }}
+parameters:
+- name: PowerPlatformSPN
+  displayName: Power Platform SPN
+  type: string
+  default: SprintTest
+- name: SolutionNames
+  displayName: SolutionNames
+  type: string
+  default: BARDA1CodeBase,BARDA2DataModel,BARDA3Security,BARDA4Workflows,BARDA5ModernFlows,BARDA6EnvironmentVariables,BARDA7DuplicateDetectionRules,BARDA8Reports,BARDA9DuplicateDetectionRules,BARDA10SLAs,BARDA12AppSettings
+- name: Managed
+  displayName: Managed?
+  type: boolean
+  default: true
+- name: DeploymentSettings
+  displayName: DeploymentSettings?
+  type: boolean
+  default: false
+# - name: BranchName
+#   displayName: Branch Name
+#   type: string
+#   default: Development
+resources:
+  repositories:
+  - repository: self
+    ref: refs/heads/Development
+jobs:
+- job: Deploy_To_${{ parameters.PowerPlatformSPN }}
+  timeoutInMinutes: 720
+  cancelTimeoutInMinutes: 5
+  steps:
+  - checkout: self
+    persistCredentials: true
+  # - task: CmdLine@2
+  #   displayName: Check-Out ${{ parameters.BranchName }}
+  #   inputs:
+  #     script: |
+  #       cd $(Build.SourcesDirectory)
+  #       git config user.email "noreply@build.HHS.com"
+  #       git config user.name "HHS DevOps Build Agent"
+  #       git fetch
+  #       git checkout ${{ parameters.BranchName }} 
+  - task: PowerPlatformToolInstaller@2
+    displayName: 'Power Platform Tool Installer'
+  - ${{ each solution in split(parameters.SolutionNames, ',') }}:      
+    - task: PowerPlatformPackSolution@2
+      displayName: 'Pack - ${{ solution }}'
+      inputs:
+        SolutionSourceFolder: UnpackedSolutions/${{ solution }}/src
+        SolutionOutputFile: Solutions/${{ solution }}/${{ solution }}.zip
+        SolutionType: Both
+    - task: PowerPlatformImportSolution@2
+      displayName: 'Import - ${{ solution }}'
+      inputs:
+        authenticationType: PowerPlatformSPN
+        PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+        SolutionInputFile: Solutions/${{ solution }}/${{ solution }}.zip
+        UseDeploymentSettingsFile: ${{ parameters.DeploymentSettings }}
+        DeploymentSettingsFile: DeploymentSettings/${{ parameters.PowerPlatformSPN }}.json
+        PublishCustomizationChanges: true
+        ConvertToManaged: ${{ parameters.Managed }}
+        ActivatePlugins: true
+        StageAndUpgrade: ${{ parameters.Managed }}
+        MaxAsyncWaitTime: 720
