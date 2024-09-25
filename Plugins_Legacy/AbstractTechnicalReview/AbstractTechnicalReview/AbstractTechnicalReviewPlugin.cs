@@ -35,12 +35,15 @@ namespace AbstractTechnicalReview
                 {
                     if (entity.Contains("avtex_submissionid") && entity["avtex_submissionid"] != null)
                     {
-                        Entity submissionRecord = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_submissionid").LogicalName, 
-                            entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id, new ColumnSet(new string[] {"avtex_organizationid","avtex_submissionid"}));
+                        Entity submissionRecord = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_submissionid").LogicalName,
+                            entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id, new ColumnSet(new string[] { "avtex_organizationid", "avtex_submissionid" }));
                         if (submissionRecord.Contains("avtex_organizationid") && submissionRecord["avtex_organizationid"] != null)
-                        { 
-                            entity["avtex_organization"] = new EntityReference(){LogicalName = submissionRecord.GetAttributeValue<EntityReference>("avtex_organizationid").LogicalName,
-                            Id = submissionRecord.GetAttributeValue<EntityReference>("avtex_organizationid").Id};
+                        {
+                            entity["avtex_organization"] = new EntityReference()
+                            {
+                                LogicalName = submissionRecord.GetAttributeValue<EntityReference>("avtex_organizationid").LogicalName,
+                                Id = submissionRecord.GetAttributeValue<EntityReference>("avtex_organizationid").Id
+                            };
                         }
                         if (submissionRecord.Contains("avtex_submissionid") && submissionRecord["avtex_submissionid"] != null)
                         {
@@ -59,14 +62,15 @@ namespace AbstractTechnicalReview
                     filterPBCType.AddCondition("statecode", ConditionOperator.Equal, 0);
                     filterPBCType.AddCondition("av_name", ConditionOperator.Equal, "Program Branch Chief/Designee");
                     var programBranchChiefType = FetchMultipleRecords("av_assignmenttype", filterPBCType, new ColumnSet(false), service).FirstOrDefault();
-                    if (programBranchChiefType!= null)
+                    if (programBranchChiefType != null)
                     {
                         // Find all PBCs
                         FilterExpression filterPBC = new FilterExpression();
                         filterPBC.AddCondition("av_assignmenttypeid", ConditionOperator.Equal, programBranchChiefType.Id);
                         filterPBC.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_submissionid").Id);
-                        List<Entity> listOfPBC = FetchMultipleRecords("av_workflowstepassignment", filterPBC, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
-                        foreach(var singlePBC in listOfPBC)
+                        filterPBC.AddCondition("av_assignedtouserid", ConditionOperator.NotNull);
+                        List <Entity> listOfPBC = FetchMultipleRecords("av_workflowstepassignment", filterPBC, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                        foreach (var singlePBC in listOfPBC)
                         {
                             // Loop thru all abstract records to enable read only access
                             FilterExpression filterAllAbstract = new FilterExpression();
