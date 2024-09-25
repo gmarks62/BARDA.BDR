@@ -42,18 +42,17 @@ namespace SubmissionAssignment
                 if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Create")
                 {
                     tracer.Trace("Started on PreOp, depth {0}", context.Depth.ToString());
-                    //tracer.Trace("Parent operation {0}, entity {1}", context.ParentContext.ParentContext.MessageName, context.ParentContext.ParentContext.PrimaryEntityName);
-                    if (entity.Contains("av_submissionid") && entity.Contains("av_assignedtouserid") && entity.GetAttributeValue<EntityReference>("av_assignedtouserid") != null)
-                    {
-                        var assignmentType = service.Retrieve(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName,
+                    // Fetch parent submission
+                    FilterExpression filterSubmission = new FilterExpression();
+                    filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
+                    var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name", "av_submissiontypeid" }), service).FirstOrDefault();
+                    var parentSubmissionType = service.Retrieve("av_submissiontype", parentSubmission.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
+                    var assignmentType = service.Retrieve(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").LogicalName,
                             entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id,
                             new ColumnSet(new string[] { "av_name" })).GetAttributeValue<string>("av_name");
-                        // Fetch parent submission
-                        FilterExpression filterSubmission = new FilterExpression();
-                        filterSubmission.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_submissionid").Id);
 
-                        var parentSubmission = FetchMultipleRecords("av_submission", filterSubmission, new ColumnSet(new string[] { "av_name", "av_submissiontypeid" }), service).FirstOrDefault();
-                        var parentSubmissionType = service.Retrieve("av_submissiontype", parentSubmission.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
+                    if (entity.Contains("av_submissionid") && entity.Contains("av_assignedtouserid") && entity.GetAttributeValue<EntityReference>("av_assignedtouserid") != null)
+                    {
                         if (context.Depth == 1 && (!entity.Contains("avtex_islaunchedfromflow") || !entity.GetAttributeValue<bool>("avtex_islaunchedfromflow")))
                         {
                             // skip verification if creation triggered by another process - Normally Submission Create
@@ -305,6 +304,12 @@ namespace SubmissionAssignment
                                     // END 5241
                                     service.Create(newCoiAssessment);
                                     tracer.Trace("COI created");
+                                    // 8970
+                                    entity["avtex_reviewername"] = userName;
+                                    // Find 'internal' optionset value
+                                    var internalValue = GetOptionSetValueValue(context.PrimaryEntityName, "avtex_reviewertype", "Internal", service);
+                                    entity["avtex_reviewertype"] = new OptionSetValue(internalValue);
+                                    // end 8970
                                 }
                                 else
                                 {
@@ -325,6 +330,61 @@ namespace SubmissionAssignment
                         }
                         tracer.Trace("End of PreOp");
 
+                    }
+                    // External Reviewer (US8970)
+                    if (entity.Contains("av_submissionid") && entity.Contains("av_contactid") && entity.GetAttributeValue<EntityReference>("av_contactid") != null)
+                    {
+                        tracer.Trace("Started external reviewer assignment");
+                        Entity contactRecord = service.Retrieve("contact", entity.GetAttributeValue<EntityReference>("av_contactid").Id, new ColumnSet(new string[] { "fullname" }));
+                        entity["avtex_reviewername"] = contactRecord.GetAttributeValue<string>("fullname");
+                        tracer.Trace("Found contact name");
+                        // Find 'external' optionset value
+                        var externalValue = GetOptionSetValueValue(context.PrimaryEntityName, "avtex_reviewertype", "External", service);
+                        entity["avtex_reviewertype"] = new OptionSetValue(externalValue);
+                        tracer.Trace("Found reviewer type value");
+                        entity["av_name"] = assignmentType;
+                        // Verify that the contact doesn't have a COI first
+                        FilterExpression filterCOI = new FilterExpression();
+                        filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                        filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        filterCOI.AddCondition("av_contactid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_contactid").Id);
+                        var coiContact = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(false), service).FirstOrDefault();
+                        tracer.Trace("COI fetch for submission {0} contactRecord {1}", parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_contactid").Id);
+                        if (coiContact == null)
+                        {
+                            tracer.Trace("New COI Needed for external reviewer");
+                            Entity newCoiAssessment = new Entity("av_coiassessment");
+                            newCoiAssessment["av_contactid"] = entity.GetAttributeValue<EntityReference>("av_contactid");
+                            newCoiAssessment["av_submissionid"] = new EntityReference() { LogicalName = parentSubmission.LogicalName, Id = parentSubmission.Id };
+                            newCoiAssessment["av_name"] = contactRecord.GetAttributeValue<string>("fullname");
+                            service.Create(newCoiAssessment);
+                            tracer.Trace("COI created for contact: {0}", contactRecord.GetAttributeValue<string>("fullname"));
+                        }
+                        // BAA Tech Review creation
+                        switch (assignmentType)
+                        {
+                            case "TEP Reviewer":
+                            case "SME":
+                                if (HasExternalCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_contactid").Id, service, tracer))
+                                {
+                                    CreateBAATechnicalReviewForExternal(parentSubmission, entity.GetAttributeValue<EntityReference>("av_contactid").Id, service, tracer);
+                                }
+                                break;
+                        }
+                        // Save external reviewer flag in Contact
+                        FilterExpression filterExternalContact = new FilterExpression();
+                        filterExternalContact.AddCondition("contactid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_contactid").Id);
+                        filterExternalContact.AddCondition("avtex_isexternalreviewer", ConditionOperator.Equal, false);
+                        filterExternalContact.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        var externalContactObject = FetchMultipleRecords("contact", filterExternalContact, new ColumnSet(false), service).FirstOrDefault();
+                        if (externalContactObject != null)
+                        {
+                            Entity updatedContact = new Entity("contact");
+                            updatedContact.Id = entity.GetAttributeValue<EntityReference>("av_contactid").Id;
+                            updatedContact["avtex_isexternalreviewer"] = true;
+                            service.Update(updatedContact);
+                        }
+                        //
                     }
                 }
                 if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create")
@@ -491,6 +551,30 @@ namespace SubmissionAssignment
             filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
             filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
             filterCOI.AddCondition("av_userid", ConditionOperator.Equal, userId);
+            var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
+            if (associatedCOI != null)
+            {
+                if (associatedCOI.Contains("avtex_overallstatus"))
+                {
+                    var coiStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", associatedCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service);
+                    if (coiStatus == "No Conflict" || coiStatus == "Override Conflict")
+                    {
+                        canCreate = true;
+                    }
+                }
+            }
+            return canCreate;
+        }
+
+        public bool HasExternalCOICleared(Guid submissionId, Guid contactId, IOrganizationService service, ITracingService tracer) 
+        {
+            tracer.Trace("Looking for existing COI external");
+            bool canCreate = false;
+            // Has contact cleared COI?
+            FilterExpression filterCOI = new FilterExpression();
+            filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+            filterCOI.AddCondition("av_contactid", ConditionOperator.Equal, contactId);
             var associatedCOI = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(new string[] { "avtex_overallstatus" }), service).FirstOrDefault();
             if (associatedCOI != null)
             {
@@ -761,6 +845,64 @@ namespace SubmissionAssignment
                 }
             }
         }
+        // 8970
+        public void CreateBAATechnicalReviewForExternal(Entity submissionRecord, Guid contactId, IOrganizationService service, ITracingService tracer)
+        {
+            // Create BAA Tech Review record if it doesn't exist already
+            FilterExpression filterExisting = new FilterExpression();
+            filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
+            filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+            filterExisting.AddCondition("avtex_portalcontact", ConditionOperator.Equal, contactId);
+            var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
+            if (existingTEPReview == null)
+            {
+                tracer.Trace("New BAATechReview for external reviewer needed");
+                var submissionName = submissionRecord.GetAttributeValue<string>("av_name");
+                Entity newTepreview = new Entity("avtex_baatechnicalreview");
+                newTepreview["avtex_submissionid"] = submissionRecord.ToEntityReference();
+                newTepreview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
+                newTepreview["avtex_portalcontact"] = new EntityReference() { LogicalName = "contact", Id = contactId };
+                Guid newBaaReviewId = service.Create(newTepreview);
+                tracer.Trace("New BAATechReview created ({0})", newBaaReviewId);
+                // Share based on spreadsheet 2120
+                FilterExpression filterTEPChair = new FilterExpression();
+                filterTEPChair.AddCondition("statecode", ConditionOperator.Equal, 0);
+                filterTEPChair.AddCondition("av_name", ConditionOperator.In, new string[] { "Contracting Officer", "TEP Chair", "Program Branch Chief/Designee", "Program Officer",
+                    "Contracting Branch Chief", "SSEB", "SSA"});
+                var tepChairId = FetchMultipleRecords("av_assignmenttype", filterTEPChair, new ColumnSet(false), service);
+                //
+                if (tepChairId.Count() > 0)
+                {
+                    FilterExpression filterAssignment = new FilterExpression();
+                    //filterAssignment.AddCondition("av_assignedtouserid", ConditionOperator.Equal, user.Id);
+                    filterAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, submissionRecord.Id);
+                    Guid[] costReviewerIds = new Guid[tepChairId.Count()];
+                    for (var i = 0; i < tepChairId.Count(); i++)
+                    {
+                        costReviewerIds[i] = tepChairId[i].Id;
+                    }
+
+                    filterAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, costReviewerIds));
+                    filterAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
+                    List<Entity> assignmentList = FetchMultipleRecords("av_workflowstepassignment", filterAssignment, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                    foreach (var singleAssignment in assignmentList)
+                    {
+                        // Only share if COI cleared
+                        if (CheckIfClearedUser(submissionRecord.Id, singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                        {
+                            PrincipalAccess userAccess = new PrincipalAccess();
+                            userAccess.Principal = singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid");
+                            userAccess.AccessMask = AccessRights.ReadAccess;
+                            GrantAccessRequest accessRequest = new GrantAccessRequest();
+                            accessRequest.PrincipalAccess = userAccess;
+                            accessRequest.Target = new EntityReference() { LogicalName = "avtex_baatechnicalreview", Id = newBaaReviewId };
+                            service.Execute(accessRequest);
+                            tracer.Trace("Share new BAA Tech with {0} successful", singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
+                        }
+                    }
+                }
+            }
+        }
         //2274
         public void CreateAbstractTechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
         {
@@ -882,6 +1024,57 @@ namespace SubmissionAssignment
             }
 
             return fetchedLabel;
+        }
+
+        public static int GetOptionSetValueValue(string entityName, string attributeName, string optionsetvaluelabel, IOrganizationService crmService)
+        {
+            int fetchedValue = 0;
+            RetrieveAttributeRequest attributeRequest = new RetrieveAttributeRequest()
+            {
+                EntityLogicalName = entityName,
+                LogicalName = attributeName,
+                RetrieveAsIfPublished = false
+            };
+            RetrieveAttributeResponse response = (RetrieveAttributeResponse)crmService.Execute(attributeRequest);
+            AttributeMetadata metadata = (AttributeMetadata)response.AttributeMetadata;
+            string optionsetType = metadata.GetType().Name.ToLowerInvariant();
+            int? metadataValue = 0;
+            switch (optionsetType)
+            {
+                case "picklistattributemetadata":
+
+                    PicklistAttributeMetadata picklistAttributes = (PicklistAttributeMetadata)metadata;
+                    metadataValue = (from l in picklistAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+                case "statusattributemetadata":
+                    StatusAttributeMetadata statusAttributes = (StatusAttributeMetadata)metadata;
+                    metadataValue = (from l in statusAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+                case "stateattributemetadata":
+                    StateAttributeMetadata stateAttributes = (StateAttributeMetadata)metadata;
+                    metadataValue = (from l in stateAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+                case "entitynameattributemetadata":
+                    EntityNameAttributeMetadata entityNameAttributes = (EntityNameAttributeMetadata)metadata;
+                    metadataValue = (from l in entityNameAttributes.OptionSet.Options
+                                     where l.Label.UserLocalizedLabel.Label.ToLowerInvariant() == optionsetvaluelabel.ToLowerInvariant()
+                                     select l.Value).FirstOrDefault();
+                    break;
+            }
+
+
+            if (metadataValue != null)
+            {
+                fetchedValue = metadataValue.Value;
+            }
+
+            return fetchedValue;
         }
 
         public enum PluginStages
