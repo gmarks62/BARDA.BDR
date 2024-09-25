@@ -25,7 +25,7 @@ namespace SubmissionAssignmentCOIRequirement
                 Entity entity = service.Retrieve(context.PrimaryEntityName, context.PrimaryEntityId,
                     new ColumnSet(new string[] { "av_submissionid", "av_assignedtouserid" }));
                 // Verify if user is exempted (member of 'Contracting Group' team)
-                if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service))
+                if (entity["av_assignedtouserid"] == null || VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service))
                 {
                     return;
                 }
