@@ -16,7 +16,7 @@ function ValidateExtension(formContext) {
         var emailExtension = emailValue.substring(emailValue.length - 4);
         if (emailExtension != ".GOV" && emailExtension != ".MIL") {
             // Invalid extension - Stop Save
-            alert("ERROR: External Reviewer Invalid Email Domain");
+            alert("ERROR: Only a contact with an email address ending in '.gov' or '.mil' can be assigned as an external reviewer.");
             var saveType = null;
             if (formContext.getEventArgs() != null) {
                 saveType = formContext.getEventArgs().getSaveMode();
