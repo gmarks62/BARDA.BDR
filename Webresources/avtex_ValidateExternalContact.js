@@ -16,7 +16,7 @@ function ValidateExtension(formContext) {
         var emailExtension = emailValue.substring(emailValue.length - 4);
         if (emailExtension != ".GOV" && emailExtension != ".MIL") {
             // Invalid extension - Stop Save
-            alert("ERROR: Only a contact with an email address ending in '.gov' or '.mil' can be assigned as an external reviewer.");
+            alert("ERROR: External Reviewer Invalid Email Domain");
             var saveType = null;
             if (formContext.getEventArgs() != null) {
                 saveType = formContext.getEventArgs().getSaveMode();
@@ -27,6 +27,37 @@ function ValidateExtension(formContext) {
             }
         }
     }
+}
+
+function filterOrganization(formContext) {
+    LoadFormContext(formContext);
+    var fetchXml = "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">" +
+	"  <entity name=\"account\">" +
+	"    <attribute name=\"name\" />" +
+	"    <order attribute=\"name\" descending=\"false\" />" +
+	"    <filter type=\"and\">" +
+	"      <filter type=\"or\">" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"DOD/Other\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"Other USG\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"DOD/DARPA\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"DOD/DHA\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"DOD/DTRA\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"DOD/JPEO-CBRND\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"HHS/APRA-H\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"HHS/ASPR\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"HHS/CDC\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"HHS/FDA\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"HHS/NIH\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"HHS/OS\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"HHS/Other\" />" +
+	"        <condition attribute=\"name\" operator=\"eq\" value=\"USDA\" />" +
+	"      </filter>" +
+	"    </filter>" +
+	"  </entity>" +
+	"</fetch>";
+    parentXrmPage.getControl("parentcustomerid").addPreSearch(function () { parentXrmPage.getControl("parentcustomerid").addCustomFilter(fetchXml); });
+// 9020 Hide field Is Contract Partner
+    parentXrmPage.getControl("avtex_iscontractpartner").setVisible(false);
 }
 
 function getParameterByName(name, url) {
