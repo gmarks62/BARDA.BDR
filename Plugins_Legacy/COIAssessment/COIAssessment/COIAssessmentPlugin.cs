@@ -41,6 +41,8 @@ namespace COIAssessment
                 var smeReviewStatus = "";
                 var cofedStatus = "";
                 var overallStatusValue = 0;
+                int reviewerType = 0;
+                string reviewerName = "";
 
                 if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
@@ -244,10 +246,13 @@ namespace COIAssessment
                     if (user.Id != Guid.Empty)
                     {
                         tracer.Trace("Processing User: {0}", user.Id);
+                        reviewerName = service.Retrieve("systemuser", user.Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
                     }
                     if (contactObject.Id != Guid.Empty)
                     {
                         tracer.Trace("Processing contact: {0}", contactObject.Id);
+                        reviewerName = service.Retrieve("contact", contactObject.Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
+                        reviewerType = GetOptionSetValueValue("av_workflowstepassignment", "avtex_reviewertype", "External Reviewer", service);
                     }
                     //
 
@@ -527,7 +532,7 @@ namespace COIAssessment
                                             {
                                                 // 04/24/24
                                                 Entity submissionEntity = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" }));
-                                                CreateBAATechnicalReview(submissionEntity, user.Id, service, tracer);
+                                                CreateBAATechnicalReview(submissionEntity, user.Id, reviewerName, service, tracer);
                                             }
                                             // END TEP REVIEW creation
                                             // loop thru Technical Proposals to create connection if it doesn't exist
@@ -691,6 +696,7 @@ namespace COIAssessment
                                                     newAbstractreview["avtex_submissionid"] = associatedSubmission.ToEntityReference();
                                                     newAbstractreview["avtex_name"] = string.Format("{0} - {1}", roleList[roleIndex].Suffix, submissionName);
                                                     newAbstractreview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = user.Id };
+                                                    newAbstractreview["avtex_reviewername"] = reviewerName;
                                                     Guid newAbstractReviewId = service.Create(newAbstractreview);
                                                     tracer.Trace("New TechReview created ({0})", newAbstractReviewId);
 
@@ -825,7 +831,7 @@ namespace COIAssessment
                                             // Create BAATechnical Review
                                             Entity parentSubmissionRecord = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" }));
                                             tracer.Trace("About to create BAA Tech Review from COIAssessment plugin");// 04/23/24
-                                            CreateBAATechnicalReview(parentSubmissionRecord, user.Id, service, tracer);
+                                            CreateBAATechnicalReview(parentSubmissionRecord, user.Id, reviewerName, service, tracer);
                                             tracer.Trace("BAA Tech Review created for {0} from COI plugin", user.Id);
                                         }
                                     }
@@ -991,14 +997,14 @@ namespace COIAssessment
                                         FilterExpression filterExisting = new FilterExpression();
                                         filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
                                         filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                                        filterExisting.AddCondition("avtex_portalcontact", ConditionOperator.Equal, contactObject.Id);
+                                        filterExisting.AddCondition("avtex_contactreadonlyid", ConditionOperator.Equal, contactObject.Id);
                                         var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
                                         tracer.Trace("Comparing with assignmenttype: {0}", tepReviewerOnly.Id);
                                         if (existingTEPReview == null && tepAssignment.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id == tepReviewerOnly.Id)
                                         {
                                             // 04/24/24
                                             Entity submissionEntity = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" }));
-                                            CreateBAATechnicalReviewExternal(submissionEntity, contactObject.Id, service, tracer);
+                                            CreateBAATechnicalReviewExternal(submissionEntity, contactObject.Id, reviewerType, reviewerName, service, tracer);
                                             tracer.Trace("BAATechnicalReview for EXTERNAL was created");
                                         }
                                         else
@@ -1046,11 +1052,6 @@ namespace COIAssessment
                                         FilterExpression filterAbstractAssignment = new FilterExpression();
                                         filterAbstractAssignment.AddCondition("av_contactid", ConditionOperator.Equal, contactObject.Id);
                                         filterAbstractAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                                        //Guid[] abstractreviewerIds = new Guid[roleAbstractList.Count];
-                                        //for (var i = 0; i < roleAbstractList.Count; i++)
-                                        //{
-                                        //    abstractreviewerIds[i] = roleAbstractList[i].Id;
-                                        //}
                                         filterAbstractAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.Equal, singleAssignmentType.Id));
                                         filterAbstractAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
                                         var absAssignment = FetchMultipleRecords("av_workflowstepassignment", filterAbstractAssignment, new ColumnSet(new string[] { "av_assignmenttypeid", "av_name" }), service).FirstOrDefault();
@@ -1062,17 +1063,33 @@ namespace COIAssessment
                                             FilterExpression filterExisting = new FilterExpression();
                                             filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
                                             filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                                            filterExisting.AddCondition("avtex_portalcontact", ConditionOperator.Equal, contactObject.Id);
-                                            var existingAbstractReview = FetchMultipleRecords(roleList[roleIndex].EntityName, filterExisting, new ColumnSet(false), service).FirstOrDefault();
+                                            if (roleList[roleIndex].SubmissionType == "EZ BAA (Abstract)")
+                                            {
+                                                filterExisting.AddCondition("avtex_externalreviewerreadonlyid", ConditionOperator.Equal, contactObject.Id);
+                                            } else if (roleList[roleIndex].SubmissionType == "EZ BAA (Full Proposal)")
+                                            {
+                                                filterExisting.AddCondition("avtex_contactreadonlyid", ConditionOperator.Equal, contactObject.Id);
+                                            }
+                                                var existingAbstractReview = FetchMultipleRecords(roleList[roleIndex].EntityName, filterExisting, new ColumnSet(false), service).FirstOrDefault();
                                             if (existingAbstractReview == null)
                                             {
-                                                tracer.Trace("EXTERNAL - New Review needed - type {0}", roleList[roleIndex].EntityName);
+                                                tracer.Trace("EXTERNAL - New Review needed - type {0}", roleList[roleIndex].SubmissionType);
                                                 
                                                 tracer.Trace("Submission name: {0}", submissionName);
                                                 Entity newAbstractreview = new Entity(roleList[roleIndex].EntityName);
                                                 newAbstractreview["avtex_submissionid"] = new EntityReference() {LogicalName="av_submission", Id = parentSubmission.Id };
                                                 newAbstractreview["avtex_name"] = string.Format("{0} - {1}", roleList[roleIndex].Suffix, submissionName);
-                                                newAbstractreview["avtex_portalcontact"] = new EntityReference() { LogicalName = "contact", Id = contactObject.Id };
+                                                if (roleList[roleIndex].SubmissionType == "EZ BAA (Abstract)")
+                                                {
+                                                    newAbstractreview["avtex_externalreviewerreadonlyid"] = new EntityReference() { LogicalName = "contact", Id = contactObject.Id };
+                                                    newAbstractreview["avtex_portalcontact"] = new EntityReference() { LogicalName = "contact", Id = contactObject.Id };
+                                                } else if (roleList[roleIndex].SubmissionType == "EZ BAA (Full Proposal)")
+                                                {
+                                                    newAbstractreview["avtex_contactreadonlyid"] = new EntityReference() { LogicalName = "contact", Id = contactObject.Id };
+                                                    newAbstractreview["avtex_portalcontact"] = new EntityReference() { LogicalName = "contact", Id = contactObject.Id };
+                                                }
+                                                newAbstractreview["avtex_reviewertype"] = new OptionSetValue(reviewerType);
+                                                newAbstractreview["avtex_reviewername"] = reviewerName;
                                                 Guid newAbstractReviewId = service.Create(newAbstractreview);
                                                 tracer.Trace("New EXTERNAL TechReview created ({0})", newAbstractReviewId);
 
@@ -1162,7 +1179,7 @@ namespace COIAssessment
                                             // Create BAATechnical Review
                                             Entity parentSubmissionRecord = service.Retrieve(parentSubmission.LogicalName, parentSubmission.Id, new ColumnSet(new string[] { "av_name" }));
                                             tracer.Trace("About to create BAA Tech Review from COIAssessment plugin");// 04/23/24
-                                            CreateBAATechnicalReviewExternal(parentSubmissionRecord, contactObject.Id, service, tracer);
+                                            CreateBAATechnicalReviewExternal(parentSubmissionRecord, contactObject.Id, reviewerType, reviewerName, service, tracer);
                                             tracer.Trace("BAA Tech Review created for external contact {0} from COI plugin", contactObject.Id);
                                         }
                                     }
@@ -1345,7 +1362,7 @@ namespace COIAssessment
             }
         }
         // 2120 Spreadsheet - Create & share BAA Tech Review
-        public void CreateBAATechnicalReview(Entity submissionRecord, Guid userId, IOrganizationService service, ITracingService tracer)
+        public void CreateBAATechnicalReview(Entity submissionRecord, Guid userId, string reviewerName, IOrganizationService service, ITracingService tracer)
         {
             tracer.Trace("Entering CreateBAATechnicalReview");// 04/23/24
             Guid BaaReviewId;
@@ -1363,6 +1380,7 @@ namespace COIAssessment
                 newBaaTechReview["avtex_submissionid"] = submissionRecord.ToEntityReference();
                 newBaaTechReview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
                 newBaaTechReview["ownerid"] = new EntityReference() { LogicalName = "systemuser", Id = userId };
+                newBaaTechReview["avtex_reviewername"] = reviewerName;
                 BaaReviewId = service.Create(newBaaTechReview);
                 tracer.Trace("New BAATechReview created ({0})", BaaReviewId);
             }
@@ -1413,7 +1431,7 @@ namespace COIAssessment
         }
 
         // 8970
-        public void CreateBAATechnicalReviewExternal(Entity submissionRecord, Guid contactId, IOrganizationService service, ITracingService tracer)
+        public void CreateBAATechnicalReviewExternal(Entity submissionRecord, Guid contactId, int reviewerType, string reviewerName, IOrganizationService service, ITracingService tracer)
         {
             tracer.Trace("Entering CreateBAATechnicalReview");// 04/23/24
             Guid BaaReviewId;
@@ -1421,7 +1439,7 @@ namespace COIAssessment
             FilterExpression filterExisting = new FilterExpression();
             filterExisting.AddCondition("statecode", ConditionOperator.Equal, 0);
             filterExisting.AddCondition("avtex_submissionid", ConditionOperator.Equal, submissionRecord.Id);
-            filterExisting.AddCondition("avtex_portalcontact", ConditionOperator.Equal, contactId);
+            filterExisting.AddCondition("avtex_contactreadonlyid", ConditionOperator.Equal, contactId);
             var existingTEPReview = FetchMultipleRecords("avtex_baatechnicalreview", filterExisting, new ColumnSet(false), service).FirstOrDefault();
             if (existingTEPReview == null)
             {
@@ -1430,7 +1448,9 @@ namespace COIAssessment
                 Entity newBaaTechReview = new Entity("avtex_baatechnicalreview");
                 newBaaTechReview["avtex_submissionid"] = submissionRecord.ToEntityReference();
                 newBaaTechReview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
-                newBaaTechReview["avtex_portalcontact"] = new EntityReference() { LogicalName = "contact", Id = contactId };
+                newBaaTechReview["avtex_contactreadonlyid"] = new EntityReference() { LogicalName = "contact", Id = contactId };
+                newBaaTechReview["avtex_contacteditid"] = new EntityReference() { LogicalName = "contact", Id = contactId };
+                newBaaTechReview["avtex_reviewerType"] = new OptionSetValue(reviewerType);
                 BaaReviewId = service.Create(newBaaTechReview);
                 tracer.Trace("New BAATechReview created ({0})", BaaReviewId);
             }
