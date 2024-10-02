@@ -252,7 +252,7 @@ namespace COIAssessment
                     {
                         tracer.Trace("Processing contact: {0}", contactObject.Id);
                         reviewerName = service.Retrieve("contact", contactObject.Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
-                        reviewerType = GetOptionSetValueValue("av_workflowstepassignment", "avtex_reviewertype", "External Reviewer", service);
+                        reviewerType = GetOptionSetValueValue("av_workflowstepassignment", "avtex_reviewertype", "External", service);
                     }
                     //
 
@@ -1450,7 +1450,8 @@ namespace COIAssessment
                 newBaaTechReview["avtex_name"] = string.Format("Technical Review - {0}", submissionName);
                 newBaaTechReview["avtex_contactreadonlyid"] = new EntityReference() { LogicalName = "contact", Id = contactId };
                 newBaaTechReview["avtex_contacteditid"] = new EntityReference() { LogicalName = "contact", Id = contactId };
-                newBaaTechReview["avtex_reviewerType"] = new OptionSetValue(reviewerType);
+                newBaaTechReview["avtex_reviewertype"] = new OptionSetValue(reviewerType);
+                newBaaTechReview["avtex_reviewername"] = reviewerName;
                 BaaReviewId = service.Create(newBaaTechReview);
                 tracer.Trace("New BAATechReview created ({0})", BaaReviewId);
             }
