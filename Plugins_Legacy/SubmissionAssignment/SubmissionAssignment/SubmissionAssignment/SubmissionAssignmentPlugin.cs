@@ -252,6 +252,12 @@ namespace SubmissionAssignment
                             // Create COI for user if not available
                             if (entity.Contains("av_assignedtouserid") && entity.GetAttributeValue<EntityReference>("av_assignedtouserid") != null)
                             {
+                                // 8970
+                                entity["avtex_reviewername"] = reviewerName;
+                                // Find 'internal' optionset value
+                                var internalValue = GetOptionSetValueValue(context.PrimaryEntityName, "avtex_reviewertype", "Internal", service);
+                                entity["avtex_reviewertype"] = new OptionSetValue(internalValue);
+                                // end 8970
                                 FilterExpression filterCOI = new FilterExpression();
                                 filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
                                 filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -260,8 +266,7 @@ namespace SubmissionAssignment
                                 if (coiUser == null)
                                 {
                                     // get user fullname
-                                    var userName = service.Retrieve("systemuser", entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
-                                    var coiDescription = userName;// string.Format("COI - {1} - {0}", userName, parentSubmission.GetAttributeValue<string>("av_name"));
+                                    var coiDescription = reviewerName;
                                     //
                                     tracer.Trace("About to create COI- {0}", coiDescription);
                                     Entity newCoiAssessment = new Entity("av_coiassessment");
@@ -308,17 +313,13 @@ namespace SubmissionAssignment
                                     // END 5241
                                     service.Create(newCoiAssessment);
                                     tracer.Trace("COI created");
-                                    // 8970
-                                    entity["avtex_reviewername"] = userName;
-                                    // Find 'internal' optionset value
-                                    var internalValue = GetOptionSetValueValue(context.PrimaryEntityName, "avtex_reviewertype", "Internal", service);
-                                    entity["avtex_reviewertype"] = new OptionSetValue(internalValue);
-                                    // end 8970
+                                   
                                 }
                                 else
                                 {
                                     tracer.Trace("User already has a COI Assessment");
                                 }
+
                             }
 
 
