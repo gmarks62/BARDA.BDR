@@ -318,9 +318,9 @@ namespace HHS.Geocoding
 
                                             if (Coordinates != null)
                                             {
-                                                double dblLong = Coordinates[0];
-                                                double dblLat = Coordinates[1];
-
+                                                double dblLat = Coordinates[0];
+                                                double dblLong = Coordinates[1];
+                                                
                                                 entity.Attributes[_configLongitude] = dblLong;
                                                 entity.Attributes[_configLatitude] = dblLat;
 
