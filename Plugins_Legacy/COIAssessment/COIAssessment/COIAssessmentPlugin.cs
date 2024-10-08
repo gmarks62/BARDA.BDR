@@ -1125,11 +1125,42 @@ namespace COIAssessment
                                     Guid newTweenerRecordId = service.Create(externalTweener);
                                     tracer.Trace("New tweener ID: {0}", newTweenerRecordId);
                                 }
+                                // Add 'External Reviewer' web role
+                                // First find PowerPageComponent
+                                FilterExpression filterPageComponent = new FilterExpression();
+                                filterPageComponent.AddCondition("name", ConditionOperator.Equal, "External Reviewer");
+                                var pageComponentRecord = FetchMultipleRecords("powerpagecomponent", filterPageComponent, new ColumnSet(false), service).FirstOrDefault();
+                                // Check if webrole has not been already assigned
+                                FilterExpression filterWebRole = new FilterExpression();
+                                filterWebRole.AddCondition("contactid", ConditionOperator.Equal, contactObject.Id);
+                                filterWebRole.AddCondition("powerpagecomponentid", ConditionOperator.Equal, pageComponentRecord.Id);
+                                var webRoleTweenerObject = FetchMultipleRecords("powerpagecomponent_mspp_webrole_contact", filterWebRole, new ColumnSet(false), service).FirstOrDefault();
+                                //
+                                if (pageComponentRecord != null && webRoleTweenerObject == null)
+                                {
+                                    EntityReferenceCollection relatedEntities = new EntityReferenceCollection();
 
+                                    relatedEntities.Add(new EntityReference() { LogicalName = "contact", Id = contactObject.Id });
 
+                                    AssociateRequest associateRoleRequest = new AssociateRequest();
+                                    associateRoleRequest.RelatedEntities = relatedEntities;
+                                    associateRoleRequest.Target = new EntityReference() { LogicalName = "powerpagecomponent", Id = pageComponentRecord.Id };
+                                    associateRoleRequest.Relationship = new Relationship("powerpagecomponent_mspp_webrole_contact");
+                                    service.Execute(associateRoleRequest);
+                                    tracer.Trace("Webrole added to contact");
+                                }
+                                else
+                                {
+                                    if (pageComponentRecord == null)
+                                    {
+                                        tracer.Trace("ERROR: PowerpageComponent 'External Reviewer' is missing.");
+                                    } else if (webRoleTweenerObject != null)
+                                    {
+                                        tracer.Trace("WebRole already assigned");
+                                    }
+                                }
                                 // end 8987
                             }
-
                             // 1661
                             if (context.MessageName == "Update")
                             {
