@@ -14,72 +14,11 @@ variables:
   - group: DataverseSecrets  
 
 steps:
-
-- task: PowerShell@2
+- task: PowerPlatformChecker@2
   inputs:
-    targetType: 'inline'
-    script: |
-      # Input Parameters  
-      $envDispName='BARDA Prod (barda)'  
-      Add-PowerAppsAccount  -Endpoint "usgov" 
-      # Get the specific environment  
-      $env=Get-AdminPowerAppEnvironment -ErrorAction SilentlyContinue| Where-Object {$_.DisplayName -eq $envDispName}  
-      $envName=$env.EnvironmentName  
-      Select-CurrentEnvironment -EnvironmentName $envName
-      
-      $failureOutput = @()
-      
-      $temp = Get-AdminFlow
-      
-      # Get all the flows from specific environment which contains the display name as test  
-      write-host -ForegroundColor Magenta "Getting flows from environment: " $env.DisplayName  
-      $flows=Get-AdminFlow -EnvironmentName $envName  
-
-      
-      # Loop through the flows and display teh values  
-      $i = 0
-      foreach($flow in $flows)  
-      {  
-        $i++
-        #if($flow.FlowName -ne "43cc55f8-b3b7-d459-1da3-ea6c826b15c3" -and $i -lt 20)
-        if($flow.FlowName -ne "43cc55f8-b3b7-d459-1da3-ea6c826b15c3")
-        {
-          #$specificFlow = Get-AdminFlow -FlowName $flow.FlowName -EnvironmentName $envName
-          write-host "Checking $($flow.FlowName)"
-          $runs = Get-FlowRun -FlowName $flow.FlowName -EnvironmentName $envName -ErrorAction Ignore
-          write-host "Runs: $($runs.Length)"
-
-          #Get failed runs in the last 2 days
-          $failedRuns = $runs | Where-Object {$_.Status -eq "Failed" -and $_.StartTime -gt $(Get-Date).AddDays(-1)}
-          #write-host $failedRuns
-          #write-host "Failed Runs: $($failedRuns.Length)" 
-          if($failedRuns.Length -gt 0)
-          {
-            $output = New-Object System.Object
-      
-            $specificFlow = Get-AdminFlow -FlowName $flow.FlowName -EnvironmentName $envName  -ErrorAction Ignore
-            write-host -ForegroundColor Red "Flow with failed runs: Flow Name: " $specificFlow.FlowName " Display Name: " $specificFlow.DisplayName " Created Time: " $specificFlow.CreatedTime
-            foreach($failedRun in $failedRuns)
-            {
-              write-host "  Failed Run -- Status: $($failedRun.Status),  Start Time: $($failedRun.StartTime)"
-            }
-            $output | Add-Member -MemberType NoteProperty -Name "FlowID" -Value $flow.FlowName
-            $output | Add-Member -MemberType NoteProperty -Name "FlowName" -Value $specificFlow.DisplayName
-      
-            if($runs[0].Status -eq "Succeeded")
-            {
-              write-host -ForegroundColor Green "  Most Recent Run WAS Successful!"
-              $output | Add-Member -MemberType NoteProperty -Name "Last Run Successful" -Value "TRUE"
-            }
-            else
-            {
-              $output | Add-Member -MemberType NoteProperty -Name "Last Run Successful" -Value "FALSE"
-            }
-            write-host ""
-            $failureOutput += $output
-          }
-
-        }
-
-      }  
-      $failureOutput | Export-Csv -NoTypeInformation -Path "D:\Development_New\HHS\FlowFailureOutputs\$((Get-Date).ToString().Replace("/", "_").Replace(":", "_")).csv"
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'BBTDev'
+    UseDefaultPACheckerEndpoint: false
+    CustomPACheckerEndpoint: 'https://high.api.advisor.powerapps.us'
+    RuleSet: '0ad12346-e108-40b8-a956-9a8f95ea18c9'
+    SaveResults: true
