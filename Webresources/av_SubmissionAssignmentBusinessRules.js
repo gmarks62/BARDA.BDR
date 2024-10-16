@@ -12,6 +12,36 @@ var assignmentTypeId = null;
 var submissionId = null;
 var assignmentTypeName = "";
 
+function filterAssignmentTypes(formContext) {
+    LoadFormContext(formContext);
+    // 9303
+    var parentSubmissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_av_submissiontypeid_value"]);
+    var parentSubmissionTypeRecord = FetchRecord("av_submissiontype", parentSubmissionRecord["_av_submissiontypeid_value"], ["av_name"]);
+    switch (parentSubmissionTypeRecord["av_name"]) {
+        case "EZ BAA (Full Proposal)":
+        case "EZ BAA (Abstract)":
+        case "BAA (Market Research Abstract)":
+            var fetchXml = "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">" +
+                "<entity name=\"av_assignmenttype\">" +
+                "<attribute name=\"av_name\" />" +
+                "<attribute name=\"av_displayorder\" />" +
+                "<attribute name=\"av_assignmenttypeid\" />" +
+                "<order attribute=\"av_displayorder\" descending=\"false\" />" +
+                "<filter type=\"and\">" +
+                "<condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />" +
+                "<condition attribute=\"av_name\" operator=\"ne\" value=\"TEP Chair\" />" +
+                "<condition attribute=\"av_name\" operator=\"ne\" value=\"TEP Reviewer\" />" +
+                "<condition attribute=\"av_name\" operator=\"ne\" value=\"Technical Review Observer\" />" +
+                "</filter>" +
+                "</entity>" +
+                "</fetch>";
+            parentXrmPage.getControl("av_assignmenttypeid").addPreSearch(function () { parentXrmPage.getControl("av_assignmenttypeid").addCustomFilter(fetchXml); });
+            break;
+    }
+    // end 9303
+
+}
+
 function enforceUserSelection(formContext) {
     LoadFormContext(formContext);
     debugger;
@@ -41,8 +71,8 @@ function enforceUserSelection(formContext) {
                 parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(true);
                 parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("required");
                 // set filter
-                entityName = parentXrmPage.data.entity.getEntityName();
                 entityId = removeCurlyBrackets(parentXrmPage.data.entity.getId());
+                entityName = parentXrmPage.data.entity.getEntityName();
                 entitySetName = FetchEntitySetName(entityName);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_av_submissiontypeid_value"]);
                 var fetchXml = "";
