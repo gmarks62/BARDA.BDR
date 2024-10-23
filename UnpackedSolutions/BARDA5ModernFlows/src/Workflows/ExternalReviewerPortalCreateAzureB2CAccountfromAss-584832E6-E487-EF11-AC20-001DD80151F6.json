@@ -1,0 +1,702 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "GraphAPI-Secret (avtex_GraphAPISecret)": {
+          "defaultValue": "tMd8Q~eroudFYPYxZMZG~wrLWPaFCLqB7shZNbMr",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_GraphAPISecret",
+            "description": "API Secret"
+          }
+        },
+        "GraphAPI-ClientID (avtex_GraphAPIClientID)": {
+          "defaultValue": "7a0fa9f8-922c-4328-be40-615cc915570a",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_GraphAPIClientID",
+            "description": "Graph API Client ID"
+          }
+        },
+        "GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)": {
+          "defaultValue": "https://graph.microsoft.com",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_GraphAPIAuthAudience"
+          }
+        },
+        "GraphAPI-TenantID (avtex_GraphAPITenantID)": {
+          "defaultValue": "c000090c-9e22-43f4-bc09-b800562cf9d9",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_GraphAPITenantID",
+            "description": "Graph API Tenant ID"
+          }
+        },
+        "B2C-Authority (avtex_B2CAuthority)": {
+          "defaultValue": "https://bardab2cdev.b2clogin.com/tfp/c000090c-9e22-43f4-bc09-b800562cf9d9/b2c_1_bdr_signup_signin/v2.0/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_B2CAuthority"
+          }
+        },
+        "GraphAPI-B2C-URL (avtex_GraphAPIB2CURL)": {
+          "defaultValue": "bardab2cdev.onmicrosoft.com",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_GraphAPIB2CURL",
+            "description": "B2C Tenant URL"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "ae581834-d6dd-469d-95a1-5bb80ec0b8bd"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "av_coiassessment",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "av_status",
+              "subscriptionRequest/filterexpression": "av_status eq 857220000 and _av_contactid_value ne null"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "Get_a_row_by_ID:_External_User_Contact": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "752eb20e-e8ff-4d3d-a617-f057aad2490a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerOutputs()?['body/_av_contactid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Try_to_get_user_by_email": {
+              "runAfter": {
+                "Get_a_row_by_ID:_External_User_Contact": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d72bae7f-7faa-4b86-8a8b-da0f3a9fd19d"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "GET",
+                "uri": "https://graph.microsoft.com/v1.0//users?$select=identities,id&$filter=identities/any(x:x/issuerAssignedId%20eq%20'@{outputs('Get_a_row_by_ID:_External_User_Contact')?['body/emailaddress1']}'%20and%20x/issuer%20eq%20'bardab2cdev.onmicrosoft.com')",
+                "headers": {
+                  "Authorization": "@parameters('GraphAPI-Secret (avtex_GraphAPISecret)')",
+                  "Content-Type": "application/json"
+                },
+                "authentication": {
+                  "type": "ActiveDirectoryOAuth",
+                  "authority": "https://login.microsoftonline.com",
+                  "tenant": "@parameters('GraphAPI-TenantID (avtex_GraphAPITenantID)')",
+                  "audience": "@parameters('GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
+                  "clientId": "@parameters('GraphAPI-ClientID (avtex_GraphAPIClientID)')",
+                  "secret": "@parameters('GraphAPI-Secret (avtex_GraphAPISecret)')"
+                }
+              }
+            },
+            "Parse_user_result": {
+              "runAfter": {
+                "Try_to_get_user_by_email": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8e5eb80f-d888-4bce-b76b-4d3d3387917c"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Try_to_get_user_by_email')",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "@@odata.context": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "identities": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "signInType": {
+                                  "type": "string"
+                                },
+                                "issuer": {
+                                  "type": "string"
+                                },
+                                "issuerAssignedId": {}
+                              },
+                              "required": [
+                                "signInType",
+                                "issuer",
+                                "issuerAssignedId"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "identities"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Check_if_user_exists": {
+              "actions": {
+                "Set_B2CUserID_from_existing_user": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "4874a14b-ba03-46aa-a948-b0acde3067d8"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "B2CUserId",
+                    "value": "@{body('Parse_user_result')?['value'][0]['id']}"
+                  }
+                },
+                "Ensure_B2C_user_is_enabled": {
+                  "runAfter": {
+                    "Set_B2CUserID_from_existing_user": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
+                  },
+                  "type": "Http",
+                  "inputs": {
+                    "method": "PATCH",
+                    "uri": "https://graph.microsoft.com/v1.0/users/@{variables('B2CUserId')}",
+                    "headers": {
+                      "Authorization": "@parameters('GraphAPI-Secret (avtex_GraphAPISecret)')",
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "accountEnabled": "true"
+                    },
+                    "authentication": {
+                      "type": "ActiveDirectoryOAuth",
+                      "authority": "https://login.microsoftonline.com",
+                      "tenant": "@parameters('GraphAPI-TenantID (avtex_GraphAPITenantID)')",
+                      "audience": "@parameters('GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
+                      "clientId": "@parameters('GraphAPI-ClientID (avtex_GraphAPIClientID)')",
+                      "secret": "@parameters('GraphAPI-Secret (avtex_GraphAPISecret)')"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_user_result": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Create_B2C_User": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "0a8bd343-dcea-4227-81b3-da1b977c1f99"
+                    },
+                    "type": "Http",
+                    "inputs": {
+                      "method": "POST",
+                      "uri": "https://graph.microsoft.com/v1.0//users",
+                      "headers": {
+                        "Authorization": "@parameters('GraphAPI-Secret (avtex_GraphAPISecret)')",
+                        "Content-Type": "application/json"
+                      },
+                      "body": {
+                        "accountEnabled": "true",
+                        "displayName": "@{concat(outputs('Get_a_row_by_ID:_External_User_Contact')?['body/firstname'], ' ', outputs('Get_a_row_by_ID:_External_User_Contact')?['body/lastname'])}",
+                        "identities": [
+                          {
+                            "signInType": "emailAddress",
+                            "issuer": "@{parameters('GraphAPI-B2C-URL (avtex_GraphAPIB2CURL)')}",
+                            "issuerAssignedId": "@{outputs('Get_a_row_by_ID:_External_User_Contact')?['body/emailaddress1']}"
+                          }
+                        ],
+                        "passwordProfile": {
+                          "password": "@{concat('!ST', guid(), 'HDR')}",
+                          "forceChangePasswordNextSignIn": false
+                        },
+                        "passwordPolicies": "DisablePasswordExpiration"
+                      },
+                      "authentication": {
+                        "type": "ActiveDirectoryOAuth",
+                        "authority": "https://login.microsoftonline.com",
+                        "tenant": "@parameters('GraphAPI-TenantID (avtex_GraphAPITenantID)')",
+                        "audience": "@parameters('GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
+                        "clientId": "@parameters('GraphAPI-ClientID (avtex_GraphAPIClientID)')",
+                        "secret": "@parameters('GraphAPI-Secret (avtex_GraphAPISecret)')"
+                      }
+                    },
+                    "runtimeConfiguration": {
+                      "secureData": {
+                        "properties": [
+                          "inputs"
+                        ]
+                      }
+                    }
+                  },
+                  "Parse_create_user_result": {
+                    "runAfter": {
+                      "Create_B2C_User": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "e2f2ee7f-3d07-46cc-891f-9c2d77493ace"
+                    },
+                    "type": "ParseJson",
+                    "inputs": {
+                      "content": "@body('Create_B2C_User')",
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "@@odata.context": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "businessPhones": {
+                            "type": "array"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "givenName": {},
+                          "jobTitle": {},
+                          "mail": {},
+                          "mobilePhone": {},
+                          "officeLocation": {},
+                          "preferredLanguage": {},
+                          "surname": {},
+                          "userPrincipalName": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Set_B2CUserID_from_new_user": {
+                    "runAfter": {
+                      "Parse_create_user_result": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "b4e654f8-fc60-4ad8-becc-df264e6eccf8"
+                    },
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "B2CUserId",
+                      "value": "@body('Parse_create_user_result')?['id']"
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "greater": [
+                  "@length(body('Parse_user_result')?['value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f7c71383-7f41-4cfd-8374-cc1c1ee133f3"
+              },
+              "type": "If"
+            },
+            "Update_Contact": {
+              "runAfter": {
+                "Check_if_user_exists": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f33bafc4-58b1-441d-88f3-ed82dd7b3251"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@outputs('Get_a_row_by_ID:_External_User_Contact')?['body/contactid']",
+                  "item/adx_identity_emailaddress1confirmed": true,
+                  "item/adx_identity_logonenabled": true,
+                  "item/adx_identity_username": "@variables('B2CUserId')"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "External_Identities": {
+              "actions": {
+                "Get_existing_external_identities": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "79224e3d-7d3b-4b3f-9c21-834d77d375fc"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "adx_externalidentities",
+                      "$filter": "_adx_contactid_value eq '@{triggerOutputs()?['body/_av_contactid_value']}'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Apply_to_each": {
+                  "foreach": "@outputs('Get_existing_external_identities')?['body/value']",
+                  "actions": {
+                    "Delete_existing_external_identity": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "751df436-e2ca-4b2f-988f-0fe2bd8f69b8"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "DeleteRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "adx_externalidentities",
+                          "recordId": "@items('Apply_to_each')?['adx_externalidentityid']"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Get_existing_external_identities": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "e3d9dbdb-6dc5-40c9-a9aa-c04176afd315"
+                  },
+                  "type": "Foreach"
+                },
+                "Add_External_Identity_to_Contact": {
+                  "runAfter": {
+                    "Apply_to_each": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "be0a453b-b5cb-4d7d-8f1d-3fa806ed00a5"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "adx_externalidentities",
+                      "item/adx_contactid@odata.bind": "contacts(@{triggerOutputs()?['body/_av_contactid_value']})",
+                      "item/adx_identityprovidername": "@parameters('B2C-Authority (avtex_B2CAuthority)')",
+                      "item/adx_username": "@variables('B2CUserId')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Update_Contact": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "caccad0c-2992-4fef-b029-51b54b5d9d9c"
+              },
+              "type": "Scope"
+            },
+            "Web_Roles": {
+              "actions": {
+                "Get_Web_Roles_for_Contact": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "a4068428-26a1-404c-82c0-212aa8e8affb"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "contacts",
+                      "$select": "adx_webrole_contact",
+                      "$filter": "contactid eq '@{triggerOutputs()?['body/_av_contactid_value']}' and adx_webrole_contact/any(wrc:wrc/adx_name eq 'External Reviewer')",
+                      "$top": 1,
+                      "$expand": "adx_webrole_contact"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Check_if_contact_has_Authenticated_Web_Role": {
+                  "actions": {
+                    "Get_Authenticated_Users_Web_Role": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "295607da-d521-4255-9e72-9413b28671e2"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "adx_webroles",
+                          "$filter": "adx_name eq 'External Reviewer'"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Apply_to_each:_Web_Role_Associate": {
+                      "foreach": "@outputs('Get_Authenticated_Users_Web_Role')?['body/value']",
+                      "actions": {
+                        "Associated_Web_Role_to_Contact": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "85dd4c83-780a-4899-ae6d-92b00fa8a95c"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "AssociateEntities",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "contacts",
+                              "recordId": "@outputs('Update_Contact')?['body/contactid']",
+                              "associationEntityRelationship": "adx_webrole_contact",
+                              "item/@odata.id": "@items('Apply_to_each:_Web_Role_Associate')?['@odata']?['id']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Get_Authenticated_Users_Web_Role": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "9c3ea627-0655-424d-b3d0-44af0ab4fec5"
+                      },
+                      "type": "Foreach"
+                    }
+                  },
+                  "runAfter": {
+                    "Get_Web_Roles_for_Contact": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "equals": [
+                      "@length(outputs('Get_Web_Roles_for_Contact')?['body/value'])",
+                      0
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d5501532-2097-4c1f-904e-5a7c3d2c04a4"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "External_Identities": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9d2768ec-a88e-44a9-82e0-2973459ca073"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "B2C_User_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ce9dca6b-fc8e-426e-a05e-35710113f7f4"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Filter_array": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "4f237c0e-0a01-4dc5-9946-74589383db10"
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@equals(item()?['status'], 'Failed')"
+              }
+            },
+            "Parse_JSON": {
+              "runAfter": {
+                "Filter_array": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e090b997-3a3c-4745-8f3c-22196c7fde4f"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Filter_array')",
+                "schema": {}
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Add_a_new_row": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "392cc9d6-50c4-44ca-8073-287dadc98d60"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "Error",
+                  "message": "@{body('Parse_JSON')}"
+                }
+              }
+            },
+            "Add_a_new_row": {
+              "runAfter": {
+                "Parse_JSON": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c8b11502-b635-4422-9c65-824c8d908257"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogs"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ba15b8eb-5183-46b7-864b-0454b15ed357"
+          },
+          "type": "Scope"
+        },
+        "B2C_User_Id": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "83d12025-017e-4b14-b8c3-e3e112db6409"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "B2CUserId",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,276 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "81f1ae00-aefa-490d-8696-815882ecde2f"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows_-_Team": {
+          "runAfter": {
+            "Initialize_variable_-_Security_Role_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bdfbc3d2-7e75-48a9-8d4d-be1ea5670b04"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "teams",
+              "$select": "teamid",
+              "$filter": "name eq 'Contracting Group'",
+              "$top": 1
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Initialize_variable_-_Team_Id": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "cb40b712-0a03-4da8-8738-b4a92a133ab5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Team Id",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Security_Role_Id": {
+          "runAfter": {
+            "Initialize_variable_-_Team_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f7c02e60-719a-4c60-bae4-e39f680be82d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Security Role Id",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Set_variable_-_Team_Id": {
+          "runAfter": {
+            "Condition_-_Check_if_team_exists": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e2c4dcd1-56ab-43f9-ba77-e308fd110f0e"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Team Id",
+            "value": "@{outputs('List_rows_-_Team')?['body/value'][0]['teamid']}"
+          }
+        },
+        "List_rows_-_Security_Role": {
+          "runAfter": {
+            "Set_variable_-_Team_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "36ec311e-7871-448c-b083-83b01e384ae5"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "roles",
+              "$select": "roleid",
+              "$filter": "name eq 'COI Assessment Access'",
+              "$top": 1
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Relate_rows": {
+          "runAfter": {
+            "Set_variable_-_Role_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1515f5b6-e9e5-4bf4-80b6-cb907bedd595"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "AssociateEntities",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "teams",
+              "recordId": "@variables('Team Id')",
+              "associationEntityRelationship": "teamroles_association",
+              "item/@odata.id": "@variables('Security Role Id')"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Set_variable_-_Role_Id": {
+          "runAfter": {
+            "Condition_-_Check_if_security_role_exists": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6a40aae8-d508-45b9-b350-74708da51df9"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Security Role Id",
+            "value": "@{outputs('List_rows_-_Security_Role')?['body/value'][0]['@odata.id']}"
+          }
+        },
+        "Condition_-_Check_if_team_exists": {
+          "actions": {
+            "Terminate": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "fe797e45-af23-4ab3-8547-9016bc5f5714"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "Team 'Contracting Group' not found"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Team": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@length(outputs('List_rows_-_Team')?['body/value'])",
+              0
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d11b2011-aeb6-4305-800a-45403c00ec12"
+          },
+          "type": "If"
+        },
+        "Condition_-_Check_if_security_role_exists": {
+          "actions": {
+            "Terminate_2": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "fcd7581d-ef09-45a7-92b0-829573f5536c"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "Security Role 'COI Assessment Access' not found"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Security_Role": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@length(outputs('List_rows_-_Security_Role')?['body/value'])",
+              0
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fad38323-bfea-44b8-87cf-accd9c41b1f6"
+          },
+          "type": "If"
+        },
+        "Response": {
+          "runAfter": {
+            "Relate_rows": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8ad3f469-274b-4a55-b05e-55fe8d941b99"
+          },
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
