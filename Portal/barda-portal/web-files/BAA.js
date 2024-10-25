@@ -67,11 +67,11 @@ $(document).ready(function () {
 
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
-        saveForm();
+        saveForm(false);
     });
     $(".submit-button").on("click", function () {
         validateSubmission();
-        saveForm();
+        saveForm(true);
     });
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
@@ -163,8 +163,14 @@ function callParent(id, name) {
     $("#avtex_technicalpoc_entityname").attr("value", "contact");
 }
 
-function saveForm() {
+function saveForm(isSubmit) {
     //$('#InsertButton').click();
+
+    if(!isSubmit)
+    {
+        $("#avtex_submitforreview").prop("checked", false);
+        $("#avtex_submitforreview").change();
+    }
     $('#UpdateButton').click();
 }
 
@@ -304,47 +310,47 @@ function makeRequiredSubgrid(subgrid, fieldName, labelDesc) {
 // Step Loading Functions 
 function step1Load() {
     $('#avtex_currentstep').val('1');
-    saveForm();
+    saveForm(false);
 }
 
 function step2Load() {
     $('#avtex_currentstep').val('2');
-    saveForm();
+    saveForm(false);
 }
 
 function step3Load() {
     $('#avtex_currentstep').val('3');
-    saveForm();
+    saveForm(false);
 }
 
 function step4Load() {
     $('#avtex_currentstep').val('4');
-    saveForm();
+    saveForm(false);
 }
 
 function step5Load() {
     $('#avtex_currentstep').val('5');
-    saveForm();
+    saveForm(false);
 }
 
 function step6Load() {
     $('#avtex_currentstep').val('6');
-    saveForm();
+    saveForm(false);
 }
 
 function step7Load() {
     $('#avtex_currentstep').val('7');
-    saveForm();
+    saveForm(false);
 }
 
 function step8Load() {
     $('#avtex_currentstep').val('8');
-    saveForm();
+    saveForm(false);
 }
 
 function step9Load() {
     $('#avtex_currentstep').val('9');
-    saveForm();
+    saveForm(false);
 }
 
 function onSolicitationChange() {
@@ -599,6 +605,8 @@ function loading() {
         docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
+
+        $("#doctemplate, #templatelink").remove();
     }
 
     if (currentStage == summaryTabIndex) {
