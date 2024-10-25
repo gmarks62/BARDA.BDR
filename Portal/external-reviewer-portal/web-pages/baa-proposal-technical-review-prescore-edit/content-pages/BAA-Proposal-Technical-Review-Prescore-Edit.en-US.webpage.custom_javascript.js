@@ -13,7 +13,9 @@ $(document).ready(function () {
   });
 
   //Disable final fields by default
-  $("#avtex_prescorerecommendation, #avtex_prescorelock input, #avtex_initialrecommendationdate_datepicker_description").attr("disabled", "disabled");
+  $("#avtex_initialrecommendationdate_datepicker_description").attr("readonly", "readonly").css("background", "#eee");
+  $(".icon-calendar").parent().hide();
+  $("#avtex_prescorerecommendation, #avtex_prescorelock input").attr("disabled", "disabled");
 
   setRequiredFieldsAndToggleEnabled();
   $("#avtex_relevancescore, #avtex_technicalmeritscore, #avtex_offerorcapabilitiesscore").change(setRequiredFieldsAndToggleEnabled)
@@ -28,11 +30,13 @@ function EnableDisableFinalFields(){
   {
     $("#avtex_reviewstatus").val("2");
     $("#avtex_initialrecommendationdate_datepicker_description").val(new Date().toLocaleDateString()); 
+    $("#UpdateButton").val("Submit");
   }
   else
   {
     $("#avtex_reviewstatus").val("1");
-    $("#avtex_initialrecommendationdate_datepicker_description").val(); 
+    $("#avtex_initialrecommendationdate_datepicker_description").val("");
+    $("#UpdateButton").val("Save"); 
   }
       
 }

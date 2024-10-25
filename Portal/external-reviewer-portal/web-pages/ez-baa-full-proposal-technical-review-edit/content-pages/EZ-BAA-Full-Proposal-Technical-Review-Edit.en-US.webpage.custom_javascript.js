@@ -12,9 +12,16 @@ $(document).ready(function () {
 
   $("#avtex_overallrating").change(function(){
       if($(this).val() == "")
+      {
         $("#avtex_reviewstatus").val("857220000");
+        $("#UpdateButton").val("Save");
+      }
       else
+      {
         $("#avtex_reviewstatus").val("857220001");
+        $("#UpdateButton").val("Submit");
+      }
+        
   })
 })
 
