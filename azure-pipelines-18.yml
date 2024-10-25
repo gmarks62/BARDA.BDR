@@ -1,0 +1,115 @@
+pool:
+  vmImage: 'windows-latest'
+trigger: none
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- task: PowerPlatformToolInstaller@2
+  inputs:
+    DefaultVersion: true
+
+- powershell: |
+   
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git fetch
+    git checkout -f "RRPV-Dev"
+
+  displayName: 'Checkout RRPV-Dev'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'RRPVDev'
+    DownloadPath: 'Portal'
+    WebsiteId: '139d371d-d653-ee11-be6e-001dd80970c7'
+    Overwrite: true
+    
+  displayName: 'Download portal code for RRPV Dev'
+
+- powershell: |
+
+    git add .
+    git commit -m "Downloaded latest from branch"
+    git push
+
+  displayName: 'Push updated code to RRPV-Dev'
+
+- powershell: |
+
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git fetch
+    git checkout -f "RRPV-Backup-from-Destination"
+
+  displayName: 'Checkout RRPV-Backup-from-Destination'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'RRPVTest'
+    DownloadPath: 'Portal'
+    WebsiteId: '139d371d-d653-ee11-be6e-001dd80970c7'
+    Overwrite: true
+    
+  displayName: 'Download portal code for RRPV Test'
+
+- powershell: |
+
+    git add .
+    git commit -m "Downloaded backup from destination portal"
+    git push
+
+  displayName: 'Push updated code to RRPV-Backup-from-Destination'
+
+
+- powershell: |
+
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git checkout -f "RRPV-Dev"
+
+  displayName: 'Checkout RRPV-Dev'
+
+- task: PowerPlatformUploadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'RRPVTest'
+    UploadPath: 'Portal/rrpv-portal'
+    DeploymentProfile: 'test'
+
+  displayName: 'Upload portal code to RRPV Test'
+
+- powershell: |
+
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git fetch
+    git checkout -f "RRPV-Test"
+
+  displayName: 'Checkout RRPV-Test'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'RRPVTest'
+    DownloadPath: 'Portal'
+    WebsiteId: '139d371d-d653-ee11-be6e-001dd80970c7'
+    Overwrite: true
+
+  displayName: 'Download portal code for RRPV Test'
+
+- powershell: |
+
+    git add .
+    git commit -m "Downloaded latest and update branch"
+    git push
+
+  displayName: 'Push updated code to RRPV-Test'
+
