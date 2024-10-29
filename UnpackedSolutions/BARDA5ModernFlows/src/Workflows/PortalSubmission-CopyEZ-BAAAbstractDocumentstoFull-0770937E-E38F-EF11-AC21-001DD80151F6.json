@@ -1,0 +1,550 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_2": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser2"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDeployASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_Full_Proposal_is_added_": {
+          "metadata": {
+            "operationMetadataId": "d9749de4-8f50-40c3-b3ab-4dd311b983ab"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "av_submission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "av_name,av_submissionid,avtex_whitepaper",
+              "subscriptionRequest/filterexpression": "avtex_solicitationtype eq 857220000 and avtex_proposaltype eq 857220001",
+              "subscriptionRequest/name": "0770937e-e38f-ef11-ac21-001dd80151f6"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_2"
+            }
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "List_Abstract_Document_Location": {
+              "runAfter": {
+                "List_Full_Proposal_Document_Location": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f8518107-3221-429b-972d-779604213cb8"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "sharepointdocumentlocations",
+                  "$select": "relativeurl",
+                  "$filter": "_regardingobjectid_value eq '@{triggerBody()?['_avtex_whitepaper_value']}'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_2"
+                }
+              }
+            },
+            "Condition_-_Check_if_Document_Location_exists": {
+              "actions": {
+                "For_each_|_Full_Proposal_Document_Location_Relative_URL": {
+                  "foreach": "@outputs('List_Full_Proposal_Document_Location')?['body/value']",
+                  "actions": {
+                    "For_each_|_Abstract_Applicant_-_External_file": {
+                      "foreach": "@variables('Abstract Applicant - External file identifiers')",
+                      "actions": {
+                        "Copy_Abstract_Applicant_-_External_file_to_Full_Proposal_Abstract_Documents_Dir": {
+                          "metadata": {
+                            "operationMetadataId": "304ffbd4-807d-4c4f-bacb-a44dd8404b26"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                              "parameters/sourceFileId": "@items('For_each_|_Abstract_Applicant_-_External_file')",
+                              "parameters/destinationDataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                              "parameters/destinationFolderPath": "/av_submission/@{items('For_each_|_Full_Proposal_Document_Location_Relative_URL')?['relativeurl']}/Abstract Documents",
+                              "parameters/nameConflictBehavior": 0
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "CopyFileAsync",
+                              "connectionName": "shared_sharepointonline"
+                            }
+                          }
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "e2509785-791e-4645-aab8-0e087083ef24"
+                      },
+                      "type": "Foreach"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "45c1283e-3934-4222-affc-049066c3633d"
+                  },
+                  "type": "Foreach"
+                },
+                "Terminate": {
+                  "runAfter": {
+                    "For_each_|_Full_Proposal_Document_Location_Relative_URL": [
+                      "Failed"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  },
+                  "description": ""
+                }
+              },
+              "runAfter": {
+                "For_each_|_Abstract_Document_Location_Relative_URL": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "List_rows_-_Document_Location_(Submission)": {
+                    "metadata": {
+                      "operationMetadataId": "f8bffdf3-81b9-4175-b8db-392d12191c47"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "entityName": "sharepointdocumentlocations",
+                        "$select": "sharepointdocumentlocationid",
+                        "$filter": "relativeurl eq 'av_submission'",
+                        "$top": 1
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "operationId": "ListRecords",
+                        "connectionName": "shared_commondataserviceforapps_2"
+                      }
+                    }
+                  },
+                  "Set_variable_-_Submission_Document_Location": {
+                    "runAfter": {
+                      "List_rows_-_Document_Location_(Submission)": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "bb01fd0b-d6c1-4fb2-b21b-88c9fadd8e54"
+                    },
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Submission Document Location",
+                      "value": "@outputs('List_rows_-_Document_Location_(Submission)')?['body/value'][0]['sharepointdocumentlocationid']"
+                    }
+                  },
+                  "Add_a_new_row_-_Document_Location": {
+                    "runAfter": {
+                      "Set_variable_-_Submission_Document_Location": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "84cebf9f-9375-453b-b953-5748eec61bd3"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "entityName": "sharepointdocumentlocations",
+                        "item/name": "Documents on Default Site 1",
+                        "item/servicetype": 0,
+                        "item/locationtype": 0,
+                        "item/parentsiteorlocation_sharepointdocumentlocation@odata.bind": "sharepointdocumentlocations(@{variables('Submission Document Location')})",
+                        "item/regardingobjectid_av_submission@odata.bind": "av_submissions(@{triggerBody()?['av_submissionid']})",
+                        "item/relativeurl": "@{triggerBody()?['av_name']}_@{toUpper(replace(triggerBody()?['av_submissionid'],'-',''))}"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "operationId": "CreateRecord",
+                        "connectionName": "shared_commondataserviceforapps_2"
+                      }
+                    }
+                  },
+                  "For_each_|_New_Abstract_Applicant_-_External_file": {
+                    "foreach": "@variables('Abstract Applicant - External file identifiers')",
+                    "actions": {
+                      "Copy_file_(new_document_location)_1": {
+                        "metadata": {
+                          "operationMetadataId": "af7ccfc2-13b9-45cd-b534-d33e075a25f4"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                            "parameters/sourceFileId": "@items('For_each_|_New_Abstract_Applicant_-_External_file')",
+                            "parameters/destinationDataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                            "parameters/destinationFolderPath": "/av_submission/@{outputs('Add_a_new_row_-_Document_Location')?['body/relativeurl']}/Abstract Documents",
+                            "parameters/nameConflictBehavior": 1
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                            "operationId": "CopyFileAsync",
+                            "connectionName": "shared_sharepointonline"
+                          }
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Add_a_new_row_-_Document_Location": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "645f8544-0735-4abc-b9aa-85b2c851aa36"
+                    },
+                    "type": "Foreach"
+                  }
+                }
+              },
+              "expression": {
+                "and": [
+                  {
+                    "greater": [
+                      "@length(outputs('List_Full_Proposal_Document_Location')?['body/value'])",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "82d6dcfb-7daa-42a7-90fe-e566a1830ea3"
+              },
+              "type": "If"
+            },
+            "For_each_|_Abstract_Document_Location_Relative_URL": {
+              "foreach": "@outputs('List_Abstract_Document_Location')?['body/value']",
+              "actions": {
+                "Get_Abstract_Applicant_-_External_files_": {
+                  "metadata": {
+                    "operationMetadataId": "5cd5b46d-616d-49c5-8ad2-55da6bd5fdd7"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                      "table": "93830f53-2f1a-495a-ae7c-f676a7163382",
+                      "folderPath": "/av_submission/@{item()?['relativeurl']}/Applicant - External"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "operationId": "GetFileItems",
+                      "connectionName": "shared_sharepointonline"
+                    }
+                  },
+                  "runtimeConfiguration": {
+                    "paginationPolicy": {
+                      "minimumItemCount": 5
+                    }
+                  }
+                },
+                "For_each_|_Abstract_Applicant_-_External_file_identifiers": {
+                  "foreach": "@outputs('Get_Abstract_Applicant_-_External_files_')?['body/value']",
+                  "actions": {
+                    "Append_to_Abstract_Applicant_-_External_file_identifiers_array_variable": {
+                      "metadata": {
+                        "operationMetadataId": "e1cb9a3b-8b07-4a42-b44e-961930aacdff"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Abstract Applicant - External file identifiers",
+                        "value": "@items('For_each_|_Abstract_Applicant_-_External_file_identifiers')?['{Identifier}']"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Get_Abstract_Applicant_-_External_files_": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "e5920b3e-46a3-4ed2-bb61-9c39337c5282"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_Abstract_Document_Location": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "42669703-8ada-4e17-bd49-1137f41f22ad"
+              },
+              "type": "Foreach"
+            },
+            "List_Full_Proposal_Document_Location": {
+              "metadata": {
+                "operationMetadataId": "f8518107-3221-429b-972d-779604213cb8"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "sharepointdocumentlocations",
+                  "$select": "relativeurl",
+                  "$filter": "_regardingobjectid_value eq '@{triggerBody()?['av_submissionid']}'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_2"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Init_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0940f959-837f-4bae-b970-05f531501e84"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Compose:_Get_Execution_Info": {
+              "metadata": {
+                "operationMetadataId": "0490450a-94a8-4e14-b121-8a5c9ac592fa"
+              },
+              "type": "Compose",
+              "inputs": "@workflow()"
+            },
+            "Filter_array:_Just_Failed_or_TimedOut": {
+              "runAfter": {
+                "Compose:_Get_Execution_Info": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e1013266-f02f-41e9-8b75-c5311e07cd2d"
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Try')",
+                "where": "@contains(createArray('Failed', 'TimedOut'),item()?['status'])"
+              }
+            },
+            "Apply_to_each:_Concatenate_Errors": {
+              "foreach": "@body('Filter_array:_Just_Failed_or_TimedOut')",
+              "actions": {
+                "Append_to_string_variable:_Error_Message": {
+                  "metadata": {
+                    "operationMetadataId": "35974e81-0d2f-4f5e-93d0-24c0cab6a5ad"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Error Message",
+                    "value": "@concat(items('Apply_to_each:_Concatenate_Errors')?['error']?['message'], ' * ')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Filter_array:_Just_Failed_or_TimedOut": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "428148a7-139a-47ef-844c-2324f7256954"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Event_Log_Type": {
+              "runAfter": {
+                "Apply_to_each:_Concatenate_Errors": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ff42bc1d-b53e-4c94-97d3-740b6218b41d"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$select": "avtex_eventlogtypeid",
+                  "$filter": "avtex_name eq 'Flow Failure'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_2"
+                }
+              }
+            },
+            "Apply_to_each_7": {
+              "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
+              "actions": {
+                "Add_a_new_row:_Event_Log": {
+                  "metadata": {
+                    "operationMetadataId": "d0149c4d-f31d-47d1-bf34-a65aa90807e6"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_eventlogs",
+                      "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('Apply_to_each_7')?['avtex_eventlogtypeid']})",
+                      "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']} '>Click Here</a></p>",
+                      "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['name']}"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "connectionName": "shared_commondataserviceforapps_2"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4afdf953-79dc-4f5e-9b2e-a31d0898dd44"
+              },
+              "type": "Foreach"
+            },
+            "Terminate_": {
+              "runAfter": {
+                "Apply_to_each_7": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "793a2608-e5cc-4bf1-93b0-d3b4f5fbeecb"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "@variables('Error Message')"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed",
+              "Skipped"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0f89461c-ff91-4794-a87f-21bba0c78106"
+          },
+          "type": "Scope"
+        },
+        "Init_Error_Message": {
+          "runAfter": {
+            "Initialize_Abstract_Applicant_-_External_file_identifiers": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0d7a40b1-9bef-4dbb-a735-634bf7c7231d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Submission_Document_Location": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "fb2e0587-940b-4ef3-a7c8-2f31881e4b29"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission Document Location",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_Abstract_Applicant_-_External_file_identifiers": {
+          "runAfter": {
+            "Initialize_variable_-_Submission_Document_Location": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "10aab006-abd3-46c0-84fe-2ad087666a99"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Abstract Applicant - External file identifiers",
+                "type": "array"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
