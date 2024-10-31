@@ -275,20 +275,26 @@ namespace Submission
                         {
                             filterAbstractTechnicalReviews.AddCondition("statecode", ConditionOperator.Equal, 0);
                         filterAbstractTechnicalReviews.AddCondition("avtex_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id);
-                        List<Entity> relateAbstractTechReviews = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAbstractTechnicalReviews, new ColumnSet(new string[] { "avtex_name", "ownerid" }), service);
-                        foreach (var singleAbstractTechReview in relateAbstractTechReviews)
-                        {
-                            Entity newFullProposalTechnicalReview = new Entity("avtex_fullproposaltechnicalreview");
-                            newFullProposalTechnicalReview.Attributes.Add("avtex_submissionid", new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId });
-                            newFullProposalTechnicalReview.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("ownerid").Id });
-                            newFullProposalTechnicalReview.Attributes.Add("avtex_name", string.Format("Full Proposal Review - {0}", entity.GetAttributeValue<string>("av_name")));
-                            var newFullProposalTechReviewId = service.Create(newFullProposalTechnicalReview);
-                        }
+                        List<Entity> relateAbstractTechReviews = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAbstractTechnicalReviews, new ColumnSet(new string[] { "avtex_name", "ownerid", "avtex_externalreviewerreadonlyid" }), service);
+                            foreach (var singleAbstractTechReview in relateAbstractTechReviews)
+                            {
+                                Entity newFullProposalTechnicalReview = new Entity("avtex_fullproposaltechnicalreview");
+                                newFullProposalTechnicalReview.Attributes.Add("avtex_submissionid", new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId });
+                                newFullProposalTechnicalReview.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("ownerid").Id });
+                                newFullProposalTechnicalReview.Attributes.Add("avtex_name", string.Format("Full Proposal Review - {0}", entity.GetAttributeValue<string>("av_name")));
+                                //9458
+                                if (singleAbstractTechReview.Contains("avtex_externalreviewerreadonlyid") && singleAbstractTechReview["avtex_externalreviewerreadonlyid"] != null)
+                                {
+                                    newFullProposalTechnicalReview["avtex_contactreadonlyid"] = new EntityReference() { LogicalName = "contact", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("avtex_externalreviewerreadonlyid").Id };
+                                }
+                                var newFullProposalTechReviewId = service.Create(newFullProposalTechnicalReview);
+                            }
                         // Loop thru users with access to Submission (all reviewers in av_workflowstepassignment)
                         FilterExpression filterAbstractReviewers = new FilterExpression();
                        
                             filterAbstractReviewers.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id);
                             filterAbstractReviewers.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            filterAbstractReviewers.AddCondition("av_assignedtouserid", ConditionOperator.NotNull); // 9458
                             List<Entity> abstractReviewerList = FetchMultipleRecords("av_workflowstepassignment", filterAbstractReviewers, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
                             foreach(var singleAbstractReviewer in abstractReviewerList)
                             {
@@ -834,6 +840,7 @@ namespace Submission
                         var userName = service.Retrieve("systemuser", userEntityReference.Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
                         var assignmentDescription = string.Format("Submission '{1}' assigned to {0} on {2}", userName, submissionName, DateTime.Now.ToLongDateString());
                         newAssignment["av_name"] = assignmentDescription;
+                        newAssignment["avtex_reviewername"] = userName;//8970
                         service.Create(newAssignment);
                     }
                 }
