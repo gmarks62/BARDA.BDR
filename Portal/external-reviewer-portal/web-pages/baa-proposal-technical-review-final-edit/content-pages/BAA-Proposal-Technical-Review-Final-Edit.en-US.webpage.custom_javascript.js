@@ -7,13 +7,13 @@ $(document).ready(function () {
 
   //Remove all options except "Acceptable" and "Unacceptable"
   $("#avtex_finalrecommendation option").each(function () {
-    if ($(this).val() != '857220002' && $(this).val() != '857220003') {
+    if ($(this).val() != '857220002' && $(this).val() != '857220003' && $(this).val() != '') {
       $(this).remove();
     }
   });
 
   //Disable final fields by default
-  $("#avtex_finalrecommendationdate_datepicker_description").attr("readonly", "readonly").css("background", "#eee");
+  $("#avtex_finalrecommendationdate_datepicker_description").attr("style", "pointer-events: none;  background-color: #f0f0f0;");
   $(".icon-calendar").parent().hide();
   $("#avtex_finalrecommendation, #avtex_postscorelock input").attr("disabled", "disabled");
 
@@ -29,12 +29,14 @@ function EnableDisableFinalFields(){
   if ($("#avtex_finalrecommendation").val() != "" && $("#avtex_postscorelock input:checked").val() == "1")
   {
     $("#avtex_finalrecommendationdate_datepicker_description").val(new Date().toLocaleDateString()); 
+    $("#avtex_finalrecommendationdate").val(getTodayDate());
     $("#avtex_reviewstatus").val("3");
     $("#UpdateButton").val("Submit");
   }  
   else
   {
     $("#avtex_finalrecommendationdate_datepicker_description").val(""); 
+    $("#avtex_finalrecommendationdate").val("");
     $("#avtex_reviewstatus").val("2");
     $("#UpdateButton").val("Save");
   }
