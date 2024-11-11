@@ -81,10 +81,11 @@ namespace Submission
                             if (entity.Contains("avtex_areaofinterest") && possibleSubmissionTypes[0].GetAttributeValue<string>("av_name") != "EZ BAA (Full Proposal)")
                             {
                                 // 6372 & 6371 New backup roles added (2nd line)
+                                // 9453 Added avtex_ssabackup - Also deprecated branch for rettired submission types
                                 var associatedAOI = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName,
                                     entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id,
                                     new ColumnSet(new string[] { "avtex_contractbranchchief", "avtex_programbranchchief", "avtex_ssa", "avtex_programofficerid",
-                                    "avtex_programbranchchiefdesigneebackup", "avtex_programofficerbackup"
+                                    "avtex_programbranchchiefdesigneebackup", "avtex_programofficerbackup","avtex_ssabackup"
                                     }));
                                 //tracer.Trace("AOI found {0} - Listing Submission Type attributes ...", associatedAOI.Id);
                                 //// FOR DEBUGGING
@@ -109,17 +110,18 @@ namespace Submission
                                         context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid"));// 3366
                                         context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));// 6372
                                         context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 6371
+                                        context.SharedVariables.Add("InheritedSSABackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssabackup"));// 9453
                                         break;
-                                    case "BAA (Full Proposal)":
-                                    case "BAA (White Paper)":
-                                        context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
-                                        context.SharedVariables.Add("InheritedSSA", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa"));
-                                        context.SharedVariables.Add("InheritedSSEB", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
-                                        context.SharedVariables.Add("InheritedContractBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief"));
-                                        context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid")); // 4206
-                                        context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));// 6372
-                                        context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 6371
-                                        break;
+                                    //case "BAA (Full Proposal)":
+                                    //case "BAA (White Paper)":
+                                    //    context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
+                                    //    context.SharedVariables.Add("InheritedSSA", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa"));
+                                    //    context.SharedVariables.Add("InheritedSSEB", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
+                                    //    context.SharedVariables.Add("InheritedContractBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief"));
+                                    //    context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid")); // 4206
+                                    //    context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));// 6372
+                                    //    context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 6371
+                                    //    break;
                                     case "BAA (Market Research Abstract)":
                                     case "BAA (Proposal)":
                                         context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
@@ -129,6 +131,7 @@ namespace Submission
                                         context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid")); // 4206
                                         context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));//7477
                                         context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 7432
+                                        context.SharedVariables.Add("InheritedSSABackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssabackup"));// 9453
                                         break;
                                 }
                                 tracer.Trace("AOI Available");
@@ -391,6 +394,14 @@ namespace Submission
                             CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedProgramOfficerBackup"], tracer, service, "Program Officer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
                         // end 6371
+                        // 9453
+                        if (context.SharedVariables.ContainsKey("InheritedSSABackup"))
+                        {
+                            tracer.Trace("Creating SSA Backup on CREATE");
+                            CreateCOI((EntityReference)context.SharedVariables["InheritedSSABackup"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedSSABackup"], tracer, service, "SSA", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        // end 9453
 
                     }
                     // 787 - Create private documents
