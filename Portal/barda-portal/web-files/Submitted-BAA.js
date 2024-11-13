@@ -5,7 +5,13 @@ $(document).ready(function () {
     if ($("#avtex_proposaltype").val() == "857220003")
     {
         pagetitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
-    
+        
+        $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
+        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
+        docTitle += ("</div></br>");
+        $('table[data-name="document_templates"]').before(docTitle);
+
+
         if ($("#avtex_submissionstatus").val() == "4") { //Rejected, show clone button
             $('table[data-name="header"]')[0].tBodies[0].rows[0].cells[0].innerHTML = "<button id='btnClone' class='btn-default btn' title='Clone this submission' onclick='cloneDialog(); return false;'>Clone</button>";
         }
@@ -13,24 +19,38 @@ $(document).ready(function () {
             $('table[data-name="header"]')[0].tBodies[0].rows[0].cells[0].innerHTML = "<button id='btnProposal' class='btn-default btn' onclick='proposaleDialog();  return false;'>Convert to Full Proposal</button>";
         }
     }
-    else if($("#avtex_proposaltype").val() == "857220000")
+    else if($("#avtex_proposaltype").val() == "857220004")
     {
-        pagetitle = 'White Paper : ' + $("#avtex_name").val();
+        pagetitle = 'Market Research Abstract : ' + $("#avtex_name").val();
+
+
+        $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
+        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>Market Research Abstract Document Templates</h3></div>")
+        //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
+        $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
+        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and Market Research Abstract, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, Market Research Abstract not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
+        docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
+        docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
+        docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
+		docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+        docTitle += ("</div>");
+        $("#templatelink").after(docTitle); 
+
+
     }
+	else if($("#avtex_proposaltype").val() == "857220000")
+    {
+		pagetitle = 'White Paper : ' + $("#avtex_name").val();
+	}
 
     
 
     $("li.active").text(pagetitle);
 
     if (currentStep == "1") {
-        step1Load();
+        hideshowsteps(1);
     }
-
-    $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-    var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
-    docTitle += ("</div></br>");
-    $('table[data-name="document_templates"]').before(docTitle);
-    $('fieldset:visible legend').hide();
+    //$('fieldset:visible legend').hide();
     $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
 });
@@ -221,7 +241,7 @@ function hideshowsteps(currentStageInt){
     {
         summaryTabIndex = 8;
     }
-    else if($("#avtex_proposaltype").val() == "857220000")
+    else if($("#avtex_proposaltype").val() == "857220004")
     {
         summaryTabIndex = 6;
     }
