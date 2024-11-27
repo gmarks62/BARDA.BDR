@@ -1,0 +1,119 @@
+pool:
+  vmImage: 'windows-latest'
+trigger: none
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- task: PowerPlatformToolInstaller@2
+  inputs:
+    DefaultVersion: true
+
+- powershell: |
+   
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git fetch
+    git checkout -f "EXRV-Dev"
+
+  displayName: 'Checkout EXRV-Dev'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'SprintDev'
+    DownloadPath: 'Portal'
+    WebsiteId: 'c87ca4ab-bc73-4f11-8dfd-f704f012df91'
+    Overwrite: true
+    ModelVersion: 2
+    
+  displayName: 'Download portal code for EXRV Dev'
+
+- powershell: |
+
+    git add .
+    git commit -m "Downloaded latest from branch"
+    git push
+
+  displayName: 'Push updated code to EXRV-Dev'
+
+- powershell: |
+
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git fetch
+    git checkout -f "EXRV-Backup-from-Destination"
+
+  displayName: 'Checkout EXRV-Backup-from-Destination'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'SprintTest'
+    DownloadPath: 'Portal'
+    WebsiteId: 'c87ca4ab-bc73-4f11-8dfd-f704f012df91'
+    Overwrite: true
+    ModelVersion: 2
+    
+  displayName: 'Download portal code for EXRV Test'
+
+- powershell: |
+
+    git add .
+    git commit -m "Downloaded backup from destination portal"
+    git push
+
+  displayName: 'Push updated code to EXRV-Backup-from-Destination'
+
+
+- powershell: |
+
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git checkout -f "EXRV-Dev"
+
+  displayName: 'Checkout EXRV-Dev'
+
+- task: PowerPlatformUploadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'SprintTest'
+    UploadPath: 'Portal/external-reviewer-portal'
+    DeploymentProfile: 'sprinttest'
+    ModelVersion: 2
+
+  displayName: 'Upload portal code to EXRV Test'
+
+- powershell: |
+
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git fetch
+    git checkout -f "EXRV-Test"
+
+  displayName: 'Checkout EXRV-Test'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'SprintTest'
+    DownloadPath: 'Portal'
+    WebsiteId: 'c87ca4ab-bc73-4f11-8dfd-f704f012df91'
+    Overwrite: true
+    ModelVersion: 2
+
+  displayName: 'Download portal code for EXRV Test'
+
+- powershell: |
+
+    git add .
+    git commit -m "Downloaded latest and update branch"
+    git push
+
+  displayName: 'Push updated code to EXRV-Test'
+
