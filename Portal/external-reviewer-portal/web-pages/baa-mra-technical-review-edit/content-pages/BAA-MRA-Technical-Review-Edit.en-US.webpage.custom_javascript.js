@@ -1,19 +1,21 @@
 //Enable and Disable final field.
 $(document).ready(function () {
   //If Complete, to submissions page
-  if ($("#avtex_reviewstatus").val() == "2")
+  if ($("#avtex_reviewstatus").val() == "3")
     window.location = "/submissions"
 
 
   //Remove all options except "Invite" and "Do not invite"
   $("#avtex_finalrecommendation option").each(function () {
-    if ($(this).val() != '857220000' && $(this).val() != '857220001') {
+    if ($(this).val() != '857220000' && $(this).val() != '857220001'  && $(this).val() != '') {
       $(this).remove();
     }
   });
 
   //Disable final fields by default
-  $("#avtex_finalrecommendation, #avtex_postscorelock, #avtex_finalrecommendationdate_datepicker_description").attr("disabled", "disabled");
+  $("#avtex_finalrecommendationdate_datepicker_description").attr("style", "pointer-events: none;  background-color: #f0f0f0;");;
+  $(".icon-calendar").parent().hide();
+  $("#avtex_finalrecommendation, #avtex_postscorelock").attr("disabled", "disabled");
 
   setRequiredFieldsAndToggleEnabled();
   $("#avtex_postrelevancescore, #avtex_postmeritscore, #avtex_postcapabilityscore").change(setRequiredFieldsAndToggleEnabled)
@@ -28,11 +30,15 @@ function EnableDisableFinalFields(){
   {
     $("#avtex_reviewstatus").val("3");
     $("#avtex_finalrecommendationdate_datepicker_description").val(new Date().toLocaleDateString()); 
+    $("#avtex_finalrecommendationdate").val(getTodayDate()); 
+    $("#UpdateButton").val("Submit");
   }
   else
   {
-    $("#avtex_finalrecommendationdate_datepicker_description").val(); 
+    $("#avtex_finalrecommendationdate_datepicker_description").val(""); 
+    $("#avtex_finalrecommendationdate").val(""); 
     $("#avtex_reviewstatus").val("1");
+    $("#UpdateButton").val("Save");
   }
       
 }
