@@ -36,6 +36,7 @@ $(document).ready(function() {
         {
             opener.setBehalfOfOrganization(accountId, orgName, true);
         }
+        
         opener.setOrganization(accountId,orgName, false);
     }
         
