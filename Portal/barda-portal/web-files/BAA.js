@@ -67,11 +67,11 @@ $(document).ready(function () {
 
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
-        saveForm();
+        saveForm(false);
     });
     $(".submit-button").on("click", function () {
         validateSubmission();
-        saveForm();
+        saveForm(true);
     });
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
@@ -163,8 +163,14 @@ function callParent(id, name) {
     $("#avtex_technicalpoc_entityname").attr("value", "contact");
 }
 
-function saveForm() {
+function saveForm(isSubmit) {
     //$('#InsertButton').click();
+
+    if(!isSubmit)
+    {
+        $("#avtex_submitforreview").prop("checked", false);
+        $("#avtex_submitforreview").change();
+    }
     $('#UpdateButton').click();
 }
 
@@ -304,47 +310,47 @@ function makeRequiredSubgrid(subgrid, fieldName, labelDesc) {
 // Step Loading Functions 
 function step1Load() {
     $('#avtex_currentstep').val('1');
-    saveForm();
+    saveForm(false);
 }
 
 function step2Load() {
     $('#avtex_currentstep').val('2');
-    saveForm();
+    saveForm(false);
 }
 
 function step3Load() {
     $('#avtex_currentstep').val('3');
-    saveForm();
+    saveForm(false);
 }
 
 function step4Load() {
     $('#avtex_currentstep').val('4');
-    saveForm();
+    saveForm(false);
 }
 
 function step5Load() {
     $('#avtex_currentstep').val('5');
-    saveForm();
+    saveForm(false);
 }
 
 function step6Load() {
     $('#avtex_currentstep').val('6');
-    saveForm();
+    saveForm(false);
 }
 
 function step7Load() {
     $('#avtex_currentstep').val('7');
-    saveForm();
+    saveForm(false);
 }
 
 function step8Load() {
     $('#avtex_currentstep').val('8');
-    saveForm();
+    saveForm(false);
 }
 
 function step9Load() {
     $('#avtex_currentstep').val('9');
-    saveForm();
+    saveForm(false);
 }
 
 function onSolicitationChange() {
@@ -594,11 +600,15 @@ function loading() {
         // var link3 = "<li><a href='../DRIVe_Therapeutic_WBS_Reference_Template.pdf' target='_blank'>DRIVe Therapeutic WBS Reference Template</a></li>";
         // var link4 = "<li><a href='../DRIVe_Diagnostics_and_Device_WBS_Reference_Template.pdf' target='_blank'>DRIVe Diagnostics and Device WBS Reference Template</a></li>";
         $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
+        
+        
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
         docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
+
+        $("#doctemplate, #templatelink").remove();
     }
 
     if (currentStage == summaryTabIndex) {
