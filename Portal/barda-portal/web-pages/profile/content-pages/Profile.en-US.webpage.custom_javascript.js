@@ -1,4 +1,3 @@
-
 var idleTime = 0;
 $(document).ready(function () {
 
@@ -12,6 +11,10 @@ $(document).ready(function () {
     $(this).keypress(function (e) {
         idleTime = 0;
     });
+
+    var resetUrl = "{{ settings['Authentication/OpenIdConnect/b2c/PasswordResetUrl'] }}"
+    var html = $('<div class="panel panel-default nav-profile"><div class="panel-heading"><div class="panel-title"><span class="fa fa-lock"></span><span>Security</span></div></div><div class="list-group nav-profile"><a class="list-group-item " href="' + resetUrl + '" title="Change Password"> <span>Change Password</span></a></div></div>')
+    $(".profile-info").parent().append(html);
 
     
 });
@@ -37,17 +40,4 @@ function alertTimeoutExist(){
 	 }
 });
 return dialogExists;
-}
-
-if('{{request.params.Message}}' == "ChangePasswordSuccess")
-{
-    webapi.safeAjax({
-            type: "PATCH",
-            url: "/_api/contacts({{user.Id}})",
-            contentType: "application/json",
-            data: JSON.stringify({"avtex_passwordlastupdatedon": new Date()}),
-            success: function (res) {
-                console.log(res);
-            }
-        });
 }

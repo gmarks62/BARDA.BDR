@@ -131,6 +131,7 @@ function successDialog(message, id, action) {
 };
 
 function proposaleDialog() {
+
   if ($("#avtex_primarycontact").val() == '{{ user.id}}') {
     createFullProposal('{{ user.id}}');
   }
