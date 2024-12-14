@@ -5,87 +5,111 @@ trigger: none
 steps:
 - checkout: self
   persistCredentials: true
-- task: NuGetToolInstaller@1
-  displayName: 'Use NuGet '
-- task: NuGetCommand@2
-  displayName: 'Install pac'
-  inputs:
-    command: custom
-    arguments: 'install Microsoft.PowerApps.CLI -Version 1.17.5 -OutputDirectory pac'
-- powershell: |
-   $pacNugetFolder = Get-ChildItem "pac" | Where-Object {$_.Name -match "Microsoft.PowerApps.CLI."} | Select-Object -last 1
-   
-   $pacPath = $pacNugetFolder.FullName + "\tools"
-   
-   echo "##vso[task.setvariable variable=pacPath]$pacPath"
-  displayName: 'Find pac Folder'
-- powershell: |
 
-    echo $(pacPath)
-    $env:PATH = $env:PATH + ";" + "$(pacPath)"
+- task: PowerPlatformToolInstaller@2
+  inputs:
+    DefaultVersion: true
+
+- powershell: |
    
     git config --global user.email "$Build.RequestedForEmail"
     git config --global user.name "$Build.QueuedBy"
 
     git fetch
-    git checkout -f "Preprod-Staging"
+    git checkout -f "Staging"
 
-    pac auth create --name ${env:PacAuthProfileName} `
-          --url "https://bardastaging.crm9.dynamics.com" `
-          --tenant ${env:PowerPlatformAadDirectoryId} `
-          --applicationId ${env:PowerPlatformAadApplicationId} `
-          --clientSecret $env:PowerPlatformAadApplicationSecret
-  
-    pac paportal download --path Portal -id 7b138792-1090-45b6-9241-8f8d96d8c372 --overwrite
+  displayName: 'Checkout Staging'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'Staging'
+    DownloadPath: 'Portal'
+    WebsiteId: '7b138792-1090-45b6-9241-8f8d96d8c372'
+    Overwrite: true
     
+  displayName: 'Download portal code for Staging'
+
+- powershell: |
+
     git add .
     git commit -m "Downloaded latest from branch"
     git push
 
-  displayName: 'Download portal code for source branch and push to repo'
-  env: 
-    PowerPlatformAadApplicationSecret: $(PowerPlatformAadApplicationSecret)
+  displayName: 'Push updated code to Staging'
+
 - powershell: |
 
-    $env:PATH = $env:PATH + ";" + "$(pacPath)"
-   
     git config --global user.email "$Build.RequestedForEmail"
     git config --global user.name "$Build.QueuedBy"
 
-    git checkout -f "Preprod-Staging"
+    git fetch
+    git checkout -f "Backup-from-Destination"
 
-    pac auth create --name ${env:PacAuthProfileName} `
-          --url "https://barda.crm9.dynamics.com" `
-          --tenant ${env:PowerPlatformAadDirectoryId} `
-          --applicationId ${env:PowerPlatformAadApplicationId} `
-          --clientSecret $env:PowerPlatformAadApplicationSecret
+  displayName: 'Checkout Backup-from-Destination'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'Prod'
+    DownloadPath: 'Portal'
+    WebsiteId: '7b138792-1090-45b6-9241-8f8d96d8c372'
+    Overwrite: true
     
-    pac paportal upload --path Portal/barda-portal --deploymentProfile "production"
-  displayName: 'Upload to Destination Portal'
-  env: 
-    PowerPlatformAadApplicationSecret: $(PowerPlatformAadApplicationSecret)
+  displayName: 'Download portal code for Prod'
+
 - powershell: |
 
-    $env:PATH = $env:PATH + ";" + "$(pacPath)"
-   
+    git add .
+    git commit -m "Downloaded backup from destination portal"
+    git push
+
+  displayName: 'Push updated code to Backup-from-Destination'
+
+
+- powershell: |
+
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+
+    git checkout -f "Staging"
+
+  displayName: 'Checkout Staging'
+
+- task: PowerPlatformUploadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'Prod'
+    UploadPath: 'Portal/barda-portal'
+    DeploymentProfile: 'production'
+
+  displayName: 'Upload portal code to Prod'
+
+- powershell: |
+
     git config --global user.email "$Build.RequestedForEmail"
     git config --global user.name "$Build.QueuedBy"
 
     git fetch
     git checkout -f "Production"
 
-    pac auth create --name ${env:PacAuthProfileName} `
-          --url "https://barda.crm9.dynamics.com" `
-          --tenant ${env:PowerPlatformAadDirectoryId} `
-          --applicationId ${env:PowerPlatformAadApplicationId} `
-          --clientSecret $env:PowerPlatformAadApplicationSecret
-  
-    pac paportal download --path Portal -id 7b138792-1090-45b6-9241-8f8d96d8c372 --overwrite
-    
+  displayName: 'Checkout Production'
+
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'Prod'
+    DownloadPath: 'Portal'
+    WebsiteId: '7b138792-1090-45b6-9241-8f8d96d8c372'
+    Overwrite: true
+
+  displayName: 'Download portal code for Prod'
+
+- powershell: |
+
     git add .
     git commit -m "Downloaded latest and update branch"
     git push
 
-  displayName: 'Download portal code from destination and push to repo'
-  env: 
-    PowerPlatformAadApplicationSecret: $(PowerPlatformAadApplicationSecret)
+  displayName: 'Push updated code to Prod'
+
