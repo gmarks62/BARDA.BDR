@@ -12,36 +12,12 @@ var isOTAOUser = false;
 var isProgramUser = false;
 ////////////////////////////////////////////////////////////////////
 
-////////////////////////////////////////////////////////////////////
-//GLM  - story 9259 - 11/18/2024
-//var isObserverUser = false;
-//var doNotLoad = false;
-////////////////////////////////////////////////////////////////////
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 function onPageLoad(executionContext){
 	"use strict";
 	var formContext = executionContext.getFormContext();	
 	debugger;
 	resetForm(formContext);
-	
-	//if (doNotLoad === true)
-	//{
-	//	var alertStrings = { confirmButtonLabel: "Ok", text: "You cannot access this record yet.  You must clear COI first.", title: "You are an Observer Reviewer" };
-	//	var alertOptions = { height: 120, width: 260 };
-	//	Xrm.Navigation.openAlertDialog(alertStrings, alertOptions).then(
-	//		function (success) {
-	//			console.log("Alert dialog closed");
-	//			formContext.ui.close();
-	//		},
-	//		function (error) {
-	//			console.log(error.message);
-	//			formContext.ui.close();
-	//		}
-	//	);		
-	//	
-	//	return;
-	//}
 	
 	////////////////////////////////////////////////////////////////////
 	//GLM  - story 8882 - 11/13/2024		
@@ -95,29 +71,6 @@ function resetForm(formContext){
 	
 	var submissionId = formContext.data.entity.getId();
 	submissionId = submissionId.replace("{","").replace("}","").toLowerCase();
-	
-	
-	////////////////////////////////////////////////////////////////////
-	//GLM  - story 9259 - 11/18/2024
-	//isObserverUser = isThisSpecificReviewerUser('Observer', currentUserId, submissionId);		
-	//
-	//if (isObserverUser === true)
-	//{
-	//	if (!hasUserClearedCOI(submissionId, currentUserId))
-	//	{	
-	//		doNotLoad = true;			
-	//		return;
-	//	}
-	//	else
-	//	{
-	//		formContext.data.entity.attributes.forEach(function (attribute, index) {
-	//			let control = formContext.getControl(attribute.getName());
-	//			if (control) {
-	//			  control.setDisabled(true)
-	//			}
-	//		  });			
-	//	}
-	//}	
 	
 	////////////////////////////////////////////////////////////////////
 	//GLM  - story 8882 - 11/13/2024
