@@ -227,7 +227,7 @@ namespace Avtex.DRIVe
                     // COI Validation
                     // 
                     // First check if current user is excluded from COI
-                    bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.UserId },
+                    bool isExcluded = CheckIfExcluded(new EntityReference() { LogicalName = "systemuser", Id = context.InitiatingUserId },
                     parentSubmission.Id, tracingService, service);
                     if (!isExcluded)
                     {
@@ -277,7 +277,7 @@ namespace Avtex.DRIVe
                         var coiStatusLabel = GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", COIStatus.Value, service);
                         if (coiStatusLabel != "No Conflict" && coiStatusLabel != "Override Conflict")
                         {
-                            tracingService.Trace($"COI Asssessment has the wrong overall status");
+                            tracingService.Trace($"COI Asssessment has the wrong overall status: {coiStatusLabel}");
                             throw new InvalidPluginExecutionException("Error: The Conflict Of Interest Assessment must be completed and indicate no conflict before proceeding.");
                         }
                     }
@@ -383,11 +383,25 @@ namespace Avtex.DRIVe
                         if (review.GetAttributeValue<OptionSetValue>("avtex_reviewstatus").Value == 3)//7884
                         {
                             tracingService.Trace("Processing {0}", review.Id);
-                            var owner = (EntityReference)review["owninguser"];
-                            var ownerRecord = service.Retrieve("systemuser", owner.Id, new ColumnSet(new string[] { "fullname", "internalemailaddress" }));
-                            var ownerFullName = ownerRecord["fullname"];
-                            var ownerEmail = ownerRecord["internalemailaddress"];
-
+                            // US9617 - Include processing for external reviewers
+                            EntityReference owner;
+                            Entity ownerRecord;
+                            string ownerFullName = "";
+                            string ownerEmail = "";
+                            if (review.Contains("avtex_contacteditid") && review["avtex_contacteditid"] != null)
+                            {
+                                owner = (EntityReference)review["avtex_contacteditid"];
+                                ownerRecord = service.Retrieve("contact", owner.Id, new ColumnSet(new string[] { "fullname", "emailaddress1" }));
+                                ownerFullName = ownerRecord["fullname"].ToString();
+                                ownerEmail = ownerRecord["emailaddress1"].ToString();
+                            }
+                            else
+                            {
+                                owner = (EntityReference)review["owninguser"];
+                                ownerRecord = service.Retrieve("systemuser", owner.Id, new ColumnSet(new string[] { "fullname", "internalemailaddress" }));
+                                ownerFullName = ownerRecord["fullname"].ToString();
+                                ownerEmail = ownerRecord["internalemailaddress"].ToString();
+                            }
                             if (review.Contains("avtex_isfinalreview") && (bool)review["avtex_isfinalreview"] == true)
                             {
                                 tracingService.Trace($"final review exists");
@@ -623,6 +637,14 @@ namespace Avtex.DRIVe
                 tracer.Trace("Should NOT be excluded");
             }
 
+            // 1562 verify membership to "Contracting Group"
+            tracer.Trace($"Verifying team membership: {entityReference.Id}");
+            if (VerifyMembershipContractingGroupTeam(entityReference, service))
+            {
+                isExcluded = true;
+            }
+            tracer.Trace($"Is Excluded: {isExcluded}");
+
             return isExcluded;
         }
 
@@ -663,6 +685,31 @@ namespace Avtex.DRIVe
             }
 
             return coiVerified;
+        }
+
+        public bool VerifyMembershipContractingGroupTeam(EntityReference userReference, IOrganizationService service)
+        {
+            bool isMember = false;
+            FilterExpression filterTeam = new FilterExpression();
+            filterTeam.AddCondition("name", ConditionOperator.Equal, "Contracting Group");
+            var teamRecord = FetchMultipleRecords("team", filterTeam, new ColumnSet(false), service).FirstOrDefault();
+            if (teamRecord != null)
+            {
+                FilterExpression filterMembership = new FilterExpression();
+                filterMembership.AddCondition("teamid", ConditionOperator.Equal, teamRecord.Id);
+                filterMembership.AddCondition("systemuserid", ConditionOperator.Equal, userReference.Id);
+                var membershipRecord = FetchMultipleRecords("teammembership", filterMembership, new ColumnSet(false), service).FirstOrDefault();
+                if (membershipRecord != null)
+                {
+                    isMember = true;
+                }
+            }
+            else
+            {
+                throw new InvalidPluginExecutionException("'Contracting Group' team has not been configured. Please consult with your System Administrator.");
+            }
+
+            return isMember;
         }
 
         public enum PluginStages
