@@ -12,10 +12,8 @@ var FORM_TYPE_READ_ONLY = 3;
 var FORM_TYPE_DISABLED = 4;
 var FORM_TYPE_QUICK_CREATE = 5;
 var FORM_TYPE_BULK_EDIT = 6;
-// end 5374
 
-//7976
-var isSysAdmin = false;
+// end 5374
 
 
 function SwitchBPF(executionContext) {
@@ -25,8 +23,6 @@ function SwitchBPF(executionContext) {
     if (formType != FORM_TYPE_UPDATE) {
         return;
     }
-	
-	isSysAdmin = false;
 
     // 5374
     LoadFormContext(executionContext);
@@ -54,39 +50,7 @@ function SwitchBPF(executionContext) {
             parentXrmPage.data.process.setActiveProcess(processId, callbackFunction);
         }
     }//4883
-	
-	//7976
-	var context = Xrm.Utility.getGlobalContext();
-	var userSettings = context.userSettings;
-	var currentUserRoles = context.userSettings.roles;
-		
-	currentUserRoles.forEach(function(currentElement) {
-		if (currentElement.name.toLowerCase() == 'system administrator')
-			isSysAdmin = true;					
-	})	
-	//isSysAdmin = false;	
-	parentXrmPage.data.process.addOnPreStageChange(preStageChange);
 }
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-//7976
-function preStageChange(executionContext) {
-	debugger;
-	var direction = executionContext.getEventArgs().getDirection();
-	if (direction == "Previous") {
-		if (!isSysAdmin){
-			Xrm.Navigation.openAlertDialog("Previous Stage is not allowed");
-			executionContext.getEventArgs().preventDefault();
-		}
-	}else if (direction == "Next") {
-		if (!isSysAdmin){
-			Xrm.Navigation.openAlertDialog("Next Stage is not allowed");
-			executionContext.getEventArgs().preventDefault();
-		}
-	}
-}
-//7976
-
 
 function callbackFunction(result) {
     if (result == "success") {
