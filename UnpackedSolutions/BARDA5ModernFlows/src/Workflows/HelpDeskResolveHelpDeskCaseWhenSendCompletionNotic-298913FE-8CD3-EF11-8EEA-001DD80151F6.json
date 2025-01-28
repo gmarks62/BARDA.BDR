@@ -1,0 +1,216 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser1"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        },
+        "Collaboration Portal Request - List Name (avtex_CollaborationPortalRequestListName)": {
+          "defaultValue": "Collaborator Portal Request - Sprint Dev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_CollaborationPortalRequestListName"
+          }
+        }
+      },
+      "triggers": {
+        "When_an_item_is_created_or_modified": {
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "ea6a238a-90ac-4105-9c99-d2f55e0cacc7"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetOnUpdatedItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "@parameters('Collaboration Portal Request - List Name (avtex_CollaborationPortalRequestListName)')"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_Error_Message": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "9548674e-566d-47dc-972b-6917a067fe33"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Condition": {
+          "actions": {
+            "List_rows_-_Case": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6709f711-1ba9-4ee0-a6f0-491a317a7700"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "incidents",
+                  "$select": "incidentid,title",
+                  "$filter": "ticketnumber eq '@{triggerOutputs()?['body/CaseID']}' and statecode ne 1 and statuscode ne 5"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Condition_2": {
+              "actions": {
+                "Add_a_new_row_-_Case_Resolution": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "d4d3208a-f327-474c-bc05-65e5acab6811"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "incidentresolutions",
+                      "item/subject": "Sent Completion Notice",
+                      "item/resolutiontypecode": 5,
+                      "item/incidentid@odata.bind": "incidents(@{outputs('List_rows_-_Case')?['body/value'][0]['incidentid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Case": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "greater": [
+                  "@length(outputs('List_rows_-_Case')?['body/value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "98e6eb21-4883-4035-b426-fc7e3f1112ee"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/Send_x0020_Completion_x0020_Noti']",
+                  "@true"
+                ]
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/CaseID']",
+                    "@null"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/CaseID']",
+                    "@variables('Empty String')"
+                  ]
+                }
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "231d36dd-2a4a-4a2f-b673-59fe69f23ca6"
+          },
+          "type": "If"
+        },
+        "Initialize_variable_-_Empty_String": {
+          "runAfter": {
+            "Initialize_variable_-_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b27d571c-078d-4d1e-bbd6-a4c7f1f4d56d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty String",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

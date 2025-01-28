@@ -49,14 +49,6 @@
             "description": "Sharepoint URL"
           }
         },
-        "BARDA Data Sharepoint Site (avtex_BARDADataSharepointSite)": {
-          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDAdata",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_BARDADataSharepointSite",
-            "description": "used for the document location in the word template flow"
-          }
-        },
         "BARDA Submission Document Library ID (avtex_BARDASubmissionDocumentLibraryID)": {
           "defaultValue": "b!MoxQpDFnzUyKTTr-4oqHvcE7CPfUPIVArsn-iYgE5xzCQUWxfG8ITK4bJU1RymUd",
           "type": "String",
@@ -77,6 +69,14 @@
           "type": "String",
           "metadata": {
             "schemaName": "avtex_BAASubmissionReviewWordTemplateFilePath"
+          }
+        },
+        "BARDA Data Sharepoint Site (avtex_BARDADataSharepointSite)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDAdata",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDADataSharepointSite",
+            "description": "used for the document location in the word template flow"
           }
         }
       },
@@ -627,7 +627,7 @@
             },
             "Convert_Word_Document_to_PDF": {
               "runAfter": {
-                "Create_temporary_DOCX_file": [
+                "Set_variable:_DOCX_Id": [
                   "Succeeded"
                 ]
               },
@@ -704,7 +704,7 @@
             },
             "Get_any_active_Technical_Proposals_for_this_Submission": {
               "runAfter": {
-                "Delete_temporary_DOCX_file": [
+                "Set_variable:_DOCX_Id_back_to_null": [
                   "Succeeded"
                 ]
               },
@@ -794,10 +794,40 @@
                 "operationMetadataId": "2b8749b9-216a-4aad-abc8-65e8960be5f7"
               },
               "type": "If"
+            },
+            "Set_variable:_DOCX_Id": {
+              "runAfter": {
+                "Create_temporary_DOCX_file": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "98c0b2d2-0c7b-466a-96fd-a5dd6b70d3e6"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "DOCX Id",
+                "value": "@outputs('Create_temporary_DOCX_file')?['body/Id']"
+              }
+            },
+            "Set_variable:_DOCX_Id_back_to_null": {
+              "runAfter": {
+                "Delete_temporary_DOCX_file": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "98c0b2d2-0c7b-466a-96fd-a5dd6b70d3e6"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "DOCX Id",
+                "value": "@{null}"
+              }
             }
           },
           "runAfter": {
-            "Initialize_variable:_File_Name": [
+            "Initialize_variable:_DOCX_Id": [
               "Succeeded"
             ]
           },
@@ -1025,7 +1055,7 @@
                 }
               },
               "runAfter": {
-                "List_rows:_Find_Flow_Failure_Event_Log_Type": [
+                "Did_we_create_a_DOCX_file": [
                   "Succeeded"
                 ]
               },
@@ -1055,6 +1085,44 @@
               },
               "metadata": {
                 "operationMetadataId": "510aaf5d-0121-4caa-b9f9-8073a20a7f7c"
+              },
+              "type": "If"
+            },
+            "Did_we_create_a_DOCX_file": {
+              "actions": {
+                "Delete_temporary_DOCX_file_2": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "41ee5e89-e253-41e7-9d44-9a1f43c93950"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "DeleteFile",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                      "id": "@variables('DOCX Id')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Find_Flow_Failure_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@empty(variables('DOCX Id'))",
+                  "@false"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9ab89b72-4303-4f81-8c24-5ffea6091ee5"
               },
               "type": "If"
             }
@@ -1184,6 +1252,25 @@
                 "name": "New File Name",
                 "type": "string",
                 "value": "@{replace(replace(variables('Raw File Name'),',',''),'.','-')}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_DOCX_Id": {
+          "runAfter": {
+            "Initialize_variable:_File_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8cd85b49-096d-4e05-be90-75f7909e7d5e"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "DOCX Id",
+                "type": "string"
               }
             ]
           }
