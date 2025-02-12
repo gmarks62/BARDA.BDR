@@ -522,7 +522,7 @@ function loading() {
 
     if (currentStage == "4" && $("#avtex_proposaltype").val() == "857220004") {
 
-        setTitleHiddenField("avtex_name", $("avtex_name").val());
+        setTitleHiddenField("avtex_name", $("#avtex_name").val());
     }
 
     if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220004") {
