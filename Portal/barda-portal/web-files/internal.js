@@ -1,13 +1,10 @@
 var timeoutInMiliseconds = 60000;
 var timeoutId; 
 var varTimeout;
-var idleTimeX = 0;
-var timeoutInMinutes = 15;
-
 
 function resetTimerCountingDown() { 
 
-	varTimeout = 120000;
+	varTimeout = 300000;
     window.clearTimeout(timeoutId)
     startTimer();
 }
@@ -19,7 +16,7 @@ function resetTimer() {
 }
 
 function startTimer() { 
-	//console.log('vartimeout is '+varTimeout);
+	console.log('vartimeout is '+varTimeout);
     // window.setTimeout returns an Id that can be used to start and stop a timer
     timeoutId = window.setTimeout(doInactive, varTimeout);
 }
@@ -34,7 +31,6 @@ function doInactive() {
 		 }
 	 }
 });
-
 	if (dialogExists){
 		console.log('dialog exits');
 		signOut();
@@ -42,55 +38,20 @@ function doInactive() {
 	else {
 		console.log('dialog does not exit');
 		alertMessage('Your session is about to expire.  Please choose to Stay Signed in or Log Out otherwise you will be logged out automatically in 5 min.');	
-		//resetTimerCountingDown();
+		resetTimerCountingDown();
 	}
 	
 }
  
 function setupTimers () {
-	/*
     document.addEventListener("mousemove", resetTimer, false);
     document.addEventListener("mousedown", resetTimer, false);
     document.addEventListener("keypress", resetTimer, false);
     document.addEventListener("touchmove", resetTimer, false);
 	varTimeout = timeoutInMiliseconds;
-    startTimer();*/
-		console.log('idle time in minute '+localStorage.getItem('idleTimeX'));
-	var idleIntervalX = setInterval(timerIncrementX, 60000); // 1 minute
-	$(this).mousemove(function (e) {
-        setIdleTimeX(0);
-		
-    });
-    $(this).keypress(function (e) {
-        setIdleTimeX(0);
-    });
+    startTimer();
 }
  
- function timerIncrementX() {
-    //idleTimeX = idleTimeX + 1;
-	var currIdleTime = parseInt(getIdleTimeX());
-	setIdleTimeX(currIdleTime + 1);
-	var newIdleTime = parseInt(getIdleTimeX());
-    if (newIdleTime == timeoutInMinutes)
-	{
-		doInactive();
-	} 
-	else if (newIdleTime == timeoutInMinutes+2) { // 13 minutes
-		 setIdleTimeX(0);
-		doInactive();
-    }
-}
-
-function getIdleTimeX(){
-	return localStorage.getItem('idleTimeX');
-}
-
-function setIdleTimeX(minX){
-	//idleTimeX = minX;
-	console.log('idle time in minute '+minX);
-	localStorage.setItem('idleTimeX',minX);
-}
-
  function alertMessage(msg, val) {
   var $dialog = $("<div></div>")
     .html(msg)
@@ -108,9 +69,6 @@ function setIdleTimeX(minX){
 		  signOut();
         }
       },
-	  open: function(event, ui) {
-		$('.ui-widget-overlay').css({ opacity: '.8' });
-	  },
 	  close: function(event, ui) {
         $(this).empty().dialog('destroy');
     }
@@ -120,5 +78,5 @@ function setIdleTimeX(minX){
 }
 
 function signOut(){
-	window.location.href = '../Account/Login/LogOff';
+	window.location.href = 'https://bardadevportal.dynamics365portals.us/Account/Login/LogOff?returnUrl=%2F/';
 }
