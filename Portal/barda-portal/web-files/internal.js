@@ -2,12 +2,12 @@ var timeoutInMiliseconds = 60000;
 var timeoutId; 
 var varTimeout;
 var idleTimeX = 0;
-var timeoutInMinutes = 15;
+var timeoutInMinutes = 60;
 
 
 function resetTimerCountingDown() { 
 
-	varTimeout = 120000;
+	varTimeout = 300000;
     window.clearTimeout(timeoutId)
     startTimer();
 }
@@ -75,7 +75,7 @@ function setupTimers () {
 	{
 		doInactive();
 	} 
-	else if (newIdleTime == timeoutInMinutes+2) { // 13 minutes
+	else if (newIdleTime == timeoutInMinutes+5) { // 55 minutes
 		 setIdleTimeX(0);
 		doInactive();
     }

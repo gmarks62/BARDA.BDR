@@ -522,7 +522,7 @@ function loading() {
 
     if (currentStage == "4" && $("#avtex_proposaltype").val() == "857220004") {
 
-        setTitleHiddenField("avtex_name", $("avtex_name").val());
+        setTitleHiddenField("avtex_name", $("#avtex_name").val());
     }
 
     if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220004") {
@@ -1869,7 +1869,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
