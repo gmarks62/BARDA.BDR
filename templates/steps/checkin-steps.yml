@@ -1,0 +1,104 @@
+parameters:
+- name: solutionNames
+  type: object
+- name: BranchName
+  type: string
+- name: UseExistingBranch
+  type: boolean
+  default: false
+- name: powerPlatformSPN
+  type: string
+
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- task: PowerPlatformToolInstaller@2
+  displayName: 'Power Platform Tool Installer'
+  inputs:
+    DefaultVersion: true
+    AddToolsToPath: true
+
+- task: CmdLine@2
+  displayName: "Check-Out $(Build.SourceBranchName)"
+  inputs:
+    script: |
+        cd $(Build.SourcesDirectory)
+        git config user.email "noreply@build.hhs.com"
+        git config user.name "Azure DevOps Build Agent"
+        git fetch origin
+        git checkout $(Build.SourceBranchName)
+        
+- ${{ each sol in parameters.solutionNames }}:
+    - powershell: |
+        pac auth create --environment https://${{ parameters.powerPlatformSPN }}.crm9.dynamics.com `
+                        --tenant $(tenant) `
+                        --applicationId $(clientId) `
+                        --clientSecret $(clientSecret)
+
+        $solutionName = "${{ sol }}"
+        $solutionDetails = pac solution list
+        $filteredSolution = $solutionDetails | Select-String -Pattern $solutionName
+
+        if ($filteredSolution) {
+            $parts = $filteredSolution -split '\s+'
+            $solutionVersion = $parts[-2]
+
+            $versionParts = $solutionVersion -split '\.'
+            $versionParts[3] = [int]$versionParts[3] + 1
+            $newSolutionVersion = $versionParts -join '.'
+
+            Write-Host "##vso[task.setvariable variable=newSolutionVersion_${{ sol }}]$newSolutionVersion"
+            Write-Host "Old Version: $solutionVersion"
+            Write-Host "New Version: $newSolutionVersion"
+        } else {
+            Write-Host "Solution with name '$solutionName' not found."
+            exit 1}
+      displayName: "Increment Version for ${{ sol }}"
+
+    - task: PowerPlatformSetSolutionVersion@2
+      displayName: "Set Incremented ${{ sol }} Version"
+      inputs:
+        authenticationType: "PowerPlatformSPN"
+        PowerPlatformSPN: "${{ parameters.powerPlatformSPN }}"
+        SolutionName: "${{ sol }}"
+        SolutionVersionNumber: "$(newSolutionVersion_${{ sol }})"
+
+    - powershell: |
+        pac auth create --environment https://${{ parameters.powerPlatformSPN }}.crm9.dynamics.com `
+                        --tenant $(tenant) `
+                        --applicationId $(clientId) `
+                        --clientSecret $(clientSecret)
+
+        pac solution sync -f UnpackedSolutions/${{ sol }}/src -a
+      displayName: "Sync ${{ sol }} Changes"
+
+    - task: CmdLine@2
+      displayName: "Create/Checkout branch"
+      inputs:
+        script: |
+          cd $(Build.SourcesDirectory)
+          git config user.email "noreply@build.abc.com"
+          git config user.name "Azure DevOps Build Agent"
+          git fetch origin
+
+          if [ "${{ parameters.UseExistingBranch }}" = "true" ]; then
+            echo "Checking out existing branch: ${{ parameters.BranchName }}"
+            git checkout ${{ parameters.BranchName }}
+            git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" pull origin ${{ parameters.BranchName }} --rebase
+          else
+            echo "Creating new branch: ${{ parameters.BranchName }} from $(Build.SourceBranch)"
+            git checkout $(Build.SourceBranch)
+            git checkout -b "${{ parameters.BranchName }}"
+            git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.BranchName }}"
+          fi
+
+    - task: CmdLine@2
+      displayName: "Commit changes"
+      inputs:
+        script: |
+          cd $(Build.SourcesDirectory)
+          git add --all
+          git commit -m "Azure DevOps pipeline: $(Build.BuildId) [Automated commit]"
+          git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
