@@ -1,38 +1,103 @@
-# azure-pipelines.yml
-trigger:
-- main
-
 parameters:
-  - name: SolutionNames
-    type: object
-    default:
-      - BARDA1CodeBase
-      - BARDA2DataModel
-      - BARDA3Security
-      - BARDA4Workflows
-      - BARDA5ModernFlows
-      - BARDA6EnvironmentVariables
-      - BARDA7EmailTemplates
-      - BARDA8Reports
-      - BARDA9DuplicateDetectionRules
-      - BARDA10SLAs
-    displayName: Solution Names
-
-  - name: BranchName
-    type: string
-    displayName: Branch Name
-    
-  - name: UseExistingBranch
-    type: boolean
-    default: false
-    displayName: Use Existing Branch?
-    
+- name: PowerPlatformSPN
+  displayName: Source environment
+  type: string
+  default: SprintDeploy
+- name: SolutionNames
+  displayName: Base solution(s) to check-in
+  default: BARDA0Placeholder
+  type: string
+- name: NewBranchName
+  displayName: New branch name
+  default: SprintNum_Name_TicketNum
+  type: string
 variables:
   - group: SP-BARDA-AZ-BEAM-DYNAMICS-NP
+  - name: PowerPlatformSPN
+    value: SprintDeploy
+resources:
+  repositories:
+  - repository: self
+    type: git
+    ref: refs/heads/Development
+steps:
+- checkout: self
+  persistCredentials: true
+- task: PowerPlatformToolInstaller@2
+  inputs:
+    DefaultVersion: true
+    AddToolsToPath: true
+  displayName: 'Power Platform Tool Installer'
+- ${{ each solution in split(parameters.SolutionNames, ',') }}:
+  - powershell: |
+        pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(clientId) --clientSecret $(clientSecret)
+        
+        # Define variables
+        $solutionName = "${{ solution }}"
+        # Get the solution details (plain text)
+        $solutionDetails = pac solution list
+        # Use Select-String to filter for the exact solution name
+        $filteredSolution = $solutionDetails | Select-String -Pattern $solutionName
+        # Check if the solution was found
+        if ($filteredSolution) {
+            # Split the line into parts (assuming space/tab delimited)
+            $parts = $filteredSolution -split '\s+'
+            # Extract the version number (usually the second to last part)
+            $solutionVersion = $parts[-2]
+            # Increment the last digit of the version number
+            $versionParts = $solutionVersion -split '\.'
+            $versionParts[3] = [int]$versionParts[3] + 1
+            $newSolutionVersion = $versionParts -join '.'
+            # Set the new version as a pipeline variable
+            echo "##vso[task.setvariable variable=newSolutionVersion]$newSolutionVersion"
+            # Output the new version for confirmation
+            echo "Old Version: $solutionVersion"
+            echo "New Version: $newSolutionVersion"
+        } else {
+            echo "Solution with name '$solutionName' not found."
+            exit 1
+        }
+    displayName: Get New ${{ solution }} Version
+  - task: PowerPlatformSetSolutionVersion@2
+    inputs:
+      authenticationType: "PowerPlatformSPN"
+      PowerPlatformSPN: "${{ parameters.PowerPlatformSPN }}"
+      SolutionName: "${{ solution }}"
+      SolutionVersionNumber: "$(newSolutionVersion)"
+    displayName: Set New ${{ solution }} Version
+  - powershell: |
+      pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(clientId) --clientSecret $(clientSecret)
+      # get changes from base solution
+      pac solution sync -f UnpackedSolutions/${{ solution }}/src -a
+    displayName: Get ${{ solution }} Changes
+  - task: PowerPlatformExportSolution@2
+    inputs:
+      authenticationType: 'PowerPlatformSPN'
+      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+      SolutionName: '${{ solution }}'
+      SolutionOutputFile: 'Solutions/${{ solution }}/${{ solution }}.zip'
+      AsyncOperation: true
+      MaxAsyncWaitTime: '60'
+      Managed: true
+      OverwriteLocalSolution: true
+    displayName: Export Packed ${{ solution }} Solution
 
-stages:
-  - template: templates/stages/checkin-stage.yml
-    parameters:
-      SolutionNames: ${{ parameters.SolutionNames }}
-      BranchName: ${{ parameters.BranchName }}
-      UseExistingBranch: ${{ parameters.UseExistingBranch }}
+- task: CmdLine@2
+  displayName: Create and Checkout ${{ parameters.NewBranchName }}
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git config user.email "noreply@build.hhs.com"
+      git config user.name "Azure DevOps Build Agent"
+      git fetch
+      git checkout $(Build.SourceNewBranchName)
+      git checkout -b "${{ parameters.NewBranchName }}"
+      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.NewBranchName }}"
+- task: CmdLine@2
+  displayName: Commit to git
+  inputs:
+    script: |
+      cd $(Build.SourcesDirectory)
+      git add --all
+      git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
+      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
