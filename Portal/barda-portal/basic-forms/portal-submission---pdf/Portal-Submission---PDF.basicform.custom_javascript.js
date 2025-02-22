@@ -1,4 +1,4 @@
-var title = $("h4:contains('View details')", window.parent.document);
+  var title = $("h4:contains('View details')", window.parent.document);
   for (var i=0;i<title.length;i++){
       title[i].innerText = "Download PDF";
   }
