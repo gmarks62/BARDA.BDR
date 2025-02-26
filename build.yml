@@ -17,16 +17,28 @@ parameters:
       - BARDA9DuplicateDetectionRules
       - BARDA10SLAs
     displayName: Solution Names
+  - name: powerPlatformSPN
+    type: string
+    default: SprintDev
+  - name: ruleSet
+    type: string
+    default: Solution checker
 
 stages:
 - stage: DetectChangedSolutions
   jobs:
   - job: DetectChangedSolutions
     steps:
-    - template: templates/steps/changedsolutions-steps.yml  
+    - template: templates/steps/changedsolutions-steps.yml
 
 - stage: ValidateAndBuild
-  displayName: Validate and Build
-- template: templates/stages/build-stage.yml
-  parameters:
-    SolutionNames: ${{ parameters.SolutionNames }}
+  jobs:
+  - ${{ each sol in parameters.solutionNames }}:
+    - job: PackCheckPublish${{ sol }}
+      displayName: Pack, Check, and Publish - ${{ sol }}
+      steps:
+      - template: templates/steps/build-steps.yml
+        parameters:
+          SolutionName: ${{ sol }}
+          powerPlatformSPN: ${{ parameters.powerPlatformSPN }}
+          ruleSet: ${{ parameters.ruleSet }}
