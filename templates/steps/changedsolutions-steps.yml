@@ -3,16 +3,21 @@ steps:
       persistCredentials: true
     - script: git fetch --all
       displayName: "Fetch all branches"
-    - script: |
-        echo "Fetching remote branch..."
-        git fetch origin Development
-        BASE=$(git merge-base HEAD origin/Development || echo "")
-        if [ -z "$BASE" ]; then
-        echo "No merge base found. Using all changes from HEAD."
-        CHANGED=$(git diff --name-only HEAD | grep '^UnpackedSolutions/' | awk -F'/' '{print $2}' | sort | uniq | tr '\n' ' ')
-        else
-        echo "Merge base: $BASE"
-        CHANGED=$(git diff --name-only $BASE HEAD | grep '^UnpackedSolutions/' | awk -F'/' '{print $2}' | sort | uniq | tr '\n' ' ')
-        fi
-        echo "Changed solutions: $CHANGED"
-        echo "##vso[task.setvariable variable=changedSolutions]$CHANGED"
+    - powershell: |
+        $paths = git -C $(System.DefaultWorkingDirectory) diff --dirstat=files,0 HEAD^ | ForEach-Object { $_.Split(" ")[-1] }
+          $paths = $paths | Where-Object { $_ -like "UnpackedSolutions/*" }
+          if ($paths.Count -eq 0) {
+            Write-Host "No changes to UnpackedSolutions directories found."
+          } else {
+            $subfolders = foreach ($path in $paths) {
+              $subfolders = $path -split "/"
+              $subfolders[1]
+            }
+            $changeddirectories = $subfolders -join ","
+            Write-Host "##vso[task.setvariable variable=changeddirectories;isoutput=true]$changeddirectories"
+          }
+      name: GetChangedDirectories
+      displayName: Get Changed Solutions
+    - powershell: |
+          "Write-Host $env:GETCHANGEDDIRECTORIES_CHANGEDDIRECTORIES"
+      displayName: Set Changed Solutions
