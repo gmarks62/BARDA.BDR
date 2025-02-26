@@ -4,11 +4,16 @@ steps:
     - script: git fetch --all
       displayName: "Fetch all branches"
     - script: |
-        echo "Detecting changed solutions..."
-        # Compare the PR's HEAD against origin/Development 
-        # This finds any file paths under UnpackedSolutions/, extracts the folder name,
-        # sorts them uniquely, and then concatenates into a space-separated string.
-        CHANGED=$(git diff --name-only origin/Development...HEAD | grep '^UnpackedSolutions/' | awk -F'/' '{print $2}' | sort | uniq | tr '\n' ' ')
+        echo "Fetching remote branch..."
+        git fetch origin Development
+        BASE=$(git merge-base HEAD origin/Development || echo "")
+        if [ -z "$BASE" ]; then
+        echo "No merge base found. Using all changes from HEAD."
+        CHANGED=$(git diff --name-only HEAD | grep '^UnpackedSolutions/' | awk -F'/' '{print $2}' | sort | uniq | tr '\n' ' ')
+        else
+        echo "Merge base: $BASE"
+        CHANGED=$(git diff --name-only $BASE HEAD | grep '^UnpackedSolutions/' | awk -F'/' '{print $2}' | sort | uniq | tr '\n' ' ')
+        fi
         echo "Changed solutions: $CHANGED"
         echo "##vso[task.setvariable variable=changedSolutions]$CHANGED"
     displayName: "Get Changed Solutions"
