@@ -37,11 +37,11 @@ $(document).ready(function () {
     }
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
-        saveForm(false);
+        saveForm();
     });
     $(".submit-button").on("click", function () {
         validateSubmission();
-        saveForm(true);
+        saveForm();
     });
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
@@ -189,14 +189,8 @@ function callParent(id, name) {
     $("#avtex_technicalpoc_entityname").attr("value", "contact");
 }
 
-function saveForm(isSubmit) {
+function saveForm() {
     //$('#InsertButton').click();
-    if(!isSubmit)
-    {
-        $("#avtex_submitforreview").prop("checked", false);
-        $("#avtex_submitforreview").change();
-    }
-
     $('#UpdateButton').click();
 }
 
@@ -284,52 +278,52 @@ function makeRequired(fieldName) {
 // Step Loading Functions 
 function step1Load() {
     $('#avtex_currentstep').val('1');
-    saveForm(false);
+    saveForm();
 }
 
 function step2Load() {
     $('#avtex_currentstep').val('2');
-    saveForm(false);
+    saveForm();
 }
 
 function step3Load() {
     $('#avtex_currentstep').val('3');
-    saveForm(false);
+    saveForm();
 }
 
 function step4Load() {
     $('#avtex_currentstep').val('4');
-    saveForm(false);
+    saveForm();
 }
 
 function step5Load() {
     $('#avtex_currentstep').val('5');
-    saveForm(false);
+    saveForm();
 }
 
 function step6Load() {
     $('#avtex_currentstep').val('6');
-    saveForm(false);
+    saveForm();
 }
 
 function step7Load() {
     $('#avtex_currentstep').val('7');
-    saveForm(false);
+    saveForm();
 }
 
 function step8Load() {
     $('#avtex_currentstep').val('8');
-    saveForm(false);
+    saveForm();
 }
 
 function step9Load() {
     $('#avtex_currentstep').val('9');
-    saveForm(false);
+    saveForm();
 }
 
 function step10Load() {
     $('#avtex_currentstep').val('10');
-    saveForm(false);
+    saveForm();
 }
 
 // Control of all chevrons

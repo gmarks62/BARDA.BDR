@@ -87,38 +87,8 @@ function LimitFolderInputCharacters(){
     }
 }
 
-function limitTitleField(event) {
-    // Get the current value of the textbox
-    let input = event.target.value;
-
-    // Remove double spaces
-    input = input.replace(/\s{2,}/g, ' ');
-
-    // Limit to 90 characters
-    if (input.length > 90) {
-        input = input.substring(0, 90);
-    }
-
-    // Update the textbox value
-    event.target.value = input;
-}
-
 $(document).ready(function () {
     //Limit Files and Folder Characters
     LimitFileInputCharacters();
     LimitFolderInputCharacters();
-
-    if($("#avtex_name").length > 0)
-    {
-        $("#avtex_name").on("input", limitTitleField);
-        $("#avtex_name").on("focusout", function(event){
-            let input = event.target.value;
-
-            // Trim trailing spaces
-            input = input.trim();
-
-            // Update the textbox value
-            event.target.value = input;
-        });
-    }
 })
