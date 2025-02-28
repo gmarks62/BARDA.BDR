@@ -37,11 +37,11 @@ $(document).ready(function () {
     }
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
-        saveForm();
+        saveForm(false);
     });
     $(".submit-button").on("click", function () {
         validateSubmission();
-        saveForm();
+        saveForm(true);
     });
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
@@ -189,8 +189,14 @@ function callParent(id, name) {
     $("#avtex_technicalpoc_entityname").attr("value", "contact");
 }
 
-function saveForm() {
+function saveForm(isSubmit) {
     //$('#InsertButton').click();
+    if(!isSubmit)
+    {
+        $("#avtex_submitforreview").prop("checked", false);
+        $("#avtex_submitforreview").change();
+    }
+
     $('#UpdateButton').click();
 }
 
@@ -278,52 +284,52 @@ function makeRequired(fieldName) {
 // Step Loading Functions 
 function step1Load() {
     $('#avtex_currentstep').val('1');
-    saveForm();
+    saveForm(false);
 }
 
 function step2Load() {
     $('#avtex_currentstep').val('2');
-    saveForm();
+    saveForm(false);
 }
 
 function step3Load() {
     $('#avtex_currentstep').val('3');
-    saveForm();
+    saveForm(false);
 }
 
 function step4Load() {
     $('#avtex_currentstep').val('4');
-    saveForm();
+    saveForm(false);
 }
 
 function step5Load() {
     $('#avtex_currentstep').val('5');
-    saveForm();
+    saveForm(false);
 }
 
 function step6Load() {
     $('#avtex_currentstep').val('6');
-    saveForm();
+    saveForm(false);
 }
 
 function step7Load() {
     $('#avtex_currentstep').val('7');
-    saveForm();
+    saveForm(false);
 }
 
 function step8Load() {
     $('#avtex_currentstep').val('8');
-    saveForm();
+    saveForm(false);
 }
 
 function step9Load() {
     $('#avtex_currentstep').val('9');
-    saveForm();
+    saveForm(false);
 }
 
 function step10Load() {
     $('#avtex_currentstep').val('10');
-    saveForm();
+    saveForm(false);
 }
 
 // Control of all chevrons
@@ -422,7 +428,7 @@ if (currentStage == "3") {
     var abstractHeaderTxt = "";
     $("table[data-name='Step3_PageHeader']").html(abstractHeaderTxt);
     $("table[data-name='Step3_PageHeader']").addClass("pageHeader");
-    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
+    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=1200,height=800'); return false;\">Add Technical POC</a>");
     
     setCurrencyField("avtex_amountrequestedfromdrive");
     setCurrencyField("avtex_costshareamount");

@@ -10,8 +10,8 @@ $(document).ready(function () {
     //For any SharePoint Subgrid, remove "New Folder" functionality
     $(".sharepoint-grid").find(".add-folder").hide();
 
-    var actions = $(".actions").clone();
-    $(".tab").prepend(actions);
+    var actions = $(".entity-action-button").closest(".actions").clone();
+    $(".tab.clearfix").prepend(actions);
 
     if(!$("#NextButton").prop('disabled') && $("#NextButton").val() != "Submit")
     {
@@ -175,27 +175,35 @@ var isYesChecked = $("#avtex_pendinganyproduct_choice option:selected").val();
 //TECHWATCH
 
 function techwatch_setFieldsOnChange() {
-    $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"));
-    handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa"); 
+    $("#avtex_doesrelatetoactiveezbaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa", true));
+    handleFieldChange("avtex_doesrelatetoactiveezbaa_aoi", "avtex_areaofinterestezbaa", true); 
    
-    $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"));
-    handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa"); 
+    $("#avtex_doesrelatetoactivebaaa_aoi").change(() => handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa", true));
+    handleFieldChange("avtex_doesrelatetoactivebaaa_aoi", "avtex_areaofinterestbaa", true); 
    
-    $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"));
-    handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign"); 
+    $("#avtex_doesrelatetoactivecampaign").change(() => handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign", false));
+    handleFieldChange("avtex_doesrelatetoactivecampaign", "avtex_campaign", false); 
   }
    
-  function handleFieldChange(checkboxId, fieldId) {
+  function handleFieldChange(checkboxId, fieldId, setRequired) {
     var isChecked = $(`#${checkboxId}`).is(":checked");
     if (!isChecked) {
-      addRequiredValidator(fieldId);
+      if(setRequired)
+      {
+          addRequiredValidator(fieldId);
+      }
       $(`#${fieldId}_label`).parents('td').show();
     } else {
-      removeRequiredValidator(fieldId);
+        if(setRequired)
+        {
+            removeRequiredValidator(fieldId);
+        }
+      
       $(`#${fieldId}`).val("");
       $(`#${fieldId}_label`).parents('td').hide();
     }
   }
+
 
 //PRODUCT
 function product_addSubGridValidation(gridProductSubType, gridThreatArea) {   
