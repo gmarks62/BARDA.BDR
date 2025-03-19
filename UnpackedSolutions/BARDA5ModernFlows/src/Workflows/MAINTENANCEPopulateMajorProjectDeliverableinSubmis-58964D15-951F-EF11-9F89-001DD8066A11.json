@@ -1,0 +1,109 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "54b4ad81-f215-4973-9f40-352717ba914f"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows_-_Portal_Submission": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "09553c77-5785-4cec-bcc2-ea495929eae1"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_portalsubmissions",
+              "$select": "avtex_portalsubmissionid,avtex_name,avtex_majorprojectdeliverable",
+              "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\" no-lock=\"true\">\n  <entity name=\"avtex_portalsubmission\">\n    <attribute name=\"avtex_portalsubmissionid\" />\n    <attribute name=\"avtex_name\" />\n    <attribute name=\"avtex_majorprojectdeliverable\" />\n    <attribute name=\"avtex_submission\" />\n    <attribute name=\"createdon\" />\n    <order attribute=\"createdon\" descending=\"true\" />\n    <filter type=\"and\">\n      <condition attribute=\"avtex_majorprojectdeliverable\" operator=\"not-null\" />\n    </filter>\n    <link-entity name=\"av_submission\" from=\"av_submissionid\" to=\"avtex_submission\" link-type=\"inner\" alias=\"aa\">\n      <filter type=\"and\">\n        <condition attribute=\"avtex_majorprojectdeliverable\" operator=\"null\" />\n      </filter>\n      <attribute name=\"avtex_submissionid\" />\n    </link-entity>\n  </entity>\n</fetch>"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows_-_Portal_Submission')?['body/value']",
+          "actions": {
+            "Update_a_row_-_Submission": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "a7b1e125-1231-4725-83ec-e9da5307064f"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@items('Apply_to_each')?['_avtex_submission_value']",
+                  "item/avtex_majorprojectdeliverable": "@items('Apply_to_each')?['avtex_majorprojectdeliverable']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Portal_Submission": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "88d42e07-9428-44f0-a5fd-c1c5d79549e4"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
