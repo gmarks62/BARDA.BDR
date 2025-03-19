@@ -9,15 +9,6 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
-      },
-      "shared_commondataserviceforapps": {
-        "runtimeSource": "embedded",
-        "connection": {
-          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_8cc07"
-        },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
       }
     },
     "definition": {
@@ -192,7 +183,11 @@
           }
         },
         "SAT_PBCD": {
-          "runAfter": {},
+          "runAfter": {
+            "Initialize_variable_-_OrganizationID": [
+              "Succeeded"
+            ]
+          },
           "metadata": {
             "operationMetadataId": "79ce0f2f-10da-4b21-a593-30fadf7b9f1a"
           },
@@ -466,35 +461,16 @@
                   "item/avtex_stageofdevelopment": "@outputs('Get_Abstract')?['body/avtex_stageofdevelopment']",
                   "item/av_SubmissionTypeId@odata.bind": "av_submissiontypes(14A180D8-6F66-EB11-A812-001DD80099A1)",
                   "item/avtex_TechnicalPOC@odata.bind": "contacts(@{outputs('Get_Abstract')?['body/_avtex_technicalpoc_value']})",
+                  "item/avtex_totalprojectcost": "@outputs('Get_Abstract_Submission')?['body/avtex_totalprojectcost']",
                   "item/avtex_VeteranOwnedBusiness@odata.bind": "@if(empty(outputs('Get_Abstract')?['body/_avtex_veteranownedbusiness_value']), '',concat('avtex_veteranownedbusinesstypes(', outputs('Get_Abstract')?['body/_avtex_veteranownedbusiness_value'],')'))",
                   "item/avtex_WomanOwnedBusiness@odata.bind": "@if(empty(outputs('Get_Abstract')?['body/_avtex_womanownedbusiness_value']), '',concat('avtex_womanownedbusinesstypes(', outputs('Get_Abstract')?['body/_avtex_womanownedbusiness_value'],')'))"
                 },
                 "authentication": "@parameters('$authentication')"
               }
             },
-            "Run_a_Child_Flow": {
-              "runAfter": {
-                "Create_Submission": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "e0275fe0-7ab3-4091-9133-2374dbc353b3"
-              },
-              "type": "Workflow",
-              "inputs": {
-                "host": {
-                  "workflowReferenceName": "a71d2253-094c-ed11-bba0-001dd803a32e"
-                },
-                "body": {
-                  "AbstractId": "@outputs('Get_Abstract_Submission')?['body/av_submissionid']",
-                  "FullProposalId": "@outputs('Create_Submission')?['body/av_submissionid']"
-                }
-              }
-            },
             "Link_Submission_to_Portal_Submission": {
               "runAfter": {
-                "Run_a_Child_Flow": [
+                "Create_Submission": [
                   "Succeeded"
                 ]
               },
@@ -518,7 +494,7 @@
             },
             "Set_Abstract_Submission_to_Complete": {
               "runAfter": {
-                "Link_Submission_to_Portal_Submission": [
+                "Set_variable_-_OrganizationID": [
                   "Succeeded"
                 ]
               },
@@ -559,6 +535,7 @@
                 "parameters": {
                   "entityName": "avtex_portalsubmissions",
                   "recordId": "@triggerBody()?['portalsubmissionid']",
+                  "item/avtex_fromportal": "@variables('OrganizationID')",
                   "item/avtex_submissionstatus": 3
                 },
                 "authentication": "@parameters('$authentication')"
@@ -716,7 +693,7 @@
                     "parameters": {
                       "entityName": "av_workflowstepassignments",
                       "item/av_AssignmentTypeId@odata.bind": "av_assignmenttypes(@{items('Apply_to_each')?['_av_assignmenttypeid_value']})",
-                      "item/av_AssignedToUserId@odata.bind": "systemusers(@{items('Apply_to_each')?['_av_assignedtouserid_value']})",
+                      "item/av_AssignedToUserId@odata.bind": "@if(empty(items('Apply_to_each')?['_av_assignedtouserid_value']),'',concat('systemusers(',items('Apply_to_each')?['_av_assignedtouserid_value'],')'))",
                       "item/av_comment": "@items('Apply_to_each')?['av_comment']",
                       "item/av_contactId@odata.bind": "@if(empty(items('Apply_to_each')?['_av_contactid_value']), '',concat('contacts(', items('Apply_to_each')?['_av_contactid_value'],')'))",
                       "item/av_name": "@items('Apply_to_each')?['av_name']",
@@ -726,7 +703,26 @@
                       "item/ownerid@odata.bind": "systemusers(@{items('Apply_to_each')?['_ownerid_value']})"
                     },
                     "authentication": "@parameters('$authentication')"
-                  }
+                  },
+                  "description": "US9458 - AssignedUser needs to be null protected"
+                },
+                "Delay": {
+                  "runAfter": {
+                    "Propagate_Submission_Assignment_to_Full_Proposal": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5c32aa1b-a3b8-468d-8392-ec0304e4856f"
+                  },
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 3,
+                      "unit": "Second"
+                    }
+                  },
+                  "description": "US9154 - We need to space these calls to prevent plugin error: More than one concurrent Share requests detected for an Entity"
                 }
               },
               "runAfter": {
@@ -877,6 +873,45 @@
                 "name": "Full Proposal ID",
                 "value": "@outputs('Create_Full_Proposal')?['body/avtex_portalsubmissionid']"
               }
+            },
+            "List_rows_-_Fetch_Organization": {
+              "runAfter": {
+                "Link_Submission_to_Portal_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9eaf9476-2980-45e7-90dc-ee614d9ece64"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_3",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "organizations",
+                  "$select": "organizationid"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "description": "US8854"
+            },
+            "Set_variable_-_OrganizationID": {
+              "runAfter": {
+                "List_rows_-_Fetch_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "584fcfe5-eaf6-4b08-8c74-2f1e8c9de1b7"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "OrganizationID",
+                "value": "@{outputs('List_rows_-_Fetch_Organization')?['body/value'][0]['organizationid']}"
+              }
             }
           },
           "runAfter": {
@@ -951,7 +986,7 @@
           "type": "OpenApiConnection",
           "inputs": {
             "host": {
-              "connectionName": "shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_3",
               "operationId": "ListRecords",
               "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
             },
@@ -963,6 +998,22 @@
             },
             "authentication": "@parameters('$authentication')"
           }
+        },
+        "Initialize_variable_-_OrganizationID": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "1754cf3e-e945-4c96-9d2f-6dc3813c68fe"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "OrganizationID",
+                "type": "string"
+              }
+            ]
+          },
+          "description": "US 8854 - Need to store the real Organization Id"
         }
       }
     },

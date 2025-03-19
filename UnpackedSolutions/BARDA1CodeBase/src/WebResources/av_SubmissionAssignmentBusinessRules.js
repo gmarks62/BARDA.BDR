@@ -12,6 +12,36 @@ var assignmentTypeId = null;
 var submissionId = null;
 var assignmentTypeName = "";
 
+function filterAssignmentTypes(formContext) {
+    LoadFormContext(formContext);
+    // 9303
+    var parentSubmissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_av_submissiontypeid_value"]);
+    var parentSubmissionTypeRecord = FetchRecord("av_submissiontype", parentSubmissionRecord["_av_submissiontypeid_value"], ["av_name"]);
+    switch (parentSubmissionTypeRecord["av_name"]) {
+        case "EZ BAA (Full Proposal)":
+        case "EZ BAA (Abstract)":
+        case "BAA (Market Research Abstract)":
+            var fetchXml = "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">" +
+                "<entity name=\"av_assignmenttype\">" +
+                "<attribute name=\"av_name\" />" +
+                "<attribute name=\"av_displayorder\" />" +
+                "<attribute name=\"av_assignmenttypeid\" />" +
+                "<order attribute=\"av_displayorder\" descending=\"false\" />" +
+                "<filter type=\"and\">" +
+                "<condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />" +
+                "<condition attribute=\"av_name\" operator=\"ne\" value=\"TEP Chair\" />" +
+                "<condition attribute=\"av_name\" operator=\"ne\" value=\"TEP Reviewer\" />" +
+                "<condition attribute=\"av_name\" operator=\"ne\" value=\"Technical Review Observer\" />" +
+                "</filter>" +
+                "</entity>" +
+                "</fetch>";
+            parentXrmPage.getControl("av_assignmenttypeid").addPreSearch(function () { parentXrmPage.getControl("av_assignmenttypeid").addCustomFilter(fetchXml); });
+            break;
+    }
+    // end 9303
+
+}
+
 function enforceUserSelection(formContext) {
     LoadFormContext(formContext);
     debugger;
@@ -41,8 +71,8 @@ function enforceUserSelection(formContext) {
                 parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(true);
                 parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("required");
                 // set filter
-                entityName = parentXrmPage.data.entity.getEntityName();
                 entityId = removeCurlyBrackets(parentXrmPage.data.entity.getId());
+                entityName = parentXrmPage.data.entity.getEntityName();
                 entitySetName = FetchEntitySetName(entityName);
                 var submissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_av_submissiontypeid_value"]);
                 var fetchXml = "";
@@ -201,6 +231,72 @@ function enforceUserSelection(formContext) {
                 break;
 				
             case "TEP Reviewer":
+                userId = removeCurlyBrackets(userId);
+                // 9041
+                var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; });
+                var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    branchChiefArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]);
+                var ssebArray = assignmentTypeArray.find(function (value) { return value.av_name == "SSEB"; });
+                var sseb = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    ssebArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]);
+                var ssaArray = assignmentTypeArray.find(function (value) { return value.av_name == "SSA"; });
+                var ssa = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    ssaArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]);
+                // end 9041
+                var tepChairArray = assignmentTypeArray.find(function (value) { return value.av_name == "TEP Chair"; }); // 4684
+                var tepChair = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    tepChairArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                var programOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Officer"; }); // 4684
+                var programOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
+                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                    programOfficerArray.av_assignmenttypeid + "'",
+                    ["av_workflowstepassignmentid"]); // 4684
+                if (typeof tepChairArray != "undefined" || typeof programOfficerArray != "undefined" || typeof branchChiefArray != "undefined" || typeof ssebArray != "undefined" || typeof ssaArray != "undefined") {
+                    if (tepChair.length > 0 || programOfficer.length > 0 || branchChief.length >0 || sseb.length > 0 || ssa.length > 0) {
+                        parentXrmPage.ui.clearFormNotification("noTep");
+                        // Reviewer needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+                        // Contact not needed
+                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+                        parentXrmPage.getControl("av_contactid").setVisible(false);
+                        parentXrmPage.getAttribute("av_contactid").setValue(null);
+                        //
+                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+                    } else {
+                        // User not needed
+                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                        parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                        parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to 'TEP Chair', 'Program Officer', 'Program Branch Chief', 'SSEB', or 'SSA'", "WARNING", "noTep");
+                        // 2119
+                        canSave = false;
+                    }
+                }
+                else {
+                    // No TEP Chair , Program Officer, Program Branch Chief, SSEB or SSA
+                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                    parentXrmPage.ui.setFormNotification("Configuration Error - 'TEP Chair', 'Program Officer', 'Program Branch Chief', 'SSEB', or 'SSA' not defined on 'Assignment Types'", "WARNING", "noTep");
+                    // 2119
+                    canSave = false;
+                }
+                break;
             case "Technical Review Observer":
                 userId = removeCurlyBrackets(userId);
                 var tepChairArray = assignmentTypeArray.find(function (value) { return value.av_name == "TEP Chair"; }); // 4684

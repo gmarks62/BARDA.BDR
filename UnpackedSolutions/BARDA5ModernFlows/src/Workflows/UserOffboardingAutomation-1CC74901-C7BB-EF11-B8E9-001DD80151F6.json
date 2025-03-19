@@ -1,0 +1,228 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_User_is_Disabled": {
+          "metadata": {
+            "operationMetadataId": "818d0047-6317-4a88-ab3f-048754c024e4"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "systemuser",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "isdisabled",
+              "subscriptionRequest/filterexpression": "isdisabled eq true"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "List_Disabled_Contracting_Group_Members": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "104ed0fa-6a10-4dba-a9f6-fd6972c008e8"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "systemusers",
+              "fetchXml": "<fetch mapping=\"logical\">\n  <entity name=\"systemuser\">\n    <attribute name=\"systemuserid\" />\n    <attribute name=\"fullname\" />\n    <attribute name=\"isdisabled\" />\n    <filter type=\"and\">\n      <condition attribute=\"isdisabled\" operator=\"eq\" value=\"true\" />\n    </filter>\n    <order attribute=\"fullname\" />\n    <link-entity name=\"teammembership\" from=\"systemuserid\" to=\"systemuserid\" intersect=\"true\">\n      <link-entity name=\"team\" from=\"teamid\" to=\"teamid\" alias=\"ContractingGroup\" intersect=\"true\">\n        <attribute name=\"teamid\" />\n        <attribute name=\"name\" />\n        <filter type=\"and\">\n          <condition attribute=\"name\" operator=\"eq\" value=\"Contracting Group\" />\n        </filter>\n      </link-entity>\n    </link-entity>\n  </entity>\n</fetch>"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "For_each_-_Disabled_Group_Member": {
+          "foreach": "@outputs('List_Disabled_Contracting_Group_Members')?['body/value']",
+          "actions": {
+            "Unrelate_User_from_Contracting_Group_": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "dd452fdb-9a08-4faf-9666-34b813ec8ea8"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "DisassociateEntities",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "teams",
+                  "recordId": "@items('For_each_-_Disabled_Group_Member')?['ContractingGroup.teamid']",
+                  "associationEntityRelationship": "teammembership_association",
+                  "$id": "@item()?['@odata.id']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Disabled_Contracting_Group_Members": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a6606c83-4db4-4c74-a27f-7fe9cb6cb30f"
+          },
+          "type": "Foreach"
+        },
+        "List_Disabled_Users_with_Active_COI_Assessments": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f7d2c5e4-da6a-40f3-9625-cdd4fb35b2db"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "systemusers",
+              "$select": "systemuserid,isdisabled",
+              "$filter": "(isdisabled eq true) and (av_systemuser_1toM_av_coiassessment/any(o1:(o1/statecode eq 0)))",
+              "$expand": "av_systemuser_1toM_av_coiassessment($select=av_coiassessmentid;$filter=(statecode eq 0))"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "For_each_-_Disabled_User": {
+          "foreach": "@outputs('List_Disabled_Users_with_Active_COI_Assessments')?['body/value']",
+          "actions": {
+            "For_each_-_COI_Assessment": {
+              "foreach": "@items('For_each_-_Disabled_User')?['av_systemuser_1toM_av_coiassessment']",
+              "actions": {
+                "Disable_Active_COI_Assessment": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "1a814799-da5d-4a55-b7a6-d1a16eafc1e5"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "av_coiassessments",
+                      "recordId": "@items('For_each_-_COI_Assessment')?['av_coiassessmentid']",
+                      "item/statecode": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2ca0cd1f-d7f8-4e3b-b9fc-4eb411ffacfe"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "List_Disabled_Users_with_Active_COI_Assessments": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7f820e8e-1ede-496b-9741-220cea1d5d84"
+          },
+          "type": "Foreach"
+        },
+        "List_Disabled_User_with_Active_Submission_Assignment": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "d99ae250-3c52-4b83-a9ff-e4bcd3837f97"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "av_workflowstepassignments",
+              "$filter": "_av_assignedtouserid_value eq @{triggerOutputs()?['body/systemuserid']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each:_Disabled_User": {
+          "foreach": "@outputs('List_Disabled_User_with_Active_Submission_Assignment')?['body/value']",
+          "actions": {
+            "Update_a_row:_Deactivate_Each_Submission_Assignment": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "7585b258-fe2c-47a1-b89e-013ccbc3f8b7"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowstepassignments",
+                  "recordId": "@items('Apply_to_each:_Disabled_User')?['av_workflowstepassignmentid']",
+                  "item/statecode": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_Disabled_User_with_Active_Submission_Assignment": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "77a2798d-9ae9-442e-92a1-31afb53ce0f8"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

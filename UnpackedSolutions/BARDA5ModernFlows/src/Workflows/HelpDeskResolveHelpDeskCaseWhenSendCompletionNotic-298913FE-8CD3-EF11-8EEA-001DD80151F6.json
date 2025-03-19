@@ -1,0 +1,480 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser3"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        },
+        "Collaboration Portal Request - List Name (avtex_CollaborationPortalRequestListName)": {
+          "defaultValue": "Collaborator Portal Request - Sprint Dev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_CollaborationPortalRequestListName"
+          }
+        },
+        "BDR Admin Inbox Queue GUID (avtex_BDRAdminInboxQueueGUID)": {
+          "defaultValue": "414017f7-2391-ed11-aad1-001dd8072538",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRAdminInboxQueueGUID",
+            "description": "The Queue GUID for the BDR Admin Inbox Email Addy"
+          }
+        }
+      },
+      "triggers": {
+        "When_an_item_is_created_or_modified": {
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "ea6a238a-90ac-4105-9c99-d2f55e0cacc7"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline_1",
+              "operationId": "GetOnUpdatedItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "@parameters('Collaboration Portal Request - List Name (avtex_CollaborationPortalRequestListName)')"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_Error_Message": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "9548674e-566d-47dc-972b-6917a067fe33"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Condition": {
+          "actions": {
+            "List_rows_-_Case": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6709f711-1ba9-4ee0-a6f0-491a317a7700"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "incidents",
+                  "$select": "incidentid,title",
+                  "$filter": "ticketnumber eq '@{triggerOutputs()?['body/CaseID']}' and statecode ne 1 and statuscode ne 5"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Condition_2": {
+              "actions": {
+                "Add_a_new_row_-_Case_Resolution": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "d4d3208a-f327-474c-bc05-65e5acab6811"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "incidentresolutions",
+                      "item/subject": "Sent Completion Notice",
+                      "item/resolutiontypecode": 5,
+                      "item/incidentid@odata.bind": "incidents(@{outputs('List_rows_-_Case')?['body/value'][0]['incidentid']})"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Add_a_new_row_-_Email": {
+                  "runAfter": {
+                    "Append_to_array_variable_-_Add_Blind_Receiver_3": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c38e07fe-1f8e-40ec-b525-ccb46553e535"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "item/activitypointer_activity_parties": "@variables('ActivityParty')",
+                      "item/description": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Formatted Content</title>\n<style>\n        body {\n            font-family: Verdana, sans-serif;\n            font-size: 10.5pt;\n            line-height: 1.5;\n            color: #000000;\n        }\n        strong {\n            font-weight: bold;\n        }\n        a {\n            color: #036C70;\n            text-decoration: none;\n        }\n        a:hover {\n            text-decoration: underline;\n        }\n        em {\n            font-style: italic;\n        }\n</style>\n</head>\n<body>\n<p>Your CP Request has been completed #@{triggerOutputs()?['body/ID']}  for @{triggerOutputs()?['body/Partner_x0020_Organization_x0020']} - @{triggerOutputs()?['body/Title']}. You can find the site at the following URL:<br><a href='@{triggerOutputs()?['body/{Link}']}' >@{triggerOutputs()?['body/{Link}']}</a>.<br><br>External users have been notified of the CP creation and were provided training materials. The internal users you defined as requiring access received notification of the sites's creation; however, you may add additional internal users at anytime.<br><br>Additional SharePoint documentation, training, and resources can found with the <a href=\"https://hhsgov.sharepoint.com/sites/BARDAASPR/SitePages/Transition.aspx#resources-sharepoint-teams\">BDR BARDA Transition Resources</a>.<br></p><br><em><strong>BARDA Digital Resources Administrative Inbox</strong></em><br>Biomedical Advanced Research &amp; Development Authority<br>Administration for Strategic Preparedness and Response<br>U.S. Department of Health &amp; Human Services<br><a href=\"mailto:BDR_Admin_Inbox@hhs.gov\">BDR_Admin_Inbox@hhs.gov</a><br></p>\n</body>\n</html>",
+                      "item/regardingobjectid_incident_email@odata.bind": "incidents(@{outputs('List_rows_-_Case')?['body/value'][0]['incidentid']})",
+                      "item/subject": "Completed: Request for Collaborator Portal: @{triggerOutputs()?['body/Partner_x0020_Organization_x0020']} - @{triggerOutputs()?['body/Title']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Append_to_array_variable_-_Add_Receiver": {
+                  "runAfter": {
+                    "List_rows_-_User": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "ActivityParty",
+                    "value": {
+                      "participationtypemask": 2,
+                      "partyid@odata.bind": "systemusers(@{outputs('List_rows_-_User')?['body/value'][0]['systemuserid']})"
+                    }
+                  }
+                },
+                "Append_to_array_variable_-_Add_Sender_Queue": {
+                  "runAfter": {
+                    "Append_to_array_variable_-_Add_Receiver": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "ActivityParty",
+                    "value": {
+                      "participationtypemask": 1,
+                      "partyid@odata.bind": "queues(@{parameters('BDR Admin Inbox Queue GUID (avtex_BDRAdminInboxQueueGUID)')})"
+                    }
+                  }
+                },
+                "Append_to_array_variable_-_Add_Blind_Receiver": {
+                  "runAfter": {
+                    "List_rows_-_User_1": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "ActivityParty",
+                    "value": {
+                      "participationtypemask": 4,
+                      "partyid@odata.bind": "systemusers(@{outputs('List_rows_-_User_1')?['body/value'][0]['systemuserid']})"
+                    }
+                  }
+                },
+                "List_rows_-_User_1": {
+                  "runAfter": {
+                    "Append_to_array_variable_-_Add_Sender_Queue": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "768c4ce2-f683-456a-acdc-3cf74ba9e235"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "$select": "systemuserid",
+                      "$filter": "domainname eq 'Trisha.Ondo@hhs.gov'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_rows_-_User_2": {
+                  "runAfter": {
+                    "Append_to_array_variable_-_Add_Blind_Receiver": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d1c60b41-3d89-4570-a25e-d24f02a4fc8f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "$select": "systemuserid",
+                      "$filter": "domainname eq 'Rebecca.Stapp@hhs.gov'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Append_to_array_variable_-_Add_Blind_Receiver_2": {
+                  "runAfter": {
+                    "List_rows_-_User_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "ActivityParty",
+                    "value": {
+                      "participationtypemask": 4,
+                      "partyid@odata.bind": "systemusers(@{outputs('List_rows_-_User_2')?['body/value'][0]['systemuserid']})"
+                    }
+                  }
+                },
+                "List_rows_-_User_3": {
+                  "runAfter": {
+                    "Append_to_array_variable_-_Add_Blind_Receiver_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "29cb8965-e920-431a-ba12-ba72ed0dff60"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "$select": "systemuserid",
+                      "$filter": "domainname eq 'Susan.Snider@hhs.gov'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Append_to_array_variable_-_Add_Blind_Receiver_3": {
+                  "runAfter": {
+                    "List_rows_-_User_3": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "ActivityParty",
+                    "value": {
+                      "participationtypemask": 4,
+                      "partyid@odata.bind": "systemusers(@{outputs('List_rows_-_User_3')?['body/value'][0]['systemuserid']})"
+                    }
+                  }
+                },
+                "List_rows_-_User": {
+                  "runAfter": {
+                    "Add_a_new_row_-_Case_Resolution": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "768c4ce2-f683-456a-acdc-3cf74ba9e235"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "$select": "systemuserid",
+                      "$filter": "domainname eq '@{triggerOutputs()?['body/Author/Email']}'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Perform_a_bound_action": {
+                  "runAfter": {
+                    "Add_a_new_row_-_Email": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "13839b85-18c6-4693-b1d6-afbff383049f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                      "recordId": "@outputs('Add_a_new_row_-_Email')?['body/activityid']",
+                      "item/IssueSend": true
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Case": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "greater": [
+                  "@length(outputs('List_rows_-_Case')?['body/value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "98e6eb21-4883-4035-b426-fc7e3f1112ee"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Activity_Party": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/Send_x0020_Completion_x0020_Noti']",
+                  "@true"
+                ]
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/CaseID']",
+                    "@null"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/CaseID']",
+                    "@variables('Empty String')"
+                  ]
+                }
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "231d36dd-2a4a-4a2f-b673-59fe69f23ca6"
+          },
+          "type": "If"
+        },
+        "Initialize_variable_-_Empty_String": {
+          "runAfter": {
+            "Initialize_variable_-_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b27d571c-078d-4d1e-bbd6-a4c7f1f4d56d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty String",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Activity_Party": {
+          "runAfter": {
+            "Initialize_variable_-_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f381c134-7089-430f-8c2c-b25afaa1a0c2"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ActivityParty",
+                "type": "array"
+              }
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

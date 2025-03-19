@@ -24,13 +24,13 @@
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$authentication": {
-          "defaultValue": {},
-          "type": "SecureObject"
-        },
         "$connections": {
           "defaultValue": {},
           "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
         },
         "Sharepoint URL (avtex_SharepointURL)": {
           "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
@@ -57,7 +57,6 @@
           "type": "Request",
           "kind": "Http",
           "inputs": {
-            "triggerAuthenticationType": "All",
             "schema": {
               "type": "object",
               "properties": {
@@ -77,7 +76,8 @@
                   "type": "string"
                 }
               }
-            }
+            },
+            "triggerAuthenticationType": "All"
           }
         }
       },
@@ -236,22 +236,24 @@
         "Scope:_Try": {
           "actions": {
             "List_rows:_Contract": {
+              "runAfter": {},
               "metadata": {
                 "operationMetadataId": "2da0a17e-e386-4f82-9c29-85563cc8412a"
               },
               "type": "OpenApiConnection",
               "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
                 "parameters": {
                   "entityName": "avtex_contracts",
                   "$select": "avtex_name,avtex_contractnumber",
                   "$filter": "avtex_contractid eq '@{triggerBody()?['Contract ID']}'",
                   "$top": 1
                 },
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "ListRecords",
-                  "connectionName": "shared_commondataserviceforapps"
-                }
+                "authentication": "@parameters('$authentication')"
               },
               "description": "Could've use Get By RowId but it fails if the contract has been deleted"
             },
@@ -259,6 +261,7 @@
               "foreach": "@outputs('List_rows:_Contract')?['body/value']",
               "actions": {
                 "Set_variable:_MainFolder": {
+                  "runAfter": {},
                   "metadata": {
                     "operationMetadataId": "1d9b5661-f2db-4801-9294-f65ec06d9819"
                   },
@@ -540,6 +543,11 @@
                       },
                       "type": "OpenApiConnection",
                       "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline_1",
+                          "operationId": "CopyFileAsync",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
                         "parameters": {
                           "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                           "parameters/sourceFileId": "@outputs('Get_file_metadata_using_path')?['body/Id']",
@@ -547,15 +555,12 @@
                           "parameters/destinationFolderPath": "@substring(concat('Files/', triggerBody()?['Folder Path']), 0, sub(length(concat('Files/', triggerBody()?['Folder Path'])), 1))",
                           "parameters/nameConflictBehavior": 1
                         },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                          "operationId": "CopyFileAsync",
-                          "connectionName": "shared_sharepointonline_1"
-                        }
+                        "authentication": "@parameters('$authentication')"
                       },
                       "description": "old file to copy: concat('avtex_contract/',variables('MainFolder'),'/',items('Apply_to_each_DocumentLog')?['avtex_foldername'],variables('Encoded_Filename'))"
                     },
                     "Set_variable:_CopyFirstAttemptSuccess": {
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "a1b6355d-2f31-4452-89c2-264eb6ed5d7e"
                       },
@@ -583,6 +588,7 @@
                     "Check_if_we_need_to_overwrite_fault_tolerance": {
                       "actions": {
                         "Delay_5_seconds": {
+                          "runAfter": {},
                           "metadata": {
                             "operationMetadataId": "c9c6ddc5-cffc-4f26-bfc9-73947a1f1a75"
                           },
@@ -605,6 +611,11 @@
                           },
                           "type": "OpenApiConnection",
                           "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline_1",
+                              "operationId": "HttpRequest",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
                             "parameters": {
                               "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_2')?['avtex_contractnumber']}",
                               "parameters/method": "GET",
@@ -614,11 +625,7 @@
                                 "Content-Type": "application/json;odata=verbose"
                               }
                             },
-                            "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                              "operationId": "HttpRequest",
-                              "connectionName": "shared_sharepointonline_1"
-                            }
+                            "authentication": "@parameters('$authentication')"
                           }
                         },
                         "Parse_JSON_-_Verify_File_Copy": {
@@ -661,6 +668,7 @@
                         "Condition_2": {
                           "actions": {
                             "Override_Failure": {
+                              "runAfter": {},
                               "metadata": {
                                 "operationMetadataId": "d6f18a79-0794-4dcd-905e-01a36ccf2c2e"
                               },
@@ -675,9 +683,6 @@
                             "Parse_JSON_-_Verify_File_Copy": [
                               "Succeeded"
                             ]
-                          },
-                          "else": {
-                            "actions": {}
                           },
                           "expression": {
                             "and": [
@@ -710,9 +715,6 @@
                           "Succeeded"
                         ]
                       },
-                      "else": {
-                        "actions": {}
-                      },
                       "expression": {
                         "equals": [
                           "@variables('CopyFirstAttemptSuccess')",
@@ -727,11 +729,17 @@
                     "Condition_3": {
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint": {
+                          "runAfter": {},
                           "metadata": {
                             "operationMetadataId": "3cae0e12-2166-4de4-a42f-84b5c6fa9ef8"
                           },
                           "type": "OpenApiConnection",
                           "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline_1",
+                              "operationId": "HttpRequest",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
                             "parameters": {
                               "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_2')?['avtex_contractnumber']}",
                               "parameters/method": "POST",
@@ -744,11 +752,7 @@
                               },
                               "parameters/body": "{\n'__metadata':{'type':'SP.ListItem'} , \n'Documents_x0020_Uploaded_x0020_By': '@{triggerBody()?['Uploaded By']}' \n}"
                             },
-                            "host": {
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                              "operationId": "HttpRequest",
-                              "connectionName": "shared_sharepointonline_1"
-                            }
+                            "authentication": "@parameters('$authentication')"
                           }
                         }
                       },
@@ -756,9 +760,6 @@
                         "Check_if_we_need_to_overwrite_fault_tolerance": [
                           "Succeeded"
                         ]
-                      },
-                      "else": {
-                        "actions": {}
                       },
                       "expression": {
                         "and": [
@@ -841,6 +842,7 @@
                         "Condition_5": {
                           "actions": {
                             "Set_variable:_Skipped_Flag": {
+                              "runAfter": {},
                               "metadata": {
                                 "operationMetadataId": "46ccc7be-b1f8-42c7-ad8a-25df518ed00c"
                               },
@@ -851,9 +853,7 @@
                               }
                             }
                           },
-                          "else": {
-                            "actions": {}
-                          },
+                          "runAfter": {},
                           "expression": {
                             "not": {
                               "equals": [
@@ -965,16 +965,17 @@
                       },
                       "type": "OpenApiConnection",
                       "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline_1",
+                          "operationId": "HttpRequest",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
                         "parameters": {
                           "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_2')?['avtex_contractnumber']}",
                           "parameters/method": "GET",
                           "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{substring(concat('Files/', triggerBody()?['Folder Path']), 0, sub(length(concat('Files/', triggerBody()?['Folder Path'])), 1))}')/Files?$filter=name eq '@{triggerBody()?['File Name']}'&$select=name"
                         },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                          "operationId": "HttpRequest",
-                          "connectionName": "shared_sharepointonline_1"
-                        }
+                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Send_an_HTTP_request_to_SharePoint_-_Saved_Uploaded_By_on_Successful_Copy": {
@@ -988,6 +989,11 @@
                       },
                       "type": "OpenApiConnection",
                       "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline_1",
+                          "operationId": "HttpRequest",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
                         "parameters": {
                           "dataset": "@{parameters('BARDA Internal Sharepoint (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each_2')?['avtex_contractnumber']}",
                           "parameters/method": "POST",
@@ -1000,16 +1006,13 @@
                           },
                           "parameters/body": "{\n'__metadata':{'type':'SP.ListItem'} , \n'Documents_x0020_Uploaded_x0020_By': '@{triggerBody()?['Uploaded By']}' \n}"
                         },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                          "operationId": "HttpRequest",
-                          "connectionName": "shared_sharepointonline_1"
-                        }
+                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Condition_7": {
                       "actions": {
                         "Set_variable_-_Fallback_Error_(Save_Uploaded_By)_2": {
+                          "runAfter": {},
                           "metadata": {
                             "operationMetadataId": "d90227d2-a2f9-466d-a5c5-59738e0991d1"
                           },
@@ -1028,30 +1031,16 @@
                       "else": {
                         "actions": {
                           "Parse_JSON_-_Save_Uploaded_By": {
+                            "runAfter": {},
                             "metadata": {
                               "operationMetadataId": "d1b0ce3f-acca-4889-9a6f-99ce983dd781"
                             },
                             "type": "ParseJson",
                             "inputs": {
                               "content": "@body('Send_an_HTTP_request_to_SharePoint_-_Saved_Uploaded_By_on_Successful_Copy')",
-                              "schema": {
-                                "type": "object",
-                                "properties": {
-                                  "status": {
-                                    "type": "integer"
-                                  },
-                                  "message": {
-                                    "type": "string"
-                                  },
-                                  "source": {
-                                    "type": "string"
-                                  },
-                                  "errors": {
-                                    "type": "array"
-                                  }
-                                }
-                              }
-                            }
+                              "schema": {}
+                            },
+                            "description": "Due to a MSFT Schema issue, we had to remove the sample JSON from this step."
                           },
                           "Set_variable_-_Fallback_Error_(Save_Uploaded_By)": {
                             "runAfter": {
@@ -1065,7 +1054,7 @@
                             "type": "SetVariable",
                             "inputs": {
                               "name": "Fallback Error Message",
-                              "value": "@body('Parse_JSON_-_Save_Uploaded_By')?['message']"
+                              "value": "@{body('Parse_JSON_-_Save_Uploaded_By')?['message']}"
                             }
                           }
                         }
@@ -1113,6 +1102,7 @@
                   }
                 },
                 "Set_variable:_Encoded_Filename": {
+                  "runAfter": {},
                   "metadata": {
                     "operationMetadataId": "61f1c24e-ca73-448f-b90e-0c908efdc23c"
                   },
@@ -1125,6 +1115,7 @@
                 "Condition_4": {
                   "actions": {
                     "Clear_MainFolder": {
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "3d672ff9-3671-417b-b535-a9aeb233a810"
                       },
@@ -1145,17 +1136,18 @@
                       },
                       "type": "OpenApiConnection",
                       "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
                         "parameters": {
                           "entityName": "avtex_documentlogs",
                           "recordId": "@triggerBody()?['Log ID']",
                           "item/avtex_processedon": "@utcNow()",
                           "item/avtex_result": "@if(equals(variables('Skipped_Flag'),true),'Skipped','')"
                         },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "operationId": "UpdateRecord",
-                          "connectionName": "shared_commondataserviceforapps"
-                        }
+                        "authentication": "@parameters('$authentication')"
                       }
                     }
                   },
@@ -1166,9 +1158,6 @@
                       "Skipped",
                       "TimedOut"
                     ]
-                  },
-                  "else": {
-                    "actions": {}
                   },
                   "expression": {
                     "and": [
@@ -1241,6 +1230,7 @@
                   "foreach": "@outputs('List_rows:_Contract')?['body/value']",
                   "actions": {
                     "Set_variable:_SanitizedTargetSiteAddress": {
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "b9a8a278-18ca-4192-b2f0-81ef979d9ba2"
                       },
@@ -1261,6 +1251,11 @@
                       },
                       "type": "OpenApiConnection",
                       "inputs": {
+                        "host": {
+                          "connectionName": "shared_sharepointonline_1",
+                          "operationId": "CopyFileAsync",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                        },
                         "parameters": {
                           "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                           "parameters/sourceFileId": "@outputs('Get_file_metadata_using_path')?['body/Id']",
@@ -1268,11 +1263,7 @@
                           "parameters/destinationFolderPath": "@substring(concat('Files/', triggerBody()?['Folder Path']), 0, sub(length(concat('Files/', triggerBody()?['Folder Path'])), 1))",
                           "parameters/nameConflictBehavior": 1
                         },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                          "operationId": "CopyFileAsync",
-                          "connectionName": "shared_sharepointonline_1"
-                        }
+                        "authentication": "@parameters('$authentication')"
                       }
                     }
                   },
@@ -1297,16 +1288,17 @@
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline_1",
+                      "operationId": "HttpRequest",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
                     "parameters": {
                       "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                       "parameters/method": "GET",
                       "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('avtex_contract/@{variables('MainFolder')}/@{triggerBody()?['Folder Path']}')/Files('@{variables('Encoded_Filename')}')"
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                      "operationId": "HttpRequest",
-                      "connectionName": "shared_sharepointonline_1"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 },
                 "Get_file_metadata_using_path": {
@@ -1323,15 +1315,16 @@
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_sharepointonline_1",
+                      "operationId": "GetFileMetadataByPath",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                    },
                     "parameters": {
                       "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                       "path": "avtex_contract/@{variables('MainFolder')}/@{triggerBody()?['Folder Path']}@{triggerBody()?['File Name']}"
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
-                      "operationId": "GetFileMetadataByPath",
-                      "connectionName": "shared_sharepointonline_1"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 }
               },
@@ -1339,9 +1332,6 @@
                 "Apply_to_each": [
                   "Succeeded"
                 ]
-              },
-              "else": {
-                "actions": {}
               },
               "expression": {
                 "not": {
@@ -1370,6 +1360,7 @@
         "Scope:_Catch": {
           "actions": {
             "Compose:_Get_Execution_Info": {
+              "runAfter": {},
               "metadata": {
                 "operationMetadataId": "a9dab8d6-a297-466f-86ff-795b68523aa9"
               },
@@ -1395,6 +1386,7 @@
               "foreach": "@body('Filter_array:_Just_Failed_or_TimedOut')",
               "actions": {
                 "Append_to_string_variable": {
+                  "runAfter": {},
                   "metadata": {
                     "operationMetadataId": "0350f21f-432e-4958-b56b-eb75a46e66ca"
                   },
@@ -1426,28 +1418,35 @@
               },
               "type": "OpenApiConnection",
               "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
                 "parameters": {
                   "entityName": "avtex_eventlogtypes",
                   "$select": "avtex_eventlogtypeid",
                   "$filter": "avtex_name eq 'Flow Failure'",
                   "$top": 1
                 },
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "ListRecords",
-                  "connectionName": "shared_commondataserviceforapps"
-                }
+                "authentication": "@parameters('$authentication')"
               }
             },
             "Apply_to_each_4": {
               "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
               "actions": {
                 "Add_a_new_row:_Event_Log": {
+                  "runAfter": {},
                   "metadata": {
                     "operationMetadataId": "3ac92466-d07d-4039-b90d-766bdab4f3d0"
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
                     "parameters": {
                       "entityName": "avtex_eventlogs",
                       "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('Apply_to_each_4')?['avtex_eventlogtypeid']})",
@@ -1455,11 +1454,7 @@
                       "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: \n <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}' >Click Here</a> </p>",
                       "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']} "
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "CreateRecord",
-                      "connectionName": "shared_commondataserviceforapps"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 }
               },
@@ -1510,22 +1505,24 @@
             "Condition_6": {
               "actions": {
                 "List_rows:_Event_Log_Type_2": {
+                  "runAfter": {},
                   "metadata": {
                     "operationMetadataId": "4c058b12-5728-4b19-afe5-a77e1c423a9d"
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
                     "parameters": {
                       "entityName": "avtex_eventlogtypes",
                       "$select": "avtex_eventlogtypeid",
                       "$filter": "avtex_name eq 'Flow Failure'",
                       "$top": 1
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "ListRecords",
-                      "connectionName": "shared_commondataserviceforapps"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 },
                 "Compose:_Get_Execution_Info_Fallback": {
@@ -1544,11 +1541,17 @@
                   "foreach": "@outputs('List_rows:_Event_Log_Type_2')?['body/value']",
                   "actions": {
                     "Add_a_new_row_-_Event_Log_Fallback": {
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "04754c65-268b-4382-adb8-35cf03a925d7"
                       },
                       "type": "OpenApiConnection",
                       "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
                         "parameters": {
                           "entityName": "avtex_eventlogs",
                           "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('Apply_to_each_5')?['avtex_eventlogtypeid']})",
@@ -1556,11 +1559,7 @@
                           "item/avtex_message": "<p>Error Message: @{variables('Fallback Error Message')}</p><p>Flow Link: \n <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info_Fallback')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info_Fallback')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info_Fallback')?['run']?['name']}' >Click Here</a> </p>",
                           "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info_Fallback')?['tags']?['flowDisplayName']} "
                         },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "operationId": "CreateRecord",
-                          "connectionName": "shared_commondataserviceforapps"
-                        }
+                        "authentication": "@parameters('$authentication')"
                       }
                     }
                   },
@@ -1575,9 +1574,7 @@
                   "type": "Foreach"
                 }
               },
-              "else": {
-                "actions": {}
-              },
+              "runAfter": {},
               "expression": {
                 "not": {
                   "equals": [
@@ -1663,7 +1660,7 @@
       },
       "outputs": {}
     },
-    "templateName": null
+    "templateName": ""
   },
   "schemaVersion": "1.0.0.0"
 }
