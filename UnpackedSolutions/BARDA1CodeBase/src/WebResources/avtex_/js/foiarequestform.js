@@ -65,14 +65,14 @@ function reorderActionSteps(formContext){
 			var taskType = formContext.getAttribute("avtex_requesttasktype").getValue()[0].name;
 			if (taskType == "Consultation Documents"){
 				formContext.getControl("avtex_readyforcocorreview").setVisible(true);
-				formContext.getControl("avtex_readyforcocorreview1").setVisible(false);
-				
-				formContext.getControl("avtex_readyforcocorresearch").setVisible(false);
+				formContext.getControl("avtex_readyforcocorresearchandreview").setVisible(false);
+				//formContext.getControl("avtex_readyforcocorreview1").setVisible(false);				
+				//formContext.getControl("avtex_readyforcocorresearch").setVisible(false);
 			}else{
 				formContext.getControl("avtex_readyforcocorreview").setVisible(false);
-				formContext.getControl("avtex_readyforcocorreview1").setVisible(true);
-				
-				formContext.getControl("avtex_readyforcocorresearch").setVisible(true);
+				formContext.getControl("avtex_readyforcocorresearchandreview").setVisible(true);
+				//formContext.getControl("avtex_readyforcocorreview1").setVisible(true);				
+				//formContext.getControl("avtex_readyforcocorresearch").setVisible(true);
 			}
 		}
 	}
@@ -92,28 +92,52 @@ function bpfStageChange(executionContext){
 
 function enableDisableCOCORResearch(formContext){
 	var id = formContext.data.entity.getId();
-	
+	//alert("enter");
 	var coCount = getFOIA_CO_Count(id);
 	var corCount = getFOIA_COR_Count(id);
-	//
-	var cocorResearhToggle = formContext.getControl("avtex_readyforcocorresearch");
 	
-	if (coCount > 0 && corCount > 0){
-		cocorResearhToggle.setDisabled(false);
-	}else{
-		cocorResearhToggle.setDisabled(true);
-	}	
+	//
+	//var cocorResearhToggle = formContext.getControl("avtex_readyforcocorresearch");
+	var cocorResearhReviewToggle = formContext.getControl("avtex_readyforcocorresearchandreview");
+	var cocorReviewToggle = formContext.getControl("avtex_readyforcocorreview");
+	
+	cocorReviewToggle.setDisabled(true);
+	cocorResearhReviewToggle.setDisabled(true);
+	
+	//9840
+	if (formContext.getAttribute("avtex_requesttasktype") != null){
+		if (formContext.getAttribute("avtex_requesttasktype").getValue() != null){
+			var taskType = formContext.getAttribute("avtex_requesttasktype").getValue()[0].name;
+			
+			if (taskType !== "Consultation Documents"){
+	//9840
+				if (coCount > 0 && corCount > 0){
+					cocorResearhReviewToggle.setDisabled(false);
+				}else{
+					cocorResearhReviewToggle.setDisabled(true);
+				}					
+			}
+			else{
+				if (coCount > 0 && corCount > 0){
+					cocorReviewToggle.setDisabled(false);
+				}else{
+					cocorReviewToggle.setDisabled(true);
+				}				
+			}			
+		}
+	}
+	//alert("exit");
 }
 
 function enableDisableSentToVendorToggle(formContext){
 	var id = formContext.data.entity.getId();
-	var vendorCount = getFOIA_Vendor_Count(id);
-	var sentToVendorToggle = formContext.getControl("avtex_senttovendor");
-	if (vendorCount > 0){
-		sentToVendorToggle.setDisabled(false);
-	}else{
-		sentToVendorToggle.setDisabled(true);
-	}
+	//var vendorCount = getFOIA_Vendor_Count(id);
+	//var sentToVendorToggle = formContext.getControl("avtex_senttovendor");
+	//if (vendorCount > 0){
+	//	sentToVendorToggle.setDisabled(false);
+	//}else{
+	//	sentToVendorToggle.setDisabled(true);
+	//}
 }
 
 function setReadyForLeadershipReviewToggle(formContext){
@@ -163,10 +187,10 @@ function setCOCORReview(formContext){
 	if (formName.includes("admin")){
 		if (coCount > 0 && corCount > 0){
 			ctrl.setDisabled(false);
-			ctrl1.setDisabled(false);
+			//ctrl1.setDisabled(false);
 		}else{
 			ctrl.setDisabled(true);
-			ctrl1.setDisabled(true);
+			//ctrl1.setDisabled(true);
 		}
 	}else{
 		var isConsultationDocuments = false;
@@ -187,23 +211,23 @@ function setCOCORReview(formContext){
 				if (desc.includes("Vendor Review") || desc.includes("CO/COR Review") || desc.includes("Leadership Review")){
 					if (!isConsultationDocuments){
 						ctrl.setDisabled(true);
-						ctrl1.setDisabled(true);						
+						//ctrl1.setDisabled(true);						
 					}else{
 						ctrl.setDisabled(false);
-						ctrl1.setDisabled(false);
+						//ctrl1.setDisabled(false);
 					}
 				}else{
 					if (!isConsultationDocuments){
 						ctrl.setDisabled(true);
-						ctrl1.setDisabled(true);
+						//ctrl1.setDisabled(true);
 					}
 					else{
 						if (coCount > 0 && corCount > 0){
 							ctrl.setDisabled(false);
-							ctrl1.setDisabled(false);
+							//ctrl1.setDisabled(false);
 						}else{
 							ctrl.setDisabled(true);
-							ctrl1.setDisabled(true);							
+							//ctrl1.setDisabled(true);							
 						}
 					}
 				}
