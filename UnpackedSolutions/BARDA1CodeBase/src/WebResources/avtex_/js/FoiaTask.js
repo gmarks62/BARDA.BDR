@@ -15,7 +15,7 @@ function onFormSave(executionContext)
 	var taskType = formContext.getAttribute('avtex_foiatasktype').getValue();
 	if (taskType != null)
 	{	
-		if (taskType === 1) //CO/COR Research
+		if (taskType === 1 || tasskType === 6) //CO Research and Review or COR Research and Review
 		{
 			var recordsLocated = formContext.getAttribute("avtex_icompletedasearchandrecordswerelocated");
 			var recordsNotLocated = formContext.getAttribute("avtex_asearchwasperformedandnorecordswerelocated");
@@ -45,21 +45,28 @@ function updateFormFromFoiaTask(formContext)
 		var taskType = formContext.getAttribute('avtex_foiatasktype').getValue();
 		if (taskType != null)
 		{
-			if (taskType === 1) //CO/COR Research
+			if (taskType === 5 || taskType === 6) //CO Research and Review or COR Research and Review
 			{
 				formContext.ui.tabs.get("tab_general").setVisible(false);
 				formContext.ui.tabs.get("tab_co_cor_research").setVisible(true);
-				formContext.ui.tabs.get("tab_co_cor_review").setVisible(false);
-				setupResearchTab(formContext);
+				formContext.ui.tabs.get("tab_co_cor_review").setVisible(true);
+				setupResearchAndReviewTab(formContext);
 			}
-			else if (taskType === 2) //CO/COR Review
+			else if (taskType === 7 || taskType === 8) //CO Review or COR Review
 			{
 				formContext.ui.tabs.get("tab_general").setVisible(false);
 				formContext.ui.tabs.get("tab_co_cor_research").setVisible(false);
 				formContext.ui.tabs.get("tab_co_cor_review").setVisible(true);	
 				setupReviewOrOtherTab(formContext, taskType);
 			}
-			else
+			//else if (taskType === 5 || taskType === 6) //CO Research and Review or COR Research and Review
+			//{
+			//	formContext.ui.tabs.get("tab_general").setVisible(false);
+			//	formContext.ui.tabs.get("tab_co_cor_research").setVisible(true);
+			//	formContext.ui.tabs.get("tab_co_cor_review").setVisible(true);	
+			//	setupReviewOrOtherTab(formContext, taskType);				
+			//}
+			else //Other = general
 			{
 				formContext.ui.tabs.get("tab_general").setVisible(true);
 				formContext.ui.tabs.get("tab_co_cor_research").setVisible(false);
@@ -74,11 +81,11 @@ function updateFormFromFoiaTask(formContext)
 function resetResearchTabFields(executionContext)
 {
 	var formContext = executionContext.getFormContext();
-	setupResearchTab(formContext);
+	setupResearchAndReviewTab(formContext);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
-function setupResearchTab(formContext)
+function setupResearchAndReviewTab(formContext)
 {
 	debugger;
 	resetAllFields(formContext);
@@ -146,6 +153,31 @@ function setupResearchTab(formContext)
 	formContext.getAttribute("avtex_foiaexemption5rationale").setRequiredLevel("none");
 	formContext.getAttribute("avtex_foiaexemption6").setRequiredLevel("none");
 	formContext.getAttribute("avtex_foiaexemption6rationale").setRequiredLevel("none");
+	
+	
+	///////////////////////////////////////////////
+	// added review pieces to this tab for Research AND REVIEW
+	var noFoiaExemption = false;
+	
+	formContext.getAttribute("avtex_roledescription").setRequiredLevel("required");
+	formContext.getAttribute("avtex_totaltimespentreviewingdocuments").setRequiredLevel("required");
+
+	if(formContext.getAttribute("avtex_noexemptionsapplied") !== null)
+	{
+		var value = formContext.getAttribute("avtex_noexemptionsapplied").getValue();
+	
+		if (value !== null && value === true)
+		{
+			noFoiaExemption =  true;
+		}
+	}
+	
+	if (noFoiaExemption === false)
+	{
+		formContext.getAttribute("avtex_foiaexemption3").setRequiredLevel("required");
+		formContext.getAttribute("avtex_foiaexemption5").setRequiredLevel("required");
+		formContext.getAttribute("avtex_foiaexemption6").setRequiredLevel("required");
+	}	
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -154,7 +186,7 @@ function setupReviewOrOtherTab(formContext, taskType)
 	resetAllFields(formContext);
 	var noFoiaExemption = false;
 	
-	if (taskType === 2) //CO/COR Review
+	if (taskType === 7 || taskType === 8) //CO Review or COR Review
 	{
 		formContext.getAttribute("avtex_roledescription").setRequiredLevel("required");
 		formContext.getAttribute("avtex_totaltimespentreviewingdocuments").setRequiredLevel("required");

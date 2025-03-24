@@ -9,6 +9,15 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedcommondataserviceforapps_26775"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -23,7 +32,7 @@
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "FOIA Request Access Team GUID (avtex_FOIARequestAccessTeamGUID)": {
+        "FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)": {
           "defaultValue": "433056F3-9816-EE11-8F6D-001DD8084515",
           "type": "String",
           "metadata": {
@@ -31,11 +40,12 @@
             "description": "The GUID for the FOIA Request's Access Team Template to manage the Flow that adds/removes members"
           }
         },
-        "FOIA Request SharePoint Document Permission Flow URL (avtex_FOIARequestSharePointDocumentPermissionFlowURL)": {
+        "FOIA Request: FOIA Request: Adjust Access to SharePoint Documents - URL (avtex_FOIARequestSharePointDocumentPermissionFlowURL)": {
           "defaultValue": "https://prod-30.usgovtexas.logic.azure.us:443/workflows/edc3fe33476d467cb39224ede3093e14/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=htNX7rHzT4gkB7RsbntCukENx1ObibS39rNMNmOUEEo",
           "type": "String",
           "metadata": {
-            "schemaName": "avtex_FOIARequestSharePointDocumentPermissionFlowURL"
+            "schemaName": "avtex_FOIARequestSharePointDocumentPermissionFlowURL",
+            "description": "FOIA Request: Adjust Access to SharePoint Documents"
           }
         }
       },
@@ -92,35 +102,94 @@
       "actions": {
         "Try:_Add_Users_to_the_Access_Team": {
           "actions": {
+            "HTTP": {
+              "runAfter": {
+                "Is_Action_'Associate'": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "61aa594c-6816-4ad7-9ecb-7883d108f8de"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('FOIA Request: FOIA Request: Adjust Access to SharePoint Documents - URL (avtex_FOIARequestSharePointDocumentPermissionFlowURL)')",
+                "body": {
+                  "FOIARequestID": "@{triggerBody()['text_1']}"
+                }
+              }
+            },
+            "Get_a_row_by_ID:_User_Record": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "a26a7dbc-4f32-4f43-a7d5-d4a30dcf7f92"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerBody()['text']"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
             "Is_Action_'Associate'": {
               "actions": {
-                "Perform_a_bound_action:_Add_CO_or_COR_to_the_FOIA_Request_Access_Team": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "3fb2b284-2427-47f1-8bc7-8c6953058a78"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_2",
-                      "operationId": "PerformBoundAction",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "systemusers",
-                      "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
-                      "recordId": "@triggerBody()['text']",
-                      "item/Record": "/avtex_foiarequests/@{triggerBody()['text_1']}",
-                      "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
-                    },
-                    "authentication": {
-                      "type": "Raw",
-                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                "Is_Added_User_Enabled": {
+                  "actions": {
+                    "Perform_a_bound_action:_Add_CO_or_COR_to_the_FOIA_Request_Access_Team": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "3fb2b284-2427-47f1-8bc7-8c6953058a78"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_2",
+                          "operationId": "PerformBoundAction",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
+                          "recordId": "@triggerBody()['text']",
+                          "item/Record": "/avtex_foiarequests/@{triggerBody()['text_1']}",
+                          "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
                     }
-                  }
+                  },
+                  "runAfter": {},
+                  "expression": {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID:_User_Record')?['body/isdisabled']",
+                      0
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ab080c80-f068-42e4-b405-34991add2cea"
+                  },
+                  "type": "If"
                 }
               },
-              "runAfter": {},
+              "runAfter": {
+                "Get_a_row_by_ID:_User_Record": [
+                  "Succeeded"
+                ]
+              },
               "else": {
                 "actions": {
                   "Perform_a_bound_action:_Remove_CO_or_COR_from_the_FOIA_Request_Access_Team": {
@@ -140,7 +209,7 @@
                         "actionName": "Microsoft.Dynamics.CRM.RemoveUserFromRecordTeam",
                         "recordId": "@triggerBody()['text']",
                         "item/Record": "/avtex_foiarequests/@{triggerBody()['text_1']}",
-                        "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                        "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
                       },
                       "authentication": {
                         "type": "Raw",
@@ -160,24 +229,6 @@
                 "operationMetadataId": "1ab12f24-8051-4d71-bc6a-60e666e6af8f"
               },
               "type": "If"
-            },
-            "HTTP": {
-              "runAfter": {
-                "Is_Action_'Associate'": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "61aa594c-6816-4ad7-9ecb-7883d108f8de"
-              },
-              "type": "Http",
-              "inputs": {
-                "method": "POST",
-                "uri": "@parameters('FOIA Request SharePoint Document Permission Flow URL (avtex_FOIARequestSharePointDocumentPermissionFlowURL)')",
-                "body": {
-                  "FOIARequestID": "@{triggerBody()['text_1']}"
-                }
-              }
             }
           },
           "runAfter": {
