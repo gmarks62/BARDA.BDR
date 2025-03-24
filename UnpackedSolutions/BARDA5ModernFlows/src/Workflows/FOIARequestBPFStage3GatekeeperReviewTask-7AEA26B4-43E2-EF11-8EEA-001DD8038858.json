@@ -1,10 +1,10 @@
 {
   "properties": {
     "connectionReferences": {
-      "shared_commondataserviceforapps_1": {
+      "shared_commondataserviceforapps": {
         "runtimeSource": "embedded",
         "connection": {
-          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+          "connectionReferenceLogicalName": "new_sharedcommondataserviceforapps_26775"
         },
         "api": {
           "name": "shared_commondataserviceforapps"
@@ -23,66 +23,58 @@
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "BDR Queue GUID (avtex_BDRQueueGUID)": {
+        "BDR: Environment URL - Dynamics (avtex_EnvironmentURL)": {
+          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_EnvironmentURL",
+            "description": "The Dynamics Environment URL for BARDA Digital Resources"
+          }
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
           "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
           "type": "String",
           "metadata": {
             "schemaName": "avtex_BDRQueueGUID",
             "description": "The GUID for the BARDA Digital Resource Queue"
           }
-        },
-        "BARDA Digital Resources User GUID (avtex_BARDADigitalResourcesUserGUID)": {
-          "defaultValue": "988d8c6a-42be-eb11-8236-001dd802dd2c",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_BARDADigitalResourcesUserGUID",
-            "description": "The local GUID for the BARDA Digital Resources User"
-          }
-        },
-        "Environment URL (avtex_EnvironmentURL)": {
-          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_EnvironmentURL"
-          }
-        },
-        "FOIA Reference Document Link (avtex_FOIAReferenceDocumentLink)": {
-          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDAASPR/Shared%20Documents/Forms/AllItems.aspx?csf=1&web=1&e=Ko7uwt&cid=e3cbe7ca%2D342f%2D49db%2D9291%2D2bcfdf1086f0&FolderCTID=0x012000D81FCEFE55DD3A488689BB1519111447&id=%2Fsites%2FBARDAASPR%2FShared%20Documents%2FFOIA%20Reference%20Documents&viewid=bb9554be%2D22e8%2D4d1c%2D9820%2D547f59dae679&OR=Teams%2DHL&CT=1695226099497&clickparams=eyJBcHBOYW1lIjoiVGVhbXMtRGVza3RvcCIsIkFwcFZlcnNpb24iOiIxNDE1LzIzMDgwNDA4NjM2IiwiSGFzRmVkZXJhdGVkVXNlciI6ZmFsc2V9",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_FOIAReferenceDocumentLink",
-            "description": "Link to the FOIA Document Reference Link in SharePoint in case it changes again"
-          }
         }
       },
       "triggers": {
-        "When_FOIA_Task_is_Created": {
+        "FOIA_Request_Review_or_Research_and_Review_has_completed": {
           "metadata": {
-            "operationMetadataId": "9deadbd8-254b-4c41-af08-d89f78164001"
+            "operationMetadataId": "86402c07-29f1-4f99-a9bc-1a8f84214823"
           },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
             "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
+              "connectionName": "shared_commondataserviceforapps",
               "operationId": "SubscribeWebhookTrigger",
               "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
             },
             "parameters": {
-              "subscriptionRequest/message": 1,
-              "subscriptionRequest/entityname": "avtex_foiatask",
-              "subscriptionRequest/scope": 4
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_foiarequest",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_coresearchandreviewcomplete,avtex_coreviewcomplete,avtex_corresearchandreviewcomplete,avtex_correviewcomplete"
             },
             "authentication": "@parameters('$authentication')"
+          },
+          "conditions": [
+            {
+              "expression": "@or(equals(triggerOutputs()?['body/avtex_coresearchandreviewcomplete'], true),equals(triggerOutputs()?['body/avtex_coreviewcomplete'], true),equals(triggerOutputs()?['body/avtex_corresearchandreviewcomplete'], true),equals(triggerOutputs()?['body/avtex_correviewcomplete'], true))"
+            }
+          ],
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
           }
         }
       },
       "actions": {
-        "Initialize_variable_-_Image_Source": {
-          "runAfter": {
-            "Compose_-_Gatekeeper": [
-              "Succeeded"
-            ]
-          },
+        "Initialize_variable:_Image_Source": {
+          "runAfter": {},
           "metadata": {
             "operationMetadataId": "d6b306a0-7696-471a-b95f-1e84c05ee1f1"
           },
@@ -97,924 +89,631 @@
             ]
           }
         },
-        "Conditional_-_Stage_Evaluate": {
-          "actions": {
-            "Switch": {
-              "runAfter": {},
-              "cases": {
-                "Case_CO/COR_Research": {
-                  "case": "CO/COR Research",
-                  "actions": {
-                    "If_Task_Type_Is_Not_Information_Only": {
-                      "actions": {
-                        "Set_Content_For__Research_Task": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "6c88a0af-4834-476e-967f-e02b53ccb2d0"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Content",
-                            "value": "For the CO/COR Research task, please gather documents responsive to this request and upload them into the record. Review the Synopsis, Task Instructions, and Date Ranges in the record for guidance on what documents are responsive.  Please upload clean, final copies of the documents.\n<p> For guidance on how to upload the documents, general guidance on what the CO/COR Research task entails, and general guidance with the FOIA system in Dynamics, please use the resources in the @{outputs('FOIA_Team_Documents_Folder')} </p> \n<br>For reference, here is the Synopsis of this request:<br>\n@{outputs('Get_FOIA_Request_by_ID')?['body/avtex_synopsis']}\n\n"
-                          }
-                        }
-                      },
-                      "runAfter": {},
-                      "else": {
-                        "actions": {
-                          "Set_Content_for_Information_Only_Task_Type": {
-                            "runAfter": {},
-                            "metadata": {
-                              "operationMetadataId": "00b82fcc-fa2e-4579-af46-4caa824de6c3"
-                            },
-                            "type": "SetVariable",
-                            "inputs": {
-                              "name": "Content",
-                              "value": "Cutoff Start Date:@{if (equals(outputs('Get_FOIA_Request_by_ID')?['body/avtex_cutoffstartdate'], null), null, formatDateTime(outputs('Get_FOIA_Request_by_ID')?['body/avtex_cutoffstartdate'],'d'))}<br>\nCutoff End Date: @{if(equals(outputs('Get_FOIA_Request_by_ID')?['body/avtex_cutoffenddate'],null), null, formatDateTime(outputs('Get_FOIA_Request_by_ID')?['body/avtex_cutoffenddate'],'d'))}"
-                            }
-                          }
-                        }
-                      },
-                      "expression": {
-                        "not": {
-                          "equals": [
-                            "@outputs('Get_Task_Type_by_ID')?['body/avtex_tasktype']",
-                            "Information Only"
-                          ]
-                        }
-                      },
-                      "metadata": {
-                        "operationMetadataId": "287b4585-57cf-4425-ad5a-d814a717dd50"
-                      },
-                      "type": "If"
-                    }
-                  }
-                },
-                "Case__CMA_Review": {
-                  "case": "CMA Review",
-                  "actions": {
-                    "Condition_2": {
-                      "actions": {
-                        "Set_Content_for_CMA_Review_Tasks": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "7880ea4c-d797-4aca-b68d-fcbfad05ea73"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Content",
-                            "value": "For the CMA Review task, please review the Notes to CMA POC box as well as the Synopsis and Task Instructions box to determine who the CO and COR is for the documents responsive to the request. For guidance on how to assign the CO and COR to the record, general guidance on what the CO/COR Research task entails, and general guidance with the FOIA system in Dynamics, please use the resources in the @{outputs('FOIA_Team_Documents_Folder')}\n<br>For reference, here are the Notes to CMA POC for this request: <br>\n@{outputs('Get_FOIA_Request_by_ID')?['body/avtex_notestocmapoc']}<br>\n<br>For reference, here is the Synopsis of this request: <br>\n@{outputs('Get_FOIA_Request_by_ID')?['body/avtex_synopsis']}\n\n"
-                          }
-                        }
-                      },
-                      "runAfter": {},
-                      "else": {
-                        "actions": {
-                          "Set_variable_4": {
-                            "runAfter": {},
-                            "metadata": {
-                              "operationMetadataId": "15e8dd2b-aa62-490b-9645-501961f7fa5a"
-                            },
-                            "type": "SetVariable",
-                            "inputs": {
-                              "name": "Content",
-                              "value": "Notes to CMA POC:\n@{outputs('Get_FOIA_Request_by_ID')?['body/avtex_notestocmapoc']}"
-                            }
-                          }
-                        }
-                      },
-                      "expression": {
-                        "not": {
-                          "equals": [
-                            "@outputs('Get_Task_Type_by_ID')?['body/avtex_tasktype']",
-                            "Information Only"
-                          ]
-                        }
-                      },
-                      "metadata": {
-                        "operationMetadataId": "44460e28-5573-4a56-a558-c2d30f84b6f0"
-                      },
-                      "type": "If"
-                    }
-                  }
-                },
-                "Case_Gatekeeper_Review": {
-                  "case": "Gatekeeper Review",
-                  "actions": {
-                    "Set_variable": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "c70ed171-756b-466d-be0f-2082644f4032"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Gatekeeper Lead CC",
-                        "value": "/systemusers/@{outputs('Get_Gatekeeper_Lead_by_ID')?['body/systemuserid']}"
-                      }
-                    }
-                  }
-                },
-                "Case_Vendor_Review": {
-                  "case": "Vendor Review",
-                  "actions": {
-                    "Set_variable_2": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "04437960-c499-438f-80ac-0b4c19b247ac"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Gatekeeper Lead CC",
-                        "value": "/systemusers/@{outputs('Get_Gatekeeper_Lead_by_ID')?['body/systemuserid']}"
-                      }
-                    }
-                  }
-                },
-                "Case_Submit_to_Swift": {
-                  "case": "Submit to Swift",
-                  "actions": {
-                    "Set_variable_3": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "2d909a46-cd76-4d26-b596-212c3687d96f"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Gatekeeper Lead CC",
-                        "value": "/systemusers/@{outputs('Get_Gatekeeper_Lead_by_ID')?['body/systemuserid']}"
-                      }
-                    }
-                  }
-                },
-                "Leadership_Review": {
-                  "case": "Leadership Review",
-                  "actions": {
-                    "Condition_3": {
-                      "actions": {
-                        "Set_variable_5": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "86511b7f-8055-4768-9baf-52b56af08537"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Content",
-                            "value": "For the Leadership Review task, please review the documents in the Documents screen that have both vendor and BARDA equity redactions marked. The documents for review are in the “Final Review Package” folder. To edit documents, you must download the document, edit with the full functionality of Adobe Acrobat Pro DC, then upload the edited documents to the record. Please name the edited documents to denote the date edited.\n<p>For guidance on how to find and review the documents, and for general guidance with the FOIA system in Dynamics, please use the resources in the @{outputs('FOIA_Team_Documents_Folder')}</p>\n"
-                          }
-                        }
-                      },
-                      "runAfter": {},
-                      "expression": {
-                        "not": {
-                          "equals": [
-                            "@outputs('Get_Task_Type_by_ID')?['body/avtex_tasktype']",
-                            "Information Only"
-                          ]
-                        }
-                      },
-                      "metadata": {
-                        "operationMetadataId": "29df91d5-e16d-48ff-b616-c8bf5b77e46f"
-                      },
-                      "type": "If"
-                    }
-                  }
-                },
-                "Case_CO/COR_Review": {
-                  "case": "CO/COR Review",
-                  "actions": {
-                    "Condition_4": {
-                      "actions": {
-                        "Set_variable_6": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "395412d7-9c99-4b1b-9778-435177c3fc60"
-                          },
-                          "type": "SetVariable",
-                          "inputs": {
-                            "name": "Content",
-                            "value": "For the CO/COR Review task, please review the documents marked by the vendor with their suggested redactions. To mark BARDA equities for suggested redactions, you must download the document, edit with the full functionality of Adobe Acrobat Pro DC, then upload the edited documents to the record. Please name the edited documents to note that it has BARDA equity redactions marked. The documents for review are in the “Vendor Marked Documents” folder.\n<p>For guidance on how to upload the documents, general guidance on what the CO/COR Review task entails, and general guidance with the FOIA system in Dynamics, please use the resources in the @{outputs('FOIA_Team_Documents_Folder')}</p>"
-                          }
-                        }
-                      },
-                      "runAfter": {},
-                      "expression": {
-                        "not": {
-                          "equals": [
-                            "@outputs('Get_Task_Type_by_ID')?['body/avtex_tasktype']",
-                            "Information Only"
-                          ]
-                        }
-                      },
-                      "metadata": {
-                        "operationMetadataId": "521de9e4-c988-4f70-ae62-f27e623e36d0"
-                      },
-                      "type": "If"
-                    }
-                  }
-                }
-              },
-              "default": {
-                "actions": {}
-              },
-              "expression": "@triggerOutputs()?['body/avtex_stage']",
-              "metadata": {
-                "operationMetadataId": "173c3a25-c9a4-4aab-bfc0-c48e5a8f59b0"
-              },
-              "type": "Switch"
-            }
-          },
+        "Initialize_variable:_Stage_Name": {
           "runAfter": {
-            "Do_we_have_a_Gatekeeper": [
+            "Initialize_variable:_Image_Source": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "ccc45b11-e058-4607-b46b-ec87838416ff"
-          },
-          "type": "Scope"
-        },
-        "Initialize_variable_-_Stage_Content": {
-          "runAfter": {
-            "Compose-_FOIA_Request_Link": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "fd36b2b6-51f7-48c7-a205-c1819148df89"
+            "operationMetadataId": "a9515b93-14da-4777-aebd-ba58550a0367"
           },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
               {
-                "name": "Content",
+                "name": "Stage Name",
+                "type": "string",
+                "value": "Gatekeeper Review"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Subject_Name": {
+          "runAfter": {
+            "Initialize_variable:_Stage_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a9515b93-14da-4777-aebd-ba58550a0367"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Subject Name",
                 "type": "string"
               }
             ]
           }
         },
-        "Build_and_Send_Notification": {
+        "Try": {
           "actions": {
-            "Condition": {
-              "actions": {
-                "Add_a_new_row_-_Create_Email_Message_No_CC": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "7a5bc7cb-3d44-4fcc-ad93-1f304d74ef02"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_1",
-                      "operationId": "CreateRecord",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "emails",
-                      "item/activitypointer_activity_parties": [
-                        {
-                          "participationtypemask": 2,
-                          "partyid@odata.bind": "/systemusers/@{triggerOutputs()?['body/_ownerid_value']}"
-                        },
-                        {
-                          "participationtypemask": 1,
-                          "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
-                        }
-                      ],
-                      "item/description": "@outputs('Compose_-_Email_Message_Body')",
-                      "item/ownerid_email@odata.bind": "/systemusers/@{parameters('BARDA Digital Resources User GUID (avtex_BARDADigitalResourcesUserGUID)')}/",
-                      "item/regardingobjectid_avtex_foiarequest_email@odata.bind": "/avtex_foiarequests/@{outputs('Get_FOIA_Request_by_ID')?['body/avtex_foiarequestid']}",
-                      "item/subject": "@triggerOutputs()?['body/subject']"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                },
-                "Perform_a_bound_action_3": {
-                  "runAfter": {
-                    "Add_a_new_row_-_Create_Email_Message_No_CC": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "18bba525-f600-4733-8af5-d92d2454e760"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_1",
-                      "operationId": "PerformBoundAction",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "emails",
-                      "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                      "recordId": "@outputs('Add_a_new_row_-_Create_Email_Message_No_CC')?['body/activityid']",
-                      "item/IssueSend": true
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                }
-              },
+            "Get_Associated_FOIA_Request_Type_Record": {
               "runAfter": {},
-              "else": {
-                "actions": {
-                  "Add_a_new_row_-_Create_Email_Message_With_CC": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "7a5bc7cb-3d44-4fcc-ad93-1f304d74ef02"
-                    },
-                    "type": "OpenApiConnection",
-                    "inputs": {
-                      "host": {
-                        "connectionName": "shared_commondataserviceforapps_1",
-                        "operationId": "CreateRecord",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                      },
-                      "parameters": {
-                        "entityName": "emails",
-                        "item/activitypointer_activity_parties": [
-                          {
-                            "participationtypemask": 2,
-                            "partyid@odata.bind": "/systemusers/@{triggerOutputs()?['body/_ownerid_value']}"
-                          },
-                          {
-                            "participationtypemask": 1,
-                            "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
-                          },
-                          {
-                            "participationtypemask": 3,
-                            "partyid@odata.bind": "@variables('Gatekeeper Lead CC')"
-                          }
-                        ],
-                        "item/description": "@outputs('Compose_-_Email_Message_Body')",
-                        "item/ownerid_email@odata.bind": "/systemusers/@{parameters('BARDA Digital Resources User GUID (avtex_BARDADigitalResourcesUserGUID)')}/",
-                        "item/regardingobjectid_avtex_foiarequest_email@odata.bind": "/avtex_foiarequests/@{outputs('Get_FOIA_Request_by_ID')?['body/avtex_foiarequestid']}",
-                        "item/subject": "@triggerOutputs()?['body/subject']"
-                      },
-                      "authentication": "@parameters('$authentication')"
-                    }
-                  },
-                  "Perform_a_bound_action_2": {
-                    "runAfter": {
-                      "Add_a_new_row_-_Create_Email_Message_With_CC": [
-                        "Succeeded"
-                      ]
-                    },
-                    "metadata": {
-                      "operationMetadataId": "18bba525-f600-4733-8af5-d92d2454e760"
-                    },
-                    "type": "OpenApiConnection",
-                    "inputs": {
-                      "host": {
-                        "connectionName": "shared_commondataserviceforapps_1",
-                        "operationId": "PerformBoundAction",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                      },
-                      "parameters": {
-                        "entityName": "emails",
-                        "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                        "recordId": "@outputs('Add_a_new_row_-_Create_Email_Message_With_CC')?['body/activityid']",
-                        "item/IssueSend": true
-                      },
-                      "authentication": "@parameters('$authentication')"
-                    }
-                  }
-                }
+              "metadata": {
+                "operationMetadataId": "c065f9a6-56c8-4bc5-9064-dd5c32179410"
               },
-              "expression": {
-                "equals": [
-                  "@variables('Gatekeeper Lead CC')",
-                  "0"
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_foiarequesttypes",
+                  "recordId": "@triggerOutputs()?['body/_avtex_requesttasktype_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Gatekeeper_Tasks_for_this_FOIA_Request": {
+              "runAfter": {
+                "Get_Associated_FOIA_Request_Type_Record": [
+                  "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "fce9a453-0fbd-4bc0-9281-2710b401b6eb"
+                "operationMetadataId": "db95d36a-021e-43c8-9333-f549dc60dc83"
               },
-              "type": "If"
-            }
-          },
-          "runAfter": {
-            "Compose_-_Email_Message_Body": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "724bbb22-56dc-4bb8-8fd2-8839a09f8325"
-          },
-          "type": "Scope"
-        },
-        "Initialize_variable_-_FOIA_Request_Link": {
-          "runAfter": {
-            "Initialize_variable_-_Image_Source": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "dd08afda-f75f-4b80-87ba-14e550c247fb"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "Foia Request",
-                "type": "string",
-                "value": "@{parameters('Environment URL (avtex_EnvironmentURL)')}main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_foiarequest&id=@{triggerOutputs()?['body/_regardingobjectid_value']}"
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_foiatasks",
+                  "$filter": "regardingobjectid_avtex_foiarequest_avtex_foiatask/avtex_foiarequestid eq @{triggerOutputs()?['body/avtex_foiarequestid']} and avtex_foiatasktype eq 9 and statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
               }
-            ]
-          }
-        },
-        "Compose_-_Email_Message_Body": {
-          "runAfter": {
-            "Conditional_-_Stage_Evaluate": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "5b9f1b5d-99c5-4c5e-b843-6c958bc2e535"
-          },
-          "type": "Compose",
-          "inputs": "<div data-wrapper=\"true\" style=\"font-family: Verdana, sans-serif; font-size: 10.5pt\">\n  <div style=\"box-sizing: border-box; background-color: rgba(255, 255, 255, 1)\">\n    <div style=\"\">\n      <div style=\"\">\n        <span>\n          <font style=\"\">@{variables('Image Source')}</font>\n        </span>\n      </div>\n      <br>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">\n            <b>This is an automated notification from the BARDA Digital Resources (BDR) system and replies to this inbox are not monitored.</b>\n          </span>\n        </font>\n      </p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">&nbsp;</p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">\n        <span style=\"font-family: Verdana, Geneva, sans-serif\">\n          <span style=\"font-size: 10.5px\">\n            <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-size: 10.5pt\">@{outputs('Get_Task_Owner_by_ID')?['body/fullname']},</span>\n          </span>\n        </span>\n      </p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">&nbsp;</p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">\n        <span style=\"font-family: Verdana, Geneva, sans-serif\">\n          <span style=\"font-size: 10.5px\">\n            <span style=\"color: rgba(0, 0, 0, 1); font-family: Verdana, Geneva, sans-serif; font-size: 10.5pt\"> You have been assigned the @{triggerOutputs()?['body/subject']} task for FOIA Request: </span>\n          </span>\n        </span>\n      </p>\n\t  <br>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\"><a href=\"\">@{outputs('Compose-_FOIA_Request_Link')}</a></span>\n        </font>\n      </p>\n      <br>\t  \n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">@{variables('Content')}</span>\n        </font>\n      </p>\n\t  <br>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">@{variables('Contact for Questions')}</span>\n        </font>\n      </p>\n\t  <br>\t  \n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\"> Thank you, </span>\n        </font>\n      </p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">\n            <b>BARDA Digital Resources Team</b>\n          </span>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">​</span>\n          <br style=\"box-sizing: border-box\">\n        </font>\n      </p>\n      <div style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">For assistance with Dynamics, please contact </span>\n          <a href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer\">BDR_Admin_Inbox@hhs.gov</a>\n        </font>\n      </div>\n      <div style=\"box-sizing: border-box; background-color: rgba(255, 255, 255, 1); margin: 0; color: rgba(200, 38, 19, 1); font-size: 10.5pt\">\n        <br>\n      </div>\n      <div style=\"box-sizing: border-box; background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt; font-family: Calibri, sans-serif; color: rgba(200, 38, 19, 1)\">\n        <b style=\"color: rgba(0, 0, 0, 1)\">\n          <i>\n            <font>\n              <br>\n            </font>\n          </i>\n        </b>\n      </div>\n    </div>\n  </div>\n</div>"
-        },
-        "Get_FOIA_Request_by_ID": {
-          "runAfter": {
-            "Get_Task_Owner_by_ID": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "4727985f-9b69-4096-89ce-6a3d13264733"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
             },
-            "parameters": {
-              "entityName": "avtex_foiarequests",
-              "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Get_Task_Type_by_ID": {
-          "runAfter": {
-            "Get_FOIA_Request_by_ID": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "86609418-9095-414b-ad8b-0921b59a78b3"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_foiarequesttypes",
-              "recordId": "@outputs('Get_FOIA_Request_by_ID')?['body/_avtex_requesttasktype_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Get_Task_Owner_by_ID": {
-          "runAfter": {
-            "Parse_JSON": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "dae219e1-9006-4a20-b30f-ebf664d97976"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "systemusers",
-              "recordId": "@triggerOutputs()?['body/_ownerid_value']",
-              "$select": "internalemailaddress, fullname, firstname, systemuserid"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Compose_-_Gatekeeper_Lead_": {
-          "runAfter": {
-            "Does_FOIA_Task_Type_have_a_Gatekeeper_Lead_ID": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "2f6fa390-9080-44f6-958b-3880ecb5eb98"
-          },
-          "type": "Compose",
-          "inputs": "<a href=\"mailto:@{outputs('Get_Gatekeeper_Lead_by_ID')?['body/internalemailaddress']}\" >@{outputs('Get_Gatekeeper_Lead_by_ID')?['body/fullname']}</a>"
-        },
-        "Compose_-_Gatekeeper": {
-          "runAfter": {
-            "Does_FOIA_Request_Have_A_Gatekeeper": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "d3bf202e-a934-4c2b-8db3-7b1ceac06db1"
-          },
-          "type": "Compose",
-          "inputs": "<a href=\"mailto:@{outputs('Get_Gatekeeper_by_ID')?['body/internalemailaddress']}\">@{outputs('Get_Gatekeeper_by_ID')?['body/fullname']}</a>"
-        },
-        "Compose-_FOIA_Request_Link": {
-          "runAfter": {
-            "Initialize_variable_-_FOIA_Request_Link": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "06608abe-0478-4357-aa12-8c787f2a22f2"
-          },
-          "type": "Compose",
-          "inputs": "<a href=\"@{variables('Foia Request')}\" >@{outputs('Get_FOIA_Request_by_ID')?['body/avtex_subject']}</a>"
-        },
-        "Initialize_variable_-_Gatekeeper_Lead_CC": {
-          "runAfter": {
-            "Initialize_variable_-_Stage_Content": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "546f905e-c581-4a30-b3a3-e6f3cb65f361"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "Gatekeeper Lead CC",
-                "type": "string",
-                "value": "0"
-              }
-            ]
-          }
-        },
-        "FOIA_Team_Documents_Folder": {
-          "runAfter": {
-            "Initialize_variable_-_Gatekeeper_Lead_CC": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "1804ceff-7e4c-466e-9f56-70158dd1fe15"
-          },
-          "type": "Compose",
-          "inputs": "<a href=\"@{parameters('FOIA Reference Document Link (avtex_FOIAReferenceDocumentLink)')}\">FOIA Team Documents Folder</a>.<br> \n"
-        },
-        "Parse_JSON": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "b79d2eff-b46f-4f67-bbb4-e8d64f058a2c"
-          },
-          "type": "ParseJson",
-          "inputs": {
-            "content": "@triggerOutputs()?['body']",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "scheduledstart": {
-                  "type": "string"
-                },
-                "scheduleddurationminutes": {
-                  "type": "integer"
-                },
-                "_regardingobjectid_value": {
-                  "type": "string"
-                },
-                "_regardingobjectid_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
-                  "type": "string"
-                },
-                "_regardingobjectid_type": {
-                  "type": "string"
-                },
-                "statuscode": {
-                  "type": "integer"
-                },
-                "_statuscode_label": {
-                  "type": "string"
-                },
-                "description": {
-                  "type": "string"
-                },
-                "leftvoicemail": {
-                  "type": "boolean"
-                },
-                "createdon": {
-                  "type": "string"
-                },
-                "statecode": {
-                  "type": "integer"
-                },
-                "_statecode_label": {
-                  "type": "string"
-                },
-                "isbilled": {
-                  "type": "boolean"
-                },
-                "subject": {
-                  "type": "string"
-                },
-                "_ownerid_value": {
-                  "type": "string"
-                },
-                "_ownerid_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
-                  "type": "string"
-                },
-                "_ownerid_type": {
-                  "type": "string"
-                },
-                "modifiedon": {
-                  "type": "string"
-                },
-                "avtex_stage": {
-                  "type": "string"
-                },
-                "prioritycode": {
-                  "type": "integer"
-                },
-                "_prioritycode_label": {
-                  "type": "string"
-                },
-                "timezoneruleversionnumber": {
-                  "type": "integer"
-                },
-                "isregularactivity": {
-                  "type": "boolean"
-                },
-                "ismapiprivate": {
-                  "type": "boolean"
-                },
-                "_modifiedby_value": {
-                  "type": "string"
-                },
-                "_modifiedby_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
-                  "type": "string"
-                },
-                "_modifiedby_type": {
-                  "type": "string"
-                },
-                "activitytypecode": {
-                  "type": "string"
-                },
-                "instancetypecode": {
-                  "type": "integer"
-                },
-                "_instancetypecode_label": {
-                  "type": "string"
-                },
-                "avtex_stagerole": {
-                  "type": "string"
-                },
-                "isworkflowcreated": {
-                  "type": "boolean"
-                },
-                "deliveryprioritycode": {
-                  "type": "integer"
-                },
-                "_deliveryprioritycode_label": {
-                  "type": "string"
-                },
-                "_createdby_value": {
-                  "type": "string"
-                },
-                "_createdby_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
-                  "type": "string"
-                },
-                "_createdby_type": {
-                  "type": "string"
-                },
-                "_owningbusinessunit_value": {
-                  "type": "string"
-                },
-                "_owningbusinessunit_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
-                  "type": "string"
-                },
-                "_owningbusinessunit_type": {
-                  "type": "string"
-                },
-                "activityid": {
-                  "type": "string"
-                },
-                "scheduledend": {
-                  "type": "string"
-                },
-                "ItemInternalId": {
-                  "type": "string"
-                },
-                "SdkMessage": {
-                  "type": "string"
-                },
-                "RunAsSystemUserId": {
-                  "type": "string"
-                },
-                "RowVersion": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "Do_we_have_a_Gatekeeper": {
-          "actions": {
-            "Do_we_also_have_a_Gatekeeper_Lead": {
+            "Does_this_FOIA_Request_already_have_an_active_gatekeeper_task": {
               "actions": {
-                "Set_variable:_Contact_for_Questions_Both": {
+                "Terminate:_Already_has_this_task": {
                   "runAfter": {},
                   "metadata": {
-                    "operationMetadataId": "4cc82a77-0955-406f-80a6-ee601e4eb769"
+                    "operationMetadataId": "0b95f62e-2864-4dc1-bdda-97667b59b930"
                   },
-                  "type": "SetVariable",
+                  "type": "Terminate",
                   "inputs": {
-                    "name": "Contact for Questions",
-                    "value": "For questions about this FOIA request, please contact @{outputs('Compose_-_Gatekeeper')} or @{outputs('Compose_-_Gatekeeper_Lead_')}."
+                    "runStatus": "Cancelled"
                   }
                 }
               },
-              "runAfter": {},
-              "else": {
-                "actions": {
-                  "Set_variable:_Contact_for_Questions_Gatekeeper_Only": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "0f12834a-90f6-416a-987e-128b18ada771"
-                    },
-                    "type": "SetVariable",
-                    "inputs": {
-                      "name": "Contact for Questions",
-                      "value": "For questions about this FOIA request, please contact @{outputs('Compose_-_Gatekeeper')}."
-                    }
-                  }
-                }
+              "runAfter": {
+                "List_rows:_Gatekeeper_Tasks_for_this_FOIA_Request": [
+                  "Succeeded"
+                ]
               },
               "expression": {
                 "equals": [
-                  "@empty(outputs('Get_Task_Type_by_ID')?['body/_avtex_defaultgatekeeperlead_value'])",
+                  "@empty(outputs('List_rows:_Gatekeeper_Tasks_for_this_FOIA_Request')?['body/value'])",
                   "@false"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "03d40b75-3c3c-41cd-954e-56265935891a"
+                "operationMetadataId": "b9738be4-42c5-43ad-bc03-b4ac8ac7ec03"
+              },
+              "type": "If"
+            },
+            "Is_the_Request_Task_Type_Consultation_Documents": {
+              "actions": {
+                "Are_both_CO_and_COR_review_tasks_completed": {
+                  "actions": {
+                    "Set_variable:_Subject_Name_for_COCOR_Review": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "c0f3efa7-15fb-4f06-a940-3ab6d88ca6f0"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Subject Name",
+                        "value": "CO/COR Review Completed"
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "else": {
+                    "actions": {
+                      "Terminate:_Need_both_CO_and_COR_Review_Completed_": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "b7a12957-3d0c-457f-b74e-e15878fa2ebd"
+                        },
+                        "type": "Terminate",
+                        "inputs": {
+                          "runStatus": "Cancelled"
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@triggerOutputs()?['body/avtex_coreviewcomplete']",
+                          "@true"
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@triggerOutputs()?['body/avtex_correviewcomplete']",
+                          "@true"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1b698ede-f09a-4de2-803a-07022dd76a98"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "Does_this_FOIA_Request_already_have_an_active_gatekeeper_task": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Are_both_CO_and_COR_research_and_review_tasks_completed": {
+                    "actions": {
+                      "Set_variable:_Subject_Name_for_COCOR_Research_and_Review_": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "15291e6a-3036-4bbb-837f-f58c2c4ddcc6"
+                        },
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Subject Name",
+                          "value": "CO/COR Research and Review Completed"
+                        }
+                      }
+                    },
+                    "runAfter": {},
+                    "else": {
+                      "actions": {
+                        "Terminate:_Need_both_CO_and_COR_Research_and_Review_Completed": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "b2cc5e28-924a-4205-bed3-873adc9a981d"
+                          },
+                          "type": "Terminate",
+                          "inputs": {
+                            "runStatus": "Cancelled"
+                          }
+                        }
+                      }
+                    },
+                    "expression": {
+                      "and": [
+                        {
+                          "equals": [
+                            "@triggerOutputs()?['body/avtex_coresearchandreviewcomplete']",
+                            "@true"
+                          ]
+                        },
+                        {
+                          "equals": [
+                            "@triggerOutputs()?['body/avtex_corresearchandreviewcomplete']",
+                            "@true"
+                          ]
+                        }
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "9025186e-1335-49f9-8ce6-63f3689e7eb1"
+                    },
+                    "type": "If"
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@outputs('Get_Associated_FOIA_Request_Type_Record')?['body/avtex_tasktype']",
+                  "Consultation Documents"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9afbce21-b809-4d7b-ac47-e33443bf92ca"
+              },
+              "type": "If"
+            },
+            "_Child_Flow:_Calculate_Next_Business_Day": {
+              "runAfter": {
+                "Is_the_Request_Task_Type_Consultation_Documents": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "bff89a96-d04b-4e88-b815-a7932f4d41ef"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "550db3b3-73de-ef11-8eea-001dd80151f6"
+                },
+                "body": {
+                  "date": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
+                  "number": "@outputs('Get_Associated_FOIA_Request_Type_Record')?['body/avtex_defaultcotaskdueindays']"
+                }
+              }
+            },
+            "Add_a_new_row:_FOIA_Task_for_Gatekeeper_Review": {
+              "runAfter": {
+                "_Child_Flow:_Calculate_Next_Business_Day": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "10ce9afc-287c-4b72-802e-b2a17bf49658"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_foiatasks",
+                  "item/avtex_foiatasktype": 9,
+                  "item/subject": "Gatekeeper Review - FOIA Request: @{triggerOutputs()?['body/avtex_subject']}",
+                  "item/scheduledend": "@body('_Child_Flow:_Calculate_Next_Business_Day')?['adjusted_date']",
+                  "item/ownerid_avtex_foiatask@odata.bind": "systemusers/@{triggerOutputs()?['body/_avtex_gatekeepr_value']}",
+                  "item/regardingobjectid_avtex_foiarequest_avtex_foiatask@odata.bind": "avtex_foiarequests/@{triggerOutputs()?['body/avtex_foiarequestid']}",
+                  "item/avtex_stage": "Gatekeeper Review",
+                  "item/avtex_stagerole": "Gatekeeper"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "GetBPF": {
+              "runAfter": {
+                "Add_a_new_row:_FOIA_Task_for_Gatekeeper_Review": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "317ec2d5-11f7-454d-98f0-c4825aee0fa4"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_foiarequestbusinessprocessflows",
+                  "$select": "businessprocessflowinstanceid,_processid_value",
+                  "$filter": "_bpf_avtex_foiarequestid_value eq @{triggerOutputs()?['body/avtex_foiarequestid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_Process_Stages": {
+              "runAfter": {
+                "GetBPF": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "431685e5-99cd-4a47-b4a2-ff050042f10e"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "processstages",
+                  "$filter": "_processid_value eq @{first(outputs('GetBPF')?['body/value'])?['_processid_value']} and stagename eq '@{variables('Stage Name')}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Update_BPF": {
+              "runAfter": {
+                "Get_Process_Stages": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "00051b13-1e70-40ab-ae97-fc60d3a5ad77"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_foiarequestbusinessprocessflows",
+                  "recordId": "@first(outputs('GetBPF')?['body/value'])?['businessprocessflowinstanceid']",
+                  "item/activestageid@odata.bind": "processstages/@{first(outputs('Get_Process_Stages')?['body/value'])?['processstageid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_FOIA_Request_CMA_POC": {
+              "runAfter": {
+                "Update_BPF": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "40dd79db-5f98-4b3e-97da-162fcbf9dece"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerOutputs()?['body/_avtex_dcmapoc_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_Gatekeeper": {
+              "runAfter": {
+                "Get_a_row_by_ID:_FOIA_Request_CMA_POC": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "279ef2ae-432a-4524-ae78-16141d4ca97b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerOutputs()?['body/_avtex_gatekeepr_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_Default_Gatekeeper_Lead": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Gatekeeper": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f68dd5ba-c636-48f5-b694-870450416258"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@outputs('Get_Associated_FOIA_Request_Type_Record')?['body/_avtex_defaultgatekeeperlead_value']",
+                  "$select": "internalemailaddress,fullname"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Create_Email_Notification": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Default_Gatekeeper_Lead": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9812d7d1-3423-44be-8b92-eebc7e118e98"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "emails",
+                  "item/activitypointer_activity_parties": [
+                    {
+                      "participationtypemask": 1,
+                      "partyid@odata.bind": "queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}"
+                    },
+                    {
+                      "participationtypemask": 2,
+                      "partyid@odata.bind": "systemusers/@{triggerOutputs()?['body/_avtex_dcmapoc_value']}"
+                    },
+                    {
+                      "participationtypemask": 3,
+                      "partyid@odata.bind": "systemusers/@{outputs('Get_Associated_FOIA_Request_Type_Record')?['body/_avtex_defaultgatekeeperlead_value']}"
+                    }
+                  ],
+                  "item/description": "<div data-wrapper=\"true\" style=\"font-family: Verdana, sans-serif; font-size: 10.5pt\">\n  <div style=\"box-sizing: border-box; background-color: rgba(255, 255, 255, 1)\">\n    <div style=\"\">\n      <div style=\"\">\n        <span>\n          <font style=\"\">@{variables('Image Source')}</font>\n        </span>\n      </div>\n      <br>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">\n            <b>This is an automated notification from the BARDA Digital Resources (BDR) system and replies to this inbox are not monitored.</b>\n          </span>\n        </font>\n      </p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">&nbsp;</p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">\n        <span style=\"font-family: Verdana, Geneva, sans-serif\">\n          <span style=\"font-size: 10.5px\">\n            <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-size: 10.5pt\">@{outputs('Get_a_row_by_ID:_FOIA_Request_CMA_POC')?['body/fullname']},</span>\n          </span>\n        </span>\n      </p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">&nbsp;</p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">\n        <span style=\"font-family: Verdana, Geneva, sans-serif\">\n          <span style=\"font-size: 10.5px\">\n            <span style=\"color: rgba(0, 0, 0, 1); font-family: Verdana, Geneva, sans-serif; font-size: 10.5pt\">@{variables('Subject Name')} for FOIA Request - <a href=\"@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}main.aspx?pagetype=entityrecord&etn=avtex_foiarequest&id=@{triggerOutputs()?['body/avtex_foiarequestid']}\">@{triggerOutputs()?['body/avtex_subject']}</a> has been completed.</span>\n          </span>\n        </span>\n      </p>\n\t  <br>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">For questions about this FOIA request, please contact <a href=\"mailto:@{outputs('Get_a_row_by_ID:_Gatekeeper')?['body/internalemailaddress']}\">@{outputs('Get_a_row_by_ID:_Gatekeeper')?['body/fullname']}</a> or <a href=\"mailto:@{outputs('Get_a_row_by_ID:_Default_Gatekeeper_Lead')?['body/internalemailaddress']}\">@{outputs('Get_a_row_by_ID:_Default_Gatekeeper_Lead')?['body/fullname']}</a></span>\n        </font>\n      </p>\n\t  <br>\n      <br>\t  \n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\"> Thank you, </span>\n        </font>\n      </p>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">\n            <b>BARDA Digital Resources Team</b>\n          </span>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">​</span>\n          <br style=\"box-sizing: border-box\">\n        </font>\n      </p>\n      <div style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt\">\n        <font>\n          <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">For assistance with Dynamics, please contact </span>\n          <a href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer\">BDR_Admin_Inbox@hhs.gov</a>\n        </font>\n      </div>\n      <div style=\"box-sizing: border-box; background-color: rgba(255, 255, 255, 1); margin: 0; color: rgba(200, 38, 19, 1); font-size: 10.5pt\">\n        <br>\n      </div>\n      <div style=\"box-sizing: border-box; background-color: rgba(255, 255, 255, 1); margin: 0; font-size: 10.5pt; font-family: Calibri, sans-serif; color: rgba(200, 38, 19, 1)\">\n        <b style=\"color: rgba(0, 0, 0, 1)\">\n          <i>\n            <font>\n              <br>\n            </font>\n          </i>\n        </b>\n      </div>\n    </div>\n  </div>\n</div>",
+                  "item/regardingobjectid_avtex_foiarequest_email@odata.bind": "avtex_foiarequests/@{triggerOutputs()?['body/avtex_foiarequestid']}",
+                  "item/subject": "@{variables('Subject Name')} - @{triggerOutputs()?['body/avtex_subject']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Subject_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b34be147-0dc4-4ce8-92ff-2d6529198a23"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "List_rows:_Find_Flow_Failure_Event_Log_Type": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "368b0eba-652d-4c10-b041-1ad1c1db2ab9"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$filter": "avtex_name eq 'Flow Failure'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Did_we_find_our_Event_Log_Type": {
+              "actions": {
+                "Parse_Errors_to_JSON": {
+                  "runAfter": {
+                    "Filter_Failed_Only": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "15d07841-85d5-43b0-9787-a4a7b5254863"
+                  },
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Filter_Failed_Only')",
+                    "schema": {}
+                  }
+                },
+                "Filter_Failed_Only": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "68e380b1-310b-4889-974d-74796dabfc4b"
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@result('Try')",
+                    "where": "@equals(item()?['status'], 'Failed')"
+                  }
+                },
+                "Apply_to_each_event_log_type_found": {
+                  "foreach": "@outputs('List_rows:_Find_Flow_Failure_Event_Log_Type')?['body/value']",
+                  "actions": {
+                    "Add_a_new_row:_Event_Log": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "46ae5663-1253-4ef2-b0c7-aa4b8d30f7bc"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_eventlogs",
+                          "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each_event_log_type_found')?['avtex_eventlogtypeid']}",
+                          "item/avtex_message": "@body('Parse_Errors_to_JSON')",
+                          "item/avtex_name": "Submission: Automatic Export to PDF upon Create - Failed"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Parse_Errors_to_JSON": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d088937d-afcc-40a6-b22a-e6ebacf97685"
+                  },
+                  "type": "Foreach"
+                },
+                "Terminate_from_Catch": {
+                  "runAfter": {
+                    "Apply_to_each_event_log_type_found": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1a9dea4e-4e59-4ef6-a2a3-994a1e543115"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "code": "Error",
+                      "message": "@{body('Parse_Errors_to_JSON')}"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Find_Flow_Failure_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Terminate_from_Catch_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "1a9dea4e-4e59-4ef6-a2a3-994a1e543115"
+                    },
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Failed",
+                      "runError": {
+                        "code": "Error",
+                        "message": "No event log type found to create event log record"
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_Find_Flow_Failure_Event_Log_Type')?['body/value'])",
+                  false
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "510aaf5d-0121-4caa-b9f9-8073a20a7f7c"
               },
               "type": "If"
             }
           },
           "runAfter": {
-            "Initialize_variable:_Contact_for_Questions": [
-              "Succeeded"
-            ]
-          },
-          "else": {
-            "actions": {
-              "Do_we_have_a_Gatekeeper_Lead_Only": {
-                "actions": {
-                  "Set_variable:_Contact_for_Questions_Lead_Only": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "2fbca185-abb7-4af6-9a7f-98066f6b64d7"
-                    },
-                    "type": "SetVariable",
-                    "inputs": {
-                      "name": "Contact for Questions",
-                      "value": "For questions about this FOIA request, please contact @{outputs('Compose_-_Gatekeeper_Lead_')}."
-                    }
-                  }
-                },
-                "runAfter": {},
-                "expression": {
-                  "equals": [
-                    "@empty(outputs('Get_Task_Type_by_ID')?['body/_avtex_defaultgatekeeperlead_value'])",
-                    "@false"
-                  ]
-                },
-                "metadata": {
-                  "operationMetadataId": "3c76c434-d991-4c21-b072-a9a105b9b773"
-                },
-                "type": "If"
-              }
-            }
-          },
-          "expression": {
-            "equals": [
-              "@empty(outputs('Get_FOIA_Request_by_ID')?['body/_avtex_gatekeepr_value'])",
-              "@false"
+            "Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
             ]
           },
           "metadata": {
-            "operationMetadataId": "6610418f-96c5-4bd0-87c0-90de1a57b0f6"
+            "operationMetadataId": "50d10ceb-5866-448b-b2fa-ed2c19bdeb6a"
           },
-          "type": "If"
-        },
-        "Initialize_variable:_Contact_for_Questions": {
-          "runAfter": {
-            "FOIA_Team_Documents_Folder": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "81b9e96e-13c2-4325-9557-c4bdcf14684d"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "Contact for Questions",
-                "type": "string"
-              }
-            ]
-          }
-        },
-        "Does_FOIA_Task_Type_have_a_Gatekeeper_Lead_ID": {
-          "actions": {
-            "Get_Gatekeeper_Lead_by_ID": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "629e4c61-a97f-4a53-a6d7-48633ff2c41f"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "GetItem",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "systemusers",
-                  "recordId": "@outputs('Get_Task_Type_by_ID')?['body/_avtex_defaultgatekeeperlead_value']",
-                  "$select": "internalemailaddress, fullname, firstname, systemuserid"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            }
-          },
-          "runAfter": {
-            "Get_Task_Type_by_ID": [
-              "Succeeded"
-            ]
-          },
-          "expression": {
-            "not": {
-              "equals": [
-                "@empty(outputs('Get_Task_Type_by_ID')?['body/_avtex_defaultgatekeeperlead_value'])",
-                "@true"
-              ]
-            }
-          },
-          "metadata": {
-            "operationMetadataId": "bac89562-042a-460d-a4a7-61dcc2d3b851"
-          },
-          "type": "If"
-        },
-        "Does_FOIA_Request_Have_A_Gatekeeper": {
-          "actions": {
-            "Get_Gatekeeper_by_ID": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "bec64f3a-e37f-44e6-9a42-31d593352578"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "GetItem",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "systemusers",
-                  "recordId": "@outputs('Get_FOIA_Request_by_ID')?['body/_avtex_gatekeepr_value']",
-                  "$select": "internalemailaddress, fullname, firstname, systemuserid"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            }
-          },
-          "runAfter": {
-            "Compose_-_Gatekeeper_Lead_": [
-              "Succeeded"
-            ]
-          },
-          "expression": {
-            "not": {
-              "equals": [
-                "@empty(outputs('Get_FOIA_Request_by_ID')?['body/_avtex_gatekeepr_value'])",
-                "@true"
-              ]
-            }
-          },
-          "metadata": {
-            "operationMetadataId": "87b25150-b4dd-4b60-adfc-664f37eddbf0"
-          },
-          "type": "If"
+          "type": "Scope"
         }
       }
     },

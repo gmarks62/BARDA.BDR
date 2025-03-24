@@ -1,0 +1,380 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedcommondataserviceforapps_26775"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "b35c9be7-07f5-4f01-bb85-3494995b6205"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "avtex_foiarequest",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_dcmapoc"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "conditions": [
+            {
+              "expression": "@not(equals(triggerOutputs()?['body/_avtex_dcmapoc_value'], null))"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Adjusted_Date": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f5630b5e-4d42-4a6f-ae2c-5abe8e78621e"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Adjusted Date",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Try": {
+          "actions": {
+            "Do_we_have_a_FOIA_Request_Task_Type": {
+              "actions": {
+                "Get_Associated_FOIA_Request_Type_Record": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c065f9a6-56c8-4bc5-9064-dd5c32179410"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_foiarequesttypes",
+                      "recordId": "@triggerOutputs()?['body/_avtex_requesttasktype_value']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Run_a_Child_Flow": {
+                  "runAfter": {
+                    "Get_Associated_FOIA_Request_Type_Record": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "bff89a96-d04b-4e88-b815-a7932f4d41ef"
+                  },
+                  "type": "Workflow",
+                  "inputs": {
+                    "host": {
+                      "workflowReferenceName": "550db3b3-73de-ef11-8eea-001dd80151f6"
+                    },
+                    "body": {
+                      "date": "@formatDateTime(utcNow(),'yyyy-MM-dd')",
+                      "number": "@outputs('Get_Associated_FOIA_Request_Type_Record')?['body/avtex_defaulttaskduedays']"
+                    }
+                  }
+                },
+                "Set_variable:_Adjusted_Date": {
+                  "runAfter": {
+                    "Run_a_Child_Flow": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "42a22a95-334a-437c-9937-23daf0843b48"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Adjusted Date",
+                    "value": "@body('Run_a_Child_Flow')?['adjusted_date']"
+                  }
+                },
+                "List_rows:_FOIA_Tasks_for_this_CMA_POC_on_this_Request": {
+                  "runAfter": {
+                    "Set_variable:_Adjusted_Date": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "339cb769-931d-4c9b-9658-ff4543a23c29"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_foiatasks",
+                      "$filter": "regardingobjectid_avtex_foiarequest_avtex_foiatask/avtex_foiarequestid eq @{triggerOutputs()?['body/avtex_foiarequestid']}  and avtex_foiatasktype eq 4 and statecode eq 0 and _ownerid_value eq @{triggerOutputs()?['body/_avtex_dcmapoc_value']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Does_this_CMA_POC_already_have_a_CMA_Review_Task_for_this_FOIA": {
+                  "actions": {
+                    "Add_a_new_FOIA_Task_for_this_User_-_type_other": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "40a2cee0-698b-43d1-b2e6-48b304867003"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_foiatasks",
+                          "item/avtex_foiatasktype": 4,
+                          "item/subject": "CMA Review - FOIA Request - @{triggerOutputs()?['body/avtex_subject']}",
+                          "item/description": "@triggerOutputs()?['body/avtex_notestocmapoc']",
+                          "item/scheduledend": "@triggerOutputs()?['body/avtex_deadline']",
+                          "item/avtex_foiarequestnumber": "@triggerOutputs()?['body/avtex_osnumber']",
+                          "item/ownerid_avtex_foiatask@odata.bind": "systemusers/@{triggerOutputs()?['body/_avtex_dcmapoc_value']}",
+                          "item/regardingobjectid_avtex_foiarequest_avtex_foiatask@odata.bind": "avtex_foiarequests/@{triggerOutputs()?['body/avtex_foiarequestid']}",
+                          "item/avtex_searchdateend": "@triggerOutputs()?['body/avtex_cutoffenddate']",
+                          "item/avtex_searchdatestart": "@triggerOutputs()?['body/avtex_cutoffstartdate']",
+                          "item/avtex_stage": "CMA Review",
+                          "item/avtex_stagerole": "CMA POC"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_FOIA_Tasks_for_this_CMA_POC_on_this_Request": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "equals": [
+                      "@empty(outputs('List_rows:_FOIA_Tasks_for_this_CMA_POC_on_this_Request')?['body/value'])",
+                      "@true"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c5a1e2db-9c5c-4057-b3c2-6df2e95e1652"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {},
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/_avtex_requesttasktype_value']",
+                    "@null"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "ce82e742-a1c4-4732-b118-be7c40651113"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Adjusted_Date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f24018b6-1077-43ac-896e-833749afbb29"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "List_rows:_Find_Flow_Failure_Event_Log_Type": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "368b0eba-652d-4c10-b041-1ad1c1db2ab9"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$filter": "avtex_name eq 'Flow Failure'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Did_we_find_our_Event_Log_Type": {
+              "actions": {
+                "Parse_Errors_to_JSON": {
+                  "runAfter": {
+                    "Filter_Failed_Only": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "15d07841-85d5-43b0-9787-a4a7b5254863"
+                  },
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Filter_Failed_Only')",
+                    "schema": {}
+                  }
+                },
+                "Filter_Failed_Only": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "68e380b1-310b-4889-974d-74796dabfc4b"
+                  },
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@result('Try')",
+                    "where": "@equals(item()?['status'], 'Failed')"
+                  }
+                },
+                "Apply_to_each_event_log_type_found": {
+                  "foreach": "@outputs('List_rows:_Find_Flow_Failure_Event_Log_Type')?['body/value']",
+                  "actions": {
+                    "Add_a_new_row:_Event_Log": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "46ae5663-1253-4ef2-b0c7-aa4b8d30f7bc"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_eventlogs",
+                          "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each_event_log_type_found')?['avtex_eventlogtypeid']}",
+                          "item/avtex_message": "@body('Parse_Errors_to_JSON')",
+                          "item/avtex_name": "Submission: Automatic Export to PDF upon Create - Failed"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Parse_Errors_to_JSON": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d088937d-afcc-40a6-b22a-e6ebacf97685"
+                  },
+                  "type": "Foreach"
+                },
+                "Terminate_from_Catch": {
+                  "runAfter": {
+                    "Apply_to_each_event_log_type_found": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1a9dea4e-4e59-4ef6-a2a3-994a1e543115"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "code": "Error",
+                      "message": "@{body('Parse_Errors_to_JSON')}"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Find_Flow_Failure_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Terminate_from_Catch_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "1a9dea4e-4e59-4ef6-a2a3-994a1e543115"
+                    },
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Failed",
+                      "runError": {
+                        "code": "Error",
+                        "message": "No event log type found to create event log record"
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_Find_Flow_Failure_Event_Log_Type')?['body/value'])",
+                  false
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "510aaf5d-0121-4caa-b9f9-8073a20a7f7c"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5ec65a2d-06ce-4abe-89e9-bb8e99de5512"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
