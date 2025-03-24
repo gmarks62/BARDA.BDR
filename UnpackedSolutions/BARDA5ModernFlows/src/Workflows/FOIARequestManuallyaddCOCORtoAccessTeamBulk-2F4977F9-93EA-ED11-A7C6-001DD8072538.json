@@ -2,7 +2,6 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps": {
-        "impersonation": {},
         "runtimeSource": "embedded",
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
@@ -24,7 +23,7 @@
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "FOIA Request Access Team GUID (avtex_FOIARequestAccessTeamGUID)": {
+        "FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)": {
           "defaultValue": "433056F3-9816-EE11-8F6D-001DD8084515",
           "type": "String",
           "metadata": {
@@ -59,13 +58,13 @@
           "type": "OpenApiConnection",
           "inputs": {
             "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
               "connectionName": "shared_commondataserviceforapps",
-              "operationId": "ListRecords"
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
             },
             "parameters": {
               "entityName": "avtex_foiarequests",
-              "$filter": "(avtex_coresearchcomplete eq true) or (avtex_coresearchcomplete eq true) or (avtex_coreviewcomplete eq true) or (avtex_correviewcomplete eq true) or (avtex_readyforcocorresearch eq true) or (avtex_readyforcocorreview eq true)"
+              "$filter": "((avtex_coresearchcomplete eq true) or (avtex_coresearchcomplete eq true) or (avtex_coreviewcomplete eq true) or (avtex_correviewcomplete eq true) or (avtex_readyforcocorresearch eq true) or (avtex_readyforcocorreview eq true)) and statecode eq 0"
             },
             "authentication": "@parameters('$authentication')"
           }
@@ -81,9 +80,9 @@
               "type": "OpenApiConnection",
               "inputs": {
                 "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "GetItem"
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                 },
                 "parameters": {
                   "entityName": "avtex_foiarequests",
@@ -104,9 +103,9 @@
               "type": "OpenApiConnection",
               "inputs": {
                 "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "ListRecords"
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                 },
                 "parameters": {
                   "entityName": "avtex_foiarequest_nn_systemuser_corset",
@@ -116,7 +115,7 @@
                 "authentication": "@parameters('$authentication')"
               }
             },
-            "List_rows:_M_to_M_CO_Users_on_FOIA_Record_2": {
+            "List_rows:_M_to_M_CO_Users_on_FOIA_Record": {
               "runAfter": {
                 "Catch:_Add_Error_to_the_BDR_Event_Log:_Assign_COR_to_Access_Team": [
                   "Succeeded",
@@ -131,9 +130,9 @@
               "type": "OpenApiConnection",
               "inputs": {
                 "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "ListRecords"
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                 },
                 "parameters": {
                   "entityName": "avtex_foiarequest_nn_systemuser_coset",
@@ -156,9 +155,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps",
-                          "operationId": "GetItem"
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "systemusers",
@@ -167,31 +166,46 @@
                         "authentication": "@parameters('$authentication')"
                       }
                     },
-                    "Perform_a_bound_action:_Add_COR_to_FOIA_Request": {
+                    "Is_potential_COR_User_enabled": {
+                      "actions": {
+                        "Perform_a_bound_action:_Add_COR_to_FOIA_Request": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "5e054edd-ef75-4d79-b953-ea61dd1c6c84"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "PerformBoundAction",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
+                              "recordId": "@outputs('Get_a_row_by_ID:_Get_COR_User')?['body/systemuserid']",
+                              "item/Record": "/avtex_foiarequests/@{outputs('Get_a_row_by_ID:_FOIA_Record_Returned')?['body/avtex_foiarequestid']}",
+                              "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
                       "runAfter": {
                         "Get_a_row_by_ID:_Get_COR_User": [
                           "Succeeded"
                         ]
                       },
-                      "metadata": {
-                        "operationMetadataId": "5e054edd-ef75-4d79-b953-ea61dd1c6c84"
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_Get_COR_User')?['body/isdisabled']",
+                          0
+                        ]
                       },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps",
-                          "operationId": "PerformBoundAction"
-                        },
-                        "parameters": {
-                          "entityName": "systemusers",
-                          "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
-                          "recordId": "@outputs('Get_a_row_by_ID:_Get_COR_User')?['body/systemuserid']",
-                          "item/Record": "/avtex_foiarequests/@{outputs('Get_a_row_by_ID:_FOIA_Record_Returned')?['body/avtex_foiarequestid']}",
-                          "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
+                      "metadata": {
+                        "operationMetadataId": "942e90ac-da47-4a46-aa02-1c792bec78f4"
+                      },
+                      "type": "If"
                     }
                   },
                   "runAfter": {},
@@ -214,7 +228,7 @@
             "Scope:_Try_Add_COs_to_the_Access_Team": {
               "actions": {
                 "Apply_to_each:_COs_Returned": {
-                  "foreach": "@outputs('List_rows:_M_to_M_CO_Users_on_FOIA_Record_2')?['body/value']",
+                  "foreach": "@outputs('List_rows:_M_to_M_CO_Users_on_FOIA_Record')?['body/value']",
                   "actions": {
                     "Get_a_row_by_ID:_Get_CO_User": {
                       "runAfter": {},
@@ -224,9 +238,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps",
-                          "operationId": "GetItem"
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "systemusers",
@@ -235,31 +249,46 @@
                         "authentication": "@parameters('$authentication')"
                       }
                     },
-                    "Perform_a_bound_action:_Add_COR_to_FOIA_Request_2": {
+                    "Is_potential_CO_User_enabled": {
+                      "actions": {
+                        "Perform_a_bound_action:_Add_CO_to_FOIA_Request": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "5e054edd-ef75-4d79-b953-ea61dd1c6c84"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "PerformBoundAction",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
+                              "recordId": "@outputs('Get_a_row_by_ID:_Get_CO_User')?['body/systemuserid']",
+                              "item/Record": "/avtex_foiarequests/@{outputs('Get_a_row_by_ID:_FOIA_Record_Returned')?['body/avtex_foiarequestid']}",
+                              "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
                       "runAfter": {
                         "Get_a_row_by_ID:_Get_CO_User": [
                           "Succeeded"
                         ]
                       },
-                      "metadata": {
-                        "operationMetadataId": "5e054edd-ef75-4d79-b953-ea61dd1c6c84"
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_Get_CO_User')?['body/isdisabled']",
+                          0
+                        ]
                       },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps",
-                          "operationId": "PerformBoundAction"
-                        },
-                        "parameters": {
-                          "entityName": "systemusers",
-                          "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
-                          "recordId": "@outputs('Get_a_row_by_ID:_Get_CO_User')?['body/systemuserid']",
-                          "item/Record": "/avtex_foiarequests/@{outputs('Get_a_row_by_ID:_FOIA_Record_Returned')?['body/avtex_foiarequestid']}",
-                          "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
+                      "metadata": {
+                        "operationMetadataId": "a521d0c5-8bda-4043-b94e-6ca431ac764a"
+                      },
+                      "type": "If"
                     }
                   },
                   "runAfter": {},
@@ -270,7 +299,7 @@
                 }
               },
               "runAfter": {
-                "List_rows:_M_to_M_CO_Users_on_FOIA_Record_2": [
+                "List_rows:_M_to_M_CO_Users_on_FOIA_Record": [
                   "Succeeded"
                 ]
               },
@@ -292,9 +321,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps",
-                          "operationId": "CreateRecord"
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "avtex_eventlogs",
@@ -351,9 +380,9 @@
                   "type": "OpenApiConnection",
                   "inputs": {
                     "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                       "connectionName": "shared_commondataserviceforapps",
-                      "operationId": "ListRecords"
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                     },
                     "parameters": {
                       "entityName": "avtex_eventlogtypes",
@@ -414,9 +443,9 @@
                       "type": "OpenApiConnection",
                       "inputs": {
                         "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                           "connectionName": "shared_commondataserviceforapps",
-                          "operationId": "CreateRecord"
+                          "operationId": "CreateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                         },
                         "parameters": {
                           "entityName": "avtex_eventlogs",
@@ -473,9 +502,9 @@
                   "type": "OpenApiConnection",
                   "inputs": {
                     "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                       "connectionName": "shared_commondataserviceforapps",
-                      "operationId": "ListRecords"
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                     },
                     "parameters": {
                       "entityName": "avtex_eventlogtypes",
@@ -551,7 +580,7 @@
         }
       }
     },
-    "templateName": null
+    "templateName": ""
   },
   "schemaVersion": "1.0.0.0"
 }
