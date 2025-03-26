@@ -73,7 +73,7 @@ function hideshowsteps(currentStageInt){
 
 
         //TEAM
-    if (currentStageInt == "5" ) {
+    if (currentStageInt == "4" ) {
         $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
         
         var subcontractorsCompanyCostSum = 0;
