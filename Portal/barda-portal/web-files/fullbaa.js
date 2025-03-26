@@ -41,11 +41,11 @@ $(document).ready(function () {
 
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
-        saveForm();
+        saveForm(false);
     });
     $(".submit-button").on("click", function () {
         validateSubmission();
-        saveForm();
+        saveForm(true);
     });
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
@@ -88,7 +88,7 @@ $(document).ready(function () {
 
     //For non-admins this was firing before things were rendered!
     setTimeout(function () {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
     }, 500);
 
     //Hide and disable overwrite option when uploading
@@ -225,7 +225,7 @@ function loading() {
     }
     //TEAM
     if (currentStage == "5") {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
 
         //$('#avtex_updatesubmission').val('1');
         //setRequiredFieldsTab5();
@@ -307,52 +307,52 @@ function loading() {
 //Step Loading
 function step1Load() {
     $('#avtex_currentstep').val('1');
-    saveForm();
+    saveForm(false);
 }
 
 function step2Load() {
     $('#avtex_currentstep').val('2');
-    saveForm();
+    saveForm(false);
 }
 
 function step3Load() {
     $('#avtex_currentstep').val('3');
-    saveForm();
+    saveForm(false);
 }
 
 function step4Load() {
     $('#avtex_currentstep').val('4');
-    saveForm();
+    saveForm(false);
 }
 
 function step5Load() {
     $('#avtex_currentstep').val('5');
-    saveForm();
+    saveForm(false);
 }
 
 function step6Load() {
     $('#avtex_currentstep').val('6');
-    saveForm();
+    saveForm(false);
 }
 
 function step7Load() {
     $('#avtex_currentstep').val('7');
-    saveForm();
+    saveForm(false);
 }
 
 function step8Load() {
     $('#avtex_currentstep').val('8');
-    saveForm();
+    saveForm(false);
 }
 
 function step9Load() {
     $('#avtex_currentstep').val('9');
-    saveForm();
+    saveForm(false);
 }
 
 function step10Load() {
     $('#avtex_currentstep').val('10');
-    saveForm();
+    saveForm(false);
 }
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
@@ -448,8 +448,14 @@ function callParent(id, name) {
     $("#avtex_technicalpoc_entityname").attr("value", "contact");
 }
 
-function saveForm() {
+function saveForm(isSubmit) {
     //$('#InsertButton').click();
+
+    if(!isSubmit)
+    {
+        $("#avtex_submitforreview").prop("checked", false)
+        $("#avtex_submitforreview").change();
+    }
     $('#UpdateButton').click();
 }
 
@@ -1834,7 +1840,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
