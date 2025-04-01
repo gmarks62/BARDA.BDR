@@ -1608,7 +1608,7 @@ else {
 }
 
 function containCharacters(name){
-    var pattern = /[~"#%&\*:<>\?\/\\{|}!$^']/
+    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=]/
 if(name.match(pattern)) {
  return true;
 }
@@ -1624,7 +1624,7 @@ if (containCharacters(title)){
     if ($("#titleError").length > 0){
 $("#titleError").show();
     }
-    else{$("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ '</span>");
+    else{$("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ + = .'</span>");
 }
 }
 else{
