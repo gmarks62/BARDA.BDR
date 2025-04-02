@@ -62,7 +62,7 @@
       "actions": {
         "Initialize_variable:_Counter": {
           "runAfter": {
-            "Apply_to_each": [
+            "Initialize_variable:_Current_Hour": [
               "Succeeded"
             ]
           },
@@ -114,7 +114,7 @@
               {
                 "name": "Adjusted Date",
                 "type": "string",
-                "value": "@{addDays(triggerBody()['date'],-1)}"
+                "value": "@{addHours(triggerBody()['date'], variables('Current Hour'))}"
               }
             ]
           }
@@ -417,13 +417,10 @@
               "entityName": "calendars",
               "$filter": "name eq 'Standard Federal Holidays'"
             },
-            "authentication": {
-              "type": "Raw",
-              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-            }
+            "authentication": "@parameters('$authentication')"
           }
         },
-        "Apply_to_each:_Federal_Holiday_Schedule_found": {
+        "Apply_to_each:_Standard_Federal_Holidays_Schedule_found": {
           "foreach": "@outputs('Find_Standard_Federal_Holidays')?['body/value']",
           "actions": {
             "Set_variable:_Calendar_ID": {
@@ -434,7 +431,7 @@
               "type": "SetVariable",
               "inputs": {
                 "name": "Calendar ID",
-                "value": "@items('Apply_to_each:_Federal_Holiday_Schedule_found')?['calendarid']"
+                "value": "@items('Apply_to_each:_Standard_Federal_Holidays_Schedule_found')?['calendarid']"
               }
             }
           },
@@ -450,7 +447,7 @@
         },
         "Get_a_row_by_ID:_Calendar_ID": {
           "runAfter": {
-            "Apply_to_each:_Federal_Holiday_Schedule_found": [
+            "Apply_to_each:_Standard_Federal_Holidays_Schedule_found": [
               "Succeeded"
             ]
           },
@@ -469,10 +466,7 @@
               "recordId": "@variables('Calendar ID')",
               "$expand": "calendar_calendar_rules($select=description,effectiveintervalend,effectiveintervalstart,name)"
             },
-            "authentication": {
-              "type": "Raw",
-              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-            }
+            "authentication": "@parameters('$authentication')"
           }
         },
         "Parse_JSON": {
@@ -861,6 +855,26 @@
             "operationMetadataId": "e9ad85f7-5adf-4495-8c0f-6a6e5ae468f9"
           },
           "type": "Foreach"
+        },
+        "Initialize_variable:_Current_Hour": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f3f262b1-a89e-4b3a-bb7c-cfdd00e1ad09"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Current Hour",
+                "type": "integer",
+                "value": "@int(formatDateTime(utcNow(),'hh'))"
+              }
+            ]
+          }
         }
       }
     },
