@@ -16,59 +16,41 @@ $(document).ready(function () {
     $("#avtex_organization").change(onOrganizationChange);
     onOrganizationChange();
 
-    makeRequired("avtex_firstname");
-    makeRequired("avtex_lastname");
-    makeRequired("avtex_emailaddress");
+    $("#WebResource_NewSubmissionOptions").load(function () {
+        var webresource = document.getElementById("WebResource_NewSubmissionOptions").contentDocument;
+        resizeIframe(this);
+		var getHelpButton = webresource.getElementsByClassName('get-help')[0];
+        var findOrgButton = webresource.getElementsByClassName('find-organization')[0];
+        var createOrgButton = webresource.getElementsByClassName('create-organization')[0];
+        findOrgButton.onclick = function (e) {
+            e.preventDefault();
+            window.location.href = '../get-started-new/?source=' + document.location.pathname;
+            return false;
+        };
+		getHelpButton.onclick = function (e) {
+            e.preventDefault();
+			$('<a href="/resources" target="blank"></a>')[0].click(); 
+            return false;
+        };
+    });
+	
+	makeRequired("avtex_firstname");
+	makeRequired("avtex_lastname");
+	makeRequired("avtex_emailaddress");
     makeRequired("avtex_telephone1");
-    makeRequired("avtex_uscitizenship");
-    makeRequired("avtex_organization");
-
-    markRequiredField("avtex_firstname");
-    markRequiredField("avtex_lastname");
-    markRequiredField("avtex_emailaddress");
+	makeRequired("avtex_uscitizenship");
+	makeRequired("avtex_organization");
+	
+	markRequiredField("avtex_firstname");
+	markRequiredField("avtex_lastname");
+	markRequiredField("avtex_emailaddress");
     markRequiredField("avtex_telephone1");
-    markRequiredField("avtex_uscitizenship");
-    markRequiredField("avtex_organization");
-
-    contact_setFieldsOnChange();
-
-    var sType = "";
-    if(window.location.pathname.replaceAll("/", "") == "new-baa-proposal" || window.location.pathname.replaceAll("/", "") == "new-market-research-abstract")
-        sType = "BAA"
-    else if(window.location.pathname.replaceAll("/", "") == "new-abstract")
-        sType = "EZ-BAA";
-
-    const htmlContent = `
-<div class="row submission-options" style="margin-right: 0px; font-family: inherit;">
-  <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
-    <div class="box-part text-center">
-      <div class="title">
-        <h4 style="font-weight:bold">Add an Organization</h4>
-      </div>
-      <div class="text">
-        <span>If you are not associated to any organizations yet, you can click the Add an Organization button to add your Organization</span>
-      </div>
-      <a class="btn btn-info find-organization" onclick=\"window.open('../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\" href="#">Add Organization</a>
-      <br><br>
-    </div>
-  </div>
-  <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
-    <div class="box-part text-center">
-      <div class="title">
-        <h4 style="font-weight:bold">Help</h4>
-      </div>
-      <div class="text">
-        <span>Not sure how to find or create your organization? Here are instructions on all the details you need to get started</span>
-      </div>
-      <a class="btn btn-info get-help" href="/resources/">Get Help</a>
-    </div>
-  </div>
-</div>`;
-
-    let element = $("table[data-name='Step1_section_3']").parent();
-    element.empty();
-    element.html(htmlContent);
-
+	markRequiredField("avtex_uscitizenship");
+	markRequiredField("avtex_organization");
+	
+	contact_setFieldsOnChange();
+	
+	
 });
 
 function contact_setFieldsOnChange() {
@@ -295,20 +277,4 @@ function markNotRequiredField(fieldName) {
         .closest(".control")
         .prevAll("info")
         .removeClass("required");
-}
-
-function setOrganization(id, name) {
-    if (name != null){
-        $("#avtex_organization_name").attr("value", name);
-    }
-    if (id != null){
-        $('#avtex_organization_select').append($('<option>', {
-                value: id,
-                text: name
-            }));
-        $("#avtex_organization_select").val(id);
-        $("#avtex_organization").val(id);
-       
-    }
-    $("#avtex_organization_entityname").attr("value", "account");
 }
