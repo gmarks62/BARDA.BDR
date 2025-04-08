@@ -407,7 +407,7 @@ namespace Submission
                     // 787 - Create private documents
                     // 
                     var submissionName = string.IsNullOrEmpty(entity.GetAttributeValue<string>("av_name")) ? "" : entity.GetAttributeValue<string>("av_name");
-                    if (submissionTypeName != "BAA (White Paper)" && submissionTypeName != "BAA (Market Research Abstract)")//5944
+                    if (submissionTypeName != "BAA (White Paper)" && submissionTypeName != "BAA (Market Research Abstract)" && submissionTypeName.IndexOf("EZ BAA") == -1)//5944 && 10259 IndexOf
                     {
                         Entity newCostProposal = new Entity("avtex_costproposal");
                         newCostProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
@@ -423,12 +423,14 @@ namespace Submission
                         tracer.Trace("Created IGCE document");
                     }
                     //
-                    Entity newtechnicalProposal = new Entity("avtex_technicaldocument");
-                    newtechnicalProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
-                    newtechnicalProposal["avtex_name"] = string.Format("Technical Proposal - {0}", submissionName);
-                    service.Create(newtechnicalProposal);
-                    tracer.Trace("Created tech proposal");
-
+                    if (submissionTypeName.IndexOf("EZ BAA") == -1) // 10259
+                    {
+                        Entity newtechnicalProposal = new Entity("avtex_technicaldocument");
+                        newtechnicalProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
+                        newtechnicalProposal["avtex_name"] = string.Format("Technical Proposal - {0}", submissionName);
+                        service.Create(newtechnicalProposal);
+                        tracer.Trace("Created tech proposal");
+                    }
                     // 2235 - Make sure to create sequence ONLY if new submission is not cloned
                     // Call workflow
                     if (!entity.Contains("avtex_whitepaper") || entity["avtex_whitepaper"] == null)
