@@ -34,9 +34,21 @@ function filterContactTypes(formContext) {
     parentXrmPage.getControl("av_contactid").addPreSearch(function () { parentXrmPage.getControl("av_contactid").addCustomFilter(fetchXml); });
 }
 
+function restoreSaving(formContext){
+    canSave = true;
+    parentXrmPage.ui.clearFormNotification("badDomain");
+    parentXrmPage.ui.clearFormNotification("noChief");
+    parentXrmPage.ui.clearFormNotification("noSME");
+    parentXrmPage.ui.clearFormNotification("noTep");
+    parentXrmPage.ui.clearFormNotification("noCOfficer");
+    parentXrmPage.ui.clearFormNotification("noCChief");
+    parentXrmPage.ui.clearFormNotification("noBrancOrOfficer");
+    parentXrmPage.ui.clearFormNotification("dupAssignment");
+}
+
 function enforceUserSelection(formContext) {
     LoadFormContext(formContext);
-    debugger;
+    restoreSaving(formContext);
     // 4684
     var assignmentTypeArray = FetchRecordsWithFilter("av_assignmenttype", "filter=statecode eq 0", ["av_assignmenttypeid","av_name"]);
     // end 4684
@@ -51,7 +63,7 @@ function enforceUserSelection(formContext) {
 		
 		//7539
 		parentXrmPage.getControl("avtex_technicalscoresheetreviewduedate").setVisible(assignmentTypeName == "SME" || assignmentTypeName == "TEP Reviewer");
-	    //
+        //
         // External Reviewer needed
         parentXrmPage.getAttribute("av_contactid").setRequiredLevel("required");
         parentXrmPage.getControl("av_contactid").setVisible(true);
@@ -429,7 +441,7 @@ function enforceUserSelection(formContext) {
 
 function CheckIfCanSave(formContext) {
     LoadFormContext(formContext);
-    debugger;
+    parentXrmPage.ui.clearFormNotification("badDomain");
     var saveType = null;
     if (formContext.getEventArgs() != null) {
         saveType = formContext.getEventArgs().getSaveMode();
@@ -467,12 +479,43 @@ function CheckIfCanSave(formContext) {
             //
         }
         // END 2508 (Note: If any of the roles present in the submission record changes, the submission plugin should clear the corresponding assignment)
+        //  9484 - Validate email extension - Contacts saved in cache may bypass the filter
+        if (canSave) {
+            var selectedContactId = parentXrmPage.getAttribute("av_contactid").getValue()[0].id;
+            var selectedContactRecord = FetchRecord("contact", selectedContactId, ["emailaddress1"]);
+            var selectedDomain = selectedContactRecord["emailaddress1"].toLowerCase();
+            if (selectedDomain.indexOf(".gov") == -1 && selectedDomain.indexOf(".mil") == -1) {
+                canSave = false;
+                parentXrmPage.ui.setFormNotification("Contact email domain not allowed.", "WARNING", "badDomain");
+            } 
+        }
+
+        // END  9484
         if (!canSave) {
             // Prevent save if CANCEL selected
             if (saveType == 1 || saveType == 2 || saveType == 59 || saveType == 70) {
                 // Save - Save_Close - Save_New - AutoSave
                 formContext.getEventArgs().preventDefault();
             }
+        }
+    }
+}
+
+function checkIfAuthorized(formContext) {
+    LoadFormContext(formContext);
+    var saveType = null;
+    if (formContext.getEventArgs() != null) {
+        saveType = formContext.getEventArgs().getSaveMode();
+        if (parentXrmPage.getAttribute("avtex_isauthorizedfederalemployeebadgedcontract") != null){
+            var authorization = parentXrmPage.getAttribute("avtex_isauthorizedfederalemployeebadgedcontract").getValue();
+            if (!authorization){
+                if (saveType == 1 || saveType == 2 || saveType == 59 || saveType == 70) {
+                    // Save - Save_Close - Save_New - AutoSave
+                    formContext.getEventArgs().preventDefault();
+                    alert("Assignment cannot be saved until authorization is confirmed for external user.");
+                }
+            }
+
         }
     }
 }

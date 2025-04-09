@@ -198,7 +198,7 @@ async function ActualSave(){
                     //compose alert message
                     var compositeMessage = missingRequiredQuestion + " " + optionalFilterQuestion;
                     var alertStrings = { text: compositeMessage, title: "Error" };
-                    var alertOptions = { height: 120, width: 260 };
+                    var alertOptions = { height: 240, width: 260 };
                     parent.Xrm.Navigation.openAlertDialog(alertStrings, alertOptions).then(
                         function (success) {
                             console.log("Alert dialog closed");
@@ -233,7 +233,7 @@ function AddDisposition(isActive, name, response, iconInfo, dispositionId) {
         iconContent.title = iconInfo[1];
         newColumnIcon.appendChild(iconContent);
         nameContent.innerHTML = name;
-        nameContent.style = "width: 220px;font-weight: bold;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;";
+        nameContent.style = "width: 410px;font-weight: bold;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;";
         newColumnName.title = name;
         newColumnName.appendChild(nameContent);
         responseContent.id = dispositionId;
@@ -289,6 +289,7 @@ function AddQuestion(questionRecord, workflowStepResponse) {
             responseContent.type = "text";
             responseContent.value = questionRecord["av_text"];
             responseContent.setAttribute("data-fieldname", "av_text");
+            responseContent.setAttribute("style", "width:100px;"); //7527
             break;
         case "Datetime":
             responseContent = document.createElement("input");
@@ -359,7 +360,7 @@ function AddQuestion(questionRecord, workflowStepResponse) {
 
 
         nameContent.innerHTML = requiredPrefix + questionRecord["av_summary"];
-        nameContent.style = "padding-left:20px;width: 200px;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;";
+        nameContent.style = "padding-left:20px;width: 390px;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;";
         newColumnName.title = questionRecord["av_body"];
         newColumnName.appendChild(nameContent);
         responseContent.id = questionRecord["av_questionid"];
@@ -595,7 +596,7 @@ function UpdateRecordById(entityName, entityId, attributeName, attributeValue) {
                     //
                     var compositeMessage = responseError.error["message"];
                     var alertStrings = { text: compositeMessage, title: "Error" };
-                    var alertOptions = { height: 120, width: 260 };
+                    var alertOptions = { height: 240, width: 260 };
                     parent.Xrm.Navigation.openAlertDialog(alertStrings, alertOptions).then(
                         function (success) {
                             console.log("Error Alert dialog closed");

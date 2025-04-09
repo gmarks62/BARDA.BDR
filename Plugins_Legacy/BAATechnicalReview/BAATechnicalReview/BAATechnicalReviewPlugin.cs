@@ -58,10 +58,6 @@ namespace BAATechnicalReview
                                         throw new Exception("BAA Technical Review is currently locked, cannot change status.");
                                     }
                                 }
-                                else
-                                {
-                                    throw new Exception("BAA Technical Review is currently locked, cannot change review fields.");
-                                }
                                 break;
                             case "Final Recommendation Complete":
                                 throw new Exception("BAA Technical Review is finalized, cannot change review fields.");
@@ -74,8 +70,22 @@ namespace BAATechnicalReview
                         return;
                     }
                 }
-
-
+                // 9617 - Side product: Final BAA Tech Review was missing reviewer name
+                if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Create")
+                {
+                    if (entity.Contains("avtex_name") && !string.IsNullOrEmpty(entity.GetAttributeValue<string>("avtex_name")))
+                    {
+                        if (entity.GetAttributeValue<string>("avtex_name") == "Final Review")
+                        {
+                            var userRecord = service.Retrieve("systemuser", entity.GetAttributeValue<EntityReference>("ownerid").Id, new ColumnSet(new string[] { "fullname" }));
+                            if (userRecord != null)
+                            {
+                                entity["avtex_reviewername"] = userRecord.GetAttributeValue<string>("fullname");
+                            }
+                        }
+                    }
+                }
+                // end 9617
             }
             catch (Exception e)
             {

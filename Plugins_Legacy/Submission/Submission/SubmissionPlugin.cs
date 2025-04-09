@@ -81,10 +81,11 @@ namespace Submission
                             if (entity.Contains("avtex_areaofinterest") && possibleSubmissionTypes[0].GetAttributeValue<string>("av_name") != "EZ BAA (Full Proposal)")
                             {
                                 // 6372 & 6371 New backup roles added (2nd line)
+                                // 9453 Added avtex_ssabackup - Also deprecated branch for rettired submission types
                                 var associatedAOI = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName,
                                     entity.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id,
                                     new ColumnSet(new string[] { "avtex_contractbranchchief", "avtex_programbranchchief", "avtex_ssa", "avtex_programofficerid",
-                                    "avtex_programbranchchiefdesigneebackup", "avtex_programofficerbackup"
+                                    "avtex_programbranchchiefdesigneebackup", "avtex_programofficerbackup","avtex_ssabackup"
                                     }));
                                 //tracer.Trace("AOI found {0} - Listing Submission Type attributes ...", associatedAOI.Id);
                                 //// FOR DEBUGGING
@@ -109,17 +110,18 @@ namespace Submission
                                         context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid"));// 3366
                                         context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));// 6372
                                         context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 6371
+                                        context.SharedVariables.Add("InheritedSSABackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssabackup"));// 9453
                                         break;
-                                    case "BAA (Full Proposal)":
-                                    case "BAA (White Paper)":
-                                        context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
-                                        context.SharedVariables.Add("InheritedSSA", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa"));
-                                        context.SharedVariables.Add("InheritedSSEB", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
-                                        context.SharedVariables.Add("InheritedContractBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief"));
-                                        context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid")); // 4206
-                                        context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));// 6372
-                                        context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 6371
-                                        break;
+                                    //case "BAA (Full Proposal)":
+                                    //case "BAA (White Paper)":
+                                    //    context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
+                                    //    context.SharedVariables.Add("InheritedSSA", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssa"));
+                                    //    context.SharedVariables.Add("InheritedSSEB", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
+                                    //    context.SharedVariables.Add("InheritedContractBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_contractbranchchief"));
+                                    //    context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid")); // 4206
+                                    //    context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));// 6372
+                                    //    context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 6371
+                                    //    break;
                                     case "BAA (Market Research Abstract)":
                                     case "BAA (Proposal)":
                                         context.SharedVariables.Add("InheritedProgramBranchChief", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchief"));
@@ -129,6 +131,7 @@ namespace Submission
                                         context.SharedVariables.Add("InheritedProgramOfficer", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerid")); // 4206
                                         context.SharedVariables.Add("InheritedProgramBranchChiefBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programbranchchiefdesigneebackup"));//7477
                                         context.SharedVariables.Add("InheritedProgramOfficerBackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_programofficerbackup")); // 7432
+                                        context.SharedVariables.Add("InheritedSSABackup", associatedAOI.GetAttributeValue<EntityReference>("avtex_ssabackup"));// 9453
                                         break;
                                 }
                                 tracer.Trace("AOI Available");
@@ -275,20 +278,26 @@ namespace Submission
                         {
                             filterAbstractTechnicalReviews.AddCondition("statecode", ConditionOperator.Equal, 0);
                         filterAbstractTechnicalReviews.AddCondition("avtex_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id);
-                        List<Entity> relateAbstractTechReviews = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAbstractTechnicalReviews, new ColumnSet(new string[] { "avtex_name", "ownerid" }), service);
-                        foreach (var singleAbstractTechReview in relateAbstractTechReviews)
-                        {
-                            Entity newFullProposalTechnicalReview = new Entity("avtex_fullproposaltechnicalreview");
-                            newFullProposalTechnicalReview.Attributes.Add("avtex_submissionid", new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId });
-                            newFullProposalTechnicalReview.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("ownerid").Id });
-                            newFullProposalTechnicalReview.Attributes.Add("avtex_name", string.Format("Full Proposal Review - {0}", entity.GetAttributeValue<string>("av_name")));
-                            var newFullProposalTechReviewId = service.Create(newFullProposalTechnicalReview);
-                        }
+                        List<Entity> relateAbstractTechReviews = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAbstractTechnicalReviews, new ColumnSet(new string[] { "avtex_name", "ownerid", "avtex_externalreviewerreadonlyid" }), service);
+                            foreach (var singleAbstractTechReview in relateAbstractTechReviews)
+                            {
+                                Entity newFullProposalTechnicalReview = new Entity("avtex_fullproposaltechnicalreview");
+                                newFullProposalTechnicalReview.Attributes.Add("avtex_submissionid", new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId });
+                                newFullProposalTechnicalReview.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("ownerid").Id });
+                                newFullProposalTechnicalReview.Attributes.Add("avtex_name", string.Format("Full Proposal Review - {0}", entity.GetAttributeValue<string>("av_name")));
+                                //9458
+                                if (singleAbstractTechReview.Contains("avtex_externalreviewerreadonlyid") && singleAbstractTechReview["avtex_externalreviewerreadonlyid"] != null)
+                                {
+                                    newFullProposalTechnicalReview["avtex_contactreadonlyid"] = new EntityReference() { LogicalName = "contact", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("avtex_externalreviewerreadonlyid").Id };
+                                }
+                                var newFullProposalTechReviewId = service.Create(newFullProposalTechnicalReview);
+                            }
                         // Loop thru users with access to Submission (all reviewers in av_workflowstepassignment)
                         FilterExpression filterAbstractReviewers = new FilterExpression();
                        
                             filterAbstractReviewers.AddCondition("av_submissionid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("avtex_whitepaper").Id);
                             filterAbstractReviewers.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            filterAbstractReviewers.AddCondition("av_assignedtouserid", ConditionOperator.NotNull); // 9458
                             List<Entity> abstractReviewerList = FetchMultipleRecords("av_workflowstepassignment", filterAbstractReviewers, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
                             foreach(var singleAbstractReviewer in abstractReviewerList)
                             {
@@ -385,12 +394,20 @@ namespace Submission
                             CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedProgramOfficerBackup"], tracer, service, "Program Officer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
                         }
                         // end 6371
+                        // 9453
+                        if (context.SharedVariables.ContainsKey("InheritedSSABackup"))
+                        {
+                            tracer.Trace("Creating SSA Backup on CREATE");
+                            CreateCOI((EntityReference)context.SharedVariables["InheritedSSABackup"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedSSABackup"], tracer, service, "SSA", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        // end 9453
 
                     }
                     // 787 - Create private documents
                     // 
                     var submissionName = string.IsNullOrEmpty(entity.GetAttributeValue<string>("av_name")) ? "" : entity.GetAttributeValue<string>("av_name");
-                    if (submissionTypeName != "BAA (White Paper)" && submissionTypeName != "BAA (Market Research Abstract)")//5944
+                    if (submissionTypeName != "BAA (White Paper)" && submissionTypeName != "BAA (Market Research Abstract)" && submissionTypeName.IndexOf("EZ BAA") == -1)//5944 && 10259 IndexOf
                     {
                         Entity newCostProposal = new Entity("avtex_costproposal");
                         newCostProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
@@ -406,12 +423,14 @@ namespace Submission
                         tracer.Trace("Created IGCE document");
                     }
                     //
-                    Entity newtechnicalProposal = new Entity("avtex_technicaldocument");
-                    newtechnicalProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
-                    newtechnicalProposal["avtex_name"] = string.Format("Technical Proposal - {0}", submissionName);
-                    service.Create(newtechnicalProposal);
-                    tracer.Trace("Created tech proposal");
-
+                    if (submissionTypeName.IndexOf("EZ BAA") == -1) // 10259
+                    {
+                        Entity newtechnicalProposal = new Entity("avtex_technicaldocument");
+                        newtechnicalProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
+                        newtechnicalProposal["avtex_name"] = string.Format("Technical Proposal - {0}", submissionName);
+                        service.Create(newtechnicalProposal);
+                        tracer.Trace("Created tech proposal");
+                    }
                     // 2235 - Make sure to create sequence ONLY if new submission is not cloned
                     // Call workflow
                     if (!entity.Contains("avtex_whitepaper") || entity["avtex_whitepaper"] == null)
@@ -834,6 +853,7 @@ namespace Submission
                         var userName = service.Retrieve("systemuser", userEntityReference.Id, new ColumnSet(new string[] { "fullname" })).GetAttributeValue<string>("fullname");
                         var assignmentDescription = string.Format("Submission '{1}' assigned to {0} on {2}", userName, submissionName, DateTime.Now.ToLongDateString());
                         newAssignment["av_name"] = assignmentDescription;
+                        newAssignment["avtex_reviewername"] = userName;//8970
                         service.Create(newAssignment);
                     }
                 }
