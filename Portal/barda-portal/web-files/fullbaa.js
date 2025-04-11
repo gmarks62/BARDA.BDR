@@ -1840,7 +1840,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
+    if($("#avtex_name").val() != $("#previousProjectTitle").val())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
