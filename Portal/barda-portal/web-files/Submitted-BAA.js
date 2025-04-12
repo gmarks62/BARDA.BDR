@@ -51,8 +51,21 @@ $(document).ready(function () {
         hideshowsteps(1);
     }
     //$('fieldset:visible legend').hide();
-    $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
-    $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
+    
+    setTimeout(() => {
+        $("#avtex_keypersonnel").closest('.control').remove();
+        $("#avtex_potentialcoi").closest('.control').remove();
+        $("#avtex_keyorganizations").closest('.control').remove();    
+    }, 1000);
+	
+	if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
+        $("#avtex_accelerators").parents('td').show();
+    }
+    else {
+        $("#avtex_accelerators").parents('td').hide();    
+    }
+    
+
 });
 // Control of all chevrons
 /*
