@@ -9,6 +9,15 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_119c2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -53,303 +62,492 @@
         }
       },
       "triggers": {
-        "When_a_row_is_added_-_TeamMembershipAssociation": {
-          "metadata": {
-            "operationMetadataId": "b8e04f3c-f42b-449b-9308-a1b393fa7f81"
-          },
-          "type": "OpenApiConnectionWebhook",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "SubscribeWebhookTrigger",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "subscriptionRequest/message": 1,
-              "subscriptionRequest/entityname": "avtex_teammemberassociation",
-              "subscriptionRequest/scope": 4
-            },
-            "authentication": "@parameters('$authentication')"
-          },
-          "conditions": [
-            {
-              "expression": "@not(equals(indexOf(triggerOutputs()?['body/subject'],'Contracting Group'),-1))"
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "schedule": {
+              "hours": [
+                "23"
+              ],
+              "minutes": [
+                45
+              ]
             }
-          ]
+          },
+          "metadata": {
+            "operationMetadataId": "ddde1026-413e-4ba4-bfe1-7c527038ffbe"
+          },
+          "type": "Recurrence"
         }
       },
       "actions": {
-        "List_rows:_Submission": {
+        "List_rows_-_Team_Member_Associations": {
           "runAfter": {},
           "metadata": {
-            "operationMetadataId": "ed43146e-18e1-4501-a95f-93fbcf788cef"
+            "operationMetadataId": "1200857c-5d79-49b6-8e15-6cd1816e771d"
           },
           "type": "OpenApiConnection",
           "inputs": {
             "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
+              "connectionName": "shared_commondataserviceforapps",
               "operationId": "ListRecords",
               "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
             },
             "parameters": {
-              "entityName": "av_submissions",
-              "$select": "av_submissionid",
-              "$filter": "statecode eq 0"
+              "entityName": "avtex_teammemberassociations",
+              "$select": "activityid",
+              "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">\n  <entity name=\"avtex_teammemberassociation\">\n    <attribute name=\"activityid\" />\n    <filter type=\"and\">\n      <condition attribute=\"createdon\" operator=\"last-x-hours\" value=\"24\" />\n    </filter>\n    <link-entity name=\"team\" from=\"teamid\" to=\"avtex_teamid\" link-type=\"inner\" alias=\"af\">\n      <filter type=\"and\">\n        <condition attribute=\"name\" operator=\"eq\" value=\"Contracting Group\" />\n      </filter>\n    </link-entity>\n  </entity>\n</fetch>"
             },
             "authentication": "@parameters('$authentication')"
           }
         },
-        "Apply_to_each": {
-          "foreach": "@outputs('List_rows:_Submission')?['body/value']",
+        "Condition": {
           "actions": {
-            "HTTP": {
+            "Terminate": {
               "runAfter": {},
               "metadata": {
-                "operationMetadataId": "3b647336-ee45-4178-9eaf-f71175d60460"
+                "operationMetadataId": "8f973df4-488c-4a33-8f5d-47f7aae68c71"
               },
-              "type": "Http",
+              "type": "Terminate",
               "inputs": {
-                "method": "POST",
-                "uri": "@parameters('Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)')",
-                "body": {
-                  "Submission ID": "@{items('Apply_to_each')?['av_submissionid']}"
-                }
-              }
-            },
-            "Delay": {
-              "runAfter": {
-                "HTTP": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
-              },
-              "type": "Wait",
-              "inputs": {
-                "interval": {
-                  "count": 15,
-                  "unit": "Second"
-                }
+                "runStatus": "Cancelled"
               }
             }
           },
           "runAfter": {
-            "List_rows:_Submission": [
+            "List_rows_-_Team_Member_Associations": [
               "Succeeded"
             ]
           },
-          "metadata": {
-            "operationMetadataId": "b8dcb52b-7ec5-4efa-bff1-18e365522a05"
+          "expression": {
+            "equals": [
+              "@length(outputs('List_rows_-_Team_Member_Associations')?['body/value'])",
+              0
+            ]
           },
-          "type": "Foreach"
+          "metadata": {
+            "operationMetadataId": "f0be54a7-ef8b-45ff-8dc9-686d39d87c08"
+          },
+          "type": "If"
         },
-        "List_rows:_Cost_Proposal": {
+        "Initialize_variable_-_Error_Message": {
           "runAfter": {
-            "Apply_to_each": [
+            "Condition": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "923d6642-9df9-4684-9c8f-9fa34083b265"
+            "operationMetadataId": "eef415ae-e17b-4979-9947-3026700332bf"
           },
-          "type": "OpenApiConnection",
+          "type": "InitializeVariable",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_costproposals",
-              "$select": "avtex_costproposalid",
-              "$filter": "statecode eq 0"
-            },
-            "authentication": "@parameters('$authentication')"
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
           }
         },
-        "Apply_to_each_2": {
-          "foreach": "@outputs('List_rows:_Cost_Proposal')?['body/value']",
+        "Scope:_Try": {
           "actions": {
-            "HTTP_2": {
+            "List_rows:_Submission": {
               "runAfter": {},
               "metadata": {
-                "operationMetadataId": "52a33dc8-adfe-4425-9bed-f4320ef6e10e"
+                "operationMetadataId": "ed43146e-18e1-4501-a95f-93fbcf788cef"
               },
-              "type": "Http",
+              "type": "OpenApiConnection",
               "inputs": {
-                "method": "POST",
-                "uri": "@parameters('Cost Proposal: SharePoint Permission Adjustment URL (avtex_CostProposalSharePointPermissionAdjustmentURL)')",
-                "body": {
-                  "Cost Proposal ID": "@{items('Apply_to_each_2')?['avtex_costproposalid']}"
-                }
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "$select": "av_submissionid",
+                  "$filter": "statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
               }
             },
-            "Delay_2": {
+            "Apply_to_each": {
+              "foreach": "@outputs('List_rows:_Submission')?['body/value']",
+              "actions": {
+                "HTTP": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "3b647336-ee45-4178-9eaf-f71175d60460"
+                  },
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)')",
+                    "body": {
+                      "Submission ID": "@{items('Apply_to_each')?['av_submissionid']}"
+                    }
+                  }
+                },
+                "Delay": {
+                  "runAfter": {
+                    "HTTP": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
+                  },
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  }
+                }
+              },
               "runAfter": {
-                "HTTP_2": [
+                "List_rows:_Submission": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "5648b07f-ead9-4968-a83b-6aca6daff811"
+                "operationMetadataId": "b8dcb52b-7ec5-4efa-bff1-18e365522a05"
               },
-              "type": "Wait",
-              "inputs": {
-                "interval": {
-                  "count": 15,
-                  "unit": "Second"
-                }
-              }
-            }
-          },
-          "runAfter": {
-            "List_rows:_Cost_Proposal": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "371ab01c-8187-46ad-83b5-97dce1c89b36"
-          },
-          "type": "Foreach"
-        },
-        "List_rows:_Technical_Proposal": {
-          "runAfter": {
-            "Apply_to_each_2": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "975b9f48-5409-4d24-9f5c-05a3b3e7d356"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+              "type": "Foreach"
             },
-            "parameters": {
-              "entityName": "avtex_technicaldocuments",
-              "$select": "avtex_technicaldocumentid",
-              "$filter": "statecode eq 0"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Apply_to_each_3": {
-          "foreach": "@outputs('List_rows:_Technical_Proposal')?['body/value']",
-          "actions": {
-            "HTTP_3": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "c91b19d0-9f63-41a1-a1dc-d5e0a6759240"
-              },
-              "type": "Http",
-              "inputs": {
-                "method": "POST",
-                "uri": "@parameters('Technical Proposal: SharePoint Permission Adjustment URL (avtex_TechnicalProposalSharePointPermissionAdjustmentURL)')",
-                "body": {
-                  "Technical Proposal ID": "@{items('Apply_to_each_3')?['avtex_technicaldocumentid']}"
-                }
-              }
-            },
-            "Delay_3": {
+            "List_rows:_Cost_Proposal": {
               "runAfter": {
-                "HTTP_3": [
+                "Apply_to_each": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
+                "operationMetadataId": "923d6642-9df9-4684-9c8f-9fa34083b265"
               },
-              "type": "Wait",
+              "type": "OpenApiConnection",
               "inputs": {
-                "interval": {
-                  "count": 15,
-                  "unit": "Second"
-                }
-              }
-            }
-          },
-          "runAfter": {
-            "List_rows:_Technical_Proposal": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "b8ea406c-0137-4b9a-9008-e24d751f8a27"
-          },
-          "type": "Foreach"
-        },
-        "List_rows:_IGCE_Document": {
-          "runAfter": {
-            "Apply_to_each_3": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "d0e9f77a-3c80-489f-96b7-766387cd7997"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_igcedocuments",
-              "$select": "avtex_igcedocumentid",
-              "$filter": "statecode eq 0"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Apply_to_each_4": {
-          "foreach": "@outputs('List_rows:_IGCE_Document')?['body/value']",
-          "actions": {
-            "HTTP_4": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "ec9a0e1d-45b7-47ce-b0b2-f5115eb6f75f"
-              },
-              "type": "Http",
-              "inputs": {
-                "method": "POST",
-                "uri": "@parameters('IGCE Document: Adjust SharePoint Access (URL) (avtex_IGCEDocumentAdjustSharePointAccessURL)')",
-                "body": {
-                  "IGCE Document ID": "@{items('Apply_to_each_4')?['avtex_igcedocumentid']}"
-                }
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_costproposals",
+                  "$select": "avtex_costproposalid",
+                  "$filter": "statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
               }
             },
-            "Delay_4": {
+            "Apply_to_each_2": {
+              "foreach": "@outputs('List_rows:_Cost_Proposal')?['body/value']",
+              "actions": {
+                "HTTP_2": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "52a33dc8-adfe-4425-9bed-f4320ef6e10e"
+                  },
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('Cost Proposal: SharePoint Permission Adjustment URL (avtex_CostProposalSharePointPermissionAdjustmentURL)')",
+                    "body": {
+                      "Cost Proposal ID": "@{items('Apply_to_each_2')?['avtex_costproposalid']}"
+                    }
+                  }
+                },
+                "Delay_2": {
+                  "runAfter": {
+                    "HTTP_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5648b07f-ead9-4968-a83b-6aca6daff811"
+                  },
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  }
+                }
+              },
               "runAfter": {
-                "HTTP_4": [
+                "List_rows:_Cost_Proposal": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "f8187b69-7fff-42d1-b511-4b4ec8034e98"
+                "operationMetadataId": "371ab01c-8187-46ad-83b5-97dce1c89b36"
               },
-              "type": "Wait",
+              "type": "Foreach"
+            },
+            "List_rows:_Technical_Proposal": {
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "975b9f48-5409-4d24-9f5c-05a3b3e7d356"
+              },
+              "type": "OpenApiConnection",
               "inputs": {
-                "interval": {
-                  "count": 15,
-                  "unit": "Second"
-                }
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_technicaldocuments",
+                  "$select": "avtex_technicaldocumentid",
+                  "$filter": "statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
               }
+            },
+            "Apply_to_each_3": {
+              "foreach": "@outputs('List_rows:_Technical_Proposal')?['body/value']",
+              "actions": {
+                "HTTP_3": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c91b19d0-9f63-41a1-a1dc-d5e0a6759240"
+                  },
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('Technical Proposal: SharePoint Permission Adjustment URL (avtex_TechnicalProposalSharePointPermissionAdjustmentURL)')",
+                    "body": {
+                      "Technical Proposal ID": "@{items('Apply_to_each_3')?['avtex_technicaldocumentid']}"
+                    }
+                  }
+                },
+                "Delay_3": {
+                  "runAfter": {
+                    "HTTP_3": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
+                  },
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Technical_Proposal": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b8ea406c-0137-4b9a-9008-e24d751f8a27"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_IGCE_Document": {
+              "runAfter": {
+                "Apply_to_each_3": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d0e9f77a-3c80-489f-96b7-766387cd7997"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_igcedocuments",
+                  "$select": "avtex_igcedocumentid",
+                  "$filter": "statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_4": {
+              "foreach": "@outputs('List_rows:_IGCE_Document')?['body/value']",
+              "actions": {
+                "HTTP_4": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "ec9a0e1d-45b7-47ce-b0b2-f5115eb6f75f"
+                  },
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('IGCE Document: Adjust SharePoint Access (URL) (avtex_IGCEDocumentAdjustSharePointAccessURL)')",
+                    "body": {
+                      "IGCE Document ID": "@{items('Apply_to_each_4')?['avtex_igcedocumentid']}"
+                    }
+                  }
+                },
+                "Delay_4": {
+                  "runAfter": {
+                    "HTTP_4": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "f8187b69-7fff-42d1-b511-4b4ec8034e98"
+                  },
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_IGCE_Document": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "bb261564-b9ef-452e-b827-e881d33ec549"
+              },
+              "type": "Foreach"
             }
           },
           "runAfter": {
-            "List_rows:_IGCE_Document": [
+            "Initialize_variable_-_Error_Message": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "bb261564-b9ef-452e-b827-e881d33ec549"
+            "operationMetadataId": "ff7856fe-cb69-402a-9442-050f12abf172"
           },
-          "type": "Foreach"
+          "type": "Scope"
+        },
+        "Scope:_Catch": {
+          "actions": {
+            "Compose:_Get_Execution_Info": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "8528c214-1cff-46b6-80d3-c4e42efb7ef2"
+              },
+              "type": "Compose",
+              "inputs": "@workflow()"
+            },
+            "Filter_array": {
+              "runAfter": {
+                "Compose:_Get_Execution_Info": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b7ca4940-d6ad-4f37-b41f-a6a09fa5e980"
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@result('Scope:_Try')",
+                "where": "@or(equals(item()?['status'], 'Failed'), equals(item()?['status'], 'TimedOut'))"
+              }
+            },
+            "Apply_to_each_5:_Concatenate_Errors": {
+              "foreach": "@body('Filter_array')",
+              "actions": {
+                "Append_to_string_variable": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "cbad896c-cee7-4037-a3cf-20c73c2f2950"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Error Message",
+                    "value": "@concat(items('Apply_to_each_5:_Concatenate_Errors')?['error']?['message'], ' * ', items('Apply_to_each_5:_Concatenate_Errors')?['outputs']?['body']?['error']?['message'])"
+                  }
+                }
+              },
+              "runAfter": {
+                "Filter_array": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8faba985-69e0-4b75-b732-42dbf09d3fbe"
+              },
+              "type": "Foreach"
+            },
+            "List_rows:_Event_Log_Type": {
+              "runAfter": {
+                "Apply_to_each_5:_Concatenate_Errors": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "040f4769-c043-4f64-aa1f-b570b134732e"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$select": "avtex_eventlogtypeid",
+                  "$filter": "avtex_name eq 'Flow Failure'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Add_a_new_row": {
+              "runAfter": {
+                "List_rows:_Event_Log_Type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b2725fa-deb7-49d6-910c-f08d79b2449f"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogs",
+                  "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogs(@{outputs('List_rows:_Event_Log_Type')?['body/value'][0]['avtex_eventlogtypeid']})",
+                  "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href=\"https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}\">Click Here</a></p>",
+                  "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Scope:_Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b966251c-0eb9-435e-8ece-b39656e4b81d"
+          },
+          "type": "Scope"
         }
       },
       "outputs": {}
