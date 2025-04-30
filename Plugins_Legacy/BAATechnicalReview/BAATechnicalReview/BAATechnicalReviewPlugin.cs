@@ -35,7 +35,7 @@ namespace BAATechnicalReview
                 {
                     preimage = (from x in context.PreEntityImages
                                 select x.Value).FirstOrDefault();
-
+                 
                     if (preimage.Contains("avtex_reviewstatus"))
                     {
                         string currentStatus = "";
@@ -60,6 +60,13 @@ namespace BAATechnicalReview
                                 }
                                 break;
                             case "Final Recommendation Complete":
+                                // 10382 - We need to allow one change after Finalized--> Removing access to external reviewers
+                                if (entity.Contains("avtex_isvisibletoexternalreviewer") && !entity.GetAttributeValue<bool>("avtex_isvisibletoexternalreviewer"))
+                                {
+                                    // just bail
+                                    return;
+                                }
+                                // end 10382
                                 throw new Exception("BAA Technical Review is finalized, cannot change review fields.");
                                 break;
                         }
