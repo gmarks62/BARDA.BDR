@@ -23,19 +23,20 @@
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "BDR Queue GUID (avtex_BDRQueueGUID)": {
+        "BDR: Environment URL - Dynamics (avtex_EnvironmentURL)": {
+          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_EnvironmentURL",
+            "description": "The Dynamics Environment URL for BARDA Digital Resources"
+          }
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
           "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
           "type": "String",
           "metadata": {
             "schemaName": "avtex_BDRQueueGUID",
             "description": "The GUID for the BARDA Digital Resource Queue"
-          }
-        },
-        "Environment URL (avtex_EnvironmentURL)": {
-          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_EnvironmentURL"
           }
         }
       },
@@ -92,167 +93,292 @@
             "variables": [
               {
                 "name": "TWSubmission URL",
-                "type": "string",
-                "value": "@{parameters('Environment URL (avtex_EnvironmentURL)')}/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_smeassignment&id=@{triggerOutputs()?['body/avtex_smeassignmentid']}"
+                "type": "string"
               }
             ]
           }
         },
-        "Get_a_row_by_ID_-_TechWatch_Submission": {
+        "Initialize_variable_-_Notification_Payload": {
           "runAfter": {
             "Initialize_variable:_TWSubmission_URL": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "5a4228b2-73a3-4d5c-b67d-fcb78aad5ef1"
+            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
           },
-          "type": "OpenApiConnection",
+          "type": "InitializeVariable",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_2",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_techwatchsubmissions",
-              "recordId": "@triggerOutputs()?['body/_avtex_techwatchsubmissionid_value']"
-            },
-            "authentication": "@parameters('$authentication')"
+            "variables": [
+              {
+                "name": "Notification Payload",
+                "type": "string"
+              }
+            ]
           }
         },
-        "Add_a_new_email_row": {
-          "runAfter": {
-            "Get_a_row_by_ID:_Organization": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "5e3612d3-e34b-4e6c-b3bc-346dd81ee418"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_2",
-              "operationId": "CreateRecord",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+        "Try": {
+          "actions": {
+            "Set_variable_-_Notification_Payload": {
+              "runAfter": {
+                "Perform_a_bound_action_-_Send_Email": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Notification Payload",
+                "value": "{\"[[New Assigned User]]\":\"@{outputs('Get_a_row_by_ID:_New_Assigned_User')?['body/fullname']}\",\n\"[[Modified By User]]\":\"@{outputs('Get_a_row_by_ID:_Modified_By_User')?['body/fullname']}\",\n\"[[Techwatch Request ID]]\":\"@{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']}\",\n\"[[Organization Name]]\":\"@{outputs('Get_a_row_by_ID:_Organization')?['body/name']}\",\n\"[[TWSubmission URL]]\":\"@{variables('TWSubmission URL')}\",\n\"[[Reassignment Notes]]\":\"@{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_notestobardasme']}\"}"
+              }
             },
-            "parameters": {
-              "entityName": "emails",
-              "item/activitypointer_activity_parties": [
-                {
-                  "participationtypemask": 2,
-                  "partyid@odata.bind": "/systemusers/@{triggerOutputs()?['body/_ownerid_value']}"
+            "Run_a_Child_Flow_-_Send_SME_Reassignment_Email": {
+              "runAfter": {
+                "Set_variable_-_Notification_Payload": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
                 },
-                {
-                  "participationtypemask": 1,
-                  "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
-                },
-                {
-                  "participationtypemask": 3,
-                  "partyid@odata.bind": "/systemusers/@{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/_avtex_techwatchassignmentadminid_value']}"
+                "body": {
+                  "text_1": "@variables('Notification Payload')",
+                  "text_2": "/systemusers/@{triggerOutputs()?['body/_ownerid_value']}",
+                  "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                  "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                  "text_12": "/avtex_techwatchsubmissions/@{triggerOutputs()?['body/_avtex_techwatchsubmissionid_value']}",
+                  "text_14": "/systemusers/@{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/_avtex_techwatchassignmentadminid_value']}"
                 }
-              ],
-              "item/description": "\n<html>\n\n<head></head>\n\n<body>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">@{variables('Image Source')}<br\n                style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">Hello @{outputs('Get_a_row_by_ID:_New_Assigned_User')?['body/fullname']},</span><br style=\"box-sizing: border-box;\"></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">This is an automated reminder from the BARDA Digital Resources system.  @{outputs('Get_a_row_by_ID:_Modified_By_User')?['body/fullname']} has reassigned TechWatch Request @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']} from @{outputs('Get_a_row_by_ID:_Organization')?['body/name']} to you for review. The request meets BARDA's requirements for review. Please review the materials provided and determine if a TechWatch Meeting should be scheduled.</span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">\n        <ul>\n        <li style=\"box-sizing: border-box; color: rgb(0, 0, 0); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\"><a href=\"@{variables('TWSubmission URL')}\">@{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']}</a></li>\n        <li style=\"box-sizing: border-box; color: rgb(0, 0, 0); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">Please reference the BARDA TechWatch Request ID @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']} when discussing your BARDA TechWatch Request.</li>\n        </ul>\n        </span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">Reassignment Notes: @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_notestobardasme']}</span></p>\n    <div\n        style=\"font-family: 'Segoe UI VSS (Regular)', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Helvetica, Ubuntu, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; font-size: 14px; box-sizing: border-box;\">\n        <span style=\"box-sizing: border-box;\">\n            <font face=\"Verdana, sans-serif\" style=\"box-sizing: border-box;\"><br style=\"box-sizing: border-box;\"></font>\n        </span></div>\n   \n    <p\n        style=\"background-color: rgb(255, 255, 255); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box;\">Thank you,</span></p>\n    <p\n        style=\"background-color: rgb(255, 255, 255); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box;\">BAR</span><span style=\"box-sizing: border-box;\">DA Digital Resources\n            Team</span><br style=\"box-sizing: border-box;\"></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span\n            style=\"box-sizing: border-box; color: rgb(0, 0, 0); font-family: 'Segoe UI VSS (Regular)', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Helvetica, Ubuntu, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; font-size: 14px;\">\n            <font face=\"Verdana, sans-serif\" style=\"box-sizing: border-box;\"></font>\n        </span></p>\n    <p style=\"box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\"><span\n            style=\"box-sizing: border-box; font-size: 12pt;\">For assistance with Dynamics, please contact&nbsp;<a\n                href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer; font-size: 12pt;\"\n                target=\"_blank\">BDR Admin Inbox (OS/ASPR)</a></span></p>\n</body>\n\n</html>",
-              "item/regardingobjectid_avtex_smeassignment_email@odata.bind": "/avtex_smeassignments/@{triggerOutputs()?['body/avtex_smeassignmentid']}",
-              "item/subject": "BDR TechWatch Request @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']} from @{outputs('Get_a_row_by_ID:_Organization')?['body/name']} Reassigned for Review"
+              }
             },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Perform_a_bound_action_-_Send_Email": {
+            "Perform_a_bound_action_-_Send_Email": {
+              "runAfter": {
+                "Add_a_new_email_row": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4b2f5c62-b62c-4cdf-889e-f797d0932369"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "PerformBoundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "emails",
+                  "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                  "recordId": "@outputs('Add_a_new_email_row')?['body/activityid']",
+                  "item/IssueSend": true
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Add_a_new_email_row": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "5e3612d3-e34b-4e6c-b3bc-346dd81ee418"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "emails",
+                  "item/activitypointer_activity_parties": [
+                    {
+                      "participationtypemask": 2,
+                      "partyid@odata.bind": "/systemusers/@{triggerOutputs()?['body/_ownerid_value']}"
+                    },
+                    {
+                      "participationtypemask": 1,
+                      "partyid@odata.bind": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}"
+                    },
+                    {
+                      "participationtypemask": 3,
+                      "partyid@odata.bind": "/systemusers/@{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/_avtex_techwatchassignmentadminid_value']}"
+                    }
+                  ],
+                  "item/description": "\n<html>\n\n<head></head>\n\n<body>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">@{variables('Image Source')}<br\n                style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">Hello @{outputs('Get_a_row_by_ID:_New_Assigned_User')?['body/fullname']},</span><br style=\"box-sizing: border-box;\"></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">This is an automated reminder from the BARDA Digital Resources system.  @{outputs('Get_a_row_by_ID:_Modified_By_User')?['body/fullname']} has reassigned TechWatch Request @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']} from @{outputs('Get_a_row_by_ID:_Organization')?['body/name']} to you for review. The request meets BARDA's requirements for review. Please review the materials provided and determine if a TechWatch Meeting should be scheduled.</span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">\n        <ul>\n        <li style=\"box-sizing: border-box; color: rgb(0, 0, 0); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\"><a href=\"@{variables('TWSubmission URL')}\">@{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']}</a></li>\n        <li style=\"box-sizing: border-box; color: rgb(0, 0, 0); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">Please reference the BARDA TechWatch Request ID @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']} when discussing your BARDA TechWatch Request.</li>\n        </ul>\n        </span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">Reassignment Notes: @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_notestobardasme']}</span></p>\n    <div\n        style=\"font-family: 'Segoe UI VSS (Regular)', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Helvetica, Ubuntu, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; font-size: 14px; box-sizing: border-box;\">\n        <span style=\"box-sizing: border-box;\">\n            <font face=\"Verdana, sans-serif\" style=\"box-sizing: border-box;\"><br style=\"box-sizing: border-box;\"></font>\n        </span></div>\n   \n    <p\n        style=\"background-color: rgb(255, 255, 255); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box;\">Thank you,</span></p>\n    <p\n        style=\"background-color: rgb(255, 255, 255); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span style=\"box-sizing: border-box;\">BAR</span><span style=\"box-sizing: border-box;\">DA Digital Resources\n            Team</span><br style=\"box-sizing: border-box;\"></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\">\n        <span\n            style=\"box-sizing: border-box; color: rgb(0, 0, 0); font-family: 'Segoe UI VSS (Regular)', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Helvetica, Ubuntu, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; font-size: 14px;\">\n            <font face=\"Verdana, sans-serif\" style=\"box-sizing: border-box;\"></font>\n        </span></p>\n    <p style=\"box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 12pt;\"><span\n            style=\"box-sizing: border-box; font-size: 12pt;\">For assistance with Dynamics, please contact&nbsp;<a\n                href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer; font-size: 12pt;\"\n                target=\"_blank\">BDR Admin Inbox (OS/ASPR)</a></span></p>\n</body>\n\n</html>",
+                  "item/regardingobjectid_avtex_smeassignment_email@odata.bind": "/avtex_smeassignments/@{triggerOutputs()?['body/avtex_smeassignmentid']}",
+                  "item/subject": "BDR TechWatch Request @{outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/avtex_techwatchrequestid']} from @{outputs('Get_a_row_by_ID:_Organization')?['body/name']} Reassigned for Review"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_Organization": {
+              "runAfter": {
+                "Get_a_row_by_ID:_New_Assigned_User": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8a5fb95c-10cd-41b5-9ec9-9be2e4ac9ba9"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/_avtex_account_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_New_Assigned_User": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Modified_By_User": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3d3975c6-eb46-4396-badd-46cd4cc52fbe"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerOutputs()?['body/_ownerid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_Modified_By_User": {
+              "runAfter": {
+                "Get_a_row_by_ID_-_TechWatch_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6ffd7105-3d6e-4674-8df2-b66db08bb8f0"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerOutputs()?['body/_modifiedby_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID_-_TechWatch_Submission": {
+              "runAfter": {
+                "Set_variable:_TWSubmission_URL": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "5a4228b2-73a3-4d5c-b67d-fcb78aad5ef1"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_techwatchsubmissions",
+                  "recordId": "@triggerOutputs()?['body/_avtex_techwatchsubmissionid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Set_variable:_TWSubmission_URL": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e793f7d1-6ed2-4321-982d-09d7c93c12e6"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "TWSubmission URL",
+                "value": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_smeassignment&id=@{triggerOutputs()?['body/avtex_smeassignmentid']}"
+              }
+            }
+          },
           "runAfter": {
-            "Add_a_new_email_row": [
+            "Initialize_variable_-_Notification_Payload": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "4b2f5c62-b62c-4cdf-889e-f797d0932369"
+            "operationMetadataId": "c0421092-0abd-4f59-ad68-667afafa7f67"
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_2",
-              "operationId": "PerformBoundAction",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "emails",
-              "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-              "recordId": "@outputs('Add_a_new_email_row')?['body/activityid']",
-              "item/IssueSend": true
-            },
-            "authentication": "@parameters('$authentication')"
-          }
+          "type": "Scope"
         },
-        "Get_a_row_by_ID:_Modified_By_User": {
+        "Catch": {
+          "actions": {
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())"
+                }
+              }
+            }
+          },
           "runAfter": {
-            "Get_a_row_by_ID_-_TechWatch_Submission": [
-              "Succeeded"
+            "Try": [
+              "TimedOut",
+              "Failed"
             ]
           },
           "metadata": {
-            "operationMetadataId": "6ffd7105-3d6e-4674-8df2-b66db08bb8f0"
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_2",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "systemusers",
-              "recordId": "@triggerOutputs()?['body/_modifiedby_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Get_a_row_by_ID:_New_Assigned_User": {
-          "runAfter": {
-            "Get_a_row_by_ID:_Modified_By_User": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "3d3975c6-eb46-4396-badd-46cd4cc52fbe"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_2",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "systemusers",
-              "recordId": "@triggerOutputs()?['body/_ownerid_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Get_a_row_by_ID:_Organization": {
-          "runAfter": {
-            "Get_a_row_by_ID:_New_Assigned_User": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "8a5fb95c-10cd-41b5-9ec9-9be2e4ac9ba9"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_2",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "accounts",
-              "recordId": "@outputs('Get_a_row_by_ID_-_TechWatch_Submission')?['body/_avtex_account_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
+          "type": "Scope"
         }
       }
     },
