@@ -1,0 +1,327 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "47814506-9fe3-48e1-8e93-60f76f685382"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text_1": {
+                  "title": "Try Execution Context",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "Entity Name",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_3": {
+                  "title": "Entity Id",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text": {
+                  "title": "Triggering Flow Context",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text_1",
+                "text"
+              ]
+            },
+            "headersSchema": {
+              "x-ms-user-name-encoded": {
+                "title": "User name",
+                "type": "string",
+                "format": "byte",
+                "x-ms-dynamically-added": false
+              },
+              "x-ms-user-email-encoded": {
+                "title": "User email",
+                "type": "string",
+                "format": "byte",
+                "x-ms-dynamically-added": false
+              },
+              "x-ms-user-timestamp": {
+                "title": "Timestamp",
+                "type": "string",
+                "x-ms-dynamically-added": false
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "Respond_to_a_Power_App_or_flow": {
+          "runAfter": {
+            "For_each:_Event_Log_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3047e225-98fc-46cf-a757-433a278fd560"
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "success_date": "@{utcNow()}",
+              "error_message": "@{variables('Error Message')}"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success_date": {
+                  "title": "Success Date",
+                  "x-ms-dynamically-added": true,
+                  "type": "string",
+                  "format": "date"
+                },
+                "error_message": {
+                  "title": "Error Message",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "List_rows:_Event_Log_Type": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "45128f2d-1e9c-4bea-8559-e177888e3f19"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps-1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_eventlogtypes",
+              "$select": "avtex_eventlogtypeid",
+              "$filter": "avtex_name eq 'Flow Failure'",
+              "$top": 1
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          }
+        },
+        "Compose:_Get_Execution_Info": {
+          "runAfter": {
+            "Initialize_Variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "538e6a0c-87ba-4934-8227-3929c4d6aac8"
+          },
+          "type": "Compose",
+          "inputs": "@json(triggerBody()?['text'])"
+        },
+        "Filter_array:_Failed_Or_Timed_Out": {
+          "runAfter": {
+            "Compose:_Get_Execution_Info": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c519c08b-0aee-4bae-8b67-62b60a7ace95"
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@json(triggerBody()?['text_1'])",
+            "where": "@contains(createArray('Failed', 'TimedOut'),item()?['status'])"
+          }
+        },
+        "Initialize_Variable:_Error_Message": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f8429ebf-0463-4cba-9c0e-fa2e12d9f415"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@body('Filter_array:_Failed_Or_Timed_Out')",
+          "actions": {
+            "Append_to_string_variable:_Error_Message": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "35974e81-0d2f-4f5e-93d0-24c0cab6a5ad"
+              },
+              "type": "AppendToStringVariable",
+              "inputs": {
+                "name": "Error Message",
+                "value": "@concat('Action: ',items('Apply_to_each')?['name'],' - Error: ',items('Apply_to_each')?['outputs']?['body']?['error']?['message'], '- ',items('Apply_to_each')?['error']?['message'],'; ')\r\n"
+              }
+            }
+          },
+          "runAfter": {
+            "Filter_array:_Failed_Or_Timed_Out": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "428148a7-139a-47ef-844c-2324f7256954"
+          },
+          "type": "Foreach"
+        },
+        "For_each:_Event_Log_Type": {
+          "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
+          "actions": {
+            "Condition:_Was_Entity_Info_Provided": {
+              "actions": {
+                "Add_a_new_row:_Event_Logs_-_Entity_Info_Provided": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "e5596513-85a9-43f0-9fec-784a3197801f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_eventlogs",
+                      "item/avtex_entityid": "@triggerBody()['text_3']",
+                      "item/avtex_entityname": "@triggerBody()['text_2']",
+                      "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('For_each:_Event_Log_Type')?['avtex_eventlogtypeid']})",
+                      "item/avtex_message": "<p> There was an error with the following flow run. Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')['Name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}/'>Click Here</a> </p>",
+                      "item/avtex_name": "@outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Add_a_new_row:_Event_Logs_-_No_Entity_Info_Provided": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "e5596513-85a9-43f0-9fec-784a3197801f"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps-1",
+                        "operationId": "CreateRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "avtex_eventlogs",
+                        "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('For_each:_Event_Log_Type')?['avtex_eventlogtypeid']})",
+                        "item/avtex_message": "<p> There was an error with the following flow run. Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')['Name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}/'>Click Here</a> </p>",
+                        "item/avtex_name": "@outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']"
+                      },
+                      "authentication": {
+                        "type": "Raw",
+                        "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "and": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@triggerBody()?['text_2']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "equals": [
+                        "@triggerBody()?['text_3']",
+                        "@null"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "943dcaa8-eea0-464a-a1da-2c949afd5acf"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Event_Log_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2eab2b2b-09e6-4a68-8db4-5f0067876e03"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
