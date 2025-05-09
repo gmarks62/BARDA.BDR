@@ -1,15 +1,6 @@
 {
   "properties": {
     "connectionReferences": {
-      "shared_commondataserviceforapps_3": {
-        "runtimeSource": "embedded",
-        "connection": {
-          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
-        },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
-      },
       "shared_sharepointonline_1": {
         "runtimeSource": "embedded",
         "connection": {
@@ -17,6 +8,15 @@
         },
         "api": {
           "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps_3": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
         }
       }
     },
@@ -55,11 +55,7 @@
       },
       "actions": {
         "Initialize_variable:_Security_Role": {
-          "runAfter": {
-            "Get_FOIA_Request_by_ID": [
-              "Succeeded"
-            ]
-          },
+          "runAfter": {},
           "metadata": {
             "operationMetadataId": "a5374016-d0a7-49fc-8209-e5874ad555df"
           },
@@ -190,29 +186,8 @@
             ]
           }
         },
-        "Try_to_setup_SharePoint_Folder_Permissions_on_this_FOIA_Request": {
+        "Try": {
           "actions": {
-            "Get_SharepointSite": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "841e9297-8656-4b51-bcc5-73663412158b"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_3",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "sharepointsites",
-                  "$select": "absoluteurl",
-                  "$filter": "isdefault eq true",
-                  "$top": 1
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
             "Apply_to_each_Sharepoint_Site": {
               "foreach": "@outputs('Get_SharepointSite')?['body/value']",
               "actions": {
@@ -1629,7 +1604,7 @@
                 },
                 "parameters": {
                   "entityName": "systemusers",
-                  "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"true\">\n  <entity name=\"systemuser\">\n    <attribute name=\"fullname\" />\n    <attribute name=\"businessunitid\" />\n    <attribute name=\"title\" />\n    <attribute name=\"address1_telephone1\" />\n    <attribute name=\"positionid\" />\n    <attribute name=\"systemuserid\" />\n    <order attribute=\"fullname\" descending=\"false\" />\n    <link-entity name=\"systemuserroles\" from=\"systemuserid\" to=\"systemuserid\" visible=\"false\" intersect=\"true\">\n      <link-entity name=\"role\" from=\"roleid\" to=\"roleid\" alias=\"aj\">\n        <filter type=\"and\">\n          <condition attribute=\"roleid\" operator=\"in\">\n            @{variables('Security Role List')}\n          </condition>\n        </filter>\n      </link-entity>\n    </link-entity>\n  </entity>\n</fetch>"
+                  "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"true\">\n  <entity name=\"systemuser\">\n    <attribute name=\"fullname\" />\n    <attribute name=\"businessunitid\" />\n    <attribute name=\"title\" />\n    <attribute name=\"address1_telephone1\" />\n    <attribute name=\"positionid\" />\n    <attribute name=\"systemuserid\" />\n    <order attribute=\"fullname\" descending=\"false\" />\n    <filter type=\"and\">\n      <condition attribute=\"isdisabled\" operator=\"eq\" value=\"0\" />\n    </filter>\n    <link-entity name=\"systemuserroles\" from=\"systemuserid\" to=\"systemuserid\" visible=\"false\" intersect=\"true\">\n      <link-entity name=\"role\" from=\"roleid\" to=\"roleid\" alias=\"aj\">\n        <filter type=\"and\">\n          <condition attribute=\"roleid\" operator=\"in\">\n            @{variables('Security Role List')}\n          </condition>          \n        </filter>\n      </link-entity>\n    </link-entity>\n  </entity>\n</fetch>"
                 },
                 "authentication": "@parameters('$authentication')"
               }
@@ -1658,6 +1633,50 @@
                 "operationMetadataId": "d1fd3b5e-4955-45ea-bcd7-f25463ee9d36"
               },
               "type": "Foreach"
+            },
+            "Get_FOIA_Request_by_ID": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f13d8ca3-bf11-41a5-8fea-a1dbd3996b10"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_3",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_foiarequests",
+                  "recordId": "@triggerBody()?['FOIARequestID']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_SharepointSite": {
+              "runAfter": {
+                "Get_FOIA_Request_by_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "841e9297-8656-4b51-bcc5-73663412158b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_3",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "sharepointsites",
+                  "$select": "absoluteurl",
+                  "$filter": "isdefault eq true",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
             }
           },
           "runAfter": {
@@ -1690,163 +1709,50 @@
             ]
           }
         },
-        "Catch_Dataverse_and_or_SharePoint_failure": {
+        "Catch": {
           "actions": {
-            "Compose:_Get_Execution_Info": {
+            "Run_a_Child_Flow": {
               "runAfter": {},
               "metadata": {
-                "operationMetadataId": "e58ebe68-cbf5-4605-a67d-4f8115977b29"
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               },
-              "type": "Compose",
-              "inputs": "@workflow()"
-            },
-            "Filter_array:_Just_Failed_or_Timed_Out": {
-              "runAfter": {
-                "Compose:_Get_Execution_Info": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "e2448a1b-e9d4-40bc-99fc-92813b243ecf"
-              },
-              "type": "Query",
-              "inputs": {
-                "from": "@result('Try_to_setup_SharePoint_Folder_Permissions_on_this_FOIA_Request')",
-                "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
-              }
-            },
-            "Apply_to_each:_Concatenate_Errors": {
-              "foreach": "@body('Filter_array:_Just_Failed_or_Timed_Out')",
-              "actions": {
-                "Append_to_string_variable:_Error_Message": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "736a6f3a-8190-46c6-9e56-53fceb4955aa"
-                  },
-                  "type": "AppendToStringVariable",
-                  "inputs": {
-                    "name": "Error Message",
-                    "value": "@concat(items('Apply_to_each:_Concatenate_Errors')?['error']?['message'], ' * ')"
-                  }
-                }
-              },
-              "runAfter": {
-                "Filter_array:_Just_Failed_or_Timed_Out": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "9de4b21e-ffc9-4063-bad8-a2910fcacd98"
-              },
-              "type": "Foreach"
-            },
-            "List_rows:_Event_Log_Type": {
-              "runAfter": {
-                "Apply_to_each:_Concatenate_Errors": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "e1f317fa-21eb-4582-9f8b-ab59f7356c7f"
-              },
-              "type": "OpenApiConnection",
+              "type": "Workflow",
               "inputs": {
                 "host": {
-                  "connectionName": "shared_commondataserviceforapps_3",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
                 },
-                "parameters": {
-                  "entityName": "avtex_eventlogtypes",
-                  "$select": "avtex_eventlogtypeid",
-                  "$filter": "avtex_name eq 'Flow Failure'",
-                  "$top": 1
-                },
-                "authentication": "@parameters('$authentication')"
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())"
+                }
               }
             },
-            "Apply_to_each_event_log_type_found": {
-              "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
-              "actions": {
-                "Add_a_new_row:_Event_Log": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "d2a9ac74-2d4b-4ec2-8f87-b87f690a7b75"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_3",
-                      "operationId": "CreateRecord",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "avtex_eventlogs",
-                      "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('Apply_to_each_event_log_type_found')?['avtex_eventlogtypeid']})",
-                      "item/avtex_filename": "@triggerBody()?['File Name']",
-                      "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href='https://make.gov.powerapps.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}'>Click Here</a></p>",
-                      "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']}"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                }
-              },
+            "Terminate_at_catch": {
               "runAfter": {
-                "List_rows:_Event_Log_Type": [
+                "Run_a_Child_Flow": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "cbe3a6d9-b415-4114-932b-a0b59bda17c8"
-              },
-              "type": "Foreach"
-            },
-            "Terminate:_Failed": {
-              "runAfter": {
-                "Apply_to_each_event_log_type_found": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "bc997255-77bc-4ccf-8429-80cd176d3461"
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
               },
               "type": "Terminate",
               "inputs": {
-                "runStatus": "Failed",
-                "runError": {
-                  "message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href='https://make.gov.powerapps.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}'>Click Here</a></p>"
-                }
+                "runStatus": "Failed"
               }
             }
           },
           "runAfter": {
-            "Try_to_setup_SharePoint_Folder_Permissions_on_this_FOIA_Request": [
-              "Failed"
+            "Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
             ]
           },
           "metadata": {
             "operationMetadataId": "a05309ba-02a8-4867-a3e8-b13876a11ce1"
           },
           "type": "Scope"
-        },
-        "Get_FOIA_Request_by_ID": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "f13d8ca3-bf11-41a5-8fea-a1dbd3996b10"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_3",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_foiarequests",
-              "recordId": "@triggerBody()?['FOIARequestID']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
         },
         "Initialize_variable:_Security_Role_List": {
           "runAfter": {
