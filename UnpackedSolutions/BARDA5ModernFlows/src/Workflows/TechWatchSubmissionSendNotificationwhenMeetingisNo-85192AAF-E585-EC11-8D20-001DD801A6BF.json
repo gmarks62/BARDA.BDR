@@ -23,20 +23,20 @@
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "BDR Queue GUID (avtex_BDRQueueGUID)": {
-          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_BDRQueueGUID",
-            "description": "The GUID for the BARDA Digital Resource Queue"
-          }
-        },
         "SME Assignment Config GUID (avtex_SMEAssignmentConfigGUID)": {
           "defaultValue": "169ae65e-6180-ec11-8d20-001dd8036567",
           "type": "String",
           "metadata": {
             "schemaName": "avtex_SMEAssignmentConfigGUID",
             "description": "The GUID of the SME Assignment Configuration Record"
+          }
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
           }
         }
       },
@@ -83,7 +83,11 @@
           }
         },
         "Initialize_variable:_Organization_Name": {
-          "runAfter": {},
+          "runAfter": {
+            "Initialize_variable_-_payload": [
+              "Succeeded"
+            ]
+          },
           "metadata": {
             "operationMetadataId": "45f1e92d-a7d3-46ca-9d46-ad982db139ca"
           },
@@ -206,31 +210,6 @@
             "Apply_to_each_-_SME_Assigned_to_the_TechWatch_Submission": {
               "foreach": "@outputs('List_rows_-_SMEs_Assigned_to_TechWatch_Submission')?['body/value']",
               "actions": {
-                "Perform_a_bound_action_-_Send_the_Email": {
-                  "runAfter": {
-                    "Add_a_new_row_-_Email_Message": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "6cf9dbdf-6496-4903-86b4-27e12e5d1413"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_2",
-                      "operationId": "PerformBoundAction",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "emails",
-                      "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                      "recordId": "@outputs('Add_a_new_row_-_Email_Message')?['body/activityid']",
-                      "item/IssueSend": true
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                },
                 "Get_a_row_by_ID_-_Get_SME_User_Record": {
                   "runAfter": {},
                   "metadata": {
@@ -250,71 +229,9 @@
                     "authentication": "@parameters('$authentication')"
                   }
                 },
-                "Add_a_new_row_-_Email_Message": {
-                  "runAfter": {
-                    "Switch": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "120e637f-f82b-4d42-a45d-e088f2625005"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_2",
-                      "operationId": "CreateRecord",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "emails",
-                      "item/activitypointer_activity_parties": [
-                        {
-                          "participationtypemask": 2,
-                          "partyid@odata.bind": "/systemusers/@{outputs('Get_a_row_by_ID_-_TechWatch_Assignment_Admin')?['body/systemuserid']}"
-                        },
-                        {
-                          "participationtypemask": 1,
-                          "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
-                        },
-                        {
-                          "participationtypemask": 3,
-                          "partyid@odata.bind": "/systemusers/@{items('Apply_to_each_-_SME_Assigned_to_the_TechWatch_Submission')?['_ownerid_value']}"
-                        }
-                      ],
-                      "item/description": "<div data-wrapper=\"true\" style=\"font-family:Verdana, sans-serif; font-size: 10.5pt;\">\n  <div style=\"box-sizing: border-box; background-color: rgba(255, 255, 255, 1)\">\n    <div style=\"\">\n      <div style=\"\">\n        <span>\n          <font style=\"\">@{variables('Image Source')}</font>\n        </span>\n      </div>\n      <p style=\"box-sizing: border-box; color: rgb(200, 38, 19); background-color: rgb(255, 255, 255); margin: 0in; font-size: 10.5pt;\">\n        <font face=\"Verdana\">\n          <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">\n            <b>This is an automated notification from the BARDA Digital Resources (BDR) system and replies to this inbox are not monitored.</b>\n          </span>\n        </font>\n      </p>\n      <p style=\"box-sizing:border-box;color:rgb(200, 38, 19);font-family:Verdana, sans-serif;margin:0in;font-size:10.5pt;\">&nbsp;</p>\n      <p style=\"box-sizing:border-box;color:rgb(200, 38, 19);font-family:Verdana, sans-serif;margin:0in;font-size:10.5pt;\">\n        <span style=\"font-family:Verdana,Geneva,sans-serif;\">\n          <span style=\"font-size:10.5px;\">\n            <span style=\"box-sizing:border-box;color:rgb(0, 0, 0); font-size: 10.5pt;\">@{outputs('Get_a_row_by_ID_-_Get_SME_User_Record')?['body/fullname']},</span>\n          </span>\n        </span>\n      </p>\n      <p style=\"box-sizing:border-box;color:rgb(200, 38, 19);font-family:Verdana, sans-serif;margin:0in;font-size:10.5pt;\">&nbsp;</p>\n      <p style=\"box-sizing:border-box;color:rgb(200, 38, 19);font-family:Verdana, sans-serif;margin:0in;font-size:10.5pt;\">\n        <span style=\"font-family:Verdana,Geneva,sans-serif;\">\n          <span style=\"font-size:10.5px;\">\n            <span style=\"color:rgb(0, 0, 0);font-family:Verdana, Geneva, sans-serif; font-size: 10.5pt;\"> A meeting for TechWatch Request @{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_techwatchrequestid']} for @{variables('Organization Name')} has not yet been scheduled. </br>Please coordinate with the needed BARDA participants and @{variables('Organization Name')} to schedule a @{variables('Meeting Type')}. </span>\n          </span>\n        </span>\n      </p>\n      </br>\n      <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt;\">\n        <span style=\"color: rgba(0, 0, 0, 1)\">\n          <u>Meeting Request Details:</u>\n        </span>\n      </p>\n      <ul style=\"margin-top : 0;\">\n        <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt;\">\n          <strong>Organization Name:&nbsp;</strong>@{variables('Organization Name')} <span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\"></span>\n        </li>\n        <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt;\">\n          <strong>Product Name:&nbsp;</strong>@{outputs('Get_Product')?['body/avtex_name']}\n        </li>\n        <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt;\">\n          <strong>Submitted By:&nbsp;</strong>@{outputs('Get_Submitter')?['body/fullname']}\n        </li>\n        <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt;\">\n          <strong>Meeting Request ID:&nbsp;</strong>\n          <a href=\"@{variables('TechWatch Submission URL')}\">@{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_techwatchrequestid']}</a>\n        </li>\n      </ul>\n      <p style=\"box-sizing: border-box; color: rgb(200, 38, 19); background-color: rgb(255, 255, 255); margin: 0in; font-size: 10.5pt;\">\n        <font face=\"Verdana\">\n          <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\"> Thank you, </span>\n        </font>\n      </p>\n      <p style=\"box-sizing: border-box; color: rgb(200, 38, 19); background-color: rgb(255, 255, 255); margin: 0in; font-size: 10.5pt;\">\n        <font face=\"Verdana\">\n          <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">\n            <b>BARDA Digital Resources Team</b>\n          </span>\n          <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">​</span>\n          <br style=\"box-sizing: border-box;\">\n        </font>\n      </p>\n      <div style=\"box-sizing: border-box; color: rgb(200, 38, 19); background-color: rgb(255, 255, 255); margin: 0px 0in; font-size: 10.5pt;\">\n        <font face=\"Verdana\">\n          <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">For assistance with Dynamics, please contact&nbsp;</span>\n          <a href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer;\">BDR_Admin_Inbox@hhs.gov</a>\n        </font>\n      </div>\n      <div style=\"box-sizing: border-box; background-color: rgb(255, 255, 255); margin: 0px 0in; color: rgb(200, 38, 19); font-size: 10.5pt;\">\n        <br>\n      </div>\n      <div style=\"box-sizing: border-box; background-color: rgb(255, 255, 255); margin: 0px 0in; font-size: 10.5pt; font-family: Calibri, sans-serif; color: rgb(200, 38, 19);\">\n        <b style=\"color: rgb(0, 0, 0);\">\n          <i>\n            <font face=\"Verdana\">\n              <br>\n            </font>\n          </i>\n        </b>\n      </div>\n    </div>\n  </div>\n</div>",
-                      "item/regardingobjectid_avtex_techwatchsubmission_email@odata.bind": "/avtex_techwatchsubmissions/@{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_techwatchsubmissionid']}",
-                      "item/subject": "Reminder: Schedule @{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_smerating@OData.Community.Display.V1.FormattedValue']} for @{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_techwatchrequestid']}"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                },
-                "Get_Submitter": {
-                  "runAfter": {
-                    "Get_a_row_by_ID_-_Get_SME_User_Record": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "2be1e279-86cd-4395-9ac3-7d49c2b97de3"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_2",
-                      "operationId": "GetItem",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "contacts",
-                      "recordId": "@items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['_avtex_submittedbyid_value']"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                },
                 "Get_Product": {
                   "runAfter": {
-                    "Get_Submitter": [
+                    "Get_a_row_by_ID_-_Get_SME_User_Record": [
                       "Succeeded"
                     ]
                   },
@@ -395,10 +312,49 @@
                     "operationMetadataId": "e3e8b870-0d68-4ea7-9ba3-5404fec93381"
                   },
                   "type": "Switch"
+                },
+                "Set_variable_-_payload": {
+                  "runAfter": {
+                    "Switch": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2720a174-174f-4698-ac44-0d7db78ab48b"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "payload",
+                    "value": "{\n    \"[[SME Rating]]\":\"@{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_smerating@OData.Community.Display.V1.FormattedValue']}\",\n    \"[[Techwatch ID]]\":\"@{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_techwatchrequestid']}\",\n    \"[[SME Full Name]]\":\"@{outputs('Get_a_row_by_ID_-_Get_SME_User_Record')?['body/fullname']}\",\n    \"[[Organization Name]]\":\"@{variables('Organization Name')}\",\n    \"[[Meeting Type]]\":\"@{variables('Meeting Type')}\",\n    \"[[Product Name]]\":\"@{outputs('Get_Product')?['body/avtex_name']}\",\n    \"[[Submitter Full Name]]\":\"@{variables('Submitter Full Name')}\",\n    \"[[Techwatch Submission URL]]\": \"@{variables('TechWatch Submission URL')}\",\n    \"[[Admin Full Name]]\": \"@{outputs('Get_a_row_by_ID_-_TechWatch_Assignment_Admin')?['body/fullname']}\"\n}\n"
+                  }
+                },
+                "Child_Flow:_Email_SME_about_meeting_not_scheduled": {
+                  "runAfter": {
+                    "Set_variable_-_payload": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "760a0f1e-f893-4496-a299-59edbf011559"
+                  },
+                  "type": "Workflow",
+                  "inputs": {
+                    "host": {
+                      "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                    },
+                    "body": {
+                      "text_1": "@variables('payload')",
+                      "text_2": "/systemusers/@{outputs('Get_a_row_by_ID_-_TechWatch_Assignment_Admin')?['body/systemuserid']}",
+                      "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                      "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                      "text_12": "/avtex_techwatchsubmissions/@{items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['avtex_techwatchsubmissionid']}",
+                      "text_14": "/systemusers/@{items('Apply_to_each_-_SME_Assigned_to_the_TechWatch_Submission')?['_ownerid_value']}"
+                    }
+                  }
                 }
               },
               "runAfter": {
-                "Get_a_row_by_ID_-_TechWatch_Assignment_Admin": [
+                "Condition": [
                   "Succeeded"
                 ]
               },
@@ -470,6 +426,61 @@
                 },
                 "authentication": "@parameters('$authentication')"
               }
+            },
+            "Condition": {
+              "actions": {
+                "Get_Submitter": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "2be1e279-86cd-4395-9ac3-7d49c2b97de3"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_2",
+                      "operationId": "GetItem",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "contacts",
+                      "recordId": "@items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['_avtex_submittedbyid_value']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Set_variable:_Submitter_Full_Name": {
+                  "runAfter": {
+                    "Get_Submitter": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "9dcd24ed-c82e-4d99-881f-5f85cf469c37"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Submitter Full Name",
+                    "value": "@outputs('Get_Submitter')?['body/fullname']"
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID_-_TechWatch_Assignment_Admin": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@items('Apply_to_each_Overdue_TechWatch_Submission_Meeting_Request')?['_avtex_submittedbyid_value']",
+                    null
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "40eb0072-7b28-4034-9fcb-434701adfa7e"
+              },
+              "type": "If"
             }
           },
           "runAfter": {
@@ -523,7 +534,7 @@
         },
         "Get_a_row_by_ID:_SME_Review_Assign_Configuration": {
           "runAfter": {
-            "Initialize_variable:_Meeting_Type": [
+            "Initialize_variable:_Submitter_Full_Name": [
               "Succeeded"
             ]
           },
@@ -558,6 +569,52 @@
             "variables": [
               {
                 "name": "Meeting Type",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Submitter_Full_Name": {
+          "runAfter": {
+            "Initialize_variable:_Meeting_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e8d74616-ba56-4bb5-a4e1-7ea0e79a74bf"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submitter Full Name",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Compose:_Get_Execution_Info": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "bf2460ae-8468-4888-bbb1-63c667dc168b"
+          },
+          "type": "Compose",
+          "inputs": "@workflow()"
+        },
+        "Initialize_variable_-_payload": {
+          "runAfter": {
+            "Compose:_Get_Execution_Info": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "627b3462-5ba5-4771-a936-6b92d3eed5f2"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "payload",
                 "type": "string"
               }
             ]
