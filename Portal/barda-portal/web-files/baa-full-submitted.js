@@ -23,37 +23,6 @@ $(document).ready(function () {
     
     $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
     $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
-
-    var subcontractorsCompanyCostSum = 0;
-
-    $("td[data-attribute='avtex_companycostshare']").each(function () {
-        var rowSubDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
-        subcontractorsCompanyCostSum += parseFloat(rowSubDollarAmount);
-        $("#sum-subcontractors-company").val(subcontractorsCompanyCostSum);
-    });
-    var formattedSubSum = subcontractorsCompanyCostSum.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
-    if ($('#WebResource_budgetTotals').length > 0) {
-        if ($('#WebResource_budgetTotals')[0].contentDocument.getElementsByClassName('company-cost').length > 0) {
-            $('#WebResource_budgetTotals')[0].contentDocument.getElementsByClassName('company-cost')[0].innerText = '$' + formattedSubSum;
-        }
-    }
-
-    var subcontractorsDriveCostSum = 0;
-    $("td[data-attribute='avtex_drivecost']").each(function () {
-        if (this.parentNode.getAttribute("data-entity") == "avtex_submissionsubcontractor") {
-            var rowSubDriveDollarAmount = $(this).text().replace(/[^\w\s.]/gi, '').replace('US', '');
-            subcontractorsDriveCostSum += parseFloat(rowSubDriveDollarAmount);
-            $("#sum-subcontractors-drive").val(subcontractorsDriveCostSum);
-        }
-    });
-    var formattedSubDriveSum = subcontractorsDriveCostSum.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
-    if ($('#WebResource_budgetTotals').length > 0) {
-        if ($('#WebResource_budgetTotals')[0].contentDocument.getElementsByClassName('drive-cost').length > 0) {
-            $('#WebResource_budgetTotals')[0].contentDocument.getElementsByClassName('drive-cost')[0].innerText = '$' + formattedSubDriveSum;
-        }
-    }
-
-
 });
 
 // Step Loading Function
