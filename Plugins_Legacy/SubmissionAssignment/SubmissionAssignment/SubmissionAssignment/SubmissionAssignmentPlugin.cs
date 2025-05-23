@@ -463,6 +463,46 @@ namespace SubmissionAssignment
                         //        tracer.Trace("Submission was shared.");
                         //    }
                         //}
+                        // 10317
+                        // Find all submission assignments (internal only), find if associated users belong to subset of roles (leadership), and lastly, find those who cleared their COI
+                        // Then share with delete privileges
+                        FilterExpression filterLeadership = new FilterExpression();
+                        filterLeadership.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        filterLeadership.AddCondition("av_name", ConditionOperator.In,
+                            new string[] { "Program Branch Chief/Designee", "SSA", "TEP Chair", "Program Officer", "Contracting Branch Chief" });
+                        var leadershipRoles = FetchMultipleRecords("av_assignmenttype", filterLeadership, new ColumnSet(false), service);
+                        // match existing submission assignments
+                        if (leadershipRoles.Count() > 0)
+                        {
+                            tracer.Trace("Checking all submission assignment that belong to leadership");
+                            FilterExpression filterAssignedLeader = new FilterExpression();
+                            filterAssignedLeader.AddCondition("av_assignedtouserid", ConditionOperator.NotNull);
+                            filterAssignedLeader.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                            Guid[] leadershipAssignmentTypes = new Guid[leadershipRoles.Count()];
+                            for (var i = 0; i < leadershipRoles.Count(); i++)
+                            {
+                                leadershipAssignmentTypes[i] = leadershipRoles[i].Id;
+                            }
+
+                            filterAssignedLeader.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, leadershipAssignmentTypes));
+                            filterAssignedLeader.AddCondition("statecode", ConditionOperator.Equal, 0);
+                            var leadershipAssignmentList = FetchMultipleRecords("av_workflowstepassignment", filterAssignedLeader, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
+                            foreach(var singleAssignment in leadershipAssignmentList)
+                            {
+                                if (CheckIfClearedUser(parentSubmission.Id, singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                {
+                                    PrincipalAccess userAccess = new PrincipalAccess();
+                                    userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                                    userAccess.AccessMask = AccessRights.DeleteAccess;
+                                    GrantAccessRequest accessRequest = new GrantAccessRequest();
+                                    accessRequest.PrincipalAccess = userAccess;
+                                    accessRequest.Target = new EntityReference() { LogicalName = entity.LogicalName, Id = entity.Id };
+                                    service.Execute(accessRequest);
+                                    tracer.Trace($"User allowed to delete submission assignment: {entity.Id}");
+                                }
+                            }
+                        }
+                        // end 10317
                     }
                 }
             }
