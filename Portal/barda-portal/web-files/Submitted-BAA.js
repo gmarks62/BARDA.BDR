@@ -58,6 +58,9 @@ $(document).ready(function () {
         $("#avtex_keyorganizations").closest('.control').remove();    
     }, 1000);
 	
+    $("#avtex_referralsource_label").attr("class", "custom-section");
+    $('table[data-name="referral"]').attr("style", "margin-left:30px");
+
 	conditionalShowHides();
     
 
@@ -95,7 +98,7 @@ function conditionalShowHides(){
         $("#avtex_otherproducttype").val('');
     }
 	
-	if ($("#avtex_organizationtype_name").val().toLowerCase().indexOf("other") > -1) {
+	if ($("#avtex_organizationtype").text().toLowerCase().indexOf("other") > -1) {
         $("#avtex_otherorganizationtype").parents('td').show();
     }
     else {
