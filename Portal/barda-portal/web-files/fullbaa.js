@@ -41,11 +41,11 @@ $(document).ready(function () {
 
     $(".save-button").on("click", function () {
         localStorage.setItem('saveclose', '1');
-        saveForm();
+        saveForm(false);
     });
     $(".submit-button").on("click", function () {
         validateSubmission();
-        saveForm();
+        saveForm(true);
     });
     var saveClose = localStorage.getItem('saveclose');
     if (saveClose == "1") {
@@ -58,10 +58,10 @@ $(document).ready(function () {
   <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
     <div class="box-part text-center">
       <div class="title">
-        <h4 style="font-weight:bold">Find an Organization</h4>
+        <h4 style="font-weight:bold">Add an Organization</h4>
       </div>
       <div class="text">
-        <span>If you are not associated with any organizations yet, you can add an organization</span>
+        <span>If you are not associated to any organizations yet, you can click the Add an Organization button to add your Organization</span>
       </div>
       <a class="btn btn-info find-organization" href="#" onclick=\"window.open('../new-org?type=about&stype=BAA&rtype=Submitter','popup','width=1600,height=1480'); return false;\">Add Organization</a>
       <br><br>
@@ -88,7 +88,7 @@ $(document).ready(function () {
 
     //For non-admins this was firing before things were rendered!
     setTimeout(function () {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
     }, 500);
 
     //Hide and disable overwrite option when uploading
@@ -225,7 +225,7 @@ function loading() {
     }
     //TEAM
     if (currentStage == "5") {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
 
         //$('#avtex_updatesubmission').val('1');
         //setRequiredFieldsTab5();
@@ -307,52 +307,52 @@ function loading() {
 //Step Loading
 function step1Load() {
     $('#avtex_currentstep').val('1');
-    saveForm();
+    saveForm(false);
 }
 
 function step2Load() {
     $('#avtex_currentstep').val('2');
-    saveForm();
+    saveForm(false);
 }
 
 function step3Load() {
     $('#avtex_currentstep').val('3');
-    saveForm();
+    saveForm(false);
 }
 
 function step4Load() {
     $('#avtex_currentstep').val('4');
-    saveForm();
+    saveForm(false);
 }
 
 function step5Load() {
     $('#avtex_currentstep').val('5');
-    saveForm();
+    saveForm(false);
 }
 
 function step6Load() {
     $('#avtex_currentstep').val('6');
-    saveForm();
+    saveForm(false);
 }
 
 function step7Load() {
     $('#avtex_currentstep').val('7');
-    saveForm();
+    saveForm(false);
 }
 
 function step8Load() {
     $('#avtex_currentstep').val('8');
-    saveForm();
+    saveForm(false);
 }
 
 function step9Load() {
     $('#avtex_currentstep').val('9');
-    saveForm();
+    saveForm(false);
 }
 
 function step10Load() {
     $('#avtex_currentstep').val('10');
-    saveForm();
+    saveForm(false);
 }
 function openNewCOI() {
     if (localStorage.getItem("newCOI") != null) {
@@ -448,8 +448,14 @@ function callParent(id, name) {
     $("#avtex_technicalpoc_entityname").attr("value", "contact");
 }
 
-function saveForm() {
+function saveForm(isSubmit) {
     //$('#InsertButton').click();
+
+    if(!isSubmit)
+    {
+        $("#avtex_submitforreview").prop("checked", false)
+        $("#avtex_submitforreview").change();
+    }
     $('#UpdateButton').click();
 }
 
@@ -933,7 +939,7 @@ function getTodayDate(format) {
         return today.toLocaleDateString();
     }
     else {
-        return today.toString("yyyy-MM-dd") + 'T04:00:00.0000000Z';
+        return today.toString("yyyy-MM-dd") + 'T12:00:00.0000000Z';
     }
 }
 
@@ -1807,7 +1813,7 @@ function onProductTypeOnChange() {
 }
 
 function containCharacters(name) {
-    var pattern = /[~"#%&\*:<>\?\/\\{|}!$^']/
+    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=]/
     if (name.match(pattern)) {
         return true;
     }
@@ -1824,7 +1830,7 @@ function titleOnChange() {
             $("#titleError").show();
         }
         else {
-            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ '</span>");
+            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ + ='</span>");
         }
     }
     else {
@@ -1834,7 +1840,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
