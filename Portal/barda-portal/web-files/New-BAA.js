@@ -38,7 +38,6 @@ $(document).ready(function () {
     else if(window.location.pathname.replaceAll("/", "") == "new-abstract")
         sType = "EZ-BAA";
 
-    var temp = "";
     const htmlContent = `
 <div class="row submission-options" style="margin-right: 0px; font-family: inherit;">
   <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
