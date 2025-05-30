@@ -235,8 +235,8 @@ function makeRequired(fieldName) {
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
             Requiredvalidator.errormessage = (fieldName == "avtex_registeredsam" ?
-              "&lt;a href='#" + fieldName + "_label'&gt; Is your organization registered in SAM? A “Yes” response is a required field for full proposal submissions. &lt;/a&gt;" 
-              : "&lt;a href='#" + fieldName + "_label'&gt;" + label + " is a required field.&lt;/a&gt;");
+              "<a href='#" + fieldName + "_label'> Is your organization registered in SAM? A 'Yes' response is a required field for full proposal submissions. </a>" 
+              : "<a href='#" + fieldName + "_label'>" + label + " is a required field.</a>");
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 var value = $("#" + fieldName).val();
@@ -879,10 +879,10 @@ function addFieldLengthValidation(name, labelname, length) {
     Requiredvalidator.id = "RequiredFieldValidatorLength" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-         "&lt;a href='#" +
+         "<a href='#" +
          fieldName +
-         "_label'&gt;" +
-         labelname + " exceeds a limit of " + length + " words.&lt;/a&gt;";
+         "_label'>" +
+         labelname + " exceeds a limit of " + length + " words.</a>";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         var text = $("#" + fieldName).val();
@@ -911,10 +911,10 @@ function addValidationDUNS() {
     Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-         "&lt;a href='#" +
+         "<a href='#" +
          fieldName +
-         "_label'&gt;" +
-         "Invalid DUNS code. Only 9 digit numerical number is allowed.&lt;/a&gt;";
+         "_label'>" +
+         "Invalid DUNS code. Only 9 digit numerical number is allowed.</a>";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         var numbers = /^[0-9]+$/;
@@ -1287,8 +1287,8 @@ function addValidationBudget_CompanyAmount() {
     Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-          "&lt;a href='#BudgetCategories'&gt;" +
-         "The sum of budgetary information for Company Cost doesn't equal the Cost-share Amount.&lt;/a&gt;";
+          "<a href='#BudgetCategories'>" +
+         "The sum of budgetary information for Company Cost doesn't equal the Cost-share Amount.</a>";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         if (costshareamountFloat != bcCompanyAmountFloat) {
@@ -1319,8 +1319,8 @@ function addValidationBudget_DriveAmount() {
     Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-         "&lt;a href='#BudgetCategories'&gt;" +
-         "The sum of budgetary information for DRIVe Funding Amount doesn't equal the Amount requested from DRIVe.&lt;/a&gt;";
+         "<a href='#BudgetCategories'>" +
+         "The sum of budgetary information for DRIVe Funding Amount doesn't equal the Amount requested from DRIVe.</a>";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         if (driveamountFloat != bcDriveAmountFloat) {
@@ -1352,8 +1352,8 @@ function addValidationSubContractors_DriveAmount() {
     Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-         "&lt;a href='#Subcontractors'&gt;" +
-         "The sum of subcontractor information for DRIVe Funding Amount doesn't equal the Amount requested from DRIVe.&lt;/a&gt;";
+         "<a href='#Subcontractors'>" +
+         "The sum of subcontractor information for DRIVe Funding Amount doesn't equal the Amount requested from DRIVe.</a>";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         if (driveamountFloat != scDriveAmountFloat) {
@@ -1384,8 +1384,8 @@ function addValidationSubContractors_CompanyAmount() {
     Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
     Requiredvalidator.controltovalidate = fieldName;
     Requiredvalidator.errormessage =
-         "&lt;a href='#Subcontractors'&gt;" +
-         "The sum of subcontractor information for Company Cost doesn't equal the Cost-share Amount.&lt;/a&gt;";
+         "<a href='#Subcontractors'>" +
+         "The sum of subcontractor information for Company Cost doesn't equal the Cost-share Amount.</a>";
     Requiredvalidator.initialvalue = "";
     Requiredvalidator.evaluationfunction = function () {
         if (costshareamountFloat != scCompanyAmountFloat) {
@@ -1648,10 +1648,10 @@ function makeRequiredSubgrid(subgrid, fieldName, labelDesc){
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
             Requiredvalidator.errormessage =
-              "&lt;a href='#" +
+              "<a href='#" +
               fieldName +
-              "_label'&gt;" + labelDesc +
-              " is a required field.&lt;/a&gt;";
+              "_label'>" + labelDesc +
+              " is a required field.</a>";
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 
@@ -1687,9 +1687,9 @@ function makeRequiredSharepointSubgrid(subgrid, fieldName, labelDesc){
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;// + "Validator";
             Requiredvalidator.controltovalidate = fieldName;
             Requiredvalidator.errormessage =
-              "&lt;a href='#" +
+              "<a href='#" +
               fieldName +
-              "_label'&gt;At least one document must be added within the document upload section.&lt;/a&gt;";
+              "_label'>At least one document must be added within the document upload section.</a>";
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
                 
