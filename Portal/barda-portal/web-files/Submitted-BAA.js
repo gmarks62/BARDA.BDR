@@ -58,7 +58,12 @@ $(document).ready(function () {
         $("#avtex_keyorganizations").closest('.control').remove();    
     }, 1000);
 	
-	conditionalShowHides();
+	if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
+        $("#avtex_accelerators").parents('td').show();
+    }
+    else {
+        $("#avtex_accelerators").parents('td').hide();    
+    }
     
 
 });
@@ -71,46 +76,6 @@ $("div[data-name='Step4']").hide();
 $("div[data-name='Step5']").hide();
 $("div[data-name='Step6']").hide();
 $("div[data-name='Step7']").hide();*/
-
-function conditionalShowHides(){
-	if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
-        $("#avtex_accelerators").parents('td').show();
-    }
-    else {
-        $("#avtex_accelerators").parents('td').hide();    
-    }
-	
-	if ($('#avtex_contacttype').val() == "a67800be-dc5b-e911-a96e-001dd80081ad") {
-        $("#avtex_contacttypenote").parents('td').show();
-    }
-    else {
-        $("#avtex_contacttypenote").parents('td').hide();
-    }
-	
-	if ($("#avtex_producttypeid_name").val().toLowerCase() == "other") {
-        $("#avtex_otherproducttype").parents('td').show();
-    }
-    else {
-        $("#avtex_otherproducttype").parents('td').hide();
-        $("#avtex_otherproducttype").val('');
-    }
-	
-	if ($("#avtex_organizationtype_name").val().toLowerCase().indexOf("other") > -1) {
-        $("#avtex_otherorganizationtype").parents('td').show();
-    }
-    else {
-        $("#avtex_otherorganizationtype").parents('td').hide();
-    }
-	
-	
-    if ($("#avtex_organizationlegaltype_name").val().toLowerCase().indexOf("other") > -1) {
-        $("#avtex_organizationlegaltypenote").parents('td').show();
-    }
-    else {
-        $("#avtex_organizationlegaltypenote").parents('td').hide();
-    }
-	
-}
 
 
 function ajaxCall(dataRequest, url, action) {
