@@ -41,6 +41,9 @@ namespace NotificationMerge
                 string payload = "";
                 notificationId = this.NotificationId.Get(executionContext);
                 payload = this.Payload.Get(executionContext);
+                tracer.Trace($"Payload raw: {payload}");
+                payload = SanitizeJson(payload); // Fix characters that need encoding like page breaks, double-quotes, etc.
+                tracer.Trace($"Payload sanitized: {payload}");
                 if (!string.IsNullOrEmpty(notificationId) && !string.IsNullOrEmpty(payload))
                 {
                     FilterExpression filterNotification = new FilterExpression();
@@ -56,6 +59,7 @@ namespace NotificationMerge
                         {
                             // Serialize into dictionary since no fixed schema is in use
                             Dictionary<string, string> payloadDictionary = JsonSerializer.Deserialize<Dictionary<string, string>>(payload);
+                            tracer.Trace("Passed serialization");
                             // Add logo - Based on placeholder [[Image Source]]
                             if (htmlTemplate.IndexOf("[[Image Source]]") != -1)
                             {
@@ -77,7 +81,11 @@ namespace NotificationMerge
                             foreach (var singleObject in payloadDictionary)
                             {
                                 string pattern = $@"{Regex.Escape(singleObject.Key)}";
-                                htmlTemplate = Regex.Replace(htmlTemplate, pattern, singleObject.Value ?? string.Empty);
+                                tracer.Trace($"Pattern: {pattern}");
+                                //tracer.Trace($"Before: {singleObject.Value}");
+                                string value = UnescapeJsonValue(singleObject.Value ?? string.Empty);
+                                //tracer.Trace($"After: {value}");
+                                htmlTemplate = Regex.Replace(htmlTemplate, pattern, value);
                             }
                             // Loop thru each dynamic object: subject line
                             foreach (var singleObject in payloadDictionary)
@@ -94,8 +102,8 @@ namespace NotificationMerge
                                     notificationStylesheet + "</style></head><body>";
                             //
                             result = $"{htmlTags}{htmlTemplate}</body></html>"; 
-                            result = result.Replace("\r", "").Replace("\n", "");
-                            tracer.Trace(result);
+                            result = result.Replace("\"\n}", "");
+                            //tracer.Trace(result);
                         }
                     }
                 }
@@ -109,6 +117,88 @@ namespace NotificationMerge
             }
         }
         #region helpers
+
+        public string SanitizeJson(string rawJson)
+        {
+            var lines = rawJson.Split(new[] { '\n' }, StringSplitOptions.None);
+            var output = new StringBuilder();
+            output.Append("{");
+
+            int i = 0;
+            while (i < lines.Length)
+            {
+                string line = lines[i].Trim();
+
+                int colonIndex = line.IndexOf(':');
+                if (colonIndex > 0 && line.StartsWith("\"[[") && line.Contains("]]\""))
+                {
+                    string key = line.Substring(0, colonIndex).Trim().TrimEnd(',');
+                    string valuePart = line.Substring(colonIndex + 1).Trim().TrimEnd(',', '\r');
+
+                    // Remove starting quote if present
+                    if (valuePart.StartsWith("\""))
+                        valuePart = valuePart.Substring(1);
+
+                    var valueBuilder = new StringBuilder();
+                    valueBuilder.Append(valuePart);
+
+                    // Accumulate multi-line value
+                    while ((i + 1) < lines.Length && !lines[i + 1].TrimStart().StartsWith("\"[["))
+                    {
+                        i++;
+                        string nextLine = lines[i].TrimEnd('\r');
+                        valueBuilder.Append("\n").Append(nextLine);
+                    }
+
+                    string fullValue = valueBuilder.ToString();
+
+                    // Remove final quote or orphaned `"}`
+                    if (fullValue.EndsWith("\" }"))
+                        fullValue = fullValue.Substring(0, fullValue.Length - 3);
+                    else if (fullValue.EndsWith("\"}"))
+                        fullValue = fullValue.Substring(0, fullValue.Length - 2);
+                    else if (fullValue.EndsWith("\""))
+                        fullValue = fullValue.Substring(0, fullValue.Length - 1);
+
+                    string escapedValue = EscapeJsonValue(fullValue.Trim());
+
+                    output.AppendFormat("{0}:\"{1}\",", key, escapedValue);
+                }
+
+                i++;
+            }
+
+            if (output.Length > 1 && output[output.Length - 1] == ',')
+                output.Length--;
+
+            output.Append("}");
+            return output.ToString();
+        }
+
+        public string EscapeJsonValue(string value)
+        {
+            return value
+                .Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("\b", "\\b")
+                .Replace("\f", "\\f")
+                .Replace("\n", "\\n")
+                .Replace("\r", "\\r")
+                .Replace("\t", "\\t");
+        }
+
+        public string UnescapeJsonValue(string value)
+        {
+            return value
+                .Replace("\\\"", "\"")
+                .Replace("\\\\", "\\")
+                .Replace("\\n", "\n")
+                .Replace("\\r", "\r")
+                .Replace("\\t", "\t")
+                .Replace("\\b", "\b")
+                .Replace("\\f", "\f");
+        }
+
 
         public string ReadWebresource(string webResourceName, IOrganizationService service, ITracingService tracer)
         {
