@@ -263,12 +263,12 @@ namespace SubmissionAssignment
                                 filterCOI.AddCondition("statecode", ConditionOperator.Equal, 0);
                                 filterCOI.AddCondition("av_userid", ConditionOperator.Equal, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id);
                                 var coiUser = FetchMultipleRecords("av_coiassessment", filterCOI, new ColumnSet(false), service).FirstOrDefault();
-                                if (coiUser == null)
+                                if (coiUser == null && parentSubmissionType.GetAttributeValue<string>("av_name") != "RFI") // 10659 RFI Exclusion
                                 {
                                     // get user fullname
                                     var coiDescription = reviewerName;
                                     //
-                                    tracer.Trace("About to create COI- {0}", coiDescription);
+                                    tracer.Trace("About to create COI- {0} / AssignmentType: {1}", coiDescription, assignmentType);
                                     Entity newCoiAssessment = new Entity("av_coiassessment");
                                     newCoiAssessment["av_userid"] = entity.GetAttributeValue<EntityReference>("av_assignedtouserid");
                                     newCoiAssessment["av_submissionid"] = new EntityReference() { LogicalName = parentSubmission.LogicalName, Id = parentSubmission.Id };
@@ -466,13 +466,26 @@ namespace SubmissionAssignment
                         // 10317
                         // Find all submission assignments (internal only), find if associated users belong to subset of roles (leadership), and lastly, find those who cleared their COI
                         // Then share with delete privileges
+                        // 10666
+                        FilterExpression filterAllowedDeletions = new FilterExpression();
+                        filterAllowedDeletions.AddCondition("statecode", ConditionOperator.Equal, 0);
+                        filterAllowedDeletions.AddCondition("av_name", ConditionOperator.In,
+                            new string[] { "Program Officer", "SME", "TEP Reviewer", "Program Officer", "Contracting Specialist", "Contracting Officer", "TEP Chair" });
+                        var assignmentTypesOkToDelete = FetchMultipleRecords("av_assignmenttype", filterAllowedDeletions, new ColumnSet(false), service);
+                        Guid[] allowedDeletionList = new Guid[assignmentTypesOkToDelete.Count()];
+                        for (var i = 0; i < assignmentTypesOkToDelete.Count(); i++)
+                        {
+                            allowedDeletionList[i] = assignmentTypesOkToDelete[i].Id;
+                        }
+
+                        // end 10666
                         FilterExpression filterLeadership = new FilterExpression();
                         filterLeadership.AddCondition("statecode", ConditionOperator.Equal, 0);
                         filterLeadership.AddCondition("av_name", ConditionOperator.In,
                             new string[] { "Program Branch Chief/Designee", "SSA", "TEP Chair", "Program Officer", "Contracting Branch Chief" });
                         var leadershipRoles = FetchMultipleRecords("av_assignmenttype", filterLeadership, new ColumnSet(false), service);
-                        // match existing submission assignments
-                        if (leadershipRoles.Count() > 0)
+                        // match existing submission assignments && 10666 check
+                        if (leadershipRoles.Count() > 0 && allowedDeletionList.Contains(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id))
                         {
                             tracer.Trace("Checking all submission assignment that belong to leadership");
                             FilterExpression filterAssignedLeader = new FilterExpression();
