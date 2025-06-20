@@ -847,6 +847,19 @@ namespace COIAssessment
                                     // 10317
                                     // If the user whose COI cleared is SSA, Program Branch Chief, Program Officer, TEP Chair or Contracting Branch Chief
                                     // ensure it can delete any Submission Assignment for current Submission
+                                    // 10666
+                                    FilterExpression filterAllowedDeletions = new FilterExpression();
+                                    filterAllowedDeletions.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    filterAllowedDeletions.AddCondition("av_name", ConditionOperator.In,
+                                        new string[] { "Program Officer", "SME", "TEP Reviewer", "Program Officer", "Contracting Specialist", "Contracting Officer", "TEP Chair" });
+                                    var assignmentTypesOkToDelete = FetchMultipleRecords("av_assignmenttype", filterAllowedDeletions, new ColumnSet(false), service);
+                                    Guid[] allowedDeletionList = new Guid[assignmentTypesOkToDelete.Count()];
+                                    for (var i = 0; i < assignmentTypesOkToDelete.Count(); i++)
+                                    {
+                                        allowedDeletionList[i] = assignmentTypesOkToDelete[i].Id;
+                                    }
+
+                                    // end 10666
                                     FilterExpression filterLeadership = new FilterExpression();
                                     filterLeadership.AddCondition("statecode", ConditionOperator.Equal, 0);
                                     filterLeadership.AddCondition("av_name", ConditionOperator.In,
@@ -872,7 +885,7 @@ namespace COIAssessment
                                         {
                                             // traverse existing Submission Assignments and enable deletion
                                             tracer.Trace("About to Enable Deletion for Leadership");
-                                            EnableLeadershipDeletionSubmissionAssignment(parentSubmission.Id, new EntityReference() { LogicalName = "systemuser", Id = user.Id }, service, tracer);
+                                            EnableLeadershipDeletionSubmissionAssignment(parentSubmission.Id, new EntityReference() { LogicalName = "systemuser", Id = user.Id }, allowedDeletionList, service, tracer);
                                         }
                                     }
 
@@ -1298,15 +1311,18 @@ namespace COIAssessment
             }
         }
 
-        private void EnableLeadershipDeletionSubmissionAssignment(Guid submissionId, EntityReference userReference, IOrganizationService service, ITracingService tracer)
+        private void EnableLeadershipDeletionSubmissionAssignment(Guid submissionId, EntityReference userReference, Guid[] allowedDeletionList, IOrganizationService service, ITracingService tracer)
         {
             FilterExpression filterSubmissionAssignment = new FilterExpression();
             filterSubmissionAssignment.AddCondition("statecode", ConditionOperator.Equal, 0);
             filterSubmissionAssignment.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
+            // 10666
+            filterSubmissionAssignment.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, allowedDeletionList));
+            // end 10666
             var submissionAssignmentList = FetchMultipleRecords("av_workflowstepassignment", filterSubmissionAssignment, new ColumnSet(false), service);
             foreach(var singleAssignment in submissionAssignmentList)
             {
-                tracer.Trace("About to enable deletion {0}", userReference.Id);
+                tracer.Trace("About to enable deletion submission assignment with ID {0}", singleAssignment.Id);
                 PrincipalAccess userAccess = new PrincipalAccess();
                 userAccess.Principal = userReference;
                 userAccess.AccessMask = AccessRights.DeleteAccess;
