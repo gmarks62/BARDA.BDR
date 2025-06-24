@@ -23,6 +23,25 @@ resources:
 steps:
 - checkout: self
   persistCredentials: true
+- task: AzureCLI@2
+  name: addIp
+  inputs:
+    azureSubscription: SP-BARDA-AZ-BEAM-DEVOPS-P
+    scriptType: ps
+    scriptLocation: inlineScript
+    inlineScript: |
+      $ip = (Invoke-RestMethod -Uri 'https://api.ipify.org?format=json').ip
+      Write-Host "Adding IP $ip to Key Vault firewall…"
+      az keyvault network-rule add --name kvtestdynbeameus200 --resource-group AZ-EUS2-BDR-NP-BEAM-DYNAMICS-RGP --ip-address $ip
+      # expose for later removal
+      Write-Host "##vso[task.setvariable variable=dynamicIp]$ip"
+- task: AzureKeyVault@2
+  name: fetchSecrets
+  inputs:
+    azureSubscription: SP-BARDA-AZ-BEAM-DEVOPS-P
+    KeyVaultName: kvtestdynbeameus200
+    SecretsFilter: 'APPID--SP-BARDA-AZ-BEAM-DYNAMICS-NP,SP-BARDA-AZ-BEAM-DYNAMICS-NP'
+    RunAsPreJob: false    
 - task: PowerPlatformToolInstaller@2
   inputs:
     DefaultVersion: true
@@ -31,7 +50,7 @@ steps:
 
 - ${{ each solution in split(parameters.SolutionNames, ',') }}:
   - powershell: |
-        pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(clientId) --clientSecret $(clientSecret)
+        pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(APPID--SP-BARDA-AZ-BEAM-DYNAMICS-NP) --clientSecret $(SP-BARDA-AZ-BEAM-DYNAMICS-NP)
         
         # Define variables
         $solutionName = "${{ solution }}"
@@ -67,7 +86,7 @@ steps:
       SolutionVersionNumber: "$(newSolutionVersion)"
     displayName: Set New ${{ solution }} Version
   - powershell: |
-      pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(clientId) --clientSecret $(clientSecret)
+      pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(APPID--SP-BARDA-AZ-BEAM-DYNAMICS-NP) --clientSecret $(SP-BARDA-AZ-BEAM-DYNAMICS-NP)
       # get changes from base solution
       pac solution sync -f UnpackedSolutions/${{ solution }}/src -a
     displayName: Get ${{ solution }} Changes
