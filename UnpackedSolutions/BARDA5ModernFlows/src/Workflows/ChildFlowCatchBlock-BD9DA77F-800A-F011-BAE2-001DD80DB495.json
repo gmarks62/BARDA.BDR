@@ -2,7 +2,6 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps-1": {
-        "impersonation": {},
         "runtimeSource": "embedded",
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
@@ -16,13 +15,13 @@
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$authentication": {
-          "defaultValue": {},
-          "type": "SecureObject"
-        },
         "$connections": {
           "defaultValue": {},
           "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
         }
       },
       "triggers": {
@@ -69,6 +68,7 @@
                   "type": "string",
                   "x-ms-dynamically-added": true,
                   "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT",
                   "enum": [
                     "Alert: Cost Proposal Edited",
                     "Azure B2C",
@@ -94,14 +94,12 @@
                     "RFP",
                     "RTOR",
                     "System User"
-                  ],
-                  "x-ms-content-hint": "TEXT"
+                  ]
                 }
               },
               "required": [
                 "text_1",
-                "text",
-                "text_4"
+                "text"
               ]
             },
             "headersSchema": {
@@ -139,6 +137,11 @@
           "type": "Response",
           "kind": "PowerApp",
           "inputs": {
+            "statusCode": 200,
+            "body": {
+              "success_date": "@{utcNow()}",
+              "error_message": "@{variables('Error Message')}"
+            },
             "schema": {
               "type": "object",
               "properties": {
@@ -153,13 +156,7 @@
                   "x-ms-dynamically-added": true,
                   "type": "string"
                 }
-              },
-              "additionalProperties": {}
-            },
-            "statusCode": 200,
-            "body": {
-              "success_date": "@{utcNow()}",
-              "error_message": "@{variables('Error Message')}"
+              }
             }
           }
         },
@@ -174,18 +171,21 @@
           },
           "type": "OpenApiConnection",
           "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps-1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
             "parameters": {
               "entityName": "avtex_eventlogtypes",
               "$select": "avtex_eventlogtypeid",
               "$filter": "avtex_name eq '@{variables('Error Log Type')}'",
               "$top": 1
             },
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-              "connectionName": "shared_commondataserviceforapps-1",
-              "operationId": "ListRecords"
-            },
-            "authentication": "@parameters('$authentication')"
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
           }
         },
         "Compose:_Get_Execution_Info": {
@@ -238,6 +238,7 @@
           "foreach": "@body('Filter_array:_Failed_Or_Timed_Out')",
           "actions": {
             "Append_to_string_variable:_Error_Message": {
+              "runAfter": {},
               "metadata": {
                 "operationMetadataId": "35974e81-0d2f-4f5e-93d0-24c0cab6a5ad"
               },
@@ -264,11 +265,17 @@
             "Condition:_Was_Entity_Info_Provided": {
               "actions": {
                 "Add_a_new_row:_Event_Logs_-_Entity_Info_Provided": {
+                  "runAfter": {},
                   "metadata": {
                     "operationMetadataId": "e5596513-85a9-43f0-9fec-784a3197801f"
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
                     "parameters": {
                       "entityName": "avtex_eventlogs",
                       "item/avtex_entityid": "@triggerBody()['text_3']",
@@ -277,35 +284,38 @@
                       "item/avtex_message": "<p> There was an error with the following flow run. Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')['Name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}/'>Click Here</a> </p>",
                       "item/avtex_name": "@outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']"
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "connectionName": "shared_commondataserviceforapps-1",
-                      "operationId": "CreateRecord"
-                    },
-                    "authentication": "@parameters('$authentication')"
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
                   }
                 }
               },
+              "runAfter": {},
               "else": {
                 "actions": {
                   "Add_a_new_row:_Event_Logs_-_No_Entity_Info_Provided": {
+                    "runAfter": {},
                     "metadata": {
                       "operationMetadataId": "e5596513-85a9-43f0-9fec-784a3197801f"
                     },
                     "type": "OpenApiConnection",
                     "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps-1",
+                        "operationId": "CreateRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
                       "parameters": {
                         "entityName": "avtex_eventlogs",
                         "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{items('For_each:_Event_Log_Type')?['avtex_eventlogtypeid']})",
                         "item/avtex_message": "<p> There was an error with the following flow run. Error Message: @{variables('Error Message')} </p><p> Flow Link: <a href='https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')['Name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}/'>Click Here</a> </p>",
                         "item/avtex_name": "@outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']"
                       },
-                      "host": {
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                        "connectionName": "shared_commondataserviceforapps-1",
-                        "operationId": "CreateRecord"
-                      },
-                      "authentication": "@parameters('$authentication')"
+                      "authentication": {
+                        "type": "Raw",
+                        "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                      }
                     }
                   }
                 }
@@ -348,6 +358,9 @@
         },
         "Initialize_variable:_Error_Log_Type": {
           "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "615d69bc-075d-4a7e-a44c-fcd0ed0549ea"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -361,6 +374,10 @@
         "Condition:_Is_Error_Log_Type_Null": {
           "actions": {
             "Set_variable:_Error_Log_Type_-_Set_to_Flow_Error": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "a29be69c-012f-468a-b0aa-442e3a2943a7"
+              },
               "type": "SetVariable",
               "inputs": {
                 "name": "Error Log Type",
@@ -376,6 +393,10 @@
           "else": {
             "actions": {
               "Set_variable:_Error_Log_-_Set_to_Input_Parameter_Value": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "bfad3ba2-7f25-4b21-82a0-3ac55536fa9f"
+                },
                 "type": "SetVariable",
                 "inputs": {
                   "name": "Error Log Type",
@@ -394,11 +415,14 @@
               }
             ]
           },
+          "metadata": {
+            "operationMetadataId": "5bcaeba6-b7aa-433e-bedf-df7e429db899"
+          },
           "type": "If"
         }
       }
     },
-    "templateName": null
+    "templateName": ""
   },
   "schemaVersion": "1.0.0.0"
 }
