@@ -851,7 +851,7 @@ namespace COIAssessment
                                     FilterExpression filterAllowedDeletions = new FilterExpression();
                                     filterAllowedDeletions.AddCondition("statecode", ConditionOperator.Equal, 0);
                                     filterAllowedDeletions.AddCondition("av_name", ConditionOperator.In,
-                                        new string[] { "Program Officer", "SME", "TEP Reviewer", "Program Officer", "Contracting Specialist", "Contracting Officer", "TEP Chair" });
+                                        new string[] { "Technical Review Observer", "SME", "TEP Reviewer", "Program Officer", "Contract Specialist", "Contracting Officer", "TEP Chair" });
                                     var assignmentTypesOkToDelete = FetchMultipleRecords("av_assignmenttype", filterAllowedDeletions, new ColumnSet(false), service);
                                     Guid[] allowedDeletionList = new Guid[assignmentTypesOkToDelete.Count()];
                                     for (var i = 0; i < assignmentTypesOkToDelete.Count(); i++)
