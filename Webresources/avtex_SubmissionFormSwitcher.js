@@ -12,10 +12,10 @@ function selectForm(formContext) {
     // Check if user is System Administrator
     var rolesToCheck = [];
     rolesToCheck.push("System Administrator");
-    var userRoleIds = FetchRecordsWithFilter("systemuserroles","filter=systemuserid eq '"+ removeCurlyBrackets(userId)+"'",["roleid"]);
+    var userRoleIds = FetchRecordsWithFilter("systemuserroles", "filter=systemuserid eq '" + removeCurlyBrackets(userId) + "'", ["roleid"]);
     var userRoles = [];
-    for (var x=0; x < userRoleIds.length; x++){
-        userRoles.push(FetchRecord("role",userRoleIds[x]["roleid"],["name"])["name"]);
+    for (var x = 0; x < userRoleIds.length; x++) {
+        userRoles.push(FetchRecord("role", userRoleIds[x]["roleid"], ["name"])["name"]);
     }
 
     for (var i = 0; i < userRoles.length; i++) {
@@ -54,15 +54,15 @@ function selectForm(formContext) {
             case "EZ BAA (Abstract)":
             case "EZ BAA (Full Proposal)":
                 for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
-                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName  && currentFormName == "EZ-BAA") {
+                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName && currentFormName == "EZ-BAA") {
                         submissionForm = parentXrmPage.ui.formSelector.items.get(i);
                         break;
                     }
-                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "EZ-BAA"){
+                    if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "EZ-BAA") {
                         defaultForm = parentXrmPage.ui.formSelector.items.get(i);
                     }
                 }
-                if (submissionForm == null){
+                if (submissionForm == null) {
                     submissionForm = defaultForm;
                 }
                 break;
@@ -72,15 +72,15 @@ function selectForm(formContext) {
             case "BAA (Proposal)":
                 if (crmUser) {
                     for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
-                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName &&   (currentFormName == "BAA Review" || currentFormName == "BAA Legacy Review")) {
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName && (currentFormName == "BAA Review" || currentFormName == "BAA Legacy Review")) {
                             submissionForm = parentXrmPage.ui.formSelector.items.get(i);
                             break;
-                        } 
-                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "BAA Review"){
+                        }
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "BAA Review") {
                             defaultForm = parentXrmPage.ui.formSelector.items.get(i);
                         }
                     }
-                    if (submissionForm == null){
+                    if (submissionForm == null) {
                         submissionForm = defaultForm;
                     }
                 }
@@ -89,15 +89,60 @@ function selectForm(formContext) {
                         if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName && currentFormName == "Contracting Group") {
                             submissionForm = parentXrmPage.ui.formSelector.items.get(i);
                             break;
-                        } 
-                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "Contracting Group"){
+                        }
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "Contracting Group") {
                             defaultForm = parentXrmPage.ui.formSelector.items.get(i);
                         }
                     }
-                    if (submissionForm == null){
+                    if (submissionForm == null) {
                         submissionForm = defaultForm;
                     }
                 }
+                break;
+            case "RFI":
+                     // 10659
+                    for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName && (currentFormName == "RFI")) {
+                            submissionForm = parentXrmPage.ui.formSelector.items.get(i);
+                            break;
+                        }
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "RFI") {
+                            defaultForm = parentXrmPage.ui.formSelector.items.get(i);
+                        }
+                    }
+                    if (submissionForm == null) {
+                        submissionForm = defaultForm;
+                    }
+                break;
+            case "RFP":
+                     // 10659
+                    for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName && (currentFormName == "RFP")) {
+                            submissionForm = parentXrmPage.ui.formSelector.items.get(i);
+                            break;
+                        }
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "RFP") {
+                            defaultForm = parentXrmPage.ui.formSelector.items.get(i);
+                        }
+                    }
+                    if (submissionForm == null) {
+                        submissionForm = defaultForm;
+                    }
+                break;
+            case "RTOR":
+                // 10659
+                    for (var i = 0; i < parentXrmPage.ui.formSelector.items.getLength(); i++) {
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == currentFormName && (currentFormName == "RTOR")) {
+                            submissionForm = parentXrmPage.ui.formSelector.items.get(i);
+                            break;
+                        }
+                        if (parentXrmPage.ui.formSelector.items.get(i).getLabel() == "RTOR") {
+                            defaultForm = parentXrmPage.ui.formSelector.items.get(i);
+                        }
+                    }
+                    if (submissionForm == null) {
+                        submissionForm = defaultForm;
+                    }
                 break;
         }
         if (submissionForm != null && submissionForm.getLabel() != currentFormName) {
