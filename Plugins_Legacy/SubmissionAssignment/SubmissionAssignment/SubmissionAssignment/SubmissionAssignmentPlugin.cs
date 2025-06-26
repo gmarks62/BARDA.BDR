@@ -467,51 +467,69 @@ namespace SubmissionAssignment
                         // Find all submission assignments (internal only), find if associated users belong to subset of roles (leadership), and lastly, find those who cleared their COI
                         // Then share with delete privileges
                         // 10666
+                        // For any submission assignment of type RFI, we need to share the parent submission since these require automatic (no COI) access to it
+                        if (parentSubmissionType.GetAttributeValue<string>("av_name") == "RFI" && entity.Contains("av_assignedtouserid") && entity["av_assignedtouserid"] != null)
+                        {
+                            EntityReference userReference = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
+                            PrincipalAccess userAccess = new PrincipalAccess();
+                            userAccess.Principal = userReference;
+                            userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess | AccessRights.AppendAccess | AccessRights.AppendToAccess;
+                            GrantAccessRequest accessRequest = new GrantAccessRequest();
+                            accessRequest.PrincipalAccess = userAccess;
+                            accessRequest.Target = entity.GetAttributeValue<EntityReference>("av_submissionid");
+                            service.Execute(accessRequest);
+                            tracer.Trace($"RFI Submission shared with user {entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id}");
+                        }
+
+                        //
                         FilterExpression filterAllowedDeletions = new FilterExpression();
                         filterAllowedDeletions.AddCondition("statecode", ConditionOperator.Equal, 0);
                         filterAllowedDeletions.AddCondition("av_name", ConditionOperator.In,
-                            new string[] { "Program Officer", "SME", "TEP Reviewer", "Program Officer", "Contracting Specialist", "Contracting Officer", "TEP Chair" });
+                            new string[] { "SME", "TEP Reviewer", "Program Officer", "Contract Specialist", "Contracting Officer", "TEP Chair", "Technical Review Observer" });
                         var assignmentTypesOkToDelete = FetchMultipleRecords("av_assignmenttype", filterAllowedDeletions, new ColumnSet(false), service);
                         Guid[] allowedDeletionList = new Guid[assignmentTypesOkToDelete.Count()];
                         for (var i = 0; i < assignmentTypesOkToDelete.Count(); i++)
                         {
                             allowedDeletionList[i] = assignmentTypesOkToDelete[i].Id;
                         }
-
+                        tracer.Trace($"allowedDeletionList length: {allowedDeletionList.Length}");
                         // end 10666
                         FilterExpression filterLeadership = new FilterExpression();
                         filterLeadership.AddCondition("statecode", ConditionOperator.Equal, 0);
                         filterLeadership.AddCondition("av_name", ConditionOperator.In,
                             new string[] { "Program Branch Chief/Designee", "SSA", "TEP Chair", "Program Officer", "Contracting Branch Chief" });
                         var leadershipRoles = FetchMultipleRecords("av_assignmenttype", filterLeadership, new ColumnSet(false), service);
-                        // match existing submission assignments && 10666 check
-                        if (leadershipRoles.Count() > 0 && allowedDeletionList.Contains(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id))
+                        Guid[] leadershipAssignmentTypes = new Guid[leadershipRoles.Count()];
+                        for (var i = 0; i < leadershipRoles.Count(); i++)
                         {
-                            tracer.Trace("Checking all submission assignment that belong to leadership");
+                            leadershipAssignmentTypes[i] = leadershipRoles[i].Id;
+                        }
+                        tracer.Trace($"leadershipAssignmentTypes length: {leadershipAssignmentTypes.Length}");
+                        // match existing submission assignments && 10666 check
+                        if (leadershipRoles.Count() > 0 && leadershipAssignmentTypes.Contains(entity.GetAttributeValue<EntityReference>("av_assignmenttypeid").Id))
+                        {
+                            tracer.Trace("Checking all submission assignments that can be deleted");
                             FilterExpression filterAssignedLeader = new FilterExpression();
                             filterAssignedLeader.AddCondition("av_assignedtouserid", ConditionOperator.NotNull);
                             filterAssignedLeader.AddCondition("av_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                            Guid[] leadershipAssignmentTypes = new Guid[leadershipRoles.Count()];
-                            for (var i = 0; i < leadershipRoles.Count(); i++)
-                            {
-                                leadershipAssignmentTypes[i] = leadershipRoles[i].Id;
-                            }
+                       
 
-                            filterAssignedLeader.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, leadershipAssignmentTypes));
+                            filterAssignedLeader.AddCondition(new ConditionExpression("av_assignmenttypeid", ConditionOperator.In, allowedDeletionList));
                             filterAssignedLeader.AddCondition("statecode", ConditionOperator.Equal, 0);
-                            var leadershipAssignmentList = FetchMultipleRecords("av_workflowstepassignment", filterAssignedLeader, new ColumnSet(new string[] { "av_assignedtouserid" }), service);
-                            foreach(var singleAssignment in leadershipAssignmentList)
+                            var deleteableList = FetchMultipleRecords("av_workflowstepassignment", filterAssignedLeader, new ColumnSet(false), service);
+                            if ((parentSubmissionType.GetAttributeValue<string>("av_name") != "RFI" && CheckIfClearedUser(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)) || parentSubmissionType.GetAttributeValue<string>("av_name") == "RFI")
                             {
-                                if (CheckIfClearedUser(parentSubmission.Id, singleAssignment.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                tracer.Trace($"Deleteable dispositions: {deleteableList.Count}");
+                                foreach (var singleAssignment in deleteableList)
                                 {
                                     PrincipalAccess userAccess = new PrincipalAccess();
                                     userAccess.Principal = new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id };
                                     userAccess.AccessMask = AccessRights.DeleteAccess;
                                     GrantAccessRequest accessRequest = new GrantAccessRequest();
                                     accessRequest.PrincipalAccess = userAccess;
-                                    accessRequest.Target = new EntityReference() { LogicalName = entity.LogicalName, Id = entity.Id };
+                                    accessRequest.Target = new EntityReference() { LogicalName = entity.LogicalName, Id = singleAssignment.Id };
                                     service.Execute(accessRequest);
-                                    tracer.Trace($"User allowed to delete submission assignment: {entity.Id}");
+                                    tracer.Trace($"User {entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id} allowed to delete submission assignment: {singleAssignment.Id}");
                                 }
                             }
                         }
