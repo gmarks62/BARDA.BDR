@@ -178,6 +178,58 @@ namespace Submission
                         }
                     }
                     // end 5695
+                    // 10659
+                    if (entity.Contains("avtex_federalopportunityid") && entity["avtex_federalopportunityid"] != null)
+                    {
+                        Entity federalOpportunityRecord = service.Retrieve("avtex_federalopportunity", entity.GetAttributeValue<EntityReference>("avtex_federalopportunityid").Id, 
+                            new ColumnSet(new string[] { "avtex_opportunitytypeid", "avtex_contractingofficerbackupid", "avtex_contractingofficerid", 
+                                "avtex_contractspecialistbackupid" , "avtex_contractspecialistid", "avtex_programpocbackupid", "avtex_programpocid"}));
+                        if (federalOpportunityRecord.Contains("avtex_opportunitytypeid") && federalOpportunityRecord["avtex_opportunitytypeid"] != null)
+                        {
+                            Entity opportunityTypeRecord = service.Retrieve("avtex_opportunitytype", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_opportunitytypeid").Id, new ColumnSet(new string[] { "avtex_opportunitytype" }));
+                            if (opportunityTypeRecord.Contains("avtex_opportunitytype") && opportunityTypeRecord["avtex_opportunitytype"] != null)
+                            {
+                                FilterExpression filterFedSubmissionType = new FilterExpression();
+                                filterFedSubmissionType.AddCondition("statecode", ConditionOperator.Equal, 0);// active
+                                filterFedSubmissionType.AddCondition("av_name", ConditionOperator.Equal, opportunityTypeRecord.GetAttributeValue<string>("avtex_opportunitytype"));
+                                var fedSubmissionTypeRecord = FetchMultipleRecords("av_submissiontype", filterFedSubmissionType, new ColumnSet(new string[] { "av_submissiontypeid", "av_name" }), service).FirstOrDefault();
+                                if (fedSubmissionTypeRecord != null)
+                                {
+                                    entity["av_submissiontypeid"] = new EntityReference()
+                                    {
+                                        Id = fedSubmissionTypeRecord.Id,
+                                        LogicalName = fedSubmissionTypeRecord.LogicalName
+                                    };
+                                    // Populate Shared Variables
+                                    context.SharedVariables.Add("InheritedProgramPOC", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_programpocid"));
+                                    if (federalOpportunityRecord.Contains("av_submissiontypeid"))
+                                    {
+                                        tracer.Trace("Contains av_submissiontypeid");
+                                        context.SharedVariables.Add("InheritedProgramPOCBackup", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_programpocbackupid")); 
+                                    }
+                                    context.SharedVariables.Add("InheritedContractingSpecialist", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_contractspecialistid"));
+                                    if (federalOpportunityRecord.Contains("avtex_contractspecialistbackupid"))
+                                    {
+                                        tracer.Trace("Contains avtex_contractspecialistbackupid");
+                                        context.SharedVariables.Add("InheritedContractingSpecialistBackup", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_contractspecialistbackupid"));
+                                    }
+                                    context.SharedVariables.Add("InheritedContractingOfficer", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_contractingofficerid"));
+                                    if (federalOpportunityRecord.Contains("avtex_contractingofficerbackupid"))
+                                    {
+                                        tracer.Trace("Contains avtex_contractingofficerbackupid");
+                                        context.SharedVariables.Add("InheritedContractingOfficerBackup", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_contractingofficerbackupid"));
+                                    }
+                                    context.SharedVariables.Add("RFI_RFP_RTOR_Name", fedSubmissionTypeRecord.GetAttributeValue<string>("av_name"));
+                                    //
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                    // end 10659
                 }
 
                 if (context.Stage == (int)PluginStages.PostOperation && context.MessageName == "Create")
@@ -195,9 +247,14 @@ namespace Submission
                         // get Abstract submission ID
                         var associatedType = service.Retrieve("av_submissiontype", entity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id,
                             new ColumnSet(new string[] { "av_name" }));
-                        submissionTypeName = associatedType.GetAttributeValue<string>("av_name");
-                        tracer.Trace("Processing submission of type '{0}'", submissionTypeName);
-                        if (associatedType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)")
+                        // RF/RT changes - 10659
+                        if (associatedType.Contains("av_name"))
+                        {
+                            submissionTypeName = associatedType.GetAttributeValue<string>("av_name");
+                            tracer.Trace("Processing submission of type '{0}'", submissionTypeName);
+                        }
+                        
+                        if (submissionTypeName == "EZ BAA (Abstract)")
                         {
                             string concatenatedDescription = "";
                             // Populate fields for description
@@ -407,7 +464,8 @@ namespace Submission
                     // 787 - Create private documents
                     // 
                     var submissionName = string.IsNullOrEmpty(entity.GetAttributeValue<string>("av_name")) ? "" : entity.GetAttributeValue<string>("av_name");
-                    if (submissionTypeName != "BAA (White Paper)" && submissionTypeName != "BAA (Market Research Abstract)" && submissionTypeName.IndexOf("EZ BAA") == -1)//5944 && 10259 IndexOf
+                    if (submissionTypeName != "BAA (White Paper)" && submissionTypeName != "BAA (Market Research Abstract)" && submissionTypeName.IndexOf("EZ BAA") == -1
+                        && submissionTypeName != "RFI" && submissionTypeName != "RFP" && submissionTypeName != "RTOR")//5944 && 10259 IndexOf && 10659 (10641)
                     {
                         Entity newCostProposal = new Entity("avtex_costproposal");
                         newCostProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
@@ -416,14 +474,18 @@ namespace Submission
                         service.Create(newCostProposal);
                         tracer.Trace("Created cost proposal");
                         //
-                        Entity newIGCE = new Entity("avtex_igcedocument");
-                        newIGCE["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
-                        newIGCE["avtex_name"] = string.Format("IGCE Document - {0}", submissionName);
-                        service.Create(newIGCE);
-                        tracer.Trace("Created IGCE document");
+                        if (!context.SharedVariables.ContainsKey("RFI_RFP_RTOR_Name"))
+                        {
+                            // 10641 No IGCE for R submission types
+                            Entity newIGCE = new Entity("avtex_igcedocument");
+                            newIGCE["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
+                            newIGCE["avtex_name"] = string.Format("IGCE Document - {0}", submissionName);
+                            service.Create(newIGCE);
+                            tracer.Trace("Created IGCE document");
+                        }
                     }
                     //
-                    if (submissionTypeName.IndexOf("EZ BAA") == -1) // 10259
+                    if (submissionTypeName.IndexOf("EZ BAA") == -1 && submissionTypeName != "RFI" && submissionTypeName != "RFP" && submissionTypeName != "RTOR") // 10259 and RF/RT changes
                     {
                         Entity newtechnicalProposal = new Entity("avtex_technicaldocument");
                         newtechnicalProposal["avtex_submissionid"] = new EntityReference() { Id = context.PrimaryEntityId, LogicalName = context.PrimaryEntityName };
@@ -433,7 +495,7 @@ namespace Submission
                     }
                     // 2235 - Make sure to create sequence ONLY if new submission is not cloned
                     // Call workflow
-                    if (!entity.Contains("avtex_whitepaper") || entity["avtex_whitepaper"] == null)
+                    if ((!entity.Contains("avtex_whitepaper") || entity["avtex_whitepaper"] == null))// && !context.SharedVariables.ContainsKey("RFI_RFP_RTOR_Name")
                     {
                         tracer.Trace("Start sequence creation");
                         FilterExpression filterWorkflow = new FilterExpression();
@@ -442,11 +504,102 @@ namespace Submission
                         var workflowId = FetchMultipleRecords("workflow", filterWorkflow, new ColumnSet(false), service).FirstOrDefault();
                         if (workflowId != null)
                         {
+                            tracer.Trace("About to launch: Submission: Assign sequence number (Existing Data)");
                             LaunchWorkflow(workflowId.Id.ToString(), context.PrimaryEntityId.ToString(), service);
                             tracer.Trace("Sequence workflow launched");
                         }
                     }
                     // end 2235
+                    // 10659
+                    if (context.SharedVariables.ContainsKey("RFI_RFP_RTOR_Name"))
+                    {
+                        //InheritedProgramPOC
+                        if (context.SharedVariables.ContainsKey("InheritedProgramPOC"))
+                        {
+                            tracer.Trace("Creating ProgramPOC");
+                            if ((string)context.SharedVariables["RFI_RFP_RTOR_Name"] != "RFI")
+                            {
+                                CreateCOI((EntityReference)context.SharedVariables["InheritedProgramPOC"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            }
+                            else
+                            {
+                                ShareSubmission((EntityReference)context.SharedVariables["InheritedProgramPOC"], new EntityReference() {LogicalName=context.PrimaryEntityName, Id=context.PrimaryEntityId }, service);
+                            }
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedProgramPOC"], tracer, service, "Program POC", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        //InheritedProgramPOCBackup
+                        if (context.SharedVariables.ContainsKey("InheritedProgramPOCBackup"))
+                        {
+                            tracer.Trace("Creating ProgramPOCBackup");
+                            if ((string)context.SharedVariables["RFI_RFP_RTOR_Name"] != "RFI")
+                            {
+                                CreateCOI((EntityReference)context.SharedVariables["InheritedProgramPOCBackup"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            }
+                            else
+                            {
+                                ShareSubmission((EntityReference)context.SharedVariables["InheritedProgramPOCBackup"], new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId }, service);
+                            }
+
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedProgramPOCBackup"], tracer, service, "Program POC", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        //InheritedContractingSpecialist
+                        if (context.SharedVariables.ContainsKey("InheritedContractingSpecialist"))
+                        {
+                            tracer.Trace("Creating ContractingSpecialist");
+                            if ((string)context.SharedVariables["RFI_RFP_RTOR_Name"] != "RFI")
+                            {
+                                CreateCOI((EntityReference)context.SharedVariables["InheritedContractingSpecialist"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            }
+                            else
+                            {
+                                ShareSubmission((EntityReference)context.SharedVariables["InheritedContractingSpecialist"], new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId }, service);
+                            }
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedContractingSpecialist"], tracer, service, "Contract Specialist", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        //InheritedContractingSpecialistBackup
+                        if (context.SharedVariables.ContainsKey("InheritedContractingSpecialistBackup"))
+                        {
+                            tracer.Trace("Creating ContractingSpecialist Backup");
+                            if ((string)context.SharedVariables["RFI_RFP_RTOR_Name"] != "RFI")
+                            {
+                                CreateCOI((EntityReference)context.SharedVariables["InheritedContractingSpecialistBackup"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            }
+                            else
+                            {
+                                ShareSubmission((EntityReference)context.SharedVariables["InheritedContractingSpecialistBackup"], new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId }, service);
+                            }
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedContractingSpecialistBackup"], tracer, service, "Contract Specialist", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        //InheritedContractingOfficer
+                        if (context.SharedVariables.ContainsKey("InheritedContractingOfficer"))
+                        {
+                            tracer.Trace("Creating Contracting Officer");
+                            if ((string)context.SharedVariables["RFI_RFP_RTOR_Name"] != "RFI")
+                            {
+                                CreateCOI((EntityReference)context.SharedVariables["InheritedContractingOfficer"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            }
+                            else
+                            {
+                                ShareSubmission((EntityReference)context.SharedVariables["InheritedContractingOfficer"], new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId }, service);
+                            }
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedContractingOfficer"], tracer, service, "Contracting Officer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                        //InheritedContractingOfficerBackup
+                        if (context.SharedVariables.ContainsKey("InheritedContractingOfficerBackup"))
+                        {
+                            tracer.Trace("Creating Contracting Officer Backup");
+                            if ((string)context.SharedVariables["RFI_RFP_RTOR_Name"] != "RFI")
+                            {
+                                CreateCOI((EntityReference)context.SharedVariables["InheritedContractingOfficerBackup"], tracer, service, context.MessageName, context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                            }
+                            else
+                            {
+                                ShareSubmission((EntityReference)context.SharedVariables["InheritedContractingOfficerBackup"], new EntityReference() { LogicalName = context.PrimaryEntityName, Id = context.PrimaryEntityId }, service);
+                            }
+                            CreateSubmissionAssignment((EntityReference)context.SharedVariables["InheritedContractingOfficerBackup"], tracer, service, "Contracting Officer", context.PrimaryEntityId, entity.GetAttributeValue<string>("av_name"));
+                        }
+                    }
+                    // end 10659
                 }
 
                 if (context.Stage == (int)PluginStages.PreOperation && context.MessageName == "Update")
@@ -459,12 +612,46 @@ namespace Submission
                         preimage = (from x in context.PreEntityImages
                                     select x.Value).FirstOrDefault();
                         // create compound ID
-                        string solicitationTypeLabel = GetOptionSetValueLabel("av_submission", "avtex_solicitationtype", preimage.GetAttributeValue<OptionSetValue>("avtex_solicitationtype").Value, service).Replace("-", "");
-                        var aoiRecord = service.Retrieve(preimage.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName, preimage.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id, new ColumnSet(new string[] { "avtex_number" }));
+                        // 10659 
+                        string solicitationTypeLabel = "";
                         string aoiNumber = "";
-                        if (aoiRecord.Contains("avtex_number"))
+                        if (preimage.Contains("avtex_solicitationtype") && preimage["avtex_solicitationtype"] != null)
                         {
-                            aoiNumber = aoiRecord.GetAttributeValue<string>("avtex_number");
+
+                            solicitationTypeLabel = GetOptionSetValueLabel("av_submission", "avtex_solicitationtype", preimage.GetAttributeValue<OptionSetValue>("avtex_solicitationtype").Value, service).Replace("-", "");
+                            var aoiRecord = service.Retrieve(preimage.GetAttributeValue<EntityReference>("avtex_areaofinterest").LogicalName, preimage.GetAttributeValue<EntityReference>("avtex_areaofinterest").Id, new ColumnSet(new string[] { "avtex_number" }));
+
+                            if (aoiRecord.Contains("avtex_number"))
+                            {
+                                aoiNumber = aoiRecord.GetAttributeValue<string>("avtex_number");
+                            }
+                        }
+                        else
+                        {
+                            // RFI/RFP/RTOR - 10659
+                            if (preimage.Contains("avtex_federalopportunityid") && preimage["avtex_federalopportunityid"] != null)
+                            {
+                                tracer.Trace("Started sequencing RFI/RFP/RTOR");
+                                Entity federalOpportunityRecord = service.Retrieve("avtex_federalopportunity", preimage.GetAttributeValue<EntityReference>("avtex_federalopportunityid").Id,
+                                    new ColumnSet(new string[] { "avtex_opportunitytypeid", "avtex_requestnumber" }));
+                                if (federalOpportunityRecord.Contains("avtex_opportunitytypeid") && federalOpportunityRecord["avtex_opportunitytypeid"] != null)
+                                {
+                                    Entity opportunityTypeRecord = service.Retrieve("avtex_opportunitytype", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_opportunitytypeid").Id, new ColumnSet(new string[] { "avtex_opportunitytype" }));
+                                    if (opportunityTypeRecord.Contains("avtex_opportunitytype") && opportunityTypeRecord["avtex_opportunitytype"] != null)
+                                    {
+                                        FilterExpression filterFedSubmissionType = new FilterExpression();
+                                        filterFedSubmissionType.AddCondition("statecode", ConditionOperator.Equal, 0);// active
+                                        filterFedSubmissionType.AddCondition("av_name", ConditionOperator.Equal, opportunityTypeRecord.GetAttributeValue<string>("avtex_opportunitytype"));
+                                        var fedSubmissionTypeRecord = FetchMultipleRecords("av_submissiontype", filterFedSubmissionType, new ColumnSet(new string[] { "av_submissiontypeid", "av_name" }), service).FirstOrDefault();
+                                        if (fedSubmissionTypeRecord != null)
+                                        {
+                                            solicitationTypeLabel = fedSubmissionTypeRecord.GetAttributeValue<string>("av_name");
+                                            aoiNumber = federalOpportunityRecord.GetAttributeValue<string>("avtex_requestnumber");
+                                            tracer.Trace($"Values found: {solicitationTypeLabel},{aoiNumber}");
+                                        }
+                                    }
+                                }
+                            }
                         }
                         string submissionYear = preimage.GetAttributeValue<DateTime>("avtex_submittedon").Year.ToString();
                         var sequenceRecord = service.Retrieve(entity.GetAttributeValue<EntityReference>("avtex_submissionsequenceid").LogicalName, entity.GetAttributeValue<EntityReference>("avtex_submissionsequenceid").Id, new ColumnSet(new string[] { "avtex_sequence" }));
@@ -1160,6 +1347,17 @@ namespace Submission
             workflowRequest.WorkflowId = new Guid(workflowId);
             workflowRequest.EntityId = new Guid(entityId);
             ExecuteWorkflowResponse workflowResponse = (ExecuteWorkflowResponse)crmService.Execute(workflowRequest);
+        }
+
+        public void ShareSubmission(EntityReference userReference, EntityReference submissionReference, IOrganizationService service)
+        {
+            PrincipalAccess userAccess = new PrincipalAccess();
+            userAccess.Principal = userReference;
+            userAccess.AccessMask = AccessRights.ReadAccess | AccessRights.WriteAccess;
+            GrantAccessRequest accessRequest = new GrantAccessRequest();
+            accessRequest.PrincipalAccess = userAccess;
+            accessRequest.Target = submissionReference;
+            service.Execute(accessRequest);
         }
 
         private List<DateTime> LoadHolidays(IOrganizationService crmService)
