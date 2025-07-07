@@ -2,78 +2,129 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         }
       },
       "triggers": {
         "When_a_row_is_added,_modified_or_deleted": {
-          "metadata": {
-            "operationMetadataId": "cdb02cc6-521f-4bc7-8234-9e97ccaff9b5"
-          },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "SubscribeWebhookTrigger",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
             "parameters": {
               "subscriptionRequest/message": 4,
               "subscriptionRequest/entityname": "email",
               "subscriptionRequest/scope": 4,
-              "subscriptionRequest/filterexpression": "statecode eq 1"
+              "subscriptionRequest/filterexpression": "(directioncode eq true) and (_regardingobjectid_value ne null) and (statecode eq 1)"
             },
-            "authentication": "@parameters('$authentication')"
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
           },
           "conditions": [
             {
               "expression": "@equals(triggerBody()?['_regardingobjectid_type'], 'incidents')"
             }
-          ]
+          ],
+          "metadata": {
+            "operationMetadataId": "cdb02cc6-521f-4bc7-8234-9e97ccaff9b5"
+          }
         }
       },
       "actions": {
-        "Update_a_row": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Update_a_row:_Set_Last_Activity_Date": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "incidents",
+                  "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                  "item/avtex_lastactivitydate": "@utcNow()"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "1948aab6-eb1d-4e14-b45d-cc8b84e11f72"
+              }
+            }
+          },
           "runAfter": {},
           "metadata": {
-            "operationMetadataId": "1948aab6-eb1d-4e14-b45d-cc8b84e11f72"
+            "operationMetadataId": "6e1b87ee-33dd-4b36-aba1-46cc316b0d5a"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Help Desk"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4b64aabb-00ba-4d7a-855b-a72dbe96e141"
+              }
+            }
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "UpdateRecord",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "incidents",
-              "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']"
-            },
-            "authentication": "@parameters('$authentication')"
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d4b2c73e-c9ef-42a4-b9bb-71ef1b3c04e8"
           }
         }
       }
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

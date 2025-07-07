@@ -2,26 +2,26 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         },
         "Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)": {
           "defaultValue": "https://prod-14.usgovtexas.logic.azure.us:443/workflows/cb1d9542f3b041749fea1af7499d076e/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=cmtJ5bTxfqtVHl8ej9xCNd_1PCsrSJK_HEDHYoPpqdY",
@@ -33,99 +33,148 @@
       },
       "triggers": {
         "When_a_row_is_added,_modified_or_deleted:_Submission_Assignment": {
-          "metadata": {
-            "operationMetadataId": "f9a9fd50-ef5f-4f2b-a949-4e7e0a94eb36"
-          },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "SubscribeWebhookTrigger",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
             "parameters": {
               "subscriptionRequest/message": 1,
               "subscriptionRequest/entityname": "av_workflowstepassignment",
               "subscriptionRequest/scope": 4
             },
-            "authentication": "@parameters('$authentication')"
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "f9a9fd50-ef5f-4f2b-a949-4e7e0a94eb36"
           }
         }
       },
       "actions": {
-        "HTTP": {
-          "runAfter": {
-            "Condition": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "6ae79c79-5936-4667-8e6b-3fd36bd57cc7"
-          },
-          "type": "Http",
-          "inputs": {
-            "method": "POST",
-            "uri": "@parameters('Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)')",
-            "body": {
-              "Submission ID": "@{triggerOutputs()?['body/_av_submissionid_value']}"
-            }
-          }
-        },
-        "Get_a_row_by_ID": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "e6933b66-3ea6-4e4f-a464-0fb2aa57f5c5"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "av_submissions",
-              "recordId": "@triggerOutputs()?['body/_av_submissionid_value']",
-              "$select": "av_name",
-              "$expand": "av_SubmissionTypeId($select=av_name)"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Condition": {
+        "Try": {
+          "type": "Scope",
           "actions": {
-            "Terminate": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "54639c1e-ba20-469d-9502-81d965909880"
+            "Get_a_row_by_ID": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@triggerOutputs()?['body/_av_submissionid_value']",
+                  "$select": "av_name",
+                  "$expand": "av_SubmissionTypeId($select=av_name)"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
               },
+              "metadata": {
+                "operationMetadataId": "e6933b66-3ea6-4e4f-a464-0fb2aa57f5c5"
+              }
+            },
+            "Condition": {
+              "type": "If",
+              "description": "US 9154 - Exclude for cloned records",
+              "expression": {
+                "equals": [
+                  "@outputs('Get_a_row_by_ID')?['body/av_submissiontypeid/av_name']",
+                  "EZ BAA (Full Proposal)"
+                ]
+              },
+              "actions": {
+                "Terminate": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "54639c1e-ba20-469d-9502-81d965909880"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Get_a_row_by_ID": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3cf5cf75-5b64-4991-9b98-78707772f27c"
+              }
+            },
+            "HTTP": {
+              "type": "Http",
+              "inputs": {
+                "uri": "@parameters('Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)')",
+                "method": "POST",
+                "body": {
+                  "Submission ID": "@{triggerOutputs()?['body/_av_submissionid_value']}"
+                }
+              },
+              "runAfter": {
+                "Condition": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6ae79c79-5936-4667-8e6b-3fd36bd57cc7"
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "SharePoint Permissions"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate_in_Catch": {
               "type": "Terminate",
               "inputs": {
-                "runStatus": "Cancelled"
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "710d374b-61b6-460f-9ff2-e3943db9a9b0"
               }
             }
           },
           "runAfter": {
-            "Get_a_row_by_ID": [
-              "Succeeded"
-            ]
-          },
-          "expression": {
-            "equals": [
-              "@outputs('Get_a_row_by_ID')?['body/av_submissiontypeid/av_name']",
-              "EZ BAA (Full Proposal)"
+            "Try": [
+              "TIMEDOUT",
+              "FAILED"
             ]
           },
           "metadata": {
-            "operationMetadataId": "3cf5cf75-5b64-4991-9b98-78707772f27c"
-          },
-          "type": "If",
-          "description": "US 9154 - Exclude for cloned records"
+            "operationMetadataId": "f37e3b53-aa09-4579-a3f4-e5205e7849d1"
+          }
         }
       },
       "outputs": {}
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

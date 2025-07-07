@@ -2,26 +2,26 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         },
         "Help Desk: Team GUID - Support Level 1 (avtex_HelpDeskSupportLevel1)": {
           "defaultValue": "a8180a58-dbe9-ed11-a7c6-001dd807278f",
@@ -41,16 +41,9 @@
       },
       "triggers": {
         "When_a_Case_row_is_Added_or_Modified_and_Notify_User_Case_Closed_equals_Yes": {
-          "metadata": {
-            "operationMetadataId": "abee777e-1afb-4a58-b64c-f58dbf49143b"
-          },
           "type": "OpenApiConnectionWebhook",
+          "description": "This Flow triggers when Notify User Case Closed = Yes",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "SubscribeWebhookTrigger",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
             "parameters": {
               "subscriptionRequest/message": 4,
               "subscriptionRequest/entityname": "incident",
@@ -58,83 +51,148 @@
               "subscriptionRequest/filteringattributes": "avtex_notifyusercaseclosed",
               "subscriptionRequest/runas": 1
             },
-            "authentication": "@parameters('$authentication')"
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
           },
           "conditions": [
             {
               "expression": "@equals(triggerOutputs()?['body/avtex_notifyusercaseclosed'],true)"
             }
           ],
-          "description": "This Flow triggers when Notify User Case Closed = Yes"
+          "metadata": {
+            "operationMetadataId": "abee777e-1afb-4a58-b64c-f58dbf49143b"
+          }
         }
       },
       "actions": {
-        "Get_a_row_by_ID:_Requestor_(CustomerID)": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "53ee2649-365e-4022-8674-8fb454513b9b"
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Help Desk"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              }
+            }
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "contacts",
-              "recordId": "@triggerOutputs()?['body/_customerid_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Initialize_variable_-_payload": {
           "runAfter": {
-            "Get_a_row_by_ID:_Requestor_(CustomerID)": [
-              "Succeeded"
+            "Try": [
+              "FAILED",
+              "TIMEDOUT"
             ]
           },
           "metadata": {
-            "operationMetadataId": "627b3462-5ba5-4771-a936-6b92d3eed5f2"
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_a_row_by_ID:_Requestor_(CustomerID)": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerOutputs()?['body/_customerid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Set_variable:_Payload": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "53ee2649-365e-4022-8674-8fb454513b9b"
+              }
+            },
+            "Child_Flow:_Send_Notification_to_Submitter": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                },
+                "body": {
+                  "text_1": "@variables('payload')",
+                  "text_2": "/contacts/@{triggerOutputs()?['body/_customerid_value']}",
+                  "text_3": "/queues/@{parameters('Help Desk: Queue GUID - BDR Admin Inbox (avtex_BARDAAdminInbox)')}",
+                  "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                  "text_5": "/teams/@{parameters('Help Desk: Team GUID - Support Level 1 (avtex_HelpDeskSupportLevel1)')}",
+                  "text_6": "incidents(@{triggerOutputs()?['body/incidentid']})"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Requestor_(CustomerID)": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "22e64128-167a-43a9-ab2a-dc51c6abadee"
+              }
+            },
+            "Set_variable:_Payload": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "payload",
+                "value": "{\n    \"[[Status Label]]\":\"@{triggerOutputs()?['body/_statecode_label']}\",\n    \"[[Case Description]]\":\"@{ replace(replace(replace(triggerOutputs()?['body/description'],'\"','\\\"'), decodeUriComponent('%0A'), ''), decodeUriComponent('%09'), '')}\",\n    \"[[Ticket Number]]\":\"@{triggerOutputs()?['body/ticketnumber']}\"\n}"
+              }
+            }
           },
+          "runAfter": {
+            "Initialize_variable_-_payload": [
+              "SUCCEEDED"
+            ]
+          }
+        },
+        "Initialize_variable_-_payload": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
               {
                 "name": "payload",
-                "type": "string",
-                "value": "{\n    \"[[Status Label]]\":\"@{triggerOutputs()?['body/_statecode_label']}\",\n    \"[[Case Description]]\":\"@{ replace(replace(replace(triggerOutputs()?['body/description'],'\"','\\\"'), decodeUriComponent('%0A'), ''), decodeUriComponent('%09'), '')}\",\n    \"[[Ticket Number]]\":\"@{triggerOutputs()?['body/ticketnumber']}\"\n}"
+                "type": "string"
               }
             ]
-          }
-        },
-        "Child_Flow:_Send_Notification_to_Submitter": {
-          "runAfter": {
-            "Initialize_variable_-_payload": [
-              "Succeeded"
-            ]
           },
+          "runAfter": {},
           "metadata": {
-            "operationMetadataId": "22e64128-167a-43a9-ab2a-dc51c6abadee"
-          },
-          "type": "Workflow",
-          "inputs": {
-            "host": {
-              "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
-            },
-            "body": {
-              "text_1": "@variables('payload')",
-              "text_2": "/contacts/@{triggerOutputs()?['body/_customerid_value']}",
-              "text_3": "/queues/@{parameters('Help Desk: Queue GUID - BDR Admin Inbox (avtex_BARDAAdminInbox)')}",
-              "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
-              "text_5": "/teams/@{parameters('Help Desk: Team GUID - Support Level 1 (avtex_HelpDeskSupportLevel1)')}",
-              "text_6": "incidents(@{triggerOutputs()?['body/incidentid']})"
-            }
+            "operationMetadataId": "627b3462-5ba5-4771-a936-6b92d3eed5f2"
           }
         }
       }
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

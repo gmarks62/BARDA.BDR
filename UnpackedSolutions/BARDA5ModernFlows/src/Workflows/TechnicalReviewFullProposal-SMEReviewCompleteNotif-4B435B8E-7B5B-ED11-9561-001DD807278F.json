@@ -2,13 +2,13 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_2": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
@@ -34,9 +34,6 @@
       },
       "triggers": {
         "When_a_row_is_added_or_modified:_Full_Proposal_Technical_Review": {
-          "metadata": {
-            "operationMetadataId": "a9c1d5cd-ccb1-4daa-a776-49e8eaab4798"
-          },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
             "parameters": {
@@ -51,15 +48,14 @@
               "operationId": "SubscribeWebhookTrigger",
               "connectionName": "shared_commondataserviceforapps_2"
             }
+          },
+          "metadata": {
+            "operationMetadataId": "a9c1d5cd-ccb1-4daa-a776-49e8eaab4798"
           }
         }
       },
       "actions": {
         "Initialize_variable:_ProgramBranchChiefDesigneeProgramOfficerArray": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "3d1b61bd-54aa-42d6-ac9c-a7b26b6af1d8"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -68,17 +64,13 @@
                 "type": "array"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "3d1b61bd-54aa-42d6-ac9c-a7b26b6af1d8"
           }
         },
         "Initialize_variable:_ProgramBranchChiefDesigneeProgramOfficerNames": {
-          "runAfter": {
-            "Initialize_variable:_ProgramBranchChiefDesigneeProgramOfficerArray": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "6150d255-403d-47fb-8d03-18d2596f297a"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -87,16 +79,31 @@
                 "type": "array"
               }
             ]
+          },
+          "runAfter": {
+            "Initialize_variable:_ProgramBranchChiefDesigneeProgramOfficerArray": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6150d255-403d-47fb-8d03-18d2596f297a"
           }
         },
         "Try": {
+          "type": "Scope",
           "actions": {
             "Condition:_Overall_Rating_contains_data": {
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/avtex_overallrating']",
+                    "@null"
+                  ]
+                }
+              },
               "actions": {
                 "List_rows:_Get_related_Submission_Assignment_records_as_Program_Branch_Chief": {
-                  "metadata": {
-                    "operationMetadataId": "d487d217-dd11-4bbd-a5cc-c295c21bb999"
-                  },
                   "type": "OpenApiConnection",
                   "inputs": {
                     "parameters": {
@@ -108,17 +115,12 @@
                       "operationId": "ListRecords",
                       "connectionName": "shared_commondataserviceforapps_2"
                     }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d487d217-dd11-4bbd-a5cc-c295c21bb999"
                   }
                 },
                 "List_rows:_Get_related_Submission_Assignment_records_as_Program_Officer": {
-                  "runAfter": {
-                    "Apply_to_each:_Program_Branch_Chief-Designee_Array": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "b35200ce-612d-4527-a1a4-f53db9300291"
-                  },
                   "type": "OpenApiConnection",
                   "inputs": {
                     "parameters": {
@@ -130,15 +132,21 @@
                       "operationId": "ListRecords",
                       "connectionName": "shared_commondataserviceforapps_2"
                     }
+                  },
+                  "runAfter": {
+                    "Apply_to_each:_Program_Branch_Chief-Designee_Array": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b35200ce-612d-4527-a1a4-f53db9300291"
                   }
                 },
                 "Apply_to_each:_Program_Branch_Chief-Designee_Array": {
+                  "type": "Foreach",
                   "foreach": "@outputs('List_rows:_Get_related_Submission_Assignment_records_as_Program_Branch_Chief')?['body/value']",
                   "actions": {
                     "Append_to_array_variable:_ProgramBranchChiefDesigneeProgramOfficerArray": {
-                      "metadata": {
-                        "operationMetadataId": "cd77a90b-f5d2-4d83-8430-e1af608b255d"
-                      },
                       "type": "AppendToArrayVariable",
                       "inputs": {
                         "name": "ProgramBranchChiefDesigneeProgramOfficerArray",
@@ -146,9 +154,17 @@
                           "participationtypemask": 2,
                           "partyid@odata.bind": "systemusers(@{items('Apply_to_each:_Program_Branch_Chief-Designee_Array')?['_av_assignedtouserid_value']})"
                         }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "cd77a90b-f5d2-4d83-8430-e1af608b255d"
                       }
                     },
                     "Append_to_array_variable:_ProgramBranchChiefDesigneeProgramOfficerNames_1": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "ProgramBranchChiefDesigneeProgramOfficerNames",
+                        "value": "@items('Apply_to_each:_Program_Branch_Chief-Designee_Array')?['_av_assignedtouserid_value@OData.Community.Display.V1.FormattedValue']"
+                      },
                       "runAfter": {
                         "Append_to_array_variable:_ProgramBranchChiefDesigneeProgramOfficerArray": [
                           "Succeeded"
@@ -156,11 +172,6 @@
                       },
                       "metadata": {
                         "operationMetadataId": "3f9ed2e7-08fb-4d63-a0eb-46d209fca57c"
-                      },
-                      "type": "AppendToArrayVariable",
-                      "inputs": {
-                        "name": "ProgramBranchChiefDesigneeProgramOfficerNames",
-                        "value": "@items('Apply_to_each:_Program_Branch_Chief-Designee_Array')?['_av_assignedtouserid_value@OData.Community.Display.V1.FormattedValue']"
                       }
                     }
                   },
@@ -171,16 +182,13 @@
                   },
                   "metadata": {
                     "operationMetadataId": "90b9a131-95be-4b0c-84cc-a9b7b657bb24"
-                  },
-                  "type": "Foreach"
+                  }
                 },
                 "Apply_to_each:_Program_Officer_Array": {
+                  "type": "Foreach",
                   "foreach": "@outputs('List_rows:_Get_related_Submission_Assignment_records_as_Program_Officer')?['body/value']",
                   "actions": {
                     "Append_to_array_variable:_ProgramBranchChiefDesigneeProgramOfficerArray_2": {
-                      "metadata": {
-                        "operationMetadataId": "9657d03e-c254-422d-b66d-16e3a4961c3a"
-                      },
                       "type": "AppendToArrayVariable",
                       "inputs": {
                         "name": "ProgramBranchChiefDesigneeProgramOfficerArray",
@@ -188,9 +196,17 @@
                           "participationtypemask": 2,
                           "partyid@odata.bind": "systemusers(@{items('Apply_to_each:_Program_Officer_Array')?['_av_assignedtouserid_value']})"
                         }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "9657d03e-c254-422d-b66d-16e3a4961c3a"
                       }
                     },
                     "Append_to_array_variable:_ProgramBranchChiefDesigneeProgramOfficerNames_2": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "ProgramBranchChiefDesigneeProgramOfficerNames",
+                        "value": "@items('Apply_to_each:_Program_Officer_Array')?['_av_assignedtouserid_value@OData.Community.Display.V1.FormattedValue']"
+                      },
                       "runAfter": {
                         "Append_to_array_variable:_ProgramBranchChiefDesigneeProgramOfficerArray_2": [
                           "Succeeded"
@@ -198,11 +214,6 @@
                       },
                       "metadata": {
                         "operationMetadataId": "205cefb7-c2ed-4d3c-9487-3ef86dabc5ba"
-                      },
-                      "type": "AppendToArrayVariable",
-                      "inputs": {
-                        "name": "ProgramBranchChiefDesigneeProgramOfficerNames",
-                        "value": "@items('Apply_to_each:_Program_Officer_Array')?['_av_assignedtouserid_value@OData.Community.Display.V1.FormattedValue']"
                       }
                     }
                   },
@@ -213,18 +224,9 @@
                   },
                   "metadata": {
                     "operationMetadataId": "1deaaaf4-8349-451d-abf0-958f7691b325"
-                  },
-                  "type": "Foreach"
+                  }
                 },
                 "Update_a_row:_Full_Proposal_Technical_Review": {
-                  "runAfter": {
-                    "Run_a_Child_Flow_-_Send_Email": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "8f7aef75-5d73-4468-b8a2-8500b079a117"
-                  },
                   "type": "OpenApiConnection",
                   "inputs": {
                     "parameters": {
@@ -237,9 +239,22 @@
                       "operationId": "UpdateRecord",
                       "connectionName": "shared_commondataserviceforapps_2"
                     }
+                  },
+                  "runAfter": {
+                    "Run_a_Child_Flow_-_Send_Email": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8f7aef75-5d73-4468-b8a2-8500b079a117"
                   }
                 },
                 "Set_variable_-_Notification_Payload": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Notification Payload",
+                    "value": "{\n\"[[Recipients]]\":\"@{join(union(variables('ProgramBranchChiefDesigneeProgramOfficerNames'),variables('ProgramBranchChiefDesigneeProgramOfficerNames')), ', ')}\",\n\"[[Reviewer Name]]\":\"@{triggerOutputs()?['body/avtex_reviewername']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}\",\n\"[[Submission ID]]\":\" @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Technical Review URL]]\":\"@{variables('Technical Review URL')}\"\n}"
+                  },
                   "runAfter": {
                     "Apply_to_each:_Program_Officer_Array": [
                       "Succeeded"
@@ -247,22 +262,9 @@
                   },
                   "metadata": {
                     "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
-                  },
-                  "type": "SetVariable",
-                  "inputs": {
-                    "name": "Notification Payload",
-                    "value": "{\n\"[[Recipients]]\":\"@{join(union(variables('ProgramBranchChiefDesigneeProgramOfficerNames'),variables('ProgramBranchChiefDesigneeProgramOfficerNames')), ', ')}\",\n\"[[Reviewer Name]]\":\"@{triggerOutputs()?['body/avtex_reviewername']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}\",\n\"[[Submission ID]]\":\" @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Technical Review URL]]\":\"@{variables('Technical Review URL')}\"\n}"
                   }
                 },
                 "Run_a_Child_Flow_-_Send_Email": {
-                  "runAfter": {
-                    "Set_variable_-_Notification_Payload": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
-                  },
                   "type": "Workflow",
                   "inputs": {
                     "host": {
@@ -275,6 +277,27 @@
                       "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
                       "text_11": "/av_submissions/@{triggerOutputs()?['body/_avtex_submissionid_value']}"
                     }
+                  },
+                  "runAfter": {
+                    "Set_variable_-_Notification_Payload": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Terminate": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Succeeded"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "985d19cf-2d32-4a1d-b905-50e2ce3d6075"
+                    }
                   }
                 }
               },
@@ -283,33 +306,16 @@
                   "Succeeded"
                 ]
               },
-              "else": {
-                "actions": {
-                  "Terminate": {
-                    "metadata": {
-                      "operationMetadataId": "985d19cf-2d32-4a1d-b905-50e2ce3d6075"
-                    },
-                    "type": "Terminate",
-                    "inputs": {
-                      "runStatus": "Succeeded"
-                    }
-                  }
-                }
-              },
-              "expression": {
-                "not": {
-                  "equals": [
-                    "@triggerOutputs()?['body/avtex_overallrating']",
-                    "@null"
-                  ]
-                }
-              },
               "metadata": {
                 "operationMetadataId": "d4cf7379-dbf0-4526-ab98-d98afb5f9afa"
-              },
-              "type": "If"
+              }
             },
             "Set_variable:_Technical_Review_URL": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Technical Review URL",
+                "value": "https://@{uriHost(outputs('Get_a_row_by_ID:_Submission')?['body/@odata.id'])}/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_fullproposaltechnicalreview&id=@{triggerOutputs()?['body/avtex_fullproposaltechnicalreviewid']}"
+              },
               "runAfter": {
                 "Get_a_row_by_ID:_Submission": [
                   "Succeeded"
@@ -317,17 +323,9 @@
               },
               "metadata": {
                 "operationMetadataId": "2328250b-a59f-40a1-8a37-e5be057b5bce"
-              },
-              "type": "SetVariable",
-              "inputs": {
-                "name": "Technical Review URL",
-                "value": "https://@{uriHost(outputs('Get_a_row_by_ID:_Submission')?['body/@odata.id'])}/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_fullproposaltechnicalreview&id=@{triggerOutputs()?['body/avtex_fullproposaltechnicalreviewid']}"
               }
             },
             "Get_a_row_by_ID:_Submission": {
-              "metadata": {
-                "operationMetadataId": "cde3c418-ee72-4e0a-aa31-772c91922df2"
-              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -339,6 +337,9 @@
                   "operationId": "GetItem",
                   "connectionName": "shared_commondataserviceforapps_2"
                 }
+              },
+              "metadata": {
+                "operationMetadataId": "cde3c418-ee72-4e0a-aa31-772c91922df2"
               }
             }
           },
@@ -349,12 +350,16 @@
           },
           "metadata": {
             "operationMetadataId": "c0421092-0abd-4f59-ad68-667afafa7f67"
-          },
-          "type": "Scope"
+          }
         },
         "Catch": {
+          "type": "Scope",
           "actions": {
             "Terminate_": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
               "runAfter": {
                 "Run_a_Child_Flow_-_Catch_Block": [
                   "Succeeded"
@@ -362,16 +367,9 @@
               },
               "metadata": {
                 "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
-              },
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
               }
             },
             "Run_a_Child_Flow_-_Catch_Block": {
-              "metadata": {
-                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
-              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -379,8 +377,12 @@
                 },
                 "body": {
                   "text_1": "@string(result('Try'))",
-                  "text": "@string(workflow())"
+                  "text": "@string(workflow())",
+                  "text_4": "EZ-BAA Full Proposal"
                 }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             }
           },
@@ -392,18 +394,9 @@
           },
           "metadata": {
             "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
-          },
-          "type": "Scope"
+          }
         },
         "Initialize_variable:_Technical_Review_URL": {
-          "runAfter": {
-            "Initialize_variable:_ProgramBranchChiefDesigneeProgramOfficerNames": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "fd141cce-b02d-4886-b217-c34bbf85bf86"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -412,17 +405,17 @@
                 "type": "string"
               }
             ]
-          }
-        },
-        "Initialize_variable_-_Notification_Payload": {
+          },
           "runAfter": {
-            "Initialize_variable:_Technical_Review_URL": [
+            "Initialize_variable:_ProgramBranchChiefDesigneeProgramOfficerNames": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
-          },
+            "operationMetadataId": "fd141cce-b02d-4886-b217-c34bbf85bf86"
+          }
+        },
+        "Initialize_variable_-_Notification_Payload": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -431,6 +424,14 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Technical_Review_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
           }
         }
       }

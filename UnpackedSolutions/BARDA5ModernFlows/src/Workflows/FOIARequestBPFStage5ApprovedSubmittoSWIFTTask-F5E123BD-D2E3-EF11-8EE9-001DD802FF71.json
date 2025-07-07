@@ -2,40 +2,32 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps": {
-        "runtimeSource": "embedded",
-        "connection": {
-          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
-        },
         "api": {
           "name": "shared_commondataserviceforapps"
-        }
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedcommondataserviceforapps_26775"
+        },
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         }
       },
       "triggers": {
         "When_a_row_is_added,_modified_or_deleted": {
-          "metadata": {
-            "operationMetadataId": "95f743bd-a97b-4b8f-972f-20903a4fa8b8"
-          },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps",
-              "operationId": "SubscribeWebhookTrigger",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
             "parameters": {
               "subscriptionRequest/message": 3,
               "subscriptionRequest/entityname": "avtex_foiarequest",
@@ -43,21 +35,24 @@
               "subscriptionRequest/filteringattributes": "avtex_approved",
               "subscriptionRequest/name": "f5e123bd-d2e3-ef11-8ee9-001dd802ff71"
             },
-            "authentication": "@parameters('$authentication')"
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps"
+            }
           },
           "conditions": [
             {
               "expression": "@equals(triggerOutputs()?['body/avtex_approved'], true)"
             }
-          ]
+          ],
+          "metadata": {
+            "operationMetadataId": "95f743bd-a97b-4b8f-972f-20903a4fa8b8"
+          }
         }
       },
       "actions": {
         "Initialize_variable:_Stage_Name": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "a9515b93-14da-4777-aebd-ba58550a0367"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -67,38 +62,33 @@
                 "value": "Approved"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "a9515b93-14da-4777-aebd-ba58550a0367"
           }
         },
         "Try": {
+          "type": "Scope",
           "actions": {
             "Get_Associated_FOIA_Request_Type_Record": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "c065f9a6-56c8-4bc5-9064-dd5c32179410"
-              },
               "type": "OpenApiConnection",
               "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "GetItem",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
                 "parameters": {
                   "entityName": "avtex_foiarequesttypes",
                   "recordId": "@triggerOutputs()?['body/_avtex_requesttasktype_value']"
                 },
-                "authentication": "@parameters('$authentication')"
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "c065f9a6-56c8-4bc5-9064-dd5c32179410"
               }
             },
             "_Child_Flow:_Calculate_Next_Business_Day": {
-              "runAfter": {
-                "Get_Associated_FOIA_Request_Type_Record": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "bff89a96-d04b-4e88-b815-a7932f4d41ef"
-              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -108,24 +98,19 @@
                   "date": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
                   "number": "@outputs('Get_Associated_FOIA_Request_Type_Record')?['body/avtex_defaulttaskduedays']"
                 }
-              }
-            },
-            "Add_a_new_row:_FOIA_Task_for_Submit_to_SWIFT": {
+              },
               "runAfter": {
-                "_Child_Flow:_Calculate_Next_Business_Day": [
+                "Get_Associated_FOIA_Request_Type_Record": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "d2708508-a265-4cd1-aa52-30fb5ec896a6"
-              },
+                "operationMetadataId": "bff89a96-d04b-4e88-b815-a7932f4d41ef"
+              }
+            },
+            "Add_a_new_row:_FOIA_Task_for_Submit_to_SWIFT": {
               "type": "OpenApiConnection",
               "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
                 "parameters": {
                   "entityName": "avtex_foiatasks",
                   "item/avtex_foiatasktype": 11,
@@ -136,10 +121,35 @@
                   "item/avtex_stage": "Submit to Swift",
                   "item/avtex_stagerole": "Gatekeeper"
                 },
-                "authentication": "@parameters('$authentication')"
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "runAfter": {
+                "_Child_Flow:_Calculate_Next_Business_Day": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d2708508-a265-4cd1-aa52-30fb5ec896a6"
               }
             },
             "GetBPF": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_foiarequestbusinessprocessflows",
+                  "$select": "businessprocessflowinstanceid,_processid_value",
+                  "$filter": "_bpf_avtex_foiarequestid_value eq @{triggerOutputs()?['body/avtex_foiarequestid']}"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
               "runAfter": {
                 "Add_a_new_row:_FOIA_Task_for_Submit_to_SWIFT": [
                   "Succeeded"
@@ -147,23 +157,22 @@
               },
               "metadata": {
                 "operationMetadataId": "317ec2d5-11f7-454d-98f0-c4825aee0fa4"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_foiarequestbusinessprocessflows",
-                  "$select": "businessprocessflowinstanceid,_processid_value",
-                  "$filter": "_bpf_avtex_foiarequestid_value eq @{triggerOutputs()?['body/avtex_foiarequestid']}"
-                },
-                "authentication": "@parameters('$authentication')"
               }
             },
             "Get_Process_Stages": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "processstages",
+                  "$filter": "_processid_value eq @{first(outputs('GetBPF')?['body/value'])?['_processid_value']} and stagename eq '@{variables('Stage Name')}'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
               "runAfter": {
                 "GetBPF": [
                   "Succeeded"
@@ -171,23 +180,22 @@
               },
               "metadata": {
                 "operationMetadataId": "431685e5-99cd-4a47-b4a2-ff050042f10e"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "processstages",
-                  "$filter": "_processid_value eq @{first(outputs('GetBPF')?['body/value'])?['_processid_value']} and stagename eq '@{variables('Stage Name')}'",
-                  "$top": 1
-                },
-                "authentication": "@parameters('$authentication')"
               }
             },
             "Update_BPF": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_foiarequestbusinessprocessflows",
+                  "recordId": "@first(outputs('GetBPF')?['body/value'])?['businessprocessflowinstanceid']",
+                  "item/activestageid@odata.bind": "processstages/@{first(outputs('Get_Process_Stages')?['body/value'])?['processstageid']}"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
               "runAfter": {
                 "Get_Process_Stages": [
                   "Succeeded"
@@ -195,20 +203,6 @@
               },
               "metadata": {
                 "operationMetadataId": "00051b13-1e70-40ab-ae97-fc60d3a5ad77"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "UpdateOnlyRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_foiarequestbusinessprocessflows",
-                  "recordId": "@first(outputs('GetBPF')?['body/value'])?['businessprocessflowinstanceid']",
-                  "item/activestageid@odata.bind": "processstages/@{first(outputs('Get_Process_Stages')?['body/value'])?['processstageid']}"
-                },
-                "authentication": "@parameters('$authentication')"
               }
             }
           },
@@ -219,16 +213,12 @@
           },
           "metadata": {
             "operationMetadataId": "9716a37d-4813-4f32-b25a-37bf463eea41"
-          },
-          "type": "Scope"
+          }
         },
         "Catch": {
+          "type": "Scope",
           "actions": {
             "Run_a_Child_Flow": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
-              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -236,11 +226,19 @@
                 },
                 "body": {
                   "text_1": "@string(result('Try'))",
-                  "text": "@string(workflow())"
+                  "text": "@string(workflow())",
+                  "text_4": "FOIA"
                 }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             },
             "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
               "runAfter": {
                 "Run_a_Child_Flow": [
                   "Succeeded"
@@ -248,10 +246,6 @@
               },
               "metadata": {
                 "operationMetadataId": "9c7c0115-d4fb-4935-8649-26795dd0f6c5"
-              },
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
               }
             }
           },
@@ -263,12 +257,11 @@
           },
           "metadata": {
             "operationMetadataId": "c0901688-93fb-4611-96b3-e71e8ad9ace5"
-          },
-          "type": "Scope"
+          }
         }
       }
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }
