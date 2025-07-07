@@ -2,30 +2,33 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
         "api": {
           "name": "shared_commondataserviceforapps"
-        },
-        "connection": {
-          "connectionReferenceLogicalName": "new_sharedcommondataserviceforapps_26775"
-        },
-        "runtimeSource": "embedded"
+        }
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$authentication": {
-          "defaultValue": {},
-          "type": "SecureObject"
-        },
         "$connections": {
           "defaultValue": {},
           "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
         }
       },
       "triggers": {
         "manual": {
+          "metadata": {
+            "operationMetadataId": "2566d476-2eb9-48f6-8bbe-309bc351aa94"
+          },
           "type": "Request",
           "kind": "Button",
           "inputs": {
@@ -53,14 +56,15 @@
                 "number"
               ]
             }
-          },
-          "metadata": {
-            "operationMetadataId": "2566d476-2eb9-48f6-8bbe-309bc351aa94"
           }
         }
       },
       "actions": {
         "Initialize_variable:_Holidays": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "a64ef17d-19e8-4a00-9d11-b998654cae7d"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -69,13 +73,17 @@
                 "type": "array"
               }
             ]
-          },
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "a64ef17d-19e8-4a00-9d11-b998654cae7d"
           }
         },
         "Initialize_variable:_Calendar_ID": {
+          "runAfter": {
+            "Initialize_variable:_Holidays": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4d22c165-e1ee-4d6e-9206-c2144be0c97e"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -84,20 +92,15 @@
                 "type": "string"
               }
             ]
-          },
-          "runAfter": {
-            "Initialize_variable:_Holidays": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "4d22c165-e1ee-4d6e-9206-c2144be0c97e"
           }
         },
         "Scope:_Catch": {
-          "type": "Scope",
           "actions": {
             "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2e7ff08a-0769-438e-aed0-ae4d08c553a6"
+              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -108,16 +111,9 @@
                   "text": "@string(workflow())",
                   "text_4": "Flow Failure"
                 }
-              },
-              "metadata": {
-                "operationMetadataId": "2e7ff08a-0769-438e-aed0-ae4d08c553a6"
               }
             },
             "Terminate_2": {
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
-              },
               "runAfter": {
                 "Run_a_Child_Flow": [
                   "Succeeded"
@@ -125,87 +121,109 @@
               },
               "metadata": {
                 "operationMetadataId": "9f0a0da8-1c7d-4c26-897b-68ed5d58a2ed"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
               }
             }
           },
           "runAfter": {
             "Try": [
-              "FAILED",
-              "TIMEDOUT"
+              "Failed",
+              "TimedOut"
             ]
           },
           "metadata": {
             "operationMetadataId": "0fba70ab-c710-4f78-b9e0-e858974499b4"
-          }
+          },
+          "type": "Scope"
         },
         "Try": {
-          "type": "Scope",
           "actions": {
             "Find_Standard_Federal_Holidays": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f8065fbe-c6b7-4c3e-9877-65a0f07352a7"
+              },
               "type": "OpenApiConnection",
               "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
                 "parameters": {
                   "entityName": "calendars",
                   "$filter": "name eq 'Standard Federal Holidays'"
                 },
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "ListRecords",
-                  "connectionName": "shared_commondataserviceforapps"
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
                 }
-              },
-              "metadata": {
-                "operationMetadataId": "f8065fbe-c6b7-4c3e-9877-65a0f07352a7"
               }
             },
             "Apply_to_each:_Standard_Federal_Holidays_Schedule_found": {
-              "type": "Foreach",
               "foreach": "@outputs('Find_Standard_Federal_Holidays')?['body/value']",
               "actions": {
                 "Set_variable:_Calendar_ID": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "aeefca8a-af3d-4adb-a434-359b812dd119"
+                  },
                   "type": "SetVariable",
                   "inputs": {
                     "name": "Calendar ID",
                     "value": "@items('Apply_to_each:_Standard_Federal_Holidays_Schedule_found')?['calendarid']"
-                  },
-                  "metadata": {
-                    "operationMetadataId": "aeefca8a-af3d-4adb-a434-359b812dd119"
                   }
                 }
               },
               "runAfter": {
                 "Find_Standard_Federal_Holidays": [
-                  "SUCCEEDED"
+                  "Succeeded"
                 ]
               },
               "metadata": {
                 "operationMetadataId": "d1f1a216-2d42-4f60-bbcf-0fe49d931e2a"
-              }
+              },
+              "type": "Foreach"
             },
             "Get_a_row_by_ID:_Calendar_ID": {
+              "runAfter": {
+                "Apply_to_each:_Standard_Federal_Holidays_Schedule_found": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1c4a63a3-af33-46a8-8d51-bd94d77a9a7a"
+              },
               "type": "OpenApiConnection",
               "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
                 "parameters": {
                   "entityName": "calendars",
                   "recordId": "@variables('Calendar ID')",
                   "$expand": "calendar_calendar_rules($select=description,effectiveintervalend,effectiveintervalstart,name)"
                 },
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "GetItem",
-                  "connectionName": "shared_commondataserviceforapps"
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
                 }
-              },
-              "runAfter": {
-                "Apply_to_each:_Standard_Federal_Holidays_Schedule_found": [
-                  "SUCCEEDED"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "1c4a63a3-af33-46a8-8d51-bd94d77a9a7a"
               }
             },
             "Parse_JSON": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Calendar_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "61dcecca-981f-4a21-a25d-bdc39683f4f4"
+              },
               "type": "ParseJson",
               "inputs": {
                 "content": "@body('Get_a_row_by_ID:_Calendar_ID')",
@@ -557,59 +575,101 @@
                     }
                   }
                 }
-              },
-              "runAfter": {
-                "Get_a_row_by_ID:_Calendar_ID": [
-                  "SUCCEEDED"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "61dcecca-981f-4a21-a25d-bdc39683f4f4"
               }
             },
             "Apply_to_each": {
-              "type": "Foreach",
               "foreach": "@body('Parse_JSON')?['calendar_calendar_rules']",
               "actions": {
                 "Append_to_array_variable": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "f292b30a-38b7-4470-bd1b-f966beed339d"
+                  },
                   "type": "AppendToArrayVariable",
                   "inputs": {
                     "name": "holidays",
                     "value": "@formatDateTime(items('Apply_to_each')?['effectiveintervalstart'],'MM/dd/yyyy')"
-                  },
-                  "metadata": {
-                    "operationMetadataId": "f292b30a-38b7-4470-bd1b-f966beed339d"
                   }
                 }
               },
               "runAfter": {
                 "Parse_JSON": [
-                  "SUCCEEDED"
+                  "Succeeded"
                 ]
               },
               "metadata": {
                 "operationMetadataId": "e9ad85f7-5adf-4495-8c0f-6a6e5ae468f9"
-              }
+              },
+              "type": "Foreach"
             },
             "Zero_Days": {
-              "type": "If",
-              "expression": {
-                "greater": [
-                  "@variables('Number of Days Adjusted')",
-                  0
-                ]
-              },
               "actions": {
                 "Do_until_counter_reaches_number_of_business_days": {
-                  "type": "Until",
-                  "expression": "@equals(variables('Counter'), variables('Number of Days Adjusted'))",
-                  "limit": {
-                    "count": 365,
-                    "timeout": "PT1H"
-                  },
                   "actions": {
                     "Is_this_day_of_week_a_saturday_or_sunday": {
-                      "type": "If",
+                      "actions": {
+                        "Increment_variable:_Number_of_Days_Adjusted": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "a6bd6957-1d09-4987-8ca1-5098c5c610af"
+                          },
+                          "type": "IncrementVariable",
+                          "inputs": {
+                            "name": "Number of Days Adjusted",
+                            "value": 1
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Get_Day_of_Week_for_Adjusted_Date": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "Filter_array": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "7ac6b9ae-b034-442e-b6a0-a2cc288513dd"
+                            },
+                            "type": "Query",
+                            "inputs": {
+                              "from": "@variables('Holidays')",
+                              "where": "@equals(item(), formatDateTime(variables('Adjusted Date'), 'MM/dd/yyyy'))"
+                            }
+                          },
+                          "Is_this_weekday_a_holiday": {
+                            "actions": {
+                              "Increment_variable:_Number_of_Days_Adjusted_for_Holiday": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "a6bd6957-1d09-4987-8ca1-5098c5c610af"
+                                },
+                                "type": "IncrementVariable",
+                                "inputs": {
+                                  "name": "Number of Days Adjusted",
+                                  "value": 1
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Filter_array": [
+                                "Succeeded"
+                              ]
+                            },
+                            "expression": {
+                              "greater": [
+                                "@length(body('Filter_array'))",
+                                0
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "128996e8-d752-40c8-bc99-cf06eabc68e5"
+                            },
+                            "type": "If"
+                          }
+                        }
+                      },
                       "expression": {
                         "or": [
                           {
@@ -626,79 +686,12 @@
                           }
                         ]
                       },
-                      "actions": {
-                        "Increment_variable:_Number_of_Days_Adjusted": {
-                          "type": "IncrementVariable",
-                          "inputs": {
-                            "name": "Number of Days Adjusted",
-                            "value": 1
-                          },
-                          "metadata": {
-                            "operationMetadataId": "a6bd6957-1d09-4987-8ca1-5098c5c610af"
-                          }
-                        }
-                      },
-                      "else": {
-                        "actions": {
-                          "Filter_array": {
-                            "type": "Query",
-                            "inputs": {
-                              "from": "@variables('Holidays')",
-                              "where": "@equals(item(), formatDateTime(variables('Adjusted Date'), 'MM/dd/yyyy'))"
-                            },
-                            "metadata": {
-                              "operationMetadataId": "7ac6b9ae-b034-442e-b6a0-a2cc288513dd"
-                            }
-                          },
-                          "Is_this_weekday_a_holiday": {
-                            "type": "If",
-                            "expression": {
-                              "greater": [
-                                "@length(body('Filter_array'))",
-                                0
-                              ]
-                            },
-                            "actions": {
-                              "Increment_variable:_Number_of_Days_Adjusted_for_Holiday": {
-                                "type": "IncrementVariable",
-                                "inputs": {
-                                  "name": "Number of Days Adjusted",
-                                  "value": 1
-                                },
-                                "metadata": {
-                                  "operationMetadataId": "a6bd6957-1d09-4987-8ca1-5098c5c610af"
-                                }
-                              }
-                            },
-                            "else": {
-                              "actions": {}
-                            },
-                            "runAfter": {
-                              "Filter_array": [
-                                "Succeeded"
-                              ]
-                            },
-                            "metadata": {
-                              "operationMetadataId": "128996e8-d752-40c8-bc99-cf06eabc68e5"
-                            }
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Get_Day_of_Week_for_Adjusted_Date": [
-                          "Succeeded"
-                        ]
-                      },
                       "metadata": {
                         "operationMetadataId": "fc1d1fcb-932d-4435-af77-995ae28dfbdc"
-                      }
+                      },
+                      "type": "If"
                     },
                     "Increment_variable:_Counter": {
-                      "type": "IncrementVariable",
-                      "inputs": {
-                        "name": "Counter",
-                        "value": 1
-                      },
                       "runAfter": {
                         "Is_this_day_of_week_a_saturday_or_sunday": [
                           "Succeeded"
@@ -706,18 +699,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "b3f86f85-c12e-4a2c-899c-0edbf9070a16"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Counter",
+                        "value": 1
                       }
                     },
                     "Increment_Adjusted_Date_by_One": {
-                      "type": "Compose",
-                      "inputs": "@addDays(variables('Adjusted Date'), 1)",
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "46b28c69-913d-4383-bcd4-b1d771424f9e"
-                      }
+                      },
+                      "type": "Compose",
+                      "inputs": "@addDays(variables('Adjusted Date'), 1)"
                     },
                     "Get_Day_of_Week_for_Adjusted_Date": {
-                      "type": "Compose",
-                      "inputs": "@dayOfWeek(variables('Adjusted Date'))",
                       "runAfter": {
                         "Set_variable:_Adjusted_Date": [
                           "Succeeded"
@@ -725,14 +722,11 @@
                       },
                       "metadata": {
                         "operationMetadataId": "67da442c-ff6d-4340-80fe-7391c9b2e5d8"
-                      }
+                      },
+                      "type": "Compose",
+                      "inputs": "@dayOfWeek(variables('Adjusted Date'))"
                     },
                     "Set_variable:_Adjusted_Date": {
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Adjusted Date",
-                        "value": "@{outputs('Increment_Adjusted_Date_by_One')}"
-                      },
                       "runAfter": {
                         "Increment_Adjusted_Date_by_One": [
                           "Succeeded"
@@ -740,17 +734,41 @@
                       },
                       "metadata": {
                         "operationMetadataId": "482349ff-dea4-4c55-80a6-87badb0586a9"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Adjusted Date",
+                        "value": "@{outputs('Increment_Adjusted_Date_by_One')}"
                       }
                     }
                   },
+                  "runAfter": {},
+                  "expression": "@equals(variables('Counter'), variables('Number of Days Adjusted'))",
+                  "limit": {
+                    "count": 365,
+                    "timeout": "PT1H"
+                  },
                   "metadata": {
                     "operationMetadataId": "34508711-ce45-4941-8a46-4da9eb71a542"
-                  }
+                  },
+                  "type": "Until"
                 },
                 "Respond_to_a_Power_App_or_flow": {
+                  "runAfter": {
+                    "Do_until_counter_reaches_number_of_business_days": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "09db0cd2-e4d7-401e-adc4-7f63145e3594"
+                  },
                   "type": "Response",
                   "kind": "PowerApp",
                   "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "adjusted_date": "@variables('Adjusted Date')"
+                    },
                     "schema": {
                       "type": "object",
                       "properties": {
@@ -760,30 +778,28 @@
                           "type": "string",
                           "format": "date"
                         }
-                      },
-                      "additionalProperties": {}
-                    },
-                    "statusCode": 200,
-                    "body": {
-                      "adjusted_date": "@variables('Adjusted Date')"
+                      }
                     }
-                  },
-                  "runAfter": {
-                    "Do_until_counter_reaches_number_of_business_days": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "09db0cd2-e4d7-401e-adc4-7f63145e3594"
                   }
                 }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
               },
               "else": {
                 "actions": {
                   "Respond_to_a_Power_App_or_flow_-_Zero_Days": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "09db0cd2-e4d7-401e-adc4-7f63145e3594"
+                    },
                     "type": "Response",
                     "kind": "PowerApp",
                     "inputs": {
+                      "statusCode": 200,
+                      "body": {},
                       "schema": {
                         "type": "object",
                         "properties": {
@@ -793,35 +809,43 @@
                             "type": "string",
                             "format": "date"
                           }
-                        },
-                        "additionalProperties": {}
-                      },
-                      "statusCode": 200,
-                      "body": {}
-                    },
-                    "metadata": {
-                      "operationMetadataId": "09db0cd2-e4d7-401e-adc4-7f63145e3594"
+                        }
+                      }
                     }
                   }
                 }
               },
-              "runAfter": {
-                "Apply_to_each": [
-                  "SUCCEEDED"
+              "expression": {
+                "greater": [
+                  "@variables('Number of Days Adjusted')",
+                  0
                 ]
               },
               "metadata": {
                 "operationMetadataId": "e6be444e-5f3e-48ab-bdd2-4b438b3a0cc7"
-              }
+              },
+              "type": "If"
             }
           },
           "runAfter": {
             "Initialize_variable:_Number_of_Days_Adjusted": [
-              "SUCCEEDED"
+              "Succeeded"
             ]
-          }
+          },
+          "metadata": {
+            "operationMetadataId": "55bba1fe-c566-46e3-b1e3-7c58e5ee3e7d"
+          },
+          "type": "Scope"
         },
         "Initialize_variable:_Counter": {
+          "runAfter": {
+            "Initialize_variable:_Calendar_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6a2f6579-37b3-4d07-8143-97bda21cd572"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -831,17 +855,17 @@
                 "value": 0
               }
             ]
-          },
+          }
+        },
+        "Initialize_variable:_Is_Holiday": {
           "runAfter": {
-            "Initialize_variable:_Calendar_ID": [
+            "Initialize_variable:_Counter": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "6a2f6579-37b3-4d07-8143-97bda21cd572"
-          }
-        },
-        "Initialize_variable:_Is_Holiday": {
+            "operationMetadataId": "6ec30db6-9ae7-42dc-9045-39c8f71d5c24"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -850,17 +874,17 @@
                 "type": "boolean"
               }
             ]
-          },
-          "runAfter": {
-            "Initialize_variable:_Counter": [
-              "SUCCEEDED"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "6ec30db6-9ae7-42dc-9045-39c8f71d5c24"
           }
         },
         "Initialize_variable:_Adjusted_Date": {
+          "runAfter": {
+            "Initialize_variable:_Is_Holiday": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "283fe827-5f32-46bc-bf5f-71f8fbb3068d"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -870,17 +894,17 @@
                 "value": "@{addHours(triggerBody()['date'], 13)}"
               }
             ]
-          },
-          "runAfter": {
-            "Initialize_variable:_Is_Holiday": [
-              "SUCCEEDED"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "283fe827-5f32-46bc-bf5f-71f8fbb3068d"
           }
         },
         "Initialize_variable:_Number_of_Days_Adjusted": {
+          "runAfter": {
+            "Initialize_variable:_Adjusted_Date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0fda4f9b-7a28-48e7-b90b-8851c6bc3377"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -890,19 +914,11 @@
                 "value": "@triggerBody()['number']"
               }
             ]
-          },
-          "runAfter": {
-            "Initialize_variable:_Adjusted_Date": [
-              "SUCCEEDED"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "0fda4f9b-7a28-48e7-b90b-8851c6bc3377"
           }
         }
       }
     },
-    "templateName": null
+    "templateName": ""
   },
   "schemaVersion": "1.0.0.0"
 }
