@@ -48,76 +48,130 @@
         }
       },
       "actions": {
-        "Condition_-_If_Overall_SME_Rating_contains_data": {
+        "Try": {
           "actions": {
-            "Update_a_row_-_TechWatch_Meeting_Submission_SME_Review_Values": {
+            "Condition_-_If_Overall_SME_Rating_contains_data": {
+              "actions": {
+                "Update_a_row_-_TechWatch_Meeting_Submission_SME_Review_Values": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "a1b66ad4-8214-43a1-8d78-03d0857aab9e"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                      "item/avtex_SMERatingBy@odata.bind": "/systemusers/@{triggerOutputs()?['body/_modifiedby_value']}",
+                      "item/avtex_smeratingdate": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Run_a_Child_Flow:_Send_Email_if_Rating_Equals_Not_Relevant": {
+                  "runAfter": {
+                    "Update_a_row_-_TechWatch_Meeting_Submission_SME_Review_Values": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4b959ea0-06f7-40ab-a6e3-6302e1090e1b"
+                  },
+                  "type": "Workflow",
+                  "inputs": {
+                    "host": {
+                      "workflowReferenceName": "9f815240-4a1a-ed11-b83c-001dd8014540"
+                    },
+                    "body": {
+                      "text": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Terminate": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "54d2a20a-2854-4aff-8130-5255fc2af680"
+                    },
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Cancelled"
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/avtex_smerating']",
+                    "@null"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "047f1cb5-75b4-4bc9-a9d4-6600a7143dc9"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "6bcd8eee-7402-4694-9093-b2e310edd5b4"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
               "runAfter": {},
               "metadata": {
-                "operationMetadataId": "a1b66ad4-8214-43a1-8d78-03d0857aab9e"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "UpdateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_techwatchsubmissions",
-                  "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
-                  "item/avtex_SMERatingBy@odata.bind": "/systemusers/@{triggerOutputs()?['body/_modifiedby_value']}",
-                  "item/avtex_smeratingdate": "@utcNow()"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Run_a_Child_Flow:_Send_Email_if_Rating_Equals_Not_Relevant": {
-              "runAfter": {
-                "Update_a_row_-_TechWatch_Meeting_Submission_SME_Review_Values": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "4b959ea0-06f7-40ab-a6e3-6302e1090e1b"
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               },
               "type": "Workflow",
               "inputs": {
                 "host": {
-                  "workflowReferenceName": "9f815240-4a1a-ed11-b83c-001dd8014540"
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
                 },
                 "body": {
-                  "text": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']"
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "TechWatch Error"
                 }
+              }
+            },
+            "Terminate_from_Catch": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
               }
             }
           },
-          "runAfter": {},
-          "else": {
-            "actions": {
-              "Terminate": {
-                "runAfter": {},
-                "metadata": {
-                  "operationMetadataId": "54d2a20a-2854-4aff-8130-5255fc2af680"
-                },
-                "type": "Terminate",
-                "inputs": {
-                  "runStatus": "Cancelled"
-                }
-              }
-            }
-          },
-          "expression": {
-            "not": {
-              "equals": [
-                "@triggerOutputs()?['body/avtex_smerating']",
-                "@null"
-              ]
-            }
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
           },
           "metadata": {
-            "operationMetadataId": "047f1cb5-75b4-4bc9-a9d4-6600a7143dc9"
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
           },
-          "type": "If"
+          "type": "Scope"
         }
       }
     },

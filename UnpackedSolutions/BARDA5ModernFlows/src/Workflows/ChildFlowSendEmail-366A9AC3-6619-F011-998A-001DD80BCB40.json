@@ -2,33 +2,30 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps-1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         }
       },
       "triggers": {
         "manual": {
-          "metadata": {
-            "operationMetadataId": "42b50ec3-494a-491a-8438-77863496310f"
-          },
           "type": "Request",
           "kind": "Button",
           "inputs": {
@@ -155,13 +152,30 @@
                 "text_4"
               ]
             }
+          },
+          "metadata": {
+            "operationMetadataId": "42b50ec3-494a-491a-8438-77863496310f"
           }
         }
       },
       "actions": {
         "Try": {
+          "type": "Scope",
           "actions": {
             "Perform_an_unbound_action_-_Merge_HTML": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "actionName": "avtex_NotificationContentMergeHTMLbody",
+                  "item/NotificationContentID": "@outputs('List_rows_-_Notification_Content')?['body/value'][0]['avtex_notificationcontentid']",
+                  "item/FlowPayload": "@triggerBody()?['text_1']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
               "runAfter": {
                 "List_rows_-_Notification_Content": [
                   "Succeeded"
@@ -169,26 +183,23 @@
               },
               "metadata": {
                 "operationMetadataId": "9ba18af0-3c2a-42ab-adf5-b9e4f93f556e"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps-1",
-                  "operationId": "PerformUnboundAction",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "actionName": "avtex_NotificationContentMergeHTMLbody",
-                  "item/NotificationContentID": "@outputs('List_rows_-_Notification_Content')?['body/value'][0]['avtex_notificationcontentid']",
-                  "item/FlowPayload": "@triggerBody()?['text_1']"
-                },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
               }
             },
             "Perform_a_bound_action_-_Send_Email": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "emails",
+                  "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                  "recordId": "@outputs('Add_a_new_row_-_Email_Messages')?['body/activityid']",
+                  "item/IssueSend": true
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "PerformBoundAction",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
               "runAfter": {
                 "Add_a_new_row_-_Email_Messages": [
                   "Succeeded"
@@ -196,60 +207,10 @@
               },
               "metadata": {
                 "operationMetadataId": "4a7c9ec0-ff17-4113-bc34-081f33506ae5"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps-1",
-                  "operationId": "PerformBoundAction",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "emails",
-                  "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                  "recordId": "@outputs('Add_a_new_row_-_Email_Messages')?['body/activityid']",
-                  "item/IssueSend": true
-                },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
               }
             },
             "Condition_-_Is_there_a_Notification_Content_Name": {
-              "actions": {
-                "Set_variable_-_Filter_Expression_-_Notification_Content_Name": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "a049547c-a896-43b3-8392-e61a9854110d"
-                  },
-                  "type": "SetVariable",
-                  "inputs": {
-                    "name": "Filter Expression",
-                    "value": "avtex_name eq '@{triggerBody()['text']}'"
-                  }
-                }
-              },
-              "runAfter": {
-                "Condition_-_Is_BCC_Provided": [
-                  "Succeeded"
-                ]
-              },
-              "else": {
-                "actions": {
-                  "Set_variable_-_Filter_Expression_-_Flow_ID": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "f62d7897-98f2-4374-bf54-c5765137c4dc"
-                    },
-                    "type": "SetVariable",
-                    "inputs": {
-                      "name": "Filter Expression",
-                      "value": "_avtex_workflow_value eq '@{triggerBody()?['text_4']}'"
-                    }
-                  }
-                }
-              },
+              "type": "If",
               "expression": {
                 "and": [
                   {
@@ -262,12 +223,55 @@
                   }
                 ]
               },
+              "actions": {
+                "Set_variable_-_Filter_Expression_-_Notification_Content_Name": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Filter Expression",
+                    "value": "avtex_name eq '@{triggerBody()['text']}'"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a049547c-a896-43b3-8392-e61a9854110d"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Set_variable_-_Filter_Expression_-_Flow_ID": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Filter Expression",
+                      "value": "_avtex_workflow_value eq '@{triggerBody()?['text_4']}'"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "f62d7897-98f2-4374-bf54-c5765137c4dc"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Condition_-_Is_BCC_Provided": [
+                  "Succeeded"
+                ]
+              },
               "metadata": {
                 "operationMetadataId": "2c14dd7f-2fb9-483d-bab9-f2ed540b81ab"
-              },
-              "type": "If"
+              }
             },
             "List_rows_-_Notification_Content": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_notificationcontents",
+                  "$select": "avtex_notificationcontentid",
+                  "$filter": "@variables('Filter Expression')"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
               "runAfter": {
                 "Condition_-_Is_there_a_Notification_Content_Name": [
                   "Succeeded"
@@ -275,41 +279,11 @@
               },
               "metadata": {
                 "operationMetadataId": "d13ee6ee-1b18-4044-9c15-63ae8dcaf5fd"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps-1",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_notificationcontents",
-                  "$select": "avtex_notificationcontentid",
-                  "$filter": "@variables('Filter Expression')"
-                },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
               }
             },
             "Add_a_new_row_-_Email_Messages": {
-              "runAfter": {
-                "Perform_an_unbound_action_-_Merge_HTML": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "ec7aa149-cbdf-4fb6-99c0-991156445112"
-              },
               "type": "OpenApiConnection",
               "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps-1",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
                 "parameters": {
                   "entityName": "emails",
                   "item/activitypointer_activity_parties": "@variables('Activity Party')",
@@ -325,13 +299,33 @@
                   "item/regardingobjectid_avtex_smeassignment_email@odata.bind": "@triggerBody()?['text_13']",
                   "item/subject": "@outputs('Perform_an_unbound_action_-_Merge_HTML')?['body/MergedSubject']"
                 },
-                "authentication": {
-                  "type": "Raw",
-                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps-1"
                 }
+              },
+              "runAfter": {
+                "Perform_an_unbound_action_-_Merge_HTML": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ec7aa149-cbdf-4fb6-99c0-991156445112"
               }
             },
             "Respond_to_a_Power_App_or_flow_-_Succeeded": {
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {}
+                },
+                "statusCode": 200,
+                "body": {}
+              },
               "runAfter": {
                 "Perform_a_bound_action_-_Send_Email": [
                   "Succeeded"
@@ -339,23 +333,9 @@
               },
               "metadata": {
                 "operationMetadataId": "556dbdaf-d8bf-4d8b-89d5-f779fcc5a5a3"
-              },
-              "type": "Response",
-              "kind": "PowerApp",
-              "inputs": {
-                "statusCode": 200,
-                "body": {},
-                "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
               }
             },
             "Set_variable:_Activity_Party": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "146f3d85-6987-4195-bfd4-3d1fad511a77"
-              },
               "type": "SetVariable",
               "inputs": {
                 "name": "Activity Party",
@@ -365,98 +345,13 @@
                     "partyid@odata.bind": "@{triggerBody()?['text_3']}"
                   }
                 ]
+              },
+              "metadata": {
+                "operationMetadataId": "146f3d85-6987-4195-bfd4-3d1fad511a77"
               }
             },
             "Condition_-_Is_CC_Provided": {
-              "actions": {
-                "Condition_-_Is_the_\"CC\"_Line_an_Array": {
-                  "actions": {
-                    "Compose_-_CC": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
-                      },
-                      "type": "Compose",
-                      "inputs": "@json(triggerBody()['text_14'])"
-                    },
-                    "Apply_to_each_-_CC": {
-                      "foreach": "@outputs('Compose_-_CC')",
-                      "actions": {
-                        "Append_to_array_variable:_Activity_Party_for_CC_": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
-                          },
-                          "type": "AppendToArrayVariable",
-                          "inputs": {
-                            "name": "Activity Party",
-                            "value": "@items('Apply_to_each_-_CC')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Compose_-_CC": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "b5f047d8-cef5-4501-8311-92591cc2fe22"
-                      },
-                      "type": "Foreach"
-                    }
-                  },
-                  "runAfter": {
-                    "Compose_-_Detect_Type_-_CC": [
-                      "Succeeded"
-                    ]
-                  },
-                  "else": {
-                    "actions": {
-                      "Append_to_array_variable:_Activity_Party_for_CC_1": {
-                        "runAfter": {},
-                        "metadata": {
-                          "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
-                        },
-                        "type": "AppendToArrayVariable",
-                        "inputs": {
-                          "name": "Activity Party",
-                          "value": {
-                            "participationtypemask": 3,
-                            "partyid@odata.bind": "@triggerBody()?['text_14']"
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "expression": {
-                    "and": [
-                      {
-                        "equals": [
-                          "@outputs('Compose_-_Detect_Type_-_To')",
-                          "array"
-                        ]
-                      }
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "c69860e0-7fa5-48a3-b7d3-7c90bb0075ce"
-                  },
-                  "type": "If"
-                },
-                "Compose_-_Detect_Type_-_CC": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
-                  },
-                  "type": "Compose",
-                  "inputs": "@if(\r\n  and(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_14'] ) ) ),\r\n      '['\r\n    ),\r\n    equals(\r\n      last( trim( string( triggerBody()?['text_14'] ) ) ),\r\n      ']'\r\n    )\r\n  ),\r\n  'array',\r\n  if(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_14'] ) ) ),\r\n      '{'\r\n    ),\r\n    'object',\r\n    'value'\r\n  )\r\n)"
-                }
-              },
-              "runAfter": {
-                "Condition_-_Is_the_\"To\"_Line_an_Array": [
-                  "Succeeded"
-                ]
-              },
+              "type": "If",
               "expression": {
                 "and": [
                   {
@@ -469,72 +364,9 @@
                   }
                 ]
               },
-              "metadata": {
-                "operationMetadataId": "70736d66-226b-4a74-b597-c3b1769d5120"
-              },
-              "type": "If"
-            },
-            "Condition_-_Is_BCC_Provided": {
               "actions": {
-                "Condition_-_Is_the_\"BCC\"_Line_an_Array": {
-                  "actions": {
-                    "Compose_-_BCC": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
-                      },
-                      "type": "Compose",
-                      "inputs": "@json(triggerBody()['text_15'])"
-                    },
-                    "Apply_to_each_-_BCC": {
-                      "foreach": "@outputs('Compose_-_BCC')",
-                      "actions": {
-                        "Append_to_array_variable:_Activity_Party_for_BCC_": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
-                          },
-                          "type": "AppendToArrayVariable",
-                          "inputs": {
-                            "name": "Activity Party",
-                            "value": "@items('Apply_to_each_-_BCC')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Compose_-_BCC": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "b5f047d8-cef5-4501-8311-92591cc2fe22"
-                      },
-                      "type": "Foreach"
-                    }
-                  },
-                  "runAfter": {
-                    "Compose_-_Detect_Type_-_BCC": [
-                      "Succeeded"
-                    ]
-                  },
-                  "else": {
-                    "actions": {
-                      "Append_to_array_variable:_Activity_Party_for_BCC_1": {
-                        "runAfter": {},
-                        "metadata": {
-                          "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
-                        },
-                        "type": "AppendToArrayVariable",
-                        "inputs": {
-                          "name": "Activity Party",
-                          "value": {
-                            "participationtypemask": 4,
-                            "partyid@odata.bind": "@triggerBody()?['text_15']"
-                          }
-                        }
-                      }
-                    }
-                  },
+                "Condition_-_Is_the_\"CC\"_Line_an_Array": {
+                  "type": "If",
                   "expression": {
                     "and": [
                       {
@@ -545,25 +377,87 @@
                       }
                     ]
                   },
+                  "actions": {
+                    "Compose_-_CC": {
+                      "type": "Compose",
+                      "inputs": "@json(triggerBody()['text_14'])",
+                      "metadata": {
+                        "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
+                      }
+                    },
+                    "Apply_to_each_-_CC": {
+                      "type": "Foreach",
+                      "foreach": "@outputs('Compose_-_CC')",
+                      "actions": {
+                        "Append_to_array_variable:_Activity_Party_for_CC_": {
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "Activity Party",
+                            "value": "@items('Apply_to_each_-_CC')"
+                          },
+                          "metadata": {
+                            "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_CC": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b5f047d8-cef5-4501-8311-92591cc2fe22"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Append_to_array_variable:_Activity_Party_for_CC_1": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "Activity Party",
+                          "value": {
+                            "participationtypemask": 3,
+                            "partyid@odata.bind": "@triggerBody()?['text_14']"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Compose_-_Detect_Type_-_CC": [
+                      "Succeeded"
+                    ]
+                  },
                   "metadata": {
                     "operationMetadataId": "c69860e0-7fa5-48a3-b7d3-7c90bb0075ce"
-                  },
-                  "type": "If"
+                  }
                 },
-                "Compose_-_Detect_Type_-_BCC": {
-                  "runAfter": {},
+                "Compose_-_Detect_Type_-_CC": {
+                  "type": "Compose",
+                  "inputs": "@if(\r\n  and(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_14'] ) ) ),\r\n      '['\r\n    ),\r\n    equals(\r\n      last( trim( string( triggerBody()?['text_14'] ) ) ),\r\n      ']'\r\n    )\r\n  ),\r\n  'array',\r\n  if(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_14'] ) ) ),\r\n      '{'\r\n    ),\r\n    'object',\r\n    'value'\r\n  )\r\n)",
                   "metadata": {
                     "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
-                  },
-                  "type": "Compose",
-                  "inputs": "@if(\r\n  and(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_15'] ) ) ),\r\n      '['\r\n    ),\r\n    equals(\r\n      last( trim( string( triggerBody()?['text_15'] ) ) ),\r\n      ']'\r\n    )\r\n  ),\r\n  'array',\r\n  if(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_15'] ) ) ),\r\n      '{'\r\n    ),\r\n    'object',\r\n    'value'\r\n  )\r\n)"
+                  }
                 }
               },
+              "else": {
+                "actions": {}
+              },
               "runAfter": {
-                "Condition_-_Is_CC_Provided": [
+                "Condition_-_Is_the_\"To\"_Line_an_Array": [
                   "Succeeded"
                 ]
               },
+              "metadata": {
+                "operationMetadataId": "70736d66-226b-4a74-b597-c3b1769d5120"
+              }
+            },
+            "Condition_-_Is_BCC_Provided": {
+              "type": "If",
               "expression": {
                 "and": [
                   {
@@ -576,70 +470,100 @@
                   }
                 ]
               },
-              "metadata": {
-                "operationMetadataId": "cc97a076-048b-4175-89fb-3a36bb67a6e8"
-              },
-              "type": "If"
-            },
-            "Condition_-_Is_the_\"To\"_Line_an_Array": {
               "actions": {
-                "Apply_to_each_-_To": {
-                  "foreach": "@outputs('Compose_-_To')",
+                "Condition_-_Is_the_\"BCC\"_Line_an_Array": {
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@outputs('Compose_-_Detect_Type_-_To')",
+                          "array"
+                        ]
+                      }
+                    ]
+                  },
                   "actions": {
-                    "Append_to_array_variable:_Activity_Party_for_To": {
-                      "runAfter": {},
+                    "Compose_-_BCC": {
+                      "type": "Compose",
+                      "inputs": "@json(triggerBody()['text_15'])",
                       "metadata": {
-                        "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                        "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
+                      }
+                    },
+                    "Apply_to_each_-_BCC": {
+                      "type": "Foreach",
+                      "foreach": "@outputs('Compose_-_BCC')",
+                      "actions": {
+                        "Append_to_array_variable:_Activity_Party_for_BCC_": {
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "Activity Party",
+                            "value": "@items('Apply_to_each_-_BCC')"
+                          },
+                          "metadata": {
+                            "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                          }
+                        }
                       },
-                      "type": "AppendToArrayVariable",
-                      "inputs": {
-                        "name": "Activity Party",
-                        "value": "@items('Apply_to_each_-_To')"
+                      "runAfter": {
+                        "Compose_-_BCC": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b5f047d8-cef5-4501-8311-92591cc2fe22"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Append_to_array_variable:_Activity_Party_for_BCC_1": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "Activity Party",
+                          "value": {
+                            "participationtypemask": 4,
+                            "partyid@odata.bind": "@triggerBody()?['text_15']"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                        }
                       }
                     }
                   },
                   "runAfter": {
-                    "Compose_-_To": [
+                    "Compose_-_Detect_Type_-_BCC": [
                       "Succeeded"
                     ]
                   },
                   "metadata": {
-                    "operationMetadataId": "b5f047d8-cef5-4501-8311-92591cc2fe22"
-                  },
-                  "type": "Foreach"
+                    "operationMetadataId": "c69860e0-7fa5-48a3-b7d3-7c90bb0075ce"
+                  }
                 },
-                "Compose_-_To": {
-                  "runAfter": {},
+                "Compose_-_Detect_Type_-_BCC": {
+                  "type": "Compose",
+                  "inputs": "@if(\r\n  and(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_15'] ) ) ),\r\n      '['\r\n    ),\r\n    equals(\r\n      last( trim( string( triggerBody()?['text_15'] ) ) ),\r\n      ']'\r\n    )\r\n  ),\r\n  'array',\r\n  if(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_15'] ) ) ),\r\n      '{'\r\n    ),\r\n    'object',\r\n    'value'\r\n  )\r\n)",
                   "metadata": {
                     "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
-                  },
-                  "type": "Compose",
-                  "inputs": "@json(triggerBody()['text_2'])"
-                }
-              },
-              "runAfter": {
-                "Compose_-_Detect_Type_-_To": [
-                  "Succeeded"
-                ]
-              },
-              "else": {
-                "actions": {
-                  "Append_to_array_variable:_Activity_Party_for_To_1": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
-                    },
-                    "type": "AppendToArrayVariable",
-                    "inputs": {
-                      "name": "Activity Party",
-                      "value": {
-                        "participationtypemask": 2,
-                        "partyid@odata.bind": "@{triggerBody()?['text_2']}"
-                      }
-                    }
                   }
                 }
               },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Condition_-_Is_CC_Provided": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cc97a076-048b-4175-89fb-3a36bb67a6e8"
+              }
+            },
+            "Condition_-_Is_the_\"To\"_Line_an_Array": {
+              "type": "If",
               "expression": {
                 "and": [
                   {
@@ -650,12 +574,68 @@
                   }
                 ]
               },
+              "actions": {
+                "Apply_to_each_-_To": {
+                  "type": "Foreach",
+                  "foreach": "@outputs('Compose_-_To')",
+                  "actions": {
+                    "Append_to_array_variable:_Activity_Party_for_To": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Activity Party",
+                        "value": "@items('Apply_to_each_-_To')"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Compose_-_To": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b5f047d8-cef5-4501-8311-92591cc2fe22"
+                  }
+                },
+                "Compose_-_To": {
+                  "type": "Compose",
+                  "inputs": "@json(triggerBody()['text_2'])",
+                  "metadata": {
+                    "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Append_to_array_variable:_Activity_Party_for_To_1": {
+                    "type": "AppendToArrayVariable",
+                    "inputs": {
+                      "name": "Activity Party",
+                      "value": {
+                        "participationtypemask": 2,
+                        "partyid@odata.bind": "@{triggerBody()?['text_2']}"
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Compose_-_Detect_Type_-_To": [
+                  "Succeeded"
+                ]
+              },
               "metadata": {
                 "operationMetadataId": "c69860e0-7fa5-48a3-b7d3-7c90bb0075ce"
-              },
-              "type": "If"
+              }
             },
             "Compose_-_Detect_Type_-_To": {
+              "type": "Compose",
+              "inputs": "@if(\r\n  and(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_2'] ) ) ),\r\n      '['\r\n    ),\r\n    equals(\r\n      last( trim( string( triggerBody()?['text_2'] ) ) ),\r\n      ']'\r\n    )\r\n  ),\r\n  'array',\r\n  if(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_2'] ) ) ),\r\n      '{'\r\n    ),\r\n    'object',\r\n    'value'\r\n  )\r\n)\r\n",
               "runAfter": {
                 "Set_variable:_Activity_Party": [
                   "Succeeded"
@@ -663,9 +643,7 @@
               },
               "metadata": {
                 "operationMetadataId": "5cf51c7e-eacf-48d2-b201-fcd228f14025"
-              },
-              "type": "Compose",
-              "inputs": "@if(\r\n  and(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_2'] ) ) ),\r\n      '['\r\n    ),\r\n    equals(\r\n      last( trim( string( triggerBody()?['text_2'] ) ) ),\r\n      ']'\r\n    )\r\n  ),\r\n  'array',\r\n  if(\r\n    equals(\r\n      first( trim( string( triggerBody()?['text_2'] ) ) ),\r\n      '{'\r\n    ),\r\n    'object',\r\n    'value'\r\n  )\r\n)\r\n"
+              }
             }
           },
           "runAfter": {
@@ -675,12 +653,19 @@
           },
           "metadata": {
             "operationMetadataId": "21ec0494-6f50-4df1-a2e9-4a32d4c03f7f"
-          },
-          "type": "Scope"
+          }
         },
         "Catch": {
+          "type": "Scope",
           "actions": {
             "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "@body('Run_a_Child_Flow_-_Catch_Block')?['error_message']"
+                }
+              },
               "runAfter": {
                 "Run_a_Child_Flow_-_Catch_Block": [
                   "Succeeded"
@@ -688,40 +673,25 @@
               },
               "metadata": {
                 "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
-              },
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed",
-                "runError": {
-                  "message": "@body('Run_a_Child_Flow_-_Catch_Block')?['error_message']"
-                }
               }
             },
             "Respond_to_a_Power_App_or_flow_-_Failed": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "69e11d9c-18ee-43f4-9f5a-6311c2d98b9d"
-              },
               "type": "Response",
               "kind": "PowerApp",
               "inputs": {
-                "statusCode": 200,
-                "body": {},
                 "schema": {
                   "type": "object",
-                  "properties": {}
-                }
+                  "properties": {},
+                  "additionalProperties": {}
+                },
+                "statusCode": 200,
+                "body": {}
+              },
+              "metadata": {
+                "operationMetadataId": "69e11d9c-18ee-43f4-9f5a-6311c2d98b9d"
               }
             },
             "Run_a_Child_Flow_-_Catch_Block": {
-              "runAfter": {
-                "Respond_to_a_Power_App_or_flow_-_Failed": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
-              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -729,32 +699,31 @@
                 },
                 "body": {
                   "text_1": "@string(result('Try'))",
-                  "text": "@string(workflow())"
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
                 }
+              },
+              "runAfter": {
+                "Respond_to_a_Power_App_or_flow_-_Failed": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             }
           },
           "runAfter": {
             "Try": [
               "TimedOut",
-              "Skipped",
               "Failed"
             ]
           },
           "metadata": {
             "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
-          },
-          "type": "Scope"
+          }
         },
         "Initialize_variable_-_Filter_Expression": {
-          "runAfter": {
-            "Initialize_variable:_Activity_Party": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "43068ea5-4911-404b-8742-a0efc4393be3"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -763,13 +732,17 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Activity_Party": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "43068ea5-4911-404b-8742-a0efc4393be3"
           }
         },
         "Initialize_variable:_Activity_Party": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "9377ce25-1781-4b32-9d73-ff2e988340b8"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -778,17 +751,13 @@
                 "type": "array"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "9377ce25-1781-4b32-9d73-ff2e988340b8"
           }
         },
         "Initialize_variable:_Body": {
-          "runAfter": {
-            "Initialize_variable_-_Filter_Expression": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "9943a06d-0c06-4fbe-9421-fdfd30d70753"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -797,17 +766,17 @@
                 "type": "string"
               }
             ]
-          }
-        },
-        "Initialize_variable:_Email_Notification_Attachment_Id_": {
+          },
           "runAfter": {
-            "Initialize_variable:_Body": [
+            "Initialize_variable_-_Filter_Expression": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "06cae396-a73c-42a5-ae5d-9caf10aa1df0"
-          },
+            "operationMetadataId": "9943a06d-0c06-4fbe-9421-fdfd30d70753"
+          }
+        },
+        "Initialize_variable:_Email_Notification_Attachment_Id_": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -816,17 +785,17 @@
                 "type": "string"
               }
             ]
-          }
-        },
-        "Initialize_variable:_File_Identifier": {
+          },
           "runAfter": {
-            "Initialize_variable:_Email_Notification_Attachment_Id_": [
+            "Initialize_variable:_Body": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "030a4422-4a8a-4b1c-b9d5-403d15612dca"
-          },
+            "operationMetadataId": "06cae396-a73c-42a5-ae5d-9caf10aa1df0"
+          }
+        },
+        "Initialize_variable:_File_Identifier": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -835,17 +804,17 @@
                 "type": "string"
               }
             ]
-          }
-        },
-        "Initialize_variable:_Attachment_Array": {
+          },
           "runAfter": {
-            "Initialize_variable:_File_Identifier": [
+            "Initialize_variable:_Email_Notification_Attachment_Id_": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "9253f2ac-24de-447c-ab7a-9f6b635c229e"
-          },
+            "operationMetadataId": "030a4422-4a8a-4b1c-b9d5-403d15612dca"
+          }
+        },
+        "Initialize_variable:_Attachment_Array": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -854,11 +823,19 @@
                 "type": "array"
               }
             ]
+          },
+          "runAfter": {
+            "Initialize_variable:_File_Identifier": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9253f2ac-24de-447c-ab7a-9f6b635c229e"
           }
         }
       }
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

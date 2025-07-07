@@ -1,0 +1,165 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "TW Contract: Backup Synchronization of Documents (URL) (avtex_TWContractBackupSynchronizationofDocumentsURL)": {
+          "defaultValue": "https://prod2-27.usgovtexas.logic.azure.us:443/workflows/235836e4f21f4d60be243f3a0d8d5902/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=aKpPd7jJM4qt_J9kaCgEMOUoTSG7lDmJzJV3wyLK-bs",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_TWContractBackupSynchronizationofDocumentsURL",
+            "description": "URL for the HTTP of the TW Contract: Backup Synchronization of Documents (Individual Contract) Flow"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Hour",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "startTime": "2022-03-29T14:00:00Z"
+          },
+          "metadata": {
+            "operationMetadataId": "b577aae1-5b7d-4e65-a80b-aa57b7ee0b48"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "List_rows:_Document_Logs": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "78d4aaeb-356e-47b7-a1ed-19c4ad5a2b32"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_documentlogs",
+                  "$filter": "avtex_processedon eq null and avtex_entityname eq 'avtex_contract' and statecode eq 0"
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_DocumentLog": {
+              "foreach": "@outputs('List_rows:_Document_Logs')?['body/value']",
+              "actions": {
+                "HTTP": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "66cada15-7744-4e6a-8a26-25603cec87cd"
+                  },
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('TW Contract: Backup Synchronization of Documents (URL) (avtex_TWContractBackupSynchronizationofDocumentsURL)')",
+                    "body": {
+                      "Contract ID": "@{items('Apply_to_each_DocumentLog')?['avtex_entityid']}",
+                      "Folder Path": "@{items('Apply_to_each_DocumentLog')?['avtex_foldername']}",
+                      "File Name": "@{items('Apply_to_each_DocumentLog')?['avtex_filename']}",
+                      "Uploaded By": "@{items('Apply_to_each_DocumentLog')?['avtex_uploadedby']}",
+                      "Log ID": "@{items('Apply_to_each_DocumentLog')?['avtex_documentlogid']}"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Document_Logs": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ddab961a-f50f-4f78-ba56-4aa8d545a509"
+              },
+              "type": "Foreach",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "45818689-b0ae-4617-ba7d-d37c35f56265"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Run_a_Child_Flow:_Catch_Block": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "File Sync"
+                }
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow:_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e6c4becc-dd1f-46d2-8e33-69f4ad83ffd9"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

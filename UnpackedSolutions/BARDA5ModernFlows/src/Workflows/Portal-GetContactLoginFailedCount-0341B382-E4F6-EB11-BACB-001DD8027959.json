@@ -2,36 +2,34 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         }
       },
       "triggers": {
         "manual": {
-          "metadata": {
-            "operationMetadataId": "04e74c50-5ee7-4b0e-87cb-8526cc9cef93"
-          },
           "type": "Request",
           "kind": "Http",
           "inputs": {
+            "triggerAuthenticationType": "All",
             "schema": {
               "type": "object",
               "properties": {
@@ -39,59 +37,85 @@
                   "type": "string"
                 }
               }
-            },
-            "triggerAuthenticationType": "All"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "04e74c50-5ee7-4b0e-87cb-8526cc9cef93"
           }
         }
       },
       "actions": {
-        "List_rows": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "2a5d04b1-5587-4fc8-81cd-6ddb980e8487"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "List_rows": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "contacts",
+                  "$select": "adx_identity_accessfailedcount",
+                  "$filter": "adx_identity_username eq '@{triggerBody()?['username']}'"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "2a5d04b1-5587-4fc8-81cd-6ddb980e8487"
+              }
             },
-            "parameters": {
-              "entityName": "contacts",
-              "$select": "adx_identity_accessfailedcount",
-              "$filter": "adx_identity_username eq '@{triggerBody()?['username']}'"
+            "Apply_to_each": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows')?['body/value']",
+              "actions": {
+                "Set_variable": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "count",
+                    "value": "@{string(items('Apply_to_each')?['adx_identity_accessfailedcount'])}"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5224d673-c123-4d96-8736-aad25f6f9577"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2e4d93b0-dfdd-41f5-b1ac-d2445143e459"
+              }
             },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Response": {
-          "runAfter": {
-            "Apply_to_each": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "379ca174-0cfb-4ab2-ad96-e862d7fb31d5"
-          },
-          "type": "Response",
-          "kind": "Http",
-          "inputs": {
-            "statusCode": 200,
-            "body": {
-              "count": "@variables('count')"
+            "Response": {
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "count": "@variables('count')"
+                }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "379ca174-0cfb-4ab2-ad96-e862d7fb31d5"
+              }
             }
+          },
+          "runAfter": {
+            "Initialize_variable": [
+              "SUCCEEDED"
+            ]
           }
         },
         "Initialize_variable": {
-          "runAfter": {
-            "List_rows": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "e2926449-3873-4a81-9142-43404fd5480c"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -100,37 +124,60 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "e2926449-3873-4a81-9142-43404fd5480c"
           }
         },
-        "Apply_to_each": {
-          "foreach": "@outputs('List_rows')?['body/value']",
+        "Catch": {
+          "type": "Scope",
           "actions": {
-            "Set_variable": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "5224d673-c123-4d96-8736-aad25f6f9577"
-              },
-              "type": "SetVariable",
+            "Terminate": {
+              "type": "Terminate",
               "inputs": {
-                "name": "count",
-                "value": "@{string(items('Apply_to_each')?['adx_identity_accessfailedcount'])}"
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Azure B2C"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             }
           },
           "runAfter": {
-            "Initialize_variable": [
-              "Succeeded"
+            "Try": [
+              "TIMEDOUT",
+              "FAILED"
             ]
           },
           "metadata": {
-            "operationMetadataId": "2e4d93b0-dfdd-41f5-b1ac-d2445143e459"
-          },
-          "type": "Foreach"
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          }
         }
       },
       "outputs": {}
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

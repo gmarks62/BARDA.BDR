@@ -2,13 +2,13 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
@@ -42,9 +42,6 @@
       },
       "triggers": {
         "When_a_row_is_added,_modified_or_deleted": {
-          "metadata": {
-            "operationMetadataId": "09697524-af86-4894-8e8c-d61f6d9cf84b"
-          },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
             "parameters": {
@@ -58,15 +55,14 @@
               "operationId": "SubscribeWebhookTrigger",
               "connectionName": "shared_commondataserviceforapps_1"
             }
+          },
+          "metadata": {
+            "operationMetadataId": "09697524-af86-4894-8e8c-d61f6d9cf84b"
           }
         }
       },
       "actions": {
         "Initialize_variable_-_Notification_Payload": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -75,103 +71,17 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
           }
         },
         "Try": {
+          "type": "Scope",
           "actions": {
             "Type_=_Market_Research_Abstract_or_Proposal_AND_Solicitation_Type_=_BAA": {
-              "actions": {
-                "Get_Contact_by_ID": {
-                  "metadata": {
-                    "operationMetadataId": "59107ab3-41f0-415d-9913-8851e2289b6f"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "parameters": {
-                      "entityName": "contacts",
-                      "recordId": "@triggerOutputs()?['body/_av_submissionprimarycontact_value']"
-                    },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "GetItem",
-                      "connectionName": "shared_commondataserviceforapps_1"
-                    }
-                  }
-                },
-                "Get_Solicitation_by_ID": {
-                  "runAfter": {
-                    "Get_Contact_by_ID": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "50e44ae0-d477-4d71-9bec-75135b051199"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "parameters": {
-                      "entityName": "avtex_solicitations",
-                      "recordId": "@triggerOutputs()?['body/_avtex_submissionsolicitationid_value']"
-                    },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "GetItem",
-                      "connectionName": "shared_commondataserviceforapps_1"
-                    }
-                  }
-                },
-                "Set_variable_-_Notification_Payload": {
-                  "runAfter": {
-                    "Get_Solicitation_by_ID": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
-                  },
-                  "type": "SetVariable",
-                  "inputs": {
-                    "name": "Notification Payload",
-                    "value": "{\"[[Full Name]]\": \"@{outputs('Get_Contact_by_ID')?['body/fullname']}\",\n\"[[Proposal Type]]\": \"@{triggerOutputs()?['body/_avtex_proposaltype_label']}\",\n\"[[Solicitation Number]]\": \"@{outputs('Get_Solicitation_by_ID')?['body/avtex_name']}\",\n\"[[Portal Url]]\": \"@{parameters('BDR Portal: Portal URL (avtex_PortalURL)')}\",\n\"[[Portal Submission]]\": \"@{triggerOutputs()?['body/_avtex_portalsubmission_value']}\",\n\"[[Submission ID]]\": \"@{triggerOutputs()?['body/avtex_submissionid']}\"}"
-                  }
-                },
-                "Run_a_Child_Flow_-_Send_Applicant_Confirmation_Email": {
-                  "runAfter": {
-                    "Set_variable_-_Notification_Payload": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
-                  },
-                  "type": "Workflow",
-                  "inputs": {
-                    "host": {
-                      "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
-                    },
-                    "body": {
-                      "text_1": "@variables('Notification Payload')",
-                      "text_2": "/contacts/@{triggerOutputs()?['body/_av_submissionprimarycontact_value']}",
-                      "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
-                      "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
-                      "text_11": "/av_submissions/@{triggerOutputs()?['body/av_submissionid']}"
-                    }
-                  }
-                }
-              },
-              "else": {
-                "actions": {
-                  "Terminate": {
-                    "metadata": {
-                      "operationMetadataId": "3fa35fb2-b72c-41ec-8078-3f9a9269fd65"
-                    },
-                    "type": "Terminate",
-                    "inputs": {
-                      "runStatus": "Cancelled"
-                    }
-                  }
-                }
-              },
+              "type": "If",
               "expression": {
                 "and": [
                   {
@@ -198,10 +108,101 @@
                   }
                 ]
               },
+              "actions": {
+                "Get_Contact_by_ID": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "contacts",
+                      "recordId": "@triggerOutputs()?['body/_av_submissionprimarycontact_value']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "connectionName": "shared_commondataserviceforapps_1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "59107ab3-41f0-415d-9913-8851e2289b6f"
+                  }
+                },
+                "Get_Solicitation_by_ID": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_solicitations",
+                      "recordId": "@triggerOutputs()?['body/_avtex_submissionsolicitationid_value']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "connectionName": "shared_commondataserviceforapps_1"
+                    }
+                  },
+                  "runAfter": {
+                    "Get_Contact_by_ID": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "50e44ae0-d477-4d71-9bec-75135b051199"
+                  }
+                },
+                "Set_variable_-_Notification_Payload": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Notification Payload",
+                    "value": "{\"[[Full Name]]\": \"@{outputs('Get_Contact_by_ID')?['body/fullname']}\",\n\"[[Proposal Type]]\": \"@{triggerOutputs()?['body/_avtex_proposaltype_label']}\",\n\"[[Solicitation Number]]\": \"@{outputs('Get_Solicitation_by_ID')?['body/avtex_name']}\",\n\"[[Portal Url]]\": \"@{parameters('BDR Portal: Portal URL (avtex_PortalURL)')}\",\n\"[[Portal Submission]]\": \"@{triggerOutputs()?['body/_avtex_portalsubmission_value']}\",\n\"[[Submission ID]]\": \"@{triggerOutputs()?['body/avtex_submissionid']}\"}"
+                  },
+                  "runAfter": {
+                    "Get_Solicitation_by_ID": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+                  }
+                },
+                "Run_a_Child_Flow_-_Send_Applicant_Confirmation_Email": {
+                  "type": "Workflow",
+                  "inputs": {
+                    "host": {
+                      "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                    },
+                    "body": {
+                      "text_1": "@variables('Notification Payload')",
+                      "text_2": "/contacts/@{triggerOutputs()?['body/_av_submissionprimarycontact_value']}",
+                      "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                      "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                      "text_11": "/av_submissions/@{triggerOutputs()?['body/av_submissionid']}"
+                    }
+                  },
+                  "runAfter": {
+                    "Set_variable_-_Notification_Payload": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Terminate": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Cancelled"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "3fa35fb2-b72c-41ec-8078-3f9a9269fd65"
+                    }
+                  }
+                }
+              },
               "metadata": {
                 "operationMetadataId": "d8c449a2-8fb2-4393-bbe7-08a288402c7d"
-              },
-              "type": "If"
+              }
             }
           },
           "runAfter": {
@@ -211,12 +212,16 @@
           },
           "metadata": {
             "operationMetadataId": "c0421092-0abd-4f59-ad68-667afafa7f67"
-          },
-          "type": "Scope"
+          }
         },
         "Catch": {
+          "type": "Scope",
           "actions": {
             "Terminate_1": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
               "runAfter": {
                 "Run_a_Child_Flow_-_Catch_Block": [
                   "Succeeded"
@@ -224,16 +229,9 @@
               },
               "metadata": {
                 "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
-              },
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
               }
             },
             "Run_a_Child_Flow_-_Catch_Block": {
-              "metadata": {
-                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
-              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -241,22 +239,24 @@
                 },
                 "body": {
                   "text_1": "@string(result('Try'))",
-                  "text": "@string(workflow())"
+                  "text": "@string(workflow())",
+                  "text_4": "BAA Market Research Abstract"
                 }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             }
           },
           "runAfter": {
             "Try": [
               "TimedOut",
-              "Skipped",
               "Failed"
             ]
           },
           "metadata": {
             "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
-          },
-          "type": "Scope"
+          }
         }
       }
     },

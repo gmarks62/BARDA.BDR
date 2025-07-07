@@ -2,13 +2,13 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
@@ -54,6 +54,7 @@
       },
       "triggers": {
         "Recurrence": {
+          "type": "Recurrence",
           "recurrence": {
             "frequency": "Day",
             "interval": 1,
@@ -69,16 +70,11 @@
           },
           "metadata": {
             "operationMetadataId": "ddde1026-413e-4ba4-bfe1-7c527038ffbe"
-          },
-          "type": "Recurrence"
+          }
         }
       },
       "actions": {
         "List_rows_-_Team_Member_Associations": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "1200857c-5d79-49b6-8e15-6cd1816e771d"
-          },
           "type": "OpenApiConnection",
           "inputs": {
             "parameters": {
@@ -91,48 +87,44 @@
               "operationId": "ListRecords",
               "connectionName": "shared_commondataserviceforapps_1"
             }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "1200857c-5d79-49b6-8e15-6cd1816e771d"
           }
         },
         "Condition": {
-          "actions": {
-            "Terminate": {
-              "metadata": {
-                "operationMetadataId": "8f973df4-488c-4a33-8f5d-47f7aae68c71"
-              },
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Cancelled"
-              }
-            }
-          },
-          "runAfter": {
-            "List_rows_-_Team_Member_Associations": [
-              "Succeeded"
-            ]
-          },
-          "else": {
-            "actions": {}
-          },
+          "type": "If",
           "expression": {
             "equals": [
               "@length(outputs('List_rows_-_Team_Member_Associations')?['body/value'])",
               0
             ]
           },
-          "metadata": {
-            "operationMetadataId": "f0be54a7-ef8b-45ff-8dc9-686d39d87c08"
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Cancelled"
+              },
+              "metadata": {
+                "operationMetadataId": "8f973df4-488c-4a33-8f5d-47f7aae68c71"
+              }
+            }
           },
-          "type": "If"
-        },
-        "Initialize_variable_-_Error_Message": {
+          "else": {
+            "actions": {}
+          },
           "runAfter": {
-            "Condition": [
+            "List_rows_-_Team_Member_Associations": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "eef415ae-e17b-4979-9947-3026700332bf"
-          },
+            "operationMetadataId": "f0be54a7-ef8b-45ff-8dc9-686d39d87c08"
+          }
+        },
+        "Initialize_variable_-_Error_Message": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -141,14 +133,20 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {
+            "Condition": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "eef415ae-e17b-4979-9947-3026700332bf"
           }
         },
-        "Scope:_Try": {
+        "Try": {
+          "type": "Scope",
           "actions": {
             "List_rows:_Submission": {
-              "metadata": {
-                "operationMetadataId": "ed43146e-18e1-4501-a95f-93fbcf788cef"
-              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -161,15 +159,16 @@
                   "operationId": "ListRecords",
                   "connectionName": "shared_commondataserviceforapps_1"
                 }
+              },
+              "metadata": {
+                "operationMetadataId": "ed43146e-18e1-4501-a95f-93fbcf788cef"
               }
             },
             "Apply_to_each": {
+              "type": "Foreach",
               "foreach": "@outputs('List_rows:_Submission')?['body/value']",
               "actions": {
                 "HTTP": {
-                  "metadata": {
-                    "operationMetadataId": "3b647336-ee45-4178-9eaf-f71175d60460"
-                  },
                   "type": "Http",
                   "inputs": {
                     "uri": "@parameters('Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)')",
@@ -177,9 +176,19 @@
                     "body": {
                       "Submission ID": "@{items('Apply_to_each')?['av_submissionid']}"
                     }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3b647336-ee45-4178-9eaf-f71175d60460"
                   }
                 },
                 "Delay": {
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  },
                   "runAfter": {
                     "HTTP": [
                       "Succeeded"
@@ -187,13 +196,6 @@
                   },
                   "metadata": {
                     "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
-                  },
-                  "type": "Wait",
-                  "inputs": {
-                    "interval": {
-                      "count": 15,
-                      "unit": "Second"
-                    }
                   }
                 }
               },
@@ -204,18 +206,9 @@
               },
               "metadata": {
                 "operationMetadataId": "b8dcb52b-7ec5-4efa-bff1-18e365522a05"
-              },
-              "type": "Foreach"
+              }
             },
             "List_rows:_Cost_Proposal": {
-              "runAfter": {
-                "Apply_to_each": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "923d6642-9df9-4684-9c8f-9fa34083b265"
-              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -228,15 +221,21 @@
                   "operationId": "ListRecords",
                   "connectionName": "shared_commondataserviceforapps_1"
                 }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "923d6642-9df9-4684-9c8f-9fa34083b265"
               }
             },
             "Apply_to_each_2": {
+              "type": "Foreach",
               "foreach": "@outputs('List_rows:_Cost_Proposal')?['body/value']",
               "actions": {
                 "HTTP_2": {
-                  "metadata": {
-                    "operationMetadataId": "52a33dc8-adfe-4425-9bed-f4320ef6e10e"
-                  },
                   "type": "Http",
                   "inputs": {
                     "uri": "@parameters('Cost Proposal: SharePoint Permission Adjustment URL (avtex_CostProposalSharePointPermissionAdjustmentURL)')",
@@ -244,9 +243,19 @@
                     "body": {
                       "Cost Proposal ID": "@{items('Apply_to_each_2')?['avtex_costproposalid']}"
                     }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "52a33dc8-adfe-4425-9bed-f4320ef6e10e"
                   }
                 },
                 "Delay_2": {
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  },
                   "runAfter": {
                     "HTTP_2": [
                       "Succeeded"
@@ -254,13 +263,6 @@
                   },
                   "metadata": {
                     "operationMetadataId": "5648b07f-ead9-4968-a83b-6aca6daff811"
-                  },
-                  "type": "Wait",
-                  "inputs": {
-                    "interval": {
-                      "count": 15,
-                      "unit": "Second"
-                    }
                   }
                 }
               },
@@ -271,18 +273,9 @@
               },
               "metadata": {
                 "operationMetadataId": "371ab01c-8187-46ad-83b5-97dce1c89b36"
-              },
-              "type": "Foreach"
+              }
             },
             "List_rows:_Technical_Proposal": {
-              "runAfter": {
-                "Apply_to_each_2": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "975b9f48-5409-4d24-9f5c-05a3b3e7d356"
-              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -295,15 +288,21 @@
                   "operationId": "ListRecords",
                   "connectionName": "shared_commondataserviceforapps_1"
                 }
+              },
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "975b9f48-5409-4d24-9f5c-05a3b3e7d356"
               }
             },
             "Apply_to_each_3": {
+              "type": "Foreach",
               "foreach": "@outputs('List_rows:_Technical_Proposal')?['body/value']",
               "actions": {
                 "HTTP_3": {
-                  "metadata": {
-                    "operationMetadataId": "c91b19d0-9f63-41a1-a1dc-d5e0a6759240"
-                  },
                   "type": "Http",
                   "inputs": {
                     "uri": "@parameters('Technical Proposal: SharePoint Permission Adjustment URL (avtex_TechnicalProposalSharePointPermissionAdjustmentURL)')",
@@ -311,9 +310,19 @@
                     "body": {
                       "Technical Proposal ID": "@{items('Apply_to_each_3')?['avtex_technicaldocumentid']}"
                     }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c91b19d0-9f63-41a1-a1dc-d5e0a6759240"
                   }
                 },
                 "Delay_3": {
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  },
                   "runAfter": {
                     "HTTP_3": [
                       "Succeeded"
@@ -321,13 +330,6 @@
                   },
                   "metadata": {
                     "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
-                  },
-                  "type": "Wait",
-                  "inputs": {
-                    "interval": {
-                      "count": 15,
-                      "unit": "Second"
-                    }
                   }
                 }
               },
@@ -338,18 +340,9 @@
               },
               "metadata": {
                 "operationMetadataId": "b8ea406c-0137-4b9a-9008-e24d751f8a27"
-              },
-              "type": "Foreach"
+              }
             },
             "List_rows:_IGCE_Document": {
-              "runAfter": {
-                "Apply_to_each_3": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "d0e9f77a-3c80-489f-96b7-766387cd7997"
-              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -362,15 +355,21 @@
                   "operationId": "ListRecords",
                   "connectionName": "shared_commondataserviceforapps_1"
                 }
+              },
+              "runAfter": {
+                "Apply_to_each_3": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d0e9f77a-3c80-489f-96b7-766387cd7997"
               }
             },
             "Apply_to_each_4": {
+              "type": "Foreach",
               "foreach": "@outputs('List_rows:_IGCE_Document')?['body/value']",
               "actions": {
                 "HTTP_4": {
-                  "metadata": {
-                    "operationMetadataId": "ec9a0e1d-45b7-47ce-b0b2-f5115eb6f75f"
-                  },
                   "type": "Http",
                   "inputs": {
                     "uri": "@parameters('IGCE Document: Adjust SharePoint Access (URL) (avtex_IGCEDocumentAdjustSharePointAccessURL)')",
@@ -378,9 +377,19 @@
                     "body": {
                       "IGCE Document ID": "@{items('Apply_to_each_4')?['avtex_igcedocumentid']}"
                     }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ec9a0e1d-45b7-47ce-b0b2-f5115eb6f75f"
                   }
                 },
                 "Delay_4": {
+                  "type": "Wait",
+                  "inputs": {
+                    "interval": {
+                      "count": 15,
+                      "unit": "Second"
+                    }
+                  },
                   "runAfter": {
                     "HTTP_4": [
                       "Succeeded"
@@ -388,13 +397,6 @@
                   },
                   "metadata": {
                     "operationMetadataId": "f8187b69-7fff-42d1-b511-4b4ec8034e98"
-                  },
-                  "type": "Wait",
-                  "inputs": {
-                    "interval": {
-                      "count": 15,
-                      "unit": "Second"
-                    }
                   }
                 }
               },
@@ -405,8 +407,7 @@
               },
               "metadata": {
                 "operationMetadataId": "bb261564-b9ef-452e-b827-e881d33ec549"
-              },
-              "type": "Foreach"
+              }
             }
           },
           "runAfter": {
@@ -416,117 +417,51 @@
           },
           "metadata": {
             "operationMetadataId": "ff7856fe-cb69-402a-9442-050f12abf172"
-          },
-          "type": "Scope"
+          }
         },
-        "Scope:_Catch": {
+        "Catch": {
+          "type": "Scope",
           "actions": {
-            "Compose:_Get_Execution_Info": {
-              "metadata": {
-                "operationMetadataId": "8528c214-1cff-46b6-80d3-c4e42efb7ef2"
+            "Terminate_1": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
               },
-              "type": "Compose",
-              "inputs": "@workflow()"
-            },
-            "Filter_array": {
               "runAfter": {
-                "Compose:_Get_Execution_Info": [
+                "Run_a_Child_Flow_-_Catch_Block": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "b7ca4940-d6ad-4f37-b41f-a6a09fa5e980"
-              },
-              "type": "Query",
-              "inputs": {
-                "from": "@result('Scope:_Try')",
-                "where": "@or(equals(item()?['status'], 'Failed'), equals(item()?['status'], 'TimedOut'))"
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
               }
             },
-            "Apply_to_each_5:_Concatenate_Errors": {
-              "foreach": "@body('Filter_array')",
-              "actions": {
-                "Append_to_string_variable": {
-                  "metadata": {
-                    "operationMetadataId": "cbad896c-cee7-4037-a3cf-20c73c2f2950"
-                  },
-                  "type": "AppendToStringVariable",
-                  "inputs": {
-                    "name": "Error Message",
-                    "value": "@concat(items('Apply_to_each_5:_Concatenate_Errors')?['error']?['message'], ' * ', items('Apply_to_each_5:_Concatenate_Errors')?['outputs']?['body']?['error']?['message'])"
-                  }
-                }
-              },
-              "runAfter": {
-                "Filter_array": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "8faba985-69e0-4b75-b732-42dbf09d3fbe"
-              },
-              "type": "Foreach"
-            },
-            "List_rows:_Event_Log_Type": {
-              "runAfter": {
-                "Apply_to_each_5:_Concatenate_Errors": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "040f4769-c043-4f64-aa1f-b570b134732e"
-              },
-              "type": "OpenApiConnection",
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
               "inputs": {
-                "parameters": {
-                  "entityName": "avtex_eventlogtypes",
-                  "$select": "avtex_eventlogtypeid",
-                  "$filter": "avtex_name eq 'Flow Failure'",
-                  "$top": 1
-                },
                 "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "ListRecords",
-                  "connectionName": "shared_commondataserviceforapps_1"
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
                 }
-              }
-            },
-            "Add_a_new_row": {
-              "runAfter": {
-                "List_rows:_Event_Log_Type": [
-                  "Succeeded"
-                ]
               },
               "metadata": {
-                "operationMetadataId": "6b2725fa-deb7-49d6-910c-f08d79b2449f"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "parameters": {
-                  "entityName": "avtex_eventlogs",
-                  "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogs(@{outputs('List_rows:_Event_Log_Type')?['body/value'][0]['avtex_eventlogtypeid']})",
-                  "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href=\"https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}\">Click Here</a></p>",
-                  "item/avtex_name": "Failed Flow - @{outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']}"
-                },
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "CreateRecord",
-                  "connectionName": "shared_commondataserviceforapps_1"
-                }
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             }
           },
           "runAfter": {
-            "Scope:_Try": [
-              "Failed",
-              "Skipped",
-              "TimedOut"
+            "Try": [
+              "TIMEDOUT",
+              "FAILED"
             ]
           },
           "metadata": {
-            "operationMetadataId": "b966251c-0eb9-435e-8ece-b39656e4b81d"
-          },
-          "type": "Scope"
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          }
         }
       },
       "outputs": {}

@@ -38,245 +38,8 @@
         }
       },
       "actions": {
-        "List_rows:_Rollup_Broker": {
-          "runAfter": {},
-          "limit": {
-            "timeout": "P1D"
-          },
-          "metadata": {
-            "operationMetadataId": "427f0dc8-3591-4773-808c-d07179d9eb85"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_rollupbrokers",
-              "$select": "avtex_entityid,avtex_rollupbrokerid",
-              "$filter": "avtex_entityname eq 'avtex_productlotshipment' and avtex_processdate eq null"
-            },
-            "authentication": "@parameters('$authentication')"
-          },
-          "description": "Assumption: Max # of lots to process daily is less than 100K",
-          "runtimeConfiguration": {
-            "paginationPolicy": {
-              "minimumItemCount": 100000
-            }
-          }
-        },
-        "Apply_to_each": {
-          "foreach": "@outputs('List_rows:_Rollup_Broker')?['body/value']",
-          "actions": {
-            "List_rows_-_Product_Lot_Shipment": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "78c05681-45c4-4d29-841b-9377facf8cbc"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_productlotshipments",
-                  "$select": "avtex_productlotshipmentid",
-                  "$filter": "avtex_productlotshipmentid eq '@{items('Apply_to_each')?['avtex_entityid']}'"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Check_if_associated_record_exists": {
-              "actions": {
-                "Update_a_row:_Product_Lot_Shipment": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "90ab3674-5f8d-4d96-b2ea-167133aaf235"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_1",
-                      "operationId": "UpdateRecord",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "avtex_productlotshipments",
-                      "recordId": "@items('Apply_to_each')?['avtex_entityid']",
-                      "item/avtex_crudsource": "@variables('EmptyString')"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  },
-                  "description": "Reset avtex_crudsource"
-                },
-                "Get_a_row_by_ID:_Product_Lot_Shipment": {
-                  "runAfter": {
-                    "Update_a_row:_Product_Lot_Shipment": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "b0cc07d7-35ef-4f0e-9e71-e08d57c37707"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_1",
-                      "operationId": "GetItem",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "avtex_productlotshipments",
-                      "recordId": "@items('Apply_to_each')?['avtex_entityid']",
-                      "$select": "_avtex_productlot_value"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                },
-                "Condition": {
-                  "actions": {},
-                  "runAfter": {
-                    "Get_a_row_by_ID:_Product_Lot_Shipment": [
-                      "Succeeded"
-                    ]
-                  },
-                  "else": {
-                    "actions": {
-                      "Append_to_array_variable": {
-                        "runAfter": {},
-                        "metadata": {
-                          "operationMetadataId": "d62e1431-74d7-40ea-ac23-089e93c89663"
-                        },
-                        "type": "AppendToArrayVariable",
-                        "inputs": {
-                          "name": "ProductLotArray",
-                          "value": "@outputs('Get_a_row_by_ID:_Product_Lot_Shipment')?['body/_avtex_productlot_value']"
-                        }
-                      },
-                      "Perform_a_bound_action": {
-                        "runAfter": {
-                          "Append_to_array_variable": [
-                            "Succeeded"
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "f661abfe-c15e-4c20-99e2-7adeb2b0c19e"
-                        },
-                        "type": "OpenApiConnection",
-                        "inputs": {
-                          "host": {
-                            "connectionName": "shared_commondataserviceforapps_1",
-                            "operationId": "PerformBoundAction",
-                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                          },
-                          "parameters": {
-                            "entityName": "avtex_productlotshipments",
-                            "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotShipmentManualRollupRecalculation",
-                            "recordId": "@items('Apply_to_each')?['avtex_entityid']"
-                          },
-                          "authentication": "@parameters('$authentication')"
-                        }
-                      }
-                    }
-                  },
-                  "expression": {
-                    "equals": [
-                      "@contains(variables('ProductLotArray'),outputs('Get_a_row_by_ID:_Product_Lot_Shipment')?['body/_avtex_productlot_value'])",
-                      true
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "8bf8ac2b-b30a-4976-b0c4-73dfc28be398"
-                  },
-                  "type": "If"
-                },
-                "Update_a_row:_RollupBroker": {
-                  "runAfter": {
-                    "Condition": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "37069bc3-2383-4368-a4d9-934ad0b6e6a6"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_commondataserviceforapps_1",
-                      "operationId": "UpdateRecord",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                    },
-                    "parameters": {
-                      "entityName": "avtex_rollupbrokers",
-                      "recordId": "@items('Apply_to_each')?['avtex_rollupbrokerid']",
-                      "item/avtex_processdate": "@utcNow()"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  },
-                  "description": "Mark it as processed when the previous succeeds"
-                }
-              },
-              "runAfter": {
-                "List_rows_-_Product_Lot_Shipment": [
-                  "Succeeded"
-                ]
-              },
-              "else": {
-                "actions": {
-                  "Delete_a_row": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "b8cc7e89-c01e-4bd5-8d7e-12a935f59ad3"
-                    },
-                    "type": "OpenApiConnection",
-                    "inputs": {
-                      "host": {
-                        "connectionName": "shared_commondataserviceforapps_1",
-                        "operationId": "DeleteRecord",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                      },
-                      "parameters": {
-                        "entityName": "avtex_rollupbrokers",
-                        "recordId": "@items('Apply_to_each')?['avtex_rollupbrokerid']"
-                      },
-                      "authentication": "@parameters('$authentication')"
-                    },
-                    "description": "Delete since related to orphan"
-                  }
-                }
-              },
-              "expression": {
-                "greater": [
-                  "@length(outputs('List_rows_-_Product_Lot_Shipment')?['body/value'])",
-                  0
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "fbdf2683-df12-4c80-ad2d-cb84a7f42d7b"
-              },
-              "type": "If"
-            }
-          },
-          "runAfter": {
-            "Initialize_variable:_EmptyString": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "2516d981-f8c8-472d-a954-1c535952f036"
-          },
-          "type": "Foreach"
-        },
         "Initialize_variable:_ProductLotArray": {
-          "runAfter": {
-            "List_rows:_Rollup_Broker": [
-              "Succeeded"
-            ]
-          },
+          "runAfter": {},
           "metadata": {
             "operationMetadataId": "b873e9d6-260f-46d1-ba91-80eff0e9acee"
           },
@@ -309,6 +72,298 @@
               }
             ]
           }
+        },
+        "Try": {
+          "actions": {
+            "List_rows:_Rollup_Broker": {
+              "runAfter": {},
+              "limit": {
+                "timeout": "P1D"
+              },
+              "metadata": {
+                "operationMetadataId": "427f0dc8-3591-4773-808c-d07179d9eb85"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_rollupbrokers",
+                  "$select": "avtex_entityid,avtex_rollupbrokerid",
+                  "$filter": "avtex_entityname eq 'avtex_productlotshipment' and avtex_processdate eq null"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "description": "Assumption: Max # of lots to process daily is less than 100K",
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 100000
+                }
+              }
+            },
+            "Apply_to_each": {
+              "foreach": "@outputs('List_rows:_Rollup_Broker')?['body/value']",
+              "actions": {
+                "List_rows_-_Product_Lot_Shipment": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "78c05681-45c4-4d29-841b-9377facf8cbc"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_productlotshipments",
+                      "$select": "avtex_productlotshipmentid",
+                      "$filter": "avtex_productlotshipmentid eq '@{items('Apply_to_each')?['avtex_entityid']}'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Check_if_associated_record_exists": {
+                  "actions": {
+                    "Update_a_row:_Product_Lot_Shipment": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "90ab3674-5f8d-4d96-b2ea-167133aaf235"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_productlotshipments",
+                          "recordId": "@items('Apply_to_each')?['avtex_entityid']",
+                          "item/avtex_crudsource": "@variables('EmptyString')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "description": "Reset avtex_crudsource"
+                    },
+                    "Get_a_row_by_ID:_Product_Lot_Shipment": {
+                      "runAfter": {
+                        "Update_a_row:_Product_Lot_Shipment": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b0cc07d7-35ef-4f0e-9e71-e08d57c37707"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_productlotshipments",
+                          "recordId": "@items('Apply_to_each')?['avtex_entityid']",
+                          "$select": "_avtex_productlot_value"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Condition": {
+                      "actions": {},
+                      "runAfter": {
+                        "Get_a_row_by_ID:_Product_Lot_Shipment": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "Append_to_array_variable": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "d62e1431-74d7-40ea-ac23-089e93c89663"
+                            },
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "ProductLotArray",
+                              "value": "@outputs('Get_a_row_by_ID:_Product_Lot_Shipment')?['body/_avtex_productlot_value']"
+                            }
+                          },
+                          "Perform_a_bound_action": {
+                            "runAfter": {
+                              "Append_to_array_variable": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f661abfe-c15e-4c20-99e2-7adeb2b0c19e"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps_1",
+                                "operationId": "PerformBoundAction",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "avtex_productlotshipments",
+                                "actionName": "Microsoft.Dynamics.CRM.avtex_ProductLotShipmentManualRollupRecalculation",
+                                "recordId": "@items('Apply_to_each')?['avtex_entityid']"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        }
+                      },
+                      "expression": {
+                        "equals": [
+                          "@contains(variables('ProductLotArray'),outputs('Get_a_row_by_ID:_Product_Lot_Shipment')?['body/_avtex_productlot_value'])",
+                          true
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8bf8ac2b-b30a-4976-b0c4-73dfc28be398"
+                      },
+                      "type": "If"
+                    },
+                    "Update_a_row:_RollupBroker": {
+                      "runAfter": {
+                        "Condition": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "37069bc3-2383-4368-a4d9-934ad0b6e6a6"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "UpdateRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_rollupbrokers",
+                          "recordId": "@items('Apply_to_each')?['avtex_rollupbrokerid']",
+                          "item/avtex_processdate": "@utcNow()"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "description": "Mark it as processed when the previous succeeds"
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows_-_Product_Lot_Shipment": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {
+                      "Delete_a_row": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "b8cc7e89-c01e-4bd5-8d7e-12a935f59ad3"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "DeleteRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "avtex_rollupbrokers",
+                            "recordId": "@items('Apply_to_each')?['avtex_rollupbrokerid']"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        },
+                        "description": "Delete since related to orphan"
+                      }
+                    }
+                  },
+                  "expression": {
+                    "greater": [
+                      "@length(outputs('List_rows_-_Product_Lot_Shipment')?['body/value'])",
+                      0
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "fbdf2683-df12-4c80-ad2d-cb84a7f42d7b"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "List_rows:_Rollup_Broker": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2516d981-f8c8-472d-a954-1c535952f036"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_EmptyString": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0effb703-303f-4f0d-bcfb-3aba18369803"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure",
+                  "text_2": "Rollup Broker"
+                }
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
+          },
+          "type": "Scope"
         }
       }
     },

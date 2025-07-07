@@ -2,34 +2,30 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps": {
-        "impersonation": {},
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         }
       },
       "triggers": {
         "manual": {
-          "metadata": {
-            "operationMetadataId": "0e3a4621-1dca-47ef-a9a7-047686c0bbd5"
-          },
           "type": "Request",
           "kind": "Button",
           "inputs": {
@@ -38,121 +34,170 @@
               "properties": {},
               "required": []
             }
+          },
+          "metadata": {
+            "operationMetadataId": "0e3a4621-1dca-47ef-a9a7-047686c0bbd5"
           }
         }
       },
       "actions": {
-        "List_rows_-_Document_Log": {
-          "runAfter": {},
-          "limit": {
-            "timeout": "P1D"
-          },
-          "metadata": {
-            "operationMetadataId": "6dd0331f-86b1-403e-983e-bc38d0d50415"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-              "connectionName": "shared_commondataserviceforapps",
-              "operationId": "ListRecords"
-            },
-            "parameters": {
-              "entityName": "avtex_documentlogs",
-              "$select": "avtex_documentlogid,avtex_entityid",
-              "$filter": "avtex_entityname eq 'avtex_contract' and avtex_name eq null and avtex_processedon eq null"
-            },
-            "authentication": "@parameters('$authentication')"
-          },
-          "runtimeConfiguration": {
-            "paginationPolicy": {
-              "minimumItemCount": 5000
-            }
-          }
-        },
-        "Apply_to_each": {
-          "foreach": "@outputs('List_rows_-_Document_Log')?['body/value']",
+        "Try": {
+          "type": "Scope",
           "actions": {
-            "List_rows_-_Contract": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "cf1af87e-9441-4798-9f3e-5700710ec1d5"
-              },
+            "List_rows_-_Document_Log": {
               "type": "OpenApiConnection",
               "inputs": {
+                "parameters": {
+                  "entityName": "avtex_documentlogs",
+                  "$select": "avtex_documentlogid,avtex_entityid",
+                  "$filter": "avtex_entityname eq 'avtex_contract' and avtex_name eq null and avtex_processedon eq null"
+                },
                 "host": {
                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "ListRecords"
-                },
-                "parameters": {
-                  "entityName": "avtex_contracts",
-                  "$select": "avtex_contractnumber",
-                  "$filter": "avtex_contractid eq '@{items('Apply_to_each')?['avtex_entityid']}'",
-                  "$top": 1
-                },
-                "authentication": "@parameters('$authentication')"
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "limit": {
+                "timeout": "P1D"
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 5000
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "6dd0331f-86b1-403e-983e-bc38d0d50415"
               }
             },
-            "Condition": {
+            "Apply_to_each": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows_-_Document_Log')?['body/value']",
               "actions": {
-                "Apply_to_each_2": {
-                  "foreach": "@outputs('List_rows_-_Contract')?['body/value']",
+                "List_rows_-_Contract": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_contracts",
+                      "$select": "avtex_contractnumber",
+                      "$filter": "avtex_contractid eq '@{items('Apply_to_each')?['avtex_entityid']}'",
+                      "$top": 1
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "cf1af87e-9441-4798-9f3e-5700710ec1d5"
+                  }
+                },
+                "Condition": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@empty(outputs('List_rows_-_Contract')?['body/value'])",
+                      false
+                    ]
+                  },
                   "actions": {
-                    "Update_a_row_-Document_Log": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "58cfced2-27d7-4815-b342-229e2471bd8c"
+                    "Apply_to_each_2": {
+                      "type": "Foreach",
+                      "foreach": "@outputs('List_rows_-_Contract')?['body/value']",
+                      "actions": {
+                        "Update_a_row_-Document_Log": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_documentlogs",
+                              "recordId": "@items('Apply_to_each')?['avtex_documentlogid']",
+                              "item/avtex_name": "@items('Apply_to_each_2')?['avtex_contractnumber']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord",
+                              "connectionName": "shared_commondataserviceforapps"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "58cfced2-27d7-4815-b342-229e2471bd8c"
+                          }
+                        }
                       },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "connectionName": "shared_commondataserviceforapps",
-                          "operationId": "UpdateRecord"
-                        },
-                        "parameters": {
-                          "entityName": "avtex_documentlogs",
-                          "recordId": "@items('Apply_to_each')?['avtex_documentlogid']",
-                          "item/avtex_name": "@items('Apply_to_each_2')?['avtex_contractnumber']"
-                        },
-                        "authentication": "@parameters('$authentication')"
+                      "metadata": {
+                        "operationMetadataId": "c68317b9-cd23-47af-9da3-28117228aace"
                       }
                     }
                   },
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "c68317b9-cd23-47af-9da3-28117228aace"
+                  "else": {
+                    "actions": {}
                   },
-                  "type": "Foreach"
+                  "runAfter": {
+                    "List_rows_-_Contract": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "cda32e59-adf6-4323-a96b-b21feb6126f9"
+                  }
                 }
               },
               "runAfter": {
-                "List_rows_-_Contract": [
-                  "Succeeded"
-                ]
-              },
-              "expression": {
-                "equals": [
-                  "@empty(outputs('List_rows_-_Contract')?['body/value'])",
-                  false
+                "List_rows_-_Document_Log": [
+                  "SUCCEEDED"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "cda32e59-adf6-4323-a96b-b21feb6126f9"
+                "operationMetadataId": "d2deeed5-5353-4b6e-936c-7e033e2e562f"
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Document Log"
+                }
               },
-              "type": "If"
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e0f2f280-6a22-419a-b550-6fbc0a7aca80"
+              }
             }
           },
           "runAfter": {
-            "List_rows_-_Document_Log": [
-              "Succeeded"
+            "Try": [
+              "TIMEDOUT",
+              "FAILED"
             ]
           },
           "metadata": {
-            "operationMetadataId": "d2deeed5-5353-4b6e-936c-7e033e2e562f"
-          },
-          "type": "Foreach"
+            "operationMetadataId": "54df2f19-eeee-4d3b-85c4-f6e3b9d102f1"
+          }
         }
       }
     },

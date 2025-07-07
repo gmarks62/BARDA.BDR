@@ -2,53 +2,51 @@
   "properties": {
     "connectionReferences": {
       "shared_webcontents_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_webcontents"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_sharedwebcontents_e43ef"
         },
-        "api": {
-          "name": "shared_webcontents"
-        }
+        "runtimeSource": "embedded"
       },
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "EntityTypeCode (avtex_EntityTypeCode)": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "Portal Submission: Entity Type Code (avtex_EntityTypeCode)": {
           "defaultValue": "10463",
           "type": "String",
           "metadata": {
             "schemaName": "avtex_EntityTypeCode",
-            "description": "Portal Submission EntityTypeCode"
+            "description": "The Entity Type Code for Portal Submissions used in the Flow: Portal Submission - Create Submission PDF (New)"
           }
         }
       },
       "triggers": {
         "manual": {
-          "metadata": {
-            "operationMetadataId": "8000cbb4-3a29-4d2d-908d-76959e4bfc5a"
-          },
           "type": "Request",
           "kind": "Http",
           "inputs": {
+            "triggerAuthenticationType": "All",
             "schema": {
               "type": "object",
               "properties": {
@@ -62,64 +60,15 @@
                   "type": "string"
                 }
               }
-            },
-            "triggerAuthenticationType": "All"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "8000cbb4-3a29-4d2d-908d-76959e4bfc5a"
           }
         }
       },
       "actions": {
-        "Invoke_an_HTTP_request": {
-          "runAfter": {
-            "Compose": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "1f304bea-4242-4ff2-82bc-b4f5a964115a"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_webcontents_1",
-              "operationId": "InvokeHttp",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents"
-            },
-            "parameters": {
-              "request/method": "POST",
-              "request/url": "@variables('ExportAPIUrl')",
-              "request/body": "@outputs('Compose')"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Compose": {
-          "runAfter": {
-            "Set_variable:_ExportAPIUrl": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "4a7c0f1e-0a06-43e1-b6be-fe4e1ec36314"
-          },
-          "type": "Compose",
-          "inputs": {
-            "EntityTypeCode": "@{parameters('EntityTypeCode (avtex_EntityTypeCode)')}",
-            "SelectedRecords": "[\"{@{triggerBody()?['portalsubmissionid']}}\"]",
-            "SelectedTemplate": {
-              "@@odata.type": "Microsoft.Dynamics.CRM.documenttemplate",
-              "documenttemplateid": "@{triggerBody()?['templateid']}"
-            }
-          }
-        },
         "Response_Successfull": {
-          "runAfter": {
-            "Create_a_new_record": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "021347d6-897a-4ae5-85bb-57d6dd3fde5b"
-          },
           "type": "Response",
           "kind": "Http",
           "inputs": {
@@ -128,19 +77,17 @@
               "message": "PDF has been generated succesfully.",
               "recordid": "@{outputs('Create_a_new_record')?['body/annotationid']}"
             }
-          }
-        },
-        "Response_Failure": {
+          },
           "runAfter": {
-            "Create_a_new_record": [
-              "Failed",
-              "Skipped",
-              "TimedOut"
+            "Try": [
+              "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "00493ce2-4a5c-4a8f-b0be-9c2726815836"
-          },
+            "operationMetadataId": "021347d6-897a-4ae5-85bb-57d6dd3fde5b"
+          }
+        },
+        "Response_Failure": {
           "type": "Response",
           "kind": "Http",
           "inputs": {
@@ -149,121 +96,203 @@
               "message": "There was an error generating PDF.",
               "recordid": ""
             }
-          }
-        },
-        "Fetch_Old_Notes": {
+          },
           "runAfter": {
-            "Initialize_variable:_ExportAPIUrl": [
-              "Succeeded"
+            "Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
             ]
           },
           "metadata": {
-            "operationMetadataId": "de06715a-6eee-4fa3-bb49-b45732da6161"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "annotations",
-              "$filter": "subject eq 'Submission.pdf' and isdocument eq true and _objectid_value eq '@{triggerBody()?['portalsubmissionid']}' and objecttypecode eq 'avtex_portalsubmission' and contains(filename,'.pdf')"
-            },
-            "authentication": "@parameters('$authentication')"
+            "operationMetadataId": "00493ce2-4a5c-4a8f-b0be-9c2726815836"
           }
         },
-        "Delete_Old_Notes": {
-          "foreach": "@outputs('Fetch_Old_Notes')?['body/value']",
+        "Try": {
+          "type": "Scope",
           "actions": {
-            "Delete_a_row": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "23cdc646-d24a-48b6-baf2-c11af81bd43e"
-              },
+            "Fetch_Old_Notes": {
               "type": "OpenApiConnection",
               "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "DeleteRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
                 "parameters": {
                   "entityName": "annotations",
-                  "recordId": "@items('Delete_Old_Notes')?['annotationid']"
+                  "$filter": "subject eq 'Submission.pdf' and isdocument eq true and _objectid_value eq '@{triggerBody()?['portalsubmissionid']}' and objecttypecode eq 'avtex_portalsubmission' and contains(filename,'.pdf')"
                 },
-                "authentication": "@parameters('$authentication')"
-              }
-            }
-          },
-          "runAfter": {
-            "Fetch_Old_Notes": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "b485f805-b89a-43f6-820a-4c3896ea9017"
-          },
-          "type": "Foreach"
-        },
-        "Parse_JSON": {
-          "runAfter": {
-            "Invoke_an_HTTP_request": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "0c0b0d71-22c6-480d-bd88-7aa401abf198"
-          },
-          "type": "ParseJson",
-          "inputs": {
-            "content": "@outputs('Invoke_an_HTTP_request')?['body']",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "@@odata.context": {
-                  "type": "string"
-                },
-                "PdfFile": {
-                  "type": "string"
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
                 }
+              },
+              "metadata": {
+                "operationMetadataId": "de06715a-6eee-4fa3-bb49-b45732da6161"
+              }
+            },
+            "Delete_Old_Notes": {
+              "type": "Foreach",
+              "foreach": "@outputs('Fetch_Old_Notes')?['body/value']",
+              "actions": {
+                "Delete_a_row": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "annotations",
+                      "recordId": "@items('Delete_Old_Notes')?['annotationid']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "DeleteRecord",
+                      "connectionName": "shared_commondataserviceforapps_1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "23cdc646-d24a-48b6-baf2-c11af81bd43e"
+                  }
+                }
+              },
+              "runAfter": {
+                "Fetch_Old_Notes": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b485f805-b89a-43f6-820a-4c3896ea9017"
+              }
+            },
+            "GetDomain": {
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Fetch_Old_Notes')",
+                "schema": {}
+              },
+              "runAfter": {
+                "Delete_Old_Notes": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0afc8ea9-bb3f-467d-9164-155466f7a8e7"
+              }
+            },
+            "Set_variable:_ExportAPIUrl": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "ExportAPIUrl",
+                "value": "@{concat('https://', uriHost(body('GetDomain')?['@odata.context']),'/api/data/v9.1/ExportPdfDocument')}"
+              },
+              "runAfter": {
+                "GetDomain": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2ae69d5d-2c0b-432c-8f72-ed8503c48ce6"
+              }
+            },
+            "Compose": {
+              "type": "Compose",
+              "inputs": {
+                "EntityTypeCode": "@{parameters('Portal Submission: Entity Type Code (avtex_EntityTypeCode)')}",
+                "SelectedRecords": "[\"{@{triggerBody()?['portalsubmissionid']}}\"]",
+                "SelectedTemplate": {
+                  "@@odata.type": "Microsoft.Dynamics.CRM.documenttemplate",
+                  "documenttemplateid": "@{triggerBody()?['templateid']}"
+                }
+              },
+              "runAfter": {
+                "Set_variable:_ExportAPIUrl": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4a7c0f1e-0a06-43e1-b6be-fe4e1ec36314"
+              }
+            },
+            "Invoke_an_HTTP_request": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "request/method": "POST",
+                  "request/url": "@variables('ExportAPIUrl')",
+                  "request/body": "@outputs('Compose')"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents",
+                  "operationId": "InvokeHttp",
+                  "connectionName": "shared_webcontents_1"
+                }
+              },
+              "runAfter": {
+                "Compose": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1f304bea-4242-4ff2-82bc-b4f5a964115a"
+              }
+            },
+            "Parse_JSON": {
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@outputs('Invoke_an_HTTP_request')?['body']",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "@@odata.context": {
+                      "type": "string"
+                    },
+                    "PdfFile": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Invoke_an_HTTP_request": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0c0b0d71-22c6-480d-bd88-7aa401abf198"
+              }
+            },
+            "Create_a_new_record": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "annotations",
+                  "item/subject": "Submission.pdf",
+                  "item/isdocument": true,
+                  "item/documentbody": "@body('Parse_JSON')?['PdfFile']",
+                  "item/filename": "@triggerBody()?['filename']",
+                  "item/objectid_avtex_portalsubmission@odata.bind": "/avtex_portalsubmissions/@{triggerBody()?['portalsubmissionid']}"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Parse_JSON": [
+                  "SUCCEEDED"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "84f5b2aa-c6d7-4a1d-ab2c-29a1786f92cd"
               }
             }
-          }
-        },
-        "Create_a_new_record": {
+          },
           "runAfter": {
-            "Parse_JSON": [
-              "Succeeded"
+            "Initialize_variable:_ExportAPIUrl": [
+              "SUCCEEDED"
             ]
           },
           "metadata": {
-            "operationMetadataId": "84f5b2aa-c6d7-4a1d-ab2c-29a1786f92cd"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "CreateRecord",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "annotations",
-              "item/subject": "Submission.pdf",
-              "item/isdocument": true,
-              "item/documentbody": "@body('Parse_JSON')?['PdfFile']",
-              "item/filename": "@triggerBody()?['filename']",
-              "item/objectid_avtex_portalsubmission@odata.bind": "/avtex_portalsubmissions/@{triggerBody()?['portalsubmissionid']}"
-            },
-            "authentication": "@parameters('$authentication')"
+            "operationMetadataId": "8d598ee4-35ee-4b5a-9a9d-3f43a90777c4"
           }
         },
         "Initialize_variable:_ExportAPIUrl": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "b7c3bcc7-46e3-4c20-bb6f-718260de5b84"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -272,41 +301,58 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b7c3bcc7-46e3-4c20-bb6f-718260de5b84"
           }
         },
-        "GetDomain": {
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Portal Submission"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              }
+            }
+          },
           "runAfter": {
-            "Delete_Old_Notes": [
-              "Succeeded"
+            "Response_Failure": [
+              "SUCCEEDED"
             ]
           },
           "metadata": {
-            "operationMetadataId": "0afc8ea9-bb3f-467d-9164-155466f7a8e7"
-          },
-          "type": "ParseJson",
-          "inputs": {
-            "content": "@body('Fetch_Old_Notes')",
-            "schema": {}
-          }
-        },
-        "Set_variable:_ExportAPIUrl": {
-          "runAfter": {
-            "GetDomain": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "2ae69d5d-2c0b-432c-8f72-ed8503c48ce6"
-          },
-          "type": "SetVariable",
-          "inputs": {
-            "name": "ExportAPIUrl",
-            "value": "@{concat('https://', uriHost(body('GetDomain')?['@odata.context']),'/api/data/v9.1/ExportPdfDocument')}"
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
           }
         }
       }
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }
