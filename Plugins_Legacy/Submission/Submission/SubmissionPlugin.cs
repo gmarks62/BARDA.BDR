@@ -202,9 +202,9 @@ namespace Submission
                                     };
                                     // Populate Shared Variables
                                     context.SharedVariables.Add("InheritedProgramPOC", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_programpocid"));
-                                    if (federalOpportunityRecord.Contains("av_submissiontypeid"))
+                                    if (federalOpportunityRecord.Contains("avtex_programpocbackupid"))
                                     {
-                                        tracer.Trace("Contains av_submissiontypeid");
+                                        tracer.Trace("Contains avtex_programpocbackupid");
                                         context.SharedVariables.Add("InheritedProgramPOCBackup", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_programpocbackupid")); 
                                     }
                                     context.SharedVariables.Add("InheritedContractingSpecialist", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_contractspecialistid"));
