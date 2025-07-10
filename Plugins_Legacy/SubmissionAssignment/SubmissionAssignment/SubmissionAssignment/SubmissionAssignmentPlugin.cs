@@ -79,14 +79,18 @@ namespace SubmissionAssignment
                                     break;
                                 case "Contracting Officer":
                                     updatedSubmission.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id });
-                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
-                                    // 7921 Do not auto assign as 'Cost Reviewer' (revert US 2232)
-                                    // 2232 Only create a Cost Reviewer if parent submission is NOT EZBAA
+                                    // Rx exclusion
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") != "RFI" && parentSubmissionType.GetAttributeValue<string>("av_name") != "RFP" && parentSubmissionType.GetAttributeValue<string>("av_name") != "RTOR")
+                                    {
+                                        ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
+                                        // 7921 Do not auto assign as 'Cost Reviewer' (revert US 2232)
+                                        // 2232 Only create a Cost Reviewer if parent submission is NOT EZBAA
 
-                                    // 2120 (spreadsheet)
-                                    ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
-                                    //
-                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
+                                        // 2120 (spreadsheet)
+                                        ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
+                                        //
+                                        ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
+                                    }
                                     break;
                                 case "Contracting Branch Chief":
                                     // # 2032
@@ -132,9 +136,13 @@ namespace SubmissionAssignment
                                     break;
                                 case "Sub-Cost Reviewer":
                                 case "Contract Specialist":
-                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
-                                    //#824
-                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
+                                    // Rx exclusion
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") != "RFI" && parentSubmissionType.GetAttributeValue<string>("av_name") != "RFP" && parentSubmissionType.GetAttributeValue<string>("av_name") != "RTOR")
+                                    {
+                                        ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
+                                        //#824
+                                        ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
+                                    }
                                     break;
                                 case "Cost Reviewer":
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
@@ -177,27 +185,31 @@ namespace SubmissionAssignment
                                     ConnectBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer);
                                     break;
                                 case "SME":
+                                    // Rx exclusion
+                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") != "RFI" && parentSubmissionType.GetAttributeValue<string>("av_name") != "RFP" && parentSubmissionType.GetAttributeValue<string>("av_name") != "RTOR")
                                     // 2274
-                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
                                     {
-                                        CreateAbstractTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
-                                    }
-                                    //  2290
-                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Full Proposal)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
-                                    {
-                                        CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
-                                    }
-                                    //
-                                    // 5290 A.L.
-                                    if (parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Market Research Abstract)")
-                                    {
-                                        if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                        if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Abstract)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
                                         {
-                                            CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
+                                            CreateAbstractTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
                                         }
+                                        //  2290
+                                        if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Full Proposal)" && (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer)))
+                                        {
+                                            CreateFullProposalTechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
+                                        }
+                                        //
+                                        // 5290 A.L.
+                                        if (parentSubmissionType.GetAttributeValue<string>("av_name") == "BAA (Market Research Abstract)")
+                                        {
+                                            if (VerifyMembershipContractingGroupTeam(entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), service) || HasCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, service, tracer))
+                                            {
+                                                CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
+                                            }
+                                        }
+                                        // end 5290
+                                        ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
                                     }
-                                    // end 5290
-                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);//6373
                                     break;
                             }
                             //
@@ -685,7 +697,7 @@ namespace SubmissionAssignment
         private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
         {
             // 1624
-            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(false));
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] {"av_submissiontypeid"}));
             return CheckIfExcluded(entityReference, entity, tracer, service);
         }
 
@@ -693,6 +705,13 @@ namespace SubmissionAssignment
         {
             // 1624
             bool isExcluded = false;
+            // 10651 Exclude from COI requirement to RFI
+            var submissionTypeRecord = service.Retrieve("av_submissiontype", submissionEntity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
+            if (submissionTypeRecord.GetAttributeValue<string>("av_name") == "RFI")
+            {
+                return true;
+            }
+            // end 10651
             List<Guid> shouldExclude = new List<Guid>();
             List<Guid> shouldInclude = new List<Guid>();
             //Guid contractingBranchChief = new Guid();
