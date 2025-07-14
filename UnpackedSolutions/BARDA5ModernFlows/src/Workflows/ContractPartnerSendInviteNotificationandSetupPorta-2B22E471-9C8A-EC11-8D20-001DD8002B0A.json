@@ -1119,7 +1119,7 @@
                             "entityName": "emails",
                             "actionName": "Microsoft.Dynamics.CRM.SendEmail",
                             "recordId": "@outputs('Add_a_new_row:_Contract_Partner_Portal_Welcome_Email')?['body/activityid']",
-                            "item/IssueSend": false
+                            "item/IssueSend": true
                           },
                           "host": {
                             "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
@@ -1183,20 +1183,19 @@
                           "operationMetadataId": "5dbcbee3-4d43-4fe2-aaac-8e9587c0b2c9"
                         }
                       },
-                      "Run_a_Child_Flow:_Send_Email_Existing_Contract_Partner_Portal_Welcome_Email_with": {
-                        "type": "Workflow",
-                        "description": "This Contact has been added as a Contract Partner, but has not signed up yet",
+                      "List_rows_-_Notification_Content_NC-01006": {
+                        "type": "OpenApiConnection",
                         "inputs": {
-                          "host": {
-                            "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                          "parameters": {
+                            "entityName": "avtex_notificationcontents",
+                            "$select": "avtex_notificationcontentid",
+                            "$filter": "avtex_name eq 'NC-01006'",
+                            "$top": 1
                           },
-                          "body": {
-                            "text_1": "@variables('Payload')",
-                            "text_2": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}",
-                            "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
-                            "text_4": "@string(workflow())",
-                            "text": "NC-01004",
-                            "text_7": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}"
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "ListRecords",
+                            "connectionName": "shared_commondataserviceforapps"
                           }
                         },
                         "runAfter": {
@@ -1205,7 +1204,149 @@
                           ]
                         },
                         "metadata": {
-                          "operationMetadataId": "01d5a769-c615-473e-9e98-f4f7abdb85a1"
+                          "operationMetadataId": "d13ee6ee-1b18-4044-9c15-63ae8dcaf5fd"
+                        }
+                      },
+                      "Perform_an_unbound_action_-_Merge_HTML_-_NC-01006": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "actionName": "avtex_NotificationContentMergeHTMLbody",
+                            "item/NotificationContentID": "@outputs('List_rows_-_Notification_Content_NC-01006')?['body/value'][0]['avtex_notificationcontentid']",
+                            "item/FlowPayload": "@variables('Payload')"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "PerformUnboundAction",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "List_rows_-_Notification_Content_NC-01006": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "9ba18af0-3c2a-42ab-adf5-b9e4f93f556e"
+                        }
+                      },
+                      "Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "item/activitypointer_activity_parties": [
+                              {
+                                "participationtypemask": 2,
+                                "partyid@odata.bind": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}"
+                              },
+                              {
+                                "participationtypemask": 1,
+                                "partyid@odata.bind": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}"
+                              }
+                            ],
+                            "item/description": "@outputs('Perform_an_unbound_action_-_Merge_HTML_-_NC-01006')?['body/MergedContent']",
+                            "item/regardingobjectid_contact_email@odata.bind": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}",
+                            "item/subject": "@outputs('Perform_an_unbound_action_-_Merge_HTML_-_NC-01006')?['body/MergedSubject']"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "CreateRecord",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Perform_an_unbound_action_-_Merge_HTML_-_NC-01006": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "c9a0ac00-f510-4111-bcef-f3caabe0ab56"
+                        }
+                      },
+                      "Apply_to_each:_Email_Attachment_Row_Found-copy": {
+                        "type": "Foreach",
+                        "foreach": "@body('Parse_JSON:_Attachments')",
+                        "actions": {
+                          "Add_a_new_row:_ActivityMimeAttachment_2": {
+                            "type": "OpenApiConnection",
+                            "description": "We need to pass an empty string to 'Attachment (Attachments)'. Also, the entity email is not available in the Entity dropdown, so we'll need to add it as a custom value.",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "activitymimeattachments",
+                                "item/attachmentid@odata.bind": "@concat('','')",
+                                "item/objecttypecode": "email",
+                                "item/objectid_email@odata.bind": "/emails/@{outputs('Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment')?['body/activityid']}",
+                                "item/body": "@items('Apply_to_each:_Email_Attachment_Row_Found-copy')['content']",
+                                "item/filename": "@items('Apply_to_each:_Email_Attachment_Row_Found-copy')['name']",
+                                "item/subject": "@items('Apply_to_each:_Email_Attachment_Row_Found-copy')['name']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "CreateRecord",
+                                "connectionName": "shared_commondataserviceforapps"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "161dc236-9347-4c02-8e24-1c7366a90eb2"
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "db7fe0a8-66e8-4106-99b2-c43c9ef026e9"
+                        }
+                      },
+                      "Perform_a_bound_action:_Send_New_Contract_Partner_Welcome_Email_2": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                            "recordId": "@outputs('Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment')?['body/activityid']",
+                            "item/IssueSend": true
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "PerformBoundAction",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Apply_to_each:_Email_Attachment_Row_Found-copy": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "e52bec0d-3cd7-4644-935c-05cf664dd872"
+                        }
+                      },
+                      "Relate_rows_-_Add_Contract_Web_Role_to_Portal_Contact__2": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "contacts",
+                            "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                            "associationEntityRelationship": "adx_webrole_contact",
+                            "item/@odata.id": "@{variables('Environment URL')}api/data/v9.1/adx_webroles(@{parameters('Contracts Web Role GUID (avtex_ContractsWebRoleGUID)')})"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "AssociateEntities",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Perform_a_bound_action:_Send_New_Contract_Partner_Welcome_Email_2": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "6d5c4258-b686-4fbe-868d-491b3e814b87"
                         }
                       }
                     },
