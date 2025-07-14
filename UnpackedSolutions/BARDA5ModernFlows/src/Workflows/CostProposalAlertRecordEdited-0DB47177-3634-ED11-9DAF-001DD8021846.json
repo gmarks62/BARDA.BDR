@@ -1,36 +1,36 @@
 {
   "properties": {
     "connectionReferences": {
-      "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
-        "connection": {
-          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
-        },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
-      },
       "shared_sharepointonline_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_sharepointonline"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BRDUser1"
         },
+        "runtimeSource": "embedded"
+      },
+      "shared_commondataserviceforapps_1": {
         "api": {
-          "name": "shared_sharepointonline"
-        }
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         },
         "Sharepoint URL (avtex_SharepointURL)": {
           "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
@@ -50,6 +50,19 @@
       },
       "triggers": {
         "When_an_item_or_a_file_is_modified_(Cost_Proposal)": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "@parameters('Constant_Cost_Proposal (avtex_Constant_Cost_Proposal)')",
+              "folderPath": "/avtex_costproposal"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "GetOnChangedItems",
+              "connectionName": "shared_sharepointonline_1"
+            }
+          },
           "recurrence": {
             "interval": 1,
             "frequency": "Minute"
@@ -57,80 +70,11 @@
           "splitOn": "@triggerOutputs()?['body/value']",
           "metadata": {
             "operationMetadataId": "9f98f1b1-58c7-4985-83b9-d77259bc39c9"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_sharepointonline_1",
-              "operationId": "GetOnChangedItems",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-            },
-            "parameters": {
-              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-              "table": "@parameters('Constant_Cost_Proposal (avtex_Constant_Cost_Proposal)')",
-              "folderPath": "/avtex_costproposal"
-            },
-            "authentication": "@parameters('$authentication')"
           }
         }
       },
       "actions": {
-        "Add_a_new_row:_Event_Log": {
-          "runAfter": {
-            "Apply_to_each": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "ef58b884-f1f4-4492-b764-32a94a70b043"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "CreateRecord",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_eventlogs",
-              "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{variables('EventLogTypeId')})",
-              "item/avtex_filename": "@triggerOutputs()?['body/{FullPath}']",
-              "item/avtex_message": "Cost Proposal edited by @{triggerOutputs()?['body/Editor/DisplayName']}. Current version:@{triggerOutputs()?['body/{VersionNumber}']} . Version 1.0 should be restored. Cost Proposal found <a href='@{concat('https://',variables('domain'),'/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_costproposal&id=',variables('CostProposalId'))}'>here.</a> Direct access to the document is found <a href='@{triggerOutputs()?['body/{Link}']}'>here.</a>",
-              "item/avtex_name": "@triggerOutputs()?['body/{FilenameWithExtension}']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "List_rows:_Event_Log_Type": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "3c90790c-6b43-49fa-a237-e24a13abc3d6"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_eventlogtypes",
-              "$select": "avtex_eventlogtypeid",
-              "$filter": "avtex_name eq 'Alert: Cost Proposal Edited'",
-              "$top": 1
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
         "Initialize_variable:_EventLogTypeId": {
-          "runAfter": {
-            "List_rows:_Event_Log_Type": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "5f2d3f23-5597-458f-ae00-03cd7dfa08d4"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -139,35 +83,222 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "5f2d3f23-5597-458f-ae00-03cd7dfa08d4"
           }
         },
-        "Apply_to_each": {
-          "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
+        "Initialize_variable:_patharray": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "patharray",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_EventLogTypeId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "434670a7-4a7b-48af-96e4-3ad5b15eddc0"
+          }
+        },
+        "Initialize_variable:_RawId": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "RawId",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_patharray": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e1e912b9-d1ec-423c-bb0e-0742c8941afa"
+          }
+        },
+        "Initialize_variable:_CostProposalId": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "CostProposalId",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_RawId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2cfc1823-9de3-4d57-8020-c371715bb5f1"
+          }
+        },
+        "Initialize_variable:_domain": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "domain",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_CostProposalId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0fb7aa10-14c3-4fdd-8da6-59ae79dcd111"
+          }
+        },
+        "Try": {
+          "type": "Scope",
           "actions": {
-            "Set_variable:_EventLogTypeId": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "eed55c4e-b14e-42aa-9521-4773a72c2ba2"
-              },
-              "type": "SetVariable",
+            "List_rows:_Event_Log_Type": {
+              "type": "OpenApiConnection",
               "inputs": {
-                "name": "EventLogTypeId",
-                "value": "@items('Apply_to_each')?['avtex_eventlogtypeid']"
+                "parameters": {
+                  "entityName": "avtex_eventlogtypes",
+                  "$select": "avtex_eventlogtypeid",
+                  "$filter": "avtex_name eq 'Alert: Cost Proposal Edited'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "3c90790c-6b43-49fa-a237-e24a13abc3d6"
               }
             },
-            "Set_variable:_domain": {
+            "Set_variable:_patharray": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "patharray",
+                "value": "@split(triggerOutputs()?['body/{Path}'],'/')"
+              },
               "runAfter": {
-                "Set_variable:_EventLogTypeId": [
+                "List_rows:_Event_Log_Type": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "ec050ba5-acb7-4c64-8823-3c0810cc870b"
-              },
+                "operationMetadataId": "2a88a3e1-1b7b-4f98-8790-b05341be4ae7"
+              }
+            },
+            "Set_variable:_RawId": {
               "type": "SetVariable",
               "inputs": {
-                "name": "domain",
-                "value": "@{uriHost(items('Apply_to_each')?['@odata.id'])}"
+                "name": "RawId",
+                "value": "@{toLower(substring(variables('patharray')[1],sub(length(variables('patharray')[1]),32)))}"
+              },
+              "runAfter": {
+                "Set_variable:_patharray": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7963ceff-c8fc-4ab6-af14-4c746d67bf95"
+              }
+            },
+            "Set_variable:_CostProposalId": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "CostProposalId",
+                "value": "@{concat(substring(variables('RawId'),0,8),'-',substring(variables('RawId'),8,4),'-',substring(variables('RawId'),12,4),'-',substring(variables('RawId'),16,4),'-',substring(variables('RawId'),20))}"
+              },
+              "runAfter": {
+                "Set_variable:_RawId": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "78cfb9d7-f0bc-48ec-910c-0d56dcd16f03"
+              }
+            },
+            "Apply_to_each": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows:_Event_Log_Type')?['body/value']",
+              "actions": {
+                "Set_variable:_EventLogTypeId": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "EventLogTypeId",
+                    "value": "@items('Apply_to_each')?['avtex_eventlogtypeid']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "eed55c4e-b14e-42aa-9521-4773a72c2ba2"
+                  }
+                },
+                "Set_variable:_domain": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "domain",
+                    "value": "@{uriHost(items('Apply_to_each')?['@odata.id'])}"
+                  },
+                  "runAfter": {
+                    "Set_variable:_EventLogTypeId": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ec050ba5-acb7-4c64-8823-3c0810cc870b"
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable:_CostProposalId": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "11a982bc-3216-45c1-abca-722f7f28c1c7"
+              }
+            },
+            "Add_a_new_row:_Event_Log": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_eventlogs",
+                  "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{variables('EventLogTypeId')})",
+                  "item/avtex_filename": "@triggerOutputs()?['body/{FullPath}']",
+                  "item/avtex_message": "Cost Proposal edited by @{triggerOutputs()?['body/Editor/DisplayName']}. Current version:@{triggerOutputs()?['body/{VersionNumber}']} . Version 1.0 should be restored. Cost Proposal found <a href='@{concat('https://',variables('domain'),'/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_costproposal&id=',variables('CostProposalId'))}'>here.</a> Direct access to the document is found <a href='@{triggerOutputs()?['body/{Link}']}'>here.</a>",
+                  "item/avtex_name": "@triggerOutputs()?['body/{FilenameWithExtension}']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ef58b884-f1f4-4492-b764-32a94a70b043"
               }
             }
           },
@@ -177,98 +308,57 @@
             ]
           },
           "metadata": {
-            "operationMetadataId": "11a982bc-3216-45c1-abca-722f7f28c1c7"
-          },
-          "type": "Foreach",
-          "runtimeConfiguration": {
-            "concurrency": {
-              "repetitions": 1
+            "operationMetadataId": "6146d036-bd25-41db-a64f-755954c5eab9"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "BAA Proposal"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "fed60df5-415f-47ba-aa0f-0ef9cff00575"
+              }
             }
-          }
-        },
-        "Initialize_variable:_CostProposalId": {
+          },
           "runAfter": {
-            "Initialize_variable:_RawId": [
-              "Succeeded"
+            "Try": [
+              "Failed",
+              "TimedOut"
             ]
           },
           "metadata": {
-            "operationMetadataId": "2cfc1823-9de3-4d57-8020-c371715bb5f1"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "CostProposalId",
-                "type": "string",
-                "value": "@{concat(substring(variables('RawId'),0,8),'-',substring(variables('RawId'),8,4),'-',substring(variables('RawId'),12,4),'-',substring(variables('RawId'),16,4),'-',substring(variables('RawId'),20))}"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_patharray": {
-          "runAfter": {
-            "Initialize_variable:_EventLogTypeId": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "434670a7-4a7b-48af-96e4-3ad5b15eddc0"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "patharray",
-                "type": "array",
-                "value": "@split(triggerOutputs()?['body/{Path}'],'/')"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_RawId": {
-          "runAfter": {
-            "Initialize_variable:_patharray": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "e1e912b9-d1ec-423c-bb0e-0742c8941afa"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "RawId",
-                "type": "string",
-                "value": "@{toLower(substring(variables('patharray')[1],sub(length(variables('patharray')[1]),32)))}"
-              }
-            ]
-          }
-        },
-        "Initialize_variable:_domain": {
-          "runAfter": {
-            "Initialize_variable:_CostProposalId": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "0fb7aa10-14c3-4fdd-8da6-59ae79dcd111"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "domain",
-                "type": "string"
-              }
-            ]
+            "operationMetadataId": "b1c4929b-5b90-4d3f-9b5f-696887588bde"
           }
         }
       },
       "outputs": {}
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

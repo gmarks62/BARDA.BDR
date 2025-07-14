@@ -20,84 +20,109 @@ resources:
   - repository: self
     type: git
     ref: refs/heads/Development
-steps:
-- checkout: self
-  persistCredentials: true
-- task: PowerPlatformToolInstaller@2
-  inputs:
-    DefaultVersion: true
-    AddToolsToPath: true
-  displayName: 'Power Platform Tool Installer'
-- ${{ each solution in split(parameters.SolutionNames, ',') }}:
-  - powershell: |
-        pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(clientId) --clientSecret $(clientSecret)
-        
-        # Define variables
-        $solutionName = "${{ solution }}"
-        # Get the solution details (plain text)
-        $solutionDetails = pac solution list
-        # Use Select-String to filter for the exact solution name
-        $filteredSolution = $solutionDetails | Select-String -Pattern $solutionName
-        # Check if the solution was found
-        if ($filteredSolution) {
-            # Split the line into parts (assuming space/tab delimited)
-            $parts = $filteredSolution -split '\s+'
-            # Extract the version number (usually the second to last part)
-            $solutionVersion = $parts[-2]
-            # Increment the last digit of the version number
-            $versionParts = $solutionVersion -split '\.'
-            $versionParts[3] = [int]$versionParts[3] + 1
-            $newSolutionVersion = $versionParts -join '.'
-            # Set the new version as a pipeline variable
-            echo "##vso[task.setvariable variable=newSolutionVersion]$newSolutionVersion"
-            # Output the new version for confirmation
-            echo "Old Version: $solutionVersion"
-            echo "New Version: $newSolutionVersion"
-        } else {
-            echo "Solution with name '$solutionName' not found."
-            exit 1
-        }
-    displayName: Get New ${{ solution }} Version
-  - task: PowerPlatformSetSolutionVersion@2
-    inputs:
-      authenticationType: "PowerPlatformSPN"
-      PowerPlatformSPN: "${{ parameters.PowerPlatformSPN }}"
-      SolutionName: "${{ solution }}"
-      SolutionVersionNumber: "$(newSolutionVersion)"
-    displayName: Set New ${{ solution }} Version
-  - powershell: |
-      pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(clientId) --clientSecret $(clientSecret)
-      # get changes from base solution
-      pac solution sync -f UnpackedSolutions/${{ solution }}/src -a
-    displayName: Get ${{ solution }} Changes
-  - task: PowerPlatformExportSolution@2
-    inputs:
-      authenticationType: 'PowerPlatformSPN'
-      PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
-      SolutionName: '${{ solution }}'
-      SolutionOutputFile: 'Solutions/${{ solution }}/${{ solution }}.zip'
-      AsyncOperation: true
-      MaxAsyncWaitTime: '60'
-      Managed: true
-      OverwriteLocalSolution: true
-    displayName: Export Packed ${{ solution }} Solution
+jobs:
+  - job: Get_Changes_and_Commit
+    displayName: Get Changes and Commit
+    pool:
+      vmImage: 'windows-latest '
+    steps:
+    - checkout: self
+      persistCredentials: true
+    - task: AzureCLI@2
+      name: addIp
+      inputs:
+        azureSubscription: SP-BARDA-AZ-BEAM-DEVOPS-P
+        scriptType: ps
+        scriptLocation: inlineScript
+        inlineScript: |
+          $ip = (Invoke-RestMethod -Uri 'https://api.ipify.org?format=json').ip
+          Write-Host "Adding IP $ip to Key Vault firewall…"
+          az keyvault network-rule add --name kvtestdynbeameus200 --resource-group AZ-EUS2-BDR-NP-BEAM-DYNAMICS-RGP --ip-address $ip
+          # expose for later removal
+          Write-Host "##vso[task.setvariable variable=dynamicIp]$ip"
+    - task: AzureKeyVault@2
+      name: fetchSecrets
+      inputs:
+        azureSubscription: SP-BARDA-AZ-BEAM-DEVOPS-P
+        KeyVaultName: kvtestdynbeameus200
+        SecretsFilter: 'APPID---SP-BARDA-AZ-BEAM-DYNAMICS-NP,SP-BARDA-AZ-BEAM-DYNAMICS-NP'
+        RunAsPreJob: false    
+    - task: PowerPlatformToolInstaller@2
+      inputs:
+        DefaultVersion: true
+        AddToolsToPath: true
+      displayName: 'Power Platform Tool Installer'
 
-- task: CmdLine@2
-  displayName: Create and Checkout ${{ parameters.NewBranchName }}
-  inputs:
-    script: |
-      cd $(Build.SourcesDirectory)
-      git config user.email "noreply@build.hhs.com"
-      git config user.name "Azure DevOps Build Agent"
-      git fetch
-      git checkout $(Build.SourceNewBranchName)
-      git checkout -b "${{ parameters.NewBranchName }}"
-      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.NewBranchName }}"
-- task: CmdLine@2
-  displayName: Commit to git
-  inputs:
-    script: |
-      cd $(Build.SourcesDirectory)
-      git add --all
-      git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
-      git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push
+    - ${{ each solution in split(parameters.SolutionNames, ',') }}:
+      - powershell: |
+            pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(APPID---SP-BARDA-AZ-BEAM-DYNAMICS-NP) --clientSecret $(SP-BARDA-AZ-BEAM-DYNAMICS-NP)
+            
+            # Define variables
+            $solutionName = "${{ solution }}"
+            # Get the solution details (plain text)
+            $solutionDetails = pac solution list
+            # Use Select-String to filter for the exact solution name
+            $filteredSolution = $solutionDetails | Select-String -Pattern $solutionName
+            # Check if the solution was found
+            if ($filteredSolution) {
+                # Split the line into parts (assuming space/tab delimited)
+                $parts = $filteredSolution -split '\s+'
+                # Extract the version number (usually the second to last part)
+                $solutionVersion = $parts[-2]
+                # Increment the last digit of the version number
+                $versionParts = $solutionVersion -split '\.'
+                $versionParts[3] = [int]$versionParts[3] + 1
+                $newSolutionVersion = $versionParts -join '.'
+                # Set the new version as a pipeline variable
+                echo "##vso[task.setvariable variable=newSolutionVersion]$newSolutionVersion"
+                # Output the new version for confirmation
+                echo "Old Version: $solutionVersion"
+                echo "New Version: $newSolutionVersion"
+            } else {
+                echo "Solution with name '$solutionName' not found."
+                exit 1
+            }
+        displayName: Get New ${{ solution }} Version
+      - task: PowerPlatformSetSolutionVersion@2
+        inputs:
+          authenticationType: "PowerPlatformSPN"
+          PowerPlatformSPN: "${{ parameters.PowerPlatformSPN }}"
+          SolutionName: "${{ solution }}"
+          SolutionVersionNumber: "$(newSolutionVersion)"
+        displayName: Set New ${{ solution }} Version
+      - powershell: |
+          pac auth create --environment https://${{ parameters.PowerPlatformSPN }}.crm9.dynamics.com --tenant $(tenant) --applicationId $(APPID---SP-BARDA-AZ-BEAM-DYNAMICS-NP) --clientSecret $(SP-BARDA-AZ-BEAM-DYNAMICS-NP)
+          # get changes from base solution
+          pac solution sync -f UnpackedSolutions/${{ solution }}/src -a
+        displayName: Get ${{ solution }} Changes
+      - task: PowerPlatformExportSolution@2
+        inputs:
+          authenticationType: 'PowerPlatformSPN'
+          PowerPlatformSPN: ${{ parameters.PowerPlatformSPN }}
+          SolutionName: '${{ solution }}'
+          SolutionOutputFile: 'Solutions/${{ solution }}/${{ solution }}.zip'
+          AsyncOperation: true
+          MaxAsyncWaitTime: '60'
+          Managed: true
+          OverwriteLocalSolution: true
+        displayName: Export Packed ${{ solution }} Solution
+
+    - task: CmdLine@2
+      displayName: Create and Checkout ${{ parameters.NewBranchName }}
+      inputs:
+        script: |
+          cd $(Build.SourcesDirectory)
+          git config user.email "noreply@build.hhs.com"
+          git config user.name "Azure DevOps Build Agent"
+          git fetch
+          git checkout $(Build.SourceNewBranchName)
+          git checkout -b "${{ parameters.NewBranchName }}"
+          git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push --set-upstream origin "${{ parameters.NewBranchName }}"
+    - task: CmdLine@2
+      displayName: Commit to git
+      inputs:
+        script: |
+          cd $(Build.SourcesDirectory)
+          git add --all
+          git commit -m "Azure DevOps pipeline: $(Build.BuildId)"
+          git -c http.extraheader="AUTHORIZATION: bearer $(System.AccessToken)" push

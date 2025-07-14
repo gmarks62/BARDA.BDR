@@ -2,37 +2,34 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "impersonation": {},
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         }
       },
       "triggers": {
         "manual": {
-          "metadata": {
-            "operationMetadataId": "628b3484-371e-462a-9d25-b85fd00f6b11"
-          },
           "type": "Request",
           "kind": "Http",
           "inputs": {
+            "triggerAuthenticationType": "All",
             "schema": {
               "type": "object",
               "properties": {
@@ -53,33 +50,83 @@
                 }
               }
             },
-            "method": "POST",
-            "triggerAuthenticationType": "All"
+            "method": "POST"
+          },
+          "metadata": {
+            "operationMetadataId": "628b3484-371e-462a-9d25-b85fd00f6b11"
           }
         }
       },
       "actions": {
-        "Add_a_new_row:_document_log": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "129c35bc-8d8a-4b80-b01a-29425efea4f6"
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Add_a_new_row:_document_log": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_documentlogs",
+                  "item/avtex_entityid": "@triggerBody()?['entityid']",
+                  "item/avtex_entityname": "@triggerBody()?['entityname']",
+                  "item/avtex_filename": "@triggerBody()?['filename']",
+                  "item/avtex_foldername": "@triggerBody()?['folder']",
+                  "item/avtex_uploadedby": "@triggerBody()?['uploadedby']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "129c35bc-8d8a-4b80-b01a-29425efea4f6"
+              }
+            }
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "CreateRecord"
+          "runAfter": {}
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Document Log"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
             },
-            "parameters": {
-              "entityName": "avtex_documentlogs",
-              "item/avtex_entityid": "@triggerBody()?['entityid']",
-              "item/avtex_entityname": "@triggerBody()?['entityname']",
-              "item/avtex_filename": "@triggerBody()?['filename']",
-              "item/avtex_foldername": "@triggerBody()?['folder']",
-              "item/avtex_uploadedby": "@triggerBody()?['uploadedby']"
-            },
-            "authentication": "@parameters('$authentication')"
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e0f2f280-6a22-419a-b550-6fbc0a7aca80"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TIMEDOUT",
+              "FAILED"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "54df2f19-eeee-4d3b-85c4-f6e3b9d102f1"
           }
         }
       },

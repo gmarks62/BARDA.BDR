@@ -1,0 +1,337 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)": {
+          "defaultValue": "https://prod-05.usgovtexas.logic.azure.us:443/workflows/5499409517984a3d89ec1c6ec94be02b/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MEpl1_1AfU_98_Hu8IFOrABr7YU5EOgDCXw6Muck_ko",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ContactToOrganizationCreateondemandURL"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "description": "Please enter your input",
+                  "title": "Relationship Type",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true,
+                  "enum": [
+                    "Meeting Participant",
+                    "Submission Prime",
+                    "Submission Subcontractor",
+                    "Submission Team Member",
+                    "Submitter",
+                    "Technical PoC"
+                  ]
+                },
+                "text_1": {
+                  "description": "Please enter your input",
+                  "title": "Submission Type",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true,
+                  "enum": [
+                    "BAA",
+                    "EZ-BAA",
+                    "TechWatch"
+                  ]
+                },
+                "text_2": {
+                  "description": "Please enter your input",
+                  "title": "ContactGuid",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_3": {
+                  "description": "Please enter your input",
+                  "title": "NonSubmitterContactGuid",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_4": {
+                  "description": "Please enter your input",
+                  "title": "OrganizationGuid",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2",
+                "text_4"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "95ea9e36-3409-46b6-9f68-7555e7198112"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "List_Relationship_Type": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_relationshiptypes",
+                  "$select": "avtex_relationshiptypeid",
+                  "$filter": "avtex_name eq '@{triggerBody()?['text']}'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "32341213-1b42-46e3-a641-b85f234761be"
+              }
+            },
+            "Set_Relationship_Type_GUID": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_Relationship_Type')?['body/value']",
+              "actions": {
+                "Set_Relationship_Type": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Relationship Type GUID",
+                    "value": "@items('Set_Relationship_Type_GUID')?['avtex_relationshiptypeid']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "dcb4fe43-a1c7-4a7c-85e0-265708157e5a"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Relationship_Type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8b2c7112-33dd-4ddc-b777-a015af57d91f"
+              }
+            },
+            "List_Submission_Type": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_contact2orgsubmissiontypes",
+                  "$select": "avtex_contact2orgsubmissiontypeid",
+                  "$filter": "avtex_name eq '@{triggerBody()?['text_1']}'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "runAfter": {
+                "Set_Relationship_Type_GUID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "35d5ebd4-f620-45f9-ae84-751503e2a402"
+              }
+            },
+            "Set_Submission_Type_GUID": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_Submission_Type')?['body/value']",
+              "actions": {
+                "Set_Submission_Type": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Submission Type GUID",
+                    "value": "@items('Set_Submission_Type_GUID')?['avtex_contact2orgsubmissiontypeid']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "98968502-ba4a-45ac-acab-dd04b0e4655d"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Submission_Type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3a1e21f7-1da8-4ce2-9a38-57b149513bc4"
+              }
+            },
+            "Call_Contact_to_Org_Flow": {
+              "type": "Http",
+              "inputs": {
+                "uri": "@parameters('ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)')",
+                "method": "POST",
+                "body": {
+                  "ContactGuid": "@{triggerBody()?['text_2']}",
+                  "NonSubmitterContactGuid": "@{triggerBody()?['text_3']}",
+                  "OrganizationGuid": "@{triggerBody()?['text_4']}",
+                  "SubmissionTypeGuid": "@{variables('Submission Type GUID')}",
+                  "RelationshipTypeGuid": "@{variables('Relationship Type GUID')}"
+                }
+              },
+              "runAfter": {
+                "Set_Submission_Type_GUID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "bd9f9043-a361-49cf-b96c-e2aec9ba5ac0"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_Submission_Type": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_Relationship_Type": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Relationship Type GUID",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "1f75e9de-5d7a-49a9-9927-71774e7b15bb"
+          }
+        },
+        "Initialize_Submission_Type": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission Type GUID",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_Relationship_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "57c0eae7-2c72-43c7-bc4f-7e21b403fa96"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "ContactToOrganization"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          }
+        },
+        "Respond_to_a_Flow": {
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "done": {
+                  "title": "Done",
+                  "x-ms-dynamically-added": true,
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": {}
+            },
+            "statusCode": 200,
+            "body": {
+              "done": "@{true}"
+            }
+          },
+          "runAfter": {
+            "Catch": [
+              "Skipped"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "53f23223-efe3-4bd6-a3d8-c5d2528d18d0"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -23,22 +23,15 @@
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "Environment URL (avtex_EnvironmentURL)": {
+        "BDR: Environment URL - Dynamics (avtex_EnvironmentURL)": {
           "defaultValue": "https://sprintdev.crm9.dynamics.com/",
           "type": "String",
           "metadata": {
-            "schemaName": "avtex_EnvironmentURL"
+            "schemaName": "avtex_EnvironmentURL",
+            "description": "The Dynamics Environment URL for BARDA Digital Resources"
           }
         },
-        "Help Desk Leadership Team GUID (avtex_HelpDeskLeadership)": {
-          "defaultValue": "bb9172fa-dbe9-ed11-a7c6-001dd807278f",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_HelpDeskLeadership",
-            "description": "The GUID for the Help Desk Leadership Team"
-          }
-        },
-        "Help Desk Support Level 1 Team GUID (avtex_HelpDeskSupportLevel1)": {
+        "Help Desk: Team GUID - Support Level 1 (avtex_HelpDeskSupportLevel1)": {
           "defaultValue": "a8180a58-dbe9-ed11-a7c6-001dd807278f",
           "type": "String",
           "metadata": {
@@ -46,7 +39,15 @@
             "description": "The GUID for the Help Desk Support Level 1 Team"
           }
         },
-        "BARDA Admin Inbox (avtex_BARDAAdminInbox)": {
+        "Help Desk: Team GUID - Leadership Team (avtex_HelpDeskLeadership)": {
+          "defaultValue": "bb9172fa-dbe9-ed11-a7c6-001dd807278f",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_HelpDeskLeadership",
+            "description": "The GUID for the Help Desk Leadership Team"
+          }
+        },
+        "Help Desk: Queue GUID - BDR Admin Inbox (avtex_BARDAAdminInbox)": {
           "defaultValue": "414017f7-2391-ed11-aad1-001dd8072538",
           "type": "String",
           "metadata": {
@@ -77,339 +78,6 @@
         }
       },
       "actions": {
-        "List_rows:_Team_Name:_Help_Desk_Leadership_Team": {
-          "runAfter": {
-            "Initialize_variable:_Queue_Name": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "f9e1dfb4-7f68-40d6-8e0b-fd4e2672f891"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "teams",
-              "$filter": "teamid eq '@{parameters('Help Desk Leadership Team GUID (avtex_HelpDeskLeadership)')}'"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Apply_to_each_Team": {
-          "foreach": "@outputs('List_rows:_Team_Name:_Help_Desk_Leadership_Team')?['body/value']",
-          "actions": {
-            "List_all_Team_Members": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "336fef78-6392-4c8e-9709-99ac0ae7f8f3"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "systemusers",
-                  "$filter": "(teammembership_association/any(t:t/teamid eq '@{items('Apply_to_each_Team')?['teamid']}'))"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "List_rows:_All_Active_Cases": {
-              "runAfter": {
-                "Apply_to_each_Team_Member": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "05ee94fc-cbe9-4ea8-ae4e-53d35e25ad5d"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "incidents",
-                  "$filter": "statecode eq 0"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Append_to_string_variable_Table_One_Details_Header": {
-              "runAfter": {
-                "List_rows:_All_Active_Cases": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "6a05bf49-6102-4005-ad38-36475268d104"
-              },
-              "type": "AppendToStringVariable",
-              "inputs": {
-                "name": "Table One Details",
-                "value": "@variables('Table Header')"
-              }
-            },
-            "Do_we_have_any_Active_Cases": {
-              "actions": {
-                "Append_to_string_variable_empty_table_one": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "d72e4fb4-a14b-462e-b2b4-84db63de4987"
-                  },
-                  "type": "AppendToStringVariable",
-                  "inputs": {
-                    "name": "Table One Details",
-                    "value": "<tr>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n</tr>"
-                  }
-                }
-              },
-              "runAfter": {
-                "Append_to_string_variable_Table_One_Details_Header": [
-                  "Succeeded"
-                ]
-              },
-              "else": {
-                "actions": {
-                  "Apply_to_each:_All_Active_Cases": {
-                    "foreach": "@outputs('List_rows:_All_Active_Cases')?['body/value']",
-                    "actions": {
-                      "List_rows:_Queue_for_this_case": {
-                        "runAfter": {},
-                        "metadata": {
-                          "operationMetadataId": "c62ec884-59b2-486c-8995-b5c6de0b3e94"
-                        },
-                        "type": "OpenApiConnection",
-                        "inputs": {
-                          "host": {
-                            "connectionName": "shared_commondataserviceforapps_1",
-                            "operationId": "ListRecords",
-                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                          },
-                          "parameters": {
-                            "entityName": "queueitems",
-                            "$select": "title",
-                            "$filter": "objectid_incident/incidentid eq @{items('Apply_to_each:_All_Active_Cases')?['incidentid']}",
-                            "$expand": "queueid($select=name)"
-                          },
-                          "authentication": "@parameters('$authentication')"
-                        }
-                      },
-                      "Compliant_Case": {
-                        "actions": {
-                          "Append_to_string_variable_for_active_cases_:_non_or_near_non_compliant": {
-                            "runAfter": {},
-                            "metadata": {
-                              "operationMetadataId": "338577cb-cd63-4356-832f-5ceff99a05a4"
-                            },
-                            "type": "AppendToStringVariable",
-                            "inputs": {
-                              "name": "Table One Details",
-                              "value": "<tr><td><a href=\"@{variables('Case Record URL')}@{items('Apply_to_each:_All_Active_Cases')?['incidentid']}\">@{items('Apply_to_each:_All_Active_Cases')?['ticketnumber']}</a></td><td>@{items('Apply_to_each:_All_Active_Cases')?['title']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['createdon@OData.Community.Display.V1.FormattedValue']}</td><td><span style=\"color:red\">@{items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus@OData.Community.Display.V1.FormattedValue']}</span></td><td>@{items('Apply_to_each:_All_Active_Cases')?['statuscode@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_avtex_categoryid_value@OData.Community.Display.V1.FormattedValue']} / @{items('Apply_to_each:_All_Active_Cases')?['_avtex_subcategory_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_ownerid_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{variables('Queue Name')}</td></tr>"
-                            }
-                          }
-                        },
-                        "runAfter": {
-                          "Apply_to_each_queue": [
-                            "Succeeded"
-                          ]
-                        },
-                        "else": {
-                          "actions": {
-                            "Append_to_string_variable_for_active_cases": {
-                              "runAfter": {},
-                              "metadata": {
-                                "operationMetadataId": "338577cb-cd63-4356-832f-5ceff99a05a4"
-                              },
-                              "type": "AppendToStringVariable",
-                              "inputs": {
-                                "name": "Table One Details",
-                                "value": "<tr><td><a href=\"@{variables('Case Record URL')}@{items('Apply_to_each:_All_Active_Cases')?['incidentid']}\">@{items('Apply_to_each:_All_Active_Cases')?['ticketnumber']}</a></td><td>@{items('Apply_to_each:_All_Active_Cases')?['title']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['createdon@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['statuscode@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_avtex_categoryid_value@OData.Community.Display.V1.FormattedValue']} / @{items('Apply_to_each:_All_Active_Cases')?['_avtex_subcategory_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_ownerid_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{variables('Queue Name')}</td></tr>"
-                              }
-                            }
-                          }
-                        },
-                        "expression": {
-                          "or": [
-                            {
-                              "equals": [
-                                "@items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus']",
-                                2
-                              ]
-                            },
-                            {
-                              "equals": [
-                                "@items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus']",
-                                4
-                              ]
-                            }
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "b4bda728-f41c-4f52-a51f-b9390a476f28"
-                        },
-                        "type": "If"
-                      },
-                      "Apply_to_each_queue": {
-                        "foreach": "@outputs('List_rows:_Queue_for_this_case')?['body/value']",
-                        "actions": {
-                          "Set_variable": {
-                            "runAfter": {},
-                            "metadata": {
-                              "operationMetadataId": "c78f7487-1903-49a7-92e4-808b6400e3c2"
-                            },
-                            "type": "SetVariable",
-                            "inputs": {
-                              "name": "Queue Name",
-                              "value": "@items('Apply_to_each_queue')?['queueid/name']"
-                            }
-                          }
-                        },
-                        "runAfter": {
-                          "List_rows:_Queue_for_this_case": [
-                            "Succeeded"
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "bdd233bb-5be7-4ae9-b145-dd2cee43f349"
-                        },
-                        "type": "Foreach"
-                      }
-                    },
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "44077737-3810-4ebd-867f-232fede0343f"
-                    },
-                    "type": "Foreach"
-                  },
-                  "Append_to_string_variable_table_one_closeout": {
-                    "runAfter": {
-                      "Apply_to_each:_All_Active_Cases": [
-                        "Succeeded"
-                      ]
-                    },
-                    "metadata": {
-                      "operationMetadataId": "d12a0169-b895-4c3e-be8b-d3fa12576ba5"
-                    },
-                    "type": "AppendToStringVariable",
-                    "inputs": {
-                      "name": "Table One Details",
-                      "value": "</table>"
-                    }
-                  },
-                  "Add_a_new_notification_email_for_team": {
-                    "runAfter": {
-                      "Append_to_string_variable_table_one_closeout": [
-                        "Succeeded"
-                      ]
-                    },
-                    "metadata": {
-                      "operationMetadataId": "7c3d3bc0-c30f-4b2f-a951-187a6fb37a90"
-                    },
-                    "type": "OpenApiConnection",
-                    "inputs": {
-                      "host": {
-                        "connectionName": "shared_commondataserviceforapps_1",
-                        "operationId": "CreateRecord",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                      },
-                      "parameters": {
-                        "entityName": "emails",
-                        "item/activitypointer_activity_parties": "@variables('Recipient Array')",
-                        "item/description": "<style>\n\tth{\n\t\tfont-family: Verdana, sans-serif;\n\t\tfont-size: 10.5pt;\n\t\tfont-weight: bold;\n\t\ttext-align: left;\n\t\tborder: 1px solid black;\n\t}\n\ttd{\n\t\tfont-family: Verdana, sans-serif;\n\t\tfont-size: 10.5pt;\t\t\n\t\ttext-align: left;\n\t\tborder-bottom: 1px solid black;\n\t\tborder-left: 1px solid black;\n\t\tborder-right: 1px solid black;\n\t}\t\n</style>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">@{variables('Image Source')} <br style=\"box-sizing: border-box;\">\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">\n\t<br style=\"box-sizing: border-box;\">\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">\n\t<b>This is an automated notification from the BARDA Digital Resources (BDR) system and replies to this inbox are not monitored.</b>\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">\n\t<br style=\"box-sizing: border-box;\">\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">These are the current open Help Desk cases. </span>\n  <br style=\"box-sizing: border-box;\">\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">@{variables('Table One Details')}\n</span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">\n\t<br style=\"box-sizing: border-box;\">\n  </span>\n</p>\t\t\t\t\t\t\t\t\n<p style=\"background-color: rgb(255, 255, 255); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box;\">\n\t<b>BARDA Digital Resources Team</b>\n  </span>\n  <br style=\"box-sizing: border-box;\">\n</p>\n<p style=\"box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; font-size: 10.5pt;\">For assistance with Dynamics, please contact&nbsp; <a href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer; font-size: 10.5pt;\" target=\"_blank\">BDR_Admin_Inbox@hhs.gov</a>\n  </span>\n</p>",
-                        "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk Support Level 1 Team GUID (avtex_HelpDeskSupportLevel1)')}",
-                        "item/subject": "Help Desk: Open Cases"
-                      },
-                      "authentication": "@parameters('$authentication')"
-                    }
-                  },
-                  "Perform_a_bound_action": {
-                    "runAfter": {
-                      "Add_a_new_notification_email_for_team": [
-                        "Succeeded"
-                      ]
-                    },
-                    "metadata": {
-                      "operationMetadataId": "39b500dc-e197-4505-944e-00313b03eb49"
-                    },
-                    "type": "OpenApiConnection",
-                    "inputs": {
-                      "host": {
-                        "connectionName": "shared_commondataserviceforapps_1",
-                        "operationId": "PerformBoundAction",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                      },
-                      "parameters": {
-                        "entityName": "emails",
-                        "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                        "recordId": "@outputs('Add_a_new_notification_email_for_team')?['body/activityid']",
-                        "item/IssueSend": true
-                      },
-                      "authentication": "@parameters('$authentication')"
-                    }
-                  }
-                }
-              },
-              "expression": {
-                "equals": [
-                  "@empty(outputs('List_rows:_All_Active_Cases')?['body/value'])",
-                  "@true"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "d3bee1fd-bba6-4f54-84f8-6615b143e958"
-              },
-              "type": "If"
-            },
-            "Apply_to_each_Team_Member": {
-              "foreach": "@outputs('List_all_Team_Members')?['body/value']",
-              "actions": {
-                "Append_to_array_variable:_Recipients": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "b13d3949-e22d-4746-891f-7f505b13f8bf"
-                  },
-                  "type": "AppendToArrayVariable",
-                  "inputs": {
-                    "name": "Recipient Array",
-                    "value": {
-                      "participationtypemask": 2,
-                      "partyid@odata.bind": "/systemusers/@{items('Apply_to_each_Team_Member')?['systemuserid']}"
-                    }
-                  }
-                }
-              },
-              "runAfter": {
-                "List_all_Team_Members": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "6598c950-18f1-4fc9-a9ef-96673e87ac34"
-              },
-              "type": "Foreach"
-            }
-          },
-          "runAfter": {
-            "List_rows:_Team_Name:_Help_Desk_Leadership_Team": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "c3f6936e-94ea-4a4b-b724-53aa26745511"
-          },
-          "type": "Foreach"
-        },
         "Initialize_variable:_Image_Source": {
           "runAfter": {},
           "metadata": {
@@ -480,7 +148,7 @@
               {
                 "name": "Case Record URL",
                 "type": "string",
-                "value": "@{parameters('Environment URL (avtex_EnvironmentURL)')}main.aspx?pagetype=entityrecord&etn=incident&id="
+                "value": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}main.aspx?pagetype=entityrecord&etn=incident&id="
               }
             ]
           }
@@ -518,7 +186,7 @@
             "name": "Recipient Array",
             "value": {
               "participationtypemask": 1,
-              "partyid@odata.bind": "/queues/@{parameters('BARDA Admin Inbox (avtex_BARDAAdminInbox)')}"
+              "partyid@odata.bind": "/queues/@{parameters('Help Desk: Queue GUID - BDR Admin Inbox (avtex_BARDAAdminInbox)')}"
             }
           }
         },
@@ -540,6 +208,396 @@
               }
             ]
           }
+        },
+        "Scope:_Try": {
+          "actions": {
+            "List_rows:_Team_Name:_Help_Desk_Leadership_Team": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f9e1dfb4-7f68-40d6-8e0b-fd4e2672f891"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "teams",
+                  "$filter": "teamid eq '@{parameters('Help Desk: Team GUID - Leadership Team (avtex_HelpDeskLeadership)')}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_Team": {
+              "foreach": "@outputs('List_rows:_Team_Name:_Help_Desk_Leadership_Team')?['body/value']",
+              "actions": {
+                "List_all_Team_Members": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "336fef78-6392-4c8e-9709-99ac0ae7f8f3"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "$filter": "(teammembership_association/any(t:t/teamid eq '@{items('Apply_to_each_Team')?['teamid']}'))"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_rows:_All_Active_Cases": {
+                  "runAfter": {
+                    "Apply_to_each_Team_Member": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "05ee94fc-cbe9-4ea8-ae4e-53d35e25ad5d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "incidents",
+                      "$filter": "statecode eq 0"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Append_to_string_variable_Table_One_Details_Header": {
+                  "runAfter": {
+                    "List_rows:_All_Active_Cases": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6a05bf49-6102-4005-ad38-36475268d104"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "Table One Details",
+                    "value": "@variables('Table Header')"
+                  }
+                },
+                "Do_we_have_any_Active_Cases": {
+                  "actions": {
+                    "Append_to_string_variable_empty_table_one": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "d72e4fb4-a14b-462e-b2b4-84db63de4987"
+                      },
+                      "type": "AppendToStringVariable",
+                      "inputs": {
+                        "name": "Table One Details",
+                        "value": "<tr>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n<td>&nbsp;</td>\n</tr>"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Append_to_string_variable_Table_One_Details_Header": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {
+                      "Apply_to_each:_All_Active_Cases": {
+                        "foreach": "@outputs('List_rows:_All_Active_Cases')?['body/value']",
+                        "actions": {
+                          "List_rows:_Queue_for_this_case": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "c62ec884-59b2-486c-8995-b5c6de0b3e94"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps_1",
+                                "operationId": "ListRecords",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              },
+                              "parameters": {
+                                "entityName": "queueitems",
+                                "$select": "title",
+                                "$filter": "objectid_incident/incidentid eq @{items('Apply_to_each:_All_Active_Cases')?['incidentid']}",
+                                "$expand": "queueid($select=name)"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Compliant_Case": {
+                            "actions": {
+                              "Append_to_string_variable_for_active_cases_:_non_or_near_non_compliant": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "338577cb-cd63-4356-832f-5ceff99a05a4"
+                                },
+                                "type": "AppendToStringVariable",
+                                "inputs": {
+                                  "name": "Table One Details",
+                                  "value": "<tr><td><a href=\"@{variables('Case Record URL')}@{items('Apply_to_each:_All_Active_Cases')?['incidentid']}\">@{items('Apply_to_each:_All_Active_Cases')?['ticketnumber']}</a></td><td>@{items('Apply_to_each:_All_Active_Cases')?['title']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['createdon@OData.Community.Display.V1.FormattedValue']}</td><td><span style=\"color:red\">@{items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus@OData.Community.Display.V1.FormattedValue']}</span></td><td>@{items('Apply_to_each:_All_Active_Cases')?['statuscode@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_avtex_categoryid_value@OData.Community.Display.V1.FormattedValue']} / @{items('Apply_to_each:_All_Active_Cases')?['_avtex_subcategory_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_ownerid_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{variables('Queue Name')}</td></tr>"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Apply_to_each_queue": [
+                                "Succeeded"
+                              ]
+                            },
+                            "else": {
+                              "actions": {
+                                "Append_to_string_variable_for_active_cases": {
+                                  "runAfter": {},
+                                  "metadata": {
+                                    "operationMetadataId": "338577cb-cd63-4356-832f-5ceff99a05a4"
+                                  },
+                                  "type": "AppendToStringVariable",
+                                  "inputs": {
+                                    "name": "Table One Details",
+                                    "value": "<tr><td><a href=\"@{variables('Case Record URL')}@{items('Apply_to_each:_All_Active_Cases')?['incidentid']}\">@{items('Apply_to_each:_All_Active_Cases')?['ticketnumber']}</a></td><td>@{items('Apply_to_each:_All_Active_Cases')?['title']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['createdon@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['statuscode@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_avtex_categoryid_value@OData.Community.Display.V1.FormattedValue']} / @{items('Apply_to_each:_All_Active_Cases')?['_avtex_subcategory_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{items('Apply_to_each:_All_Active_Cases')?['_ownerid_value@OData.Community.Display.V1.FormattedValue']}</td><td>@{variables('Queue Name')}</td></tr>"
+                                  }
+                                }
+                              }
+                            },
+                            "expression": {
+                              "or": [
+                                {
+                                  "equals": [
+                                    "@items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus']",
+                                    2
+                                  ]
+                                },
+                                {
+                                  "equals": [
+                                    "@items('Apply_to_each:_All_Active_Cases')?['firstresponseslastatus']",
+                                    4
+                                  ]
+                                }
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "b4bda728-f41c-4f52-a51f-b9390a476f28"
+                            },
+                            "type": "If"
+                          },
+                          "Apply_to_each_queue": {
+                            "foreach": "@outputs('List_rows:_Queue_for_this_case')?['body/value']",
+                            "actions": {
+                              "Set_variable": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "c78f7487-1903-49a7-92e4-808b6400e3c2"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Queue Name",
+                                  "value": "@items('Apply_to_each_queue')?['queueid/name']"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_rows:_Queue_for_this_case": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "bdd233bb-5be7-4ae9-b145-dd2cee43f349"
+                            },
+                            "type": "Foreach"
+                          }
+                        },
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "44077737-3810-4ebd-867f-232fede0343f"
+                        },
+                        "type": "Foreach"
+                      },
+                      "Append_to_string_variable_table_one_closeout": {
+                        "runAfter": {
+                          "Apply_to_each:_All_Active_Cases": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "d12a0169-b895-4c3e-be8b-d3fa12576ba5"
+                        },
+                        "type": "AppendToStringVariable",
+                        "inputs": {
+                          "name": "Table One Details",
+                          "value": "</table>"
+                        }
+                      },
+                      "Add_a_new_notification_email_for_team": {
+                        "runAfter": {
+                          "Append_to_string_variable_table_one_closeout": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "7c3d3bc0-c30f-4b2f-a951-187a6fb37a90"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "item/activitypointer_activity_parties": "@variables('Recipient Array')",
+                            "item/description": "<style>\n\tth{\n\t\tfont-family: Verdana, sans-serif;\n\t\tfont-size: 10.5pt;\n\t\tfont-weight: bold;\n\t\ttext-align: left;\n\t\tborder: 1px solid black;\n\t}\n\ttd{\n\t\tfont-family: Verdana, sans-serif;\n\t\tfont-size: 10.5pt;\t\t\n\t\ttext-align: left;\n\t\tborder-bottom: 1px solid black;\n\t\tborder-left: 1px solid black;\n\t\tborder-right: 1px solid black;\n\t}\t\n</style>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">@{variables('Image Source')} <br style=\"box-sizing: border-box;\">\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">\n\t<br style=\"box-sizing: border-box;\">\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">\n\t<b>This is an automated notification from the BARDA Digital Resources (BDR) system and replies to this inbox are not monitored.</b>\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">\n\t<br style=\"box-sizing: border-box;\">\n  </span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">These are the current open Help Desk cases. </span>\n  <br style=\"box-sizing: border-box;\">\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">@{variables('Table One Details')}\n</span>\n</p>\n<p style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">\n\t<br style=\"box-sizing: border-box;\">\n  </span>\n</p>\t\t\t\t\t\t\t\t\n<p style=\"background-color: rgb(255, 255, 255); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box;\">\n\t<b>BARDA Digital Resources Team</b>\n  </span>\n  <br style=\"box-sizing: border-box;\">\n</p>\n<p style=\"box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n  <span style=\"box-sizing: border-box; font-size: 10.5pt;\">For assistance with Dynamics, please contact&nbsp; <a href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer; font-size: 10.5pt;\" target=\"_blank\">BDR_Admin_Inbox@hhs.gov</a>\n  </span>\n</p>",
+                            "item/ownerid_email@odata.bind": "/teams/@{parameters('Help Desk: Team GUID - Support Level 1 (avtex_HelpDeskSupportLevel1)')}",
+                            "item/subject": "Help Desk: Open Cases"
+                          },
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "CreateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      },
+                      "Perform_a_bound_action": {
+                        "runAfter": {
+                          "Add_a_new_notification_email_for_team": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "39b500dc-e197-4505-944e-00313b03eb49"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                            "recordId": "@outputs('Add_a_new_notification_email_for_team')?['body/activityid']",
+                            "item/IssueSend": true
+                          },
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "PerformBoundAction",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "equals": [
+                      "@empty(outputs('List_rows:_All_Active_Cases')?['body/value'])",
+                      "@true"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d3bee1fd-bba6-4f54-84f8-6615b143e958"
+                  },
+                  "type": "If"
+                },
+                "Apply_to_each_Team_Member": {
+                  "foreach": "@outputs('List_all_Team_Members')?['body/value']",
+                  "actions": {
+                    "Append_to_array_variable:_Recipients": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "b13d3949-e22d-4746-891f-7f505b13f8bf"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Recipient Array",
+                        "value": {
+                          "participationtypemask": 2,
+                          "partyid@odata.bind": "/systemusers/@{items('Apply_to_each_Team_Member')?['systemuserid']}"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_all_Team_Members": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6598c950-18f1-4fc9-a9ef-96673e87ac34"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_rows:_Team_Name:_Help_Desk_Leadership_Team": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c3f6936e-94ea-4a4b-b724-53aa26745511"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Queue_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a351e2f6-96d2-4f3b-b1a5-f38e29bfe59a"
+          },
+          "type": "Scope"
+        },
+        "Scope:_Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2e7ff08a-0769-438e-aed0-ae4d08c553a6"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Scope:_Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Help Desk"
+                }
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9f0a0da8-1c7d-4c26-897b-68ed5d58a2ed"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "Help Desk: Leadership Weekly Notifications FAILED"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Scope:_Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0fba70ab-c710-4f78-b9e0-e858974499b4"
+          },
+          "type": "Scope"
         }
       }
     },

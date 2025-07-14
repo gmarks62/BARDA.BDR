@@ -23,7 +23,7 @@
           "defaultValue": {},
           "type": "SecureObject"
         },
-        "BDR Queue GUID (avtex_BDRQueueGUID)": {
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
           "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
           "type": "String",
           "metadata": {
@@ -56,11 +56,7 @@
       },
       "actions": {
         "Initialize_variable:_Image_Source": {
-          "runAfter": {
-            "Get_Product": [
-              "Succeeded"
-            ]
-          },
+          "runAfter": {},
           "metadata": {
             "operationMetadataId": "a8217db3-52a6-401d-a840-982deb9323ac"
           },
@@ -75,27 +71,23 @@
             ]
           }
         },
-        "List_Rows:_Get_SME_Assignments_for_TechWatch_Request": {
+        "Initialize_variable:_TWSubmission_URL": {
           "runAfter": {
-            "Initialize_variable_-_SME_Assignment_Count": [
+            "Initialize_variable:_Image_Source": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "2f8da406-5343-4447-973e-161a116ef8ac"
+            "operationMetadataId": "a8217db3-52a6-401d-a840-982deb9323ac"
           },
-          "type": "OpenApiConnection",
+          "type": "InitializeVariable",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_smeassignments",
-              "$filter": "_avtex_techwatchsubmissionid_value eq @{triggerOutputs()?['body/avtex_techwatchsubmissionid']}"
-            },
-            "authentication": "@parameters('$authentication')"
+            "variables": [
+              {
+                "name": "TWSubmission URL",
+                "type": "string"
+              }
+            ]
           }
         },
         "Initialize_variable_-_SME_Assignment_Count": {
@@ -118,194 +110,365 @@
             ]
           }
         },
-        "Apply_to_each_-_Increment_SME_Assignment_Count_variable": {
-          "foreach": "@outputs('List_Rows:_Get_SME_Assignments_for_TechWatch_Request')?['body/value']",
-          "actions": {
-            "Increment_variable_-_SME_Assignment_Count": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "733bc1ab-54f5-4b91-9900-71c274b948f1"
-              },
-              "type": "IncrementVariable",
-              "inputs": {
-                "name": "SME Assignment Count",
-                "value": 1
-              }
-            }
-          },
+        "Initialize_variable_-_payload": {
           "runAfter": {
-            "List_Rows:_Get_SME_Assignments_for_TechWatch_Request": [
+            "Initialize_variable_-_SME_Assignment_Count": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "a0fa7280-043a-4e19-a90c-b5404f15badb"
+            "operationMetadataId": "627b3462-5ba5-4771-a936-6b92d3eed5f2"
           },
-          "type": "Foreach"
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "payload",
+                "type": "string"
+              }
+            ]
+          }
         },
-        "Condition_-_Send_email_notification_criteria": {
+        "Try": {
           "actions": {
-            "Apply_to_each_-_Send_SME_Reviewer_Email": {
+            "Get_the_Parent_TechWatch_Submission_Row_by_ID": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "594caa29-eeb5-4fd1-ad67-3e20bbd4c3c6"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_techwatchsubmissions",
+                  "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                  "$select": "avtex_meetingrequestrelevancy,avtex_techwatchrequestid,_avtex_account_value, avtex_name"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_the_Parent_Organization_Row_by_ID": {
+              "runAfter": {
+                "Get_the_Parent_TechWatch_Submission_Row_by_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8a686430-2f1d-4436-a049-e3dc7f92c027"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@outputs('Get_the_Parent_TechWatch_Submission_Row_by_ID')?['body/_avtex_account_value']",
+                  "$select": "name"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_Submitter": {
+              "runAfter": {
+                "Get_the_Parent_Organization_Row_by_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4c0aefc4-cfcd-4aff-b29e-b7d98dc7560b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerOutputs()?['body/_avtex_submittedbyid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_Product": {
+              "runAfter": {
+                "Get_Submitter": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "21692739-7e84-44fa-a7a7-3caf624709a9"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_techwatchofferings",
+                  "recordId": "@triggerOutputs()?['body/_avtex_productofferingid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_Rows:_Get_SME_Assignments_for_TechWatch_Request": {
+              "runAfter": {
+                "Get_Product": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8da406-5343-4447-973e-161a116ef8ac"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_smeassignments",
+                  "$filter": "_avtex_techwatchsubmissionid_value eq @{triggerOutputs()?['body/avtex_techwatchsubmissionid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Set_variable:_TWSubmission_URL": {
+              "runAfter": {
+                "List_Rows:_Get_SME_Assignments_for_TechWatch_Request": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1aa90d3f-7cc9-4b65-9318-034a0228dcb9"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "TWSubmission URL",
+                "value": "https://@{uriHost(outputs('Get_the_Parent_Organization_Row_by_ID')?['body/@odata.id'])}/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_techwatchsubmission&id=@{triggerOutputs()?['body/avtex_techwatchsubmissionid']}"
+              }
+            },
+            "Apply_to_each_-_Increment_SME_Assignment_Count_variable": {
               "foreach": "@outputs('List_Rows:_Get_SME_Assignments_for_TechWatch_Request')?['body/value']",
               "actions": {
-                "Condition": {
+                "Increment_variable_-_SME_Assignment_Count": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "733bc1ab-54f5-4b91-9900-71c274b948f1"
+                  },
+                  "type": "IncrementVariable",
+                  "inputs": {
+                    "name": "SME Assignment Count",
+                    "value": 1
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable:_TWSubmission_URL": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a0fa7280-043a-4e19-a90c-b5404f15badb"
+              },
+              "type": "Foreach"
+            },
+            "Condition_-_Send_email_notification_criteria": {
+              "actions": {
+                "Apply_to_each_-_Send_SME_Reviewer_Email": {
+                  "foreach": "@outputs('List_Rows:_Get_SME_Assignments_for_TechWatch_Request')?['body/value']",
                   "actions": {
-                    "Get_a_row_by_ID:_SME_Assignment": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "810137ce-fe90-4a58-bf9e-672c4ca817ab"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "GetItem",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                        },
-                        "parameters": {
-                          "entityName": "avtex_smeassignments",
-                          "recordId": "@items('Apply_to_each_-_Send_SME_Reviewer_Email')?['avtex_smeassignmentid']"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Get_a_row_by_ID:_SME_Assignment_User": {
-                      "runAfter": {
-                        "Get_a_row_by_ID:_SME_Assignment": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "b8e7d6dd-7cef-4730-81c5-4f5f27383b42"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "GetItem",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                        },
-                        "parameters": {
-                          "entityName": "systemusers",
-                          "recordId": "@outputs('Get_a_row_by_ID:_SME_Assignment')?['body/_ownerid_value']"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Get_a_row_by_ID:_Overall_Rating_Modified_By": {
-                      "runAfter": {
-                        "Get_a_row_by_ID:_SME_Assignment_User": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "517dc289-b8a2-4420-ae10-a463ca673274"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "GetItem",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                        },
-                        "parameters": {
-                          "entityName": "systemusers",
-                          "recordId": "@triggerOutputs()?['body/_modifiedby_value']"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Add_a_new_email_row_-_SME_Reviewer": {
-                      "runAfter": {
-                        "Get_a_row_by_ID:_Overall_Rating_Modified_By": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "6c3754b0-cc29-4861-88bd-6d584e72efd5"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "CreateRecord",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                        },
-                        "parameters": {
-                          "entityName": "emails",
-                          "item/activitypointer_activity_parties": [
-                            {
-                              "participationtypemask": 2,
-                              "partyid@odata.bind": "/systemusers/@{outputs('Get_a_row_by_ID:_SME_Assignment_User')?['body/systemuserid']}"
+                    "Condition": {
+                      "actions": {
+                        "Get_a_row_by_ID:_SME_Assignment": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "810137ce-fe90-4a58-bf9e-672c4ca817ab"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "GetItem",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                             },
-                            {
-                              "participationtypemask": 1,
-                              "partyid@odata.bind": "/queues/@{parameters('BDR Queue GUID (avtex_BDRQueueGUID)')}"
-                            }
-                          ],
-                          "item/description": "<html>\n\n<head></head>\n\n<body>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\">@{variables('Image Source')}<br\n                style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n        <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\"><b>This is an automated notification from the BARDA Digital Resources (BDR) Portal and replies to this inbox are not monitored.</b></span><br style=\"box-sizing: border-box;\"></p>\n        <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">@{outputs('Get_a_row_by_ID:_SME_Assignment_User')?['body/fullname']},</span><br style=\"box-sizing: border-box;\"></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n        <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(0, 0, 0);\">As one of the SMEs assigned to review the TechWatch Meeting Request @{triggerOutputs()?['body/avtex_name']}, this is an automated notification informing you that @{outputs('Get_a_row_by_ID:_Overall_Rating_Modified_By')?['body/fullname']} has performed the SME rating.</span></p>\n    <p\n        style=\"box-sizing: border-box; color: rgb(200, 38, 19); font-family: Verdana, sans-serif; margin: 0in; font-size: 10.5pt;\">\n        <span style=\"box-sizing: border-box; color: rgb(23, 78, 134);\"><br style=\"box-sizing: border-box;\"></span></p>\n    <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><span style=\"color:#000000;\"><u>Meeting Request Details:</u></span></p>\n\n    <p><ul>\n    <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong>Organization Name:&nbsp;</strong><span style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1)\">@{outputs('Get_the_Parent_Organization_Row_by_ID')?['body/name']}</span></li>\n\n    <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong>Product Name:&nbsp;</strong>@{outputs('Get_Product')?['body/avtex_name']}</li>\n\n    <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong>Submitted By:&nbsp;</strong>@{outputs('Get_Submitter')?['body/fullname']}</li>\n    \n    <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong>Meeting Request ID:&nbsp;</strong><a href=\"@{variables('TWSubmission URL')}\">@{triggerOutputs()?['body/avtex_techwatchrequestid']}</a></li>\n\n    <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong>SME Reviewer:&nbsp;</strong>@{outputs('Get_a_row_by_ID:_Overall_Rating_Modified_By')?['body/fullname']}</li>\n\n    <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong>SME Rating:&nbsp;</strong>@{triggerOutputs()?['body/_avtex_smerating_label']}</li>\n\n    <li style=\"box-sizing: border-box; color: rgba(0, 0, 0, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong>SME Notes:&nbsp;</strong>@{triggerOutputs()?['body/avtex_notesfrombardasme']}</li>\n\n    </ul></p>\n    \n    <p style=\"box-sizing: border-box; color: rgba(200, 38, 19, 1); font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\">&nbsp;</p>\n\n\n        <p style=\"background-color: rgba(255, 255, 255, 1); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><span style=\"box-sizing: border-box\">Thank you,</span></p>\n        <p style=\"background-color: rgba(255, 255, 255, 1); box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><strong><span style=\"box-sizing: border-box\">BAR</span><span style=\"box-sizing: border-box\">DA Digital Resources Team</span></strong></p>\n        <p style=\"box-sizing: border-box; font-family: Verdana, sans-serif; margin: 0; font-size: 10.5pt\"><span style=\"box-sizing: border-box; font-size: 10.5pt\">For assistance with Dynamics, please contact&nbsp;<a href=\"mailto:BDR_Admin_Inbox@hhs.gov\" style=\"box-sizing: border-box; cursor: pointer; font-size: 10.5pt\" target=\"_blank\">BDR_Admin_Inbox@hhs.gov</a></span></p></div>\n       </html>",
-                          "item/regardingobjectid_avtex_techwatchsubmission_email@odata.bind": "/avtex_techwatchsubmissions/@{triggerOutputs()?['body/avtex_techwatchsubmissionid']}",
-                          "item/subject": "SME Review Provided for TechWatch Meeting Request @{triggerOutputs()?['body/avtex_name']}"
+                            "parameters": {
+                              "entityName": "avtex_smeassignments",
+                              "recordId": "@items('Apply_to_each_-_Send_SME_Reviewer_Email')?['avtex_smeassignmentid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
                         },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    },
-                    "Perform_a_bound_action_-_Send_Email_to_SME_Reviewer": {
-                      "runAfter": {
-                        "Add_a_new_email_row_-_SME_Reviewer": [
-                          "Succeeded"
-                        ]
+                        "Get_a_row_by_ID:_SME_Assignment_User": {
+                          "runAfter": {
+                            "Get_a_row_by_ID:_SME_Assignment": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "b8e7d6dd-7cef-4730-81c5-4f5f27383b42"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "GetItem",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "recordId": "@outputs('Get_a_row_by_ID:_SME_Assignment')?['body/_ownerid_value']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Get_a_row_by_ID:_Overall_Rating_Modified_By": {
+                          "runAfter": {
+                            "Get_a_row_by_ID:_SME_Assignment_User": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "517dc289-b8a2-4420-ae10-a463ca673274"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "GetItem",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "recordId": "@triggerOutputs()?['body/_modifiedby_value']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Set_variable:_payload": {
+                          "runAfter": {
+                            "Get_a_row_by_ID:_Overall_Rating_Modified_By": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "b812d2eb-b4de-4265-bce0-5eafe14689d3"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "payload",
+                            "value": "{\n    \"[[Techwatch Name]]\": \"@{triggerOutputs()?['body/avtex_name']}\",\n    \"[[SME Full Name]]\": \"@{outputs('Get_a_row_by_ID:_SME_Assignment_User')?['body/fullname']}\",\n    \"[[Organization Name]]\": \"@{outputs('Get_the_Parent_Organization_Row_by_ID')?['body/name']}\",\n    \"[[Product Name]]\": \"@{outputs('Get_Product')?['body/avtex_name']}\",\n    \"[[Submitter Full Name]]\": \"@{outputs('Get_Submitter')?['body/fullname']}\",\n    \"[[Techwatch ID]]\": \"@{triggerOutputs()?['body/avtex_techwatchrequestid']}\",\n    \"[[Reviewer Full Name]]\": \"@{outputs('Get_a_row_by_ID:_Overall_Rating_Modified_By')?['body/fullname']}\",\n    \"[[SME Rating Label]]\": \"@{triggerOutputs()?['body/_avtex_smerating_label']}\",\n    \"[[Notes From SME]]\": \"@{triggerOutputs()?['body/avtex_notesfrombardasme']}\",\n    \"[[Techwatch Url]]\": \"@{variables('TWSubmission URL')}\"\n}"
+                          }
+                        },
+                        "Child_Flow:_Send_Notification_to_SME": {
+                          "runAfter": {
+                            "Set_variable:_payload": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "22e64128-167a-43a9-ab2a-dc51c6abadee"
+                          },
+                          "type": "Workflow",
+                          "inputs": {
+                            "host": {
+                              "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                            },
+                            "body": {
+                              "text_1": "@variables('payload')",
+                              "text_2": "/systemusers/@{outputs('Get_a_row_by_ID:_SME_Assignment_User')?['body/systemuserid']}",
+                              "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                              "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                              "text_12": "/avtex_techwatchsubmissions/@{triggerOutputs()?['body/avtex_techwatchsubmissionid']}"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {},
+                      "expression": {
+                        "not": {
+                          "equals": [
+                            "@items('Apply_to_each_-_Send_SME_Reviewer_Email')?['_ownerid_value']",
+                            "@triggerOutputs()?['body/_modifiedby_value']"
+                          ]
+                        }
                       },
                       "metadata": {
-                        "operationMetadataId": "7f222944-40cd-4e22-901d-8dce98da65c2"
+                        "operationMetadataId": "03124085-3a14-4012-9463-efdfa05c3118"
                       },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_commondataserviceforapps_1",
-                          "operationId": "PerformBoundAction",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                        },
-                        "parameters": {
-                          "entityName": "emails",
-                          "actionName": "Microsoft.Dynamics.CRM.SendEmail",
-                          "recordId": "@outputs('Add_a_new_email_row_-_SME_Reviewer')?['body/activityid']",
-                          "item/IssueSend": true
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      }
+                      "type": "If"
                     }
                   },
                   "runAfter": {},
-                  "expression": {
+                  "metadata": {
+                    "operationMetadataId": "0cbc5012-1f82-4d8c-bea5-d564b9f58a66"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "Apply_to_each_-_Increment_SME_Assignment_Count_variable": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
                     "not": {
                       "equals": [
-                        "@items('Apply_to_each_-_Send_SME_Reviewer_Email')?['_ownerid_value']",
-                        "@triggerOutputs()?['body/_modifiedby_value']"
+                        "@triggerOutputs()?['body/avtex_smerating']",
+                        "@null"
                       ]
                     }
                   },
+                  {
+                    "greater": [
+                      "@variables('SME Assignment Count')",
+                      1
+                    ]
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3d47c5eb-329e-489a-bbf3-398f8cc0ed69"
+              },
+              "type": "If"
+            },
+            "SME_Rating_is_set": {
+              "actions": {
+                "Run_a_Child_Flow": {
+                  "runAfter": {},
                   "metadata": {
-                    "operationMetadataId": "03124085-3a14-4012-9463-efdfa05c3118"
+                    "operationMetadataId": "3700305e-b118-403b-90fa-c539439c0dde"
                   },
-                  "type": "If"
+                  "type": "Workflow",
+                  "inputs": {
+                    "host": {
+                      "workflowReferenceName": "e167c36c-6a84-ec11-8d20-001dd801a6bf"
+                    },
+                    "body": {
+                      "text": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']"
+                    }
+                  }
                 }
               },
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "0cbc5012-1f82-4d8c-bea5-d564b9f58a66"
+              "runAfter": {
+                "Condition_-_Send_email_notification_criteria": [
+                  "Succeeded"
+                ]
               },
-              "type": "Foreach"
-            }
-          },
-          "runAfter": {
-            "Apply_to_each_-_Increment_SME_Assignment_Count_variable": [
-              "Succeeded"
-            ]
-          },
-          "expression": {
-            "and": [
-              {
+              "expression": {
                 "not": {
                   "equals": [
                     "@triggerOutputs()?['body/avtex_smerating']",
@@ -313,164 +476,66 @@
                   ]
                 }
               },
-              {
-                "greater": [
-                  "@variables('SME Assignment Count')",
-                  1
-                ]
-              }
-            ]
+              "metadata": {
+                "operationMetadataId": "cdb8673f-2969-464d-b265-119e4ee2d885"
+              },
+              "type": "If"
+            }
           },
-          "metadata": {
-            "operationMetadataId": "3d47c5eb-329e-489a-bbf3-398f8cc0ed69"
-          },
-          "type": "If"
-        },
-        "Get_the_Parent_TechWatch_Submission_Row_by_ID": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "594caa29-eeb5-4fd1-ad67-3e20bbd4c3c6"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_techwatchsubmissions",
-              "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
-              "$select": "avtex_meetingrequestrelevancy,avtex_techwatchrequestid,_avtex_account_value, avtex_name"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Get_the_Parent_Organization_Row_by_ID": {
           "runAfter": {
-            "Get_the_Parent_TechWatch_Submission_Row_by_ID": [
+            "Initialize_variable_-_payload": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "8a686430-2f1d-4436-a049-e3dc7f92c027"
+            "operationMetadataId": "c8fd9114-0b17-4919-ac89-2e1c5614a216"
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "accounts",
-              "recordId": "@outputs('Get_the_Parent_TechWatch_Submission_Row_by_ID')?['body/_avtex_account_value']",
-              "$select": "name"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
+          "type": "Scope"
         },
-        "Get_Submitter": {
-          "runAfter": {
-            "Get_the_Parent_Organization_Row_by_ID": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "4c0aefc4-cfcd-4aff-b29e-b7d98dc7560b"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "contacts",
-              "recordId": "@triggerOutputs()?['body/_avtex_submittedbyid_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Get_Product": {
-          "runAfter": {
-            "Get_Submitter": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "21692739-7e84-44fa-a7a7-3caf624709a9"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_techwatchofferings",
-              "recordId": "@triggerOutputs()?['body/_avtex_productofferingid_value']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Initialize_variable:_TWSubmission_URL": {
-          "runAfter": {
-            "Initialize_variable:_Image_Source": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "a8217db3-52a6-401d-a840-982deb9323ac"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "TWSubmission URL",
-                "type": "string",
-                "value": "https://@{uriHost(outputs('Get_the_Parent_Organization_Row_by_ID')?['body/@odata.id'])}/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_techwatchsubmission&id=@{triggerOutputs()?['body/avtex_techwatchsubmissionid']}"
-              }
-            ]
-          }
-        },
-        "SME_Rating_is_set": {
+        "Catch": {
           "actions": {
-            "Run_a_Child_Flow": {
+            "Run_a_Child_Flow:_Catch_Block": {
               "runAfter": {},
               "metadata": {
-                "operationMetadataId": "3700305e-b118-403b-90fa-c539439c0dde"
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               },
               "type": "Workflow",
               "inputs": {
                 "host": {
-                  "workflowReferenceName": "e167c36c-6a84-ec11-8d20-001dd801a6bf"
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
                 },
                 "body": {
-                  "text": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']"
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "TechWatch Error"
                 }
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow:_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
               }
             }
           },
           "runAfter": {
-            "Condition_-_Send_email_notification_criteria": [
-              "Succeeded"
+            "Try": [
+              "TimedOut",
+              "Failed"
             ]
           },
-          "expression": {
-            "not": {
-              "equals": [
-                "@triggerOutputs()?['body/avtex_smerating']",
-                "@null"
-              ]
-            }
-          },
           "metadata": {
-            "operationMetadataId": "cdb8673f-2969-464d-b265-119e4ee2d885"
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
           },
-          "type": "If"
+          "type": "Scope"
         }
       }
     },

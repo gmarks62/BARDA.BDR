@@ -2,45 +2,43 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       },
       "shared_sharepointonline_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_sharepointonline"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BRDUser4"
         },
-        "api": {
-          "name": "shared_sharepointonline"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         }
       },
       "triggers": {
         "manual": {
-          "metadata": {
-            "operationMetadataId": "35d962c7-f5b2-47fc-a0fc-a24416fbd16e"
-          },
           "type": "Request",
           "kind": "Http",
           "inputs": {
+            "triggerAuthenticationType": "All",
             "schema": {
               "type": "object",
               "properties": {
@@ -54,17 +52,15 @@
                   "type": "string"
                 }
               }
-            },
-            "triggerAuthenticationType": "All"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "35d962c7-f5b2-47fc-a0fc-a24416fbd16e"
           }
         }
       },
       "actions": {
         "Initialize_variable:_Sharepoint_Site": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "7bb0988d-623b-4640-a88b-f76696c3fb3a"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -73,700 +69,13 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "7bb0988d-623b-4640-a88b-f76696c3fb3a"
           }
-        },
-        "Get_SharePoint_Site": {
-          "runAfter": {
-            "Initialize_variable:_Folder_Name": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "be766f29-7d54-4907-95d5-5b7b4d1c304e"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "sharepointsites",
-              "$select": "absoluteurl",
-              "$filter": "isdefault eq true",
-              "$top": 1
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Apply_to_each_SharePoint_Site": {
-          "foreach": "@outputs('Get_SharePoint_Site')?['body/value']",
-          "actions": {
-            "Set_variable:_SharePoint_Site": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "32f6e461-510f-409c-b477-c1d40e902d6a"
-              },
-              "type": "SetVariable",
-              "inputs": {
-                "name": "Sharepoint Site",
-                "value": "@items('Apply_to_each_SharePoint_Site')?['absoluteurl']"
-              }
-            }
-          },
-          "runAfter": {
-            "Get_SharePoint_Site": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "bdd8bac4-3af1-4d1d-856f-9841e9719c08"
-          },
-          "type": "Foreach"
-        },
-        "Get_User_by_ID": {
-          "runAfter": {
-            "Apply_to_each_SharePoint_Site": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "8f4f407e-bf3b-46b7-b0d2-55f760fba771"
-          },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps",
-              "operationId": "GetItem",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "systemusers",
-              "recordId": "@triggerBody()?['User ID']"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Is_User_Enabled": {
-          "actions": {
-            "Send_an_HTTP_request_to_SharePoint:_Get_User_Id": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "1e915a4d-6c25-41bb-840b-000ec10aee8d"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_sharepointonline_1",
-                  "operationId": "HttpRequest",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                },
-                "parameters": {
-                  "dataset": "@variables('Sharepoint Site')",
-                  "parameters/method": "GET",
-                  "parameters/uri": "_api/web/siteusers?$filter=UserPrincipalName eq '@{toLower(outputs('Get_User_By_ID')?['body/domainname'])}'&$select=Id&$top=1"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Parse_JSON:_User_ID": {
-              "runAfter": {
-                "Send_an_HTTP_request_to_SharePoint:_Get_User_Id": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "63870847-d8f9-4a30-80f3-fd3cb95d1ca1"
-              },
-              "type": "ParseJson",
-              "inputs": {
-                "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_User_Id')",
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "d": {
-                      "type": "object",
-                      "properties": {
-                        "results": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "__metadata": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "uri": {
-                                    "type": "string"
-                                  },
-                                  "type": {
-                                    "type": "string"
-                                  }
-                                }
-                              },
-                              "Id": {
-                                "type": "integer"
-                              }
-                            },
-                            "required": [
-                              "__metadata",
-                              "Id"
-                            ]
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "Apply_to_each_User_Found": {
-              "foreach": "@body('Parse_JSON:_User_ID')?['d']?['results']",
-              "actions": {
-                "Are_we_adding_or_removing_permissions": {
-                  "actions": {
-                    "Is_this_a_Gatekeeper_Role": {
-                      "actions": {
-                        "List_rows:_Active_FOIA_Requests_for_Add": {
-                          "runAfter": {
-                            "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_gatekeeper": [
-                              "Succeeded"
-                            ]
-                          },
-                          "metadata": {
-                            "operationMetadataId": "b0d271b5-cf5a-459b-b5ff-96e229f1f36e"
-                          },
-                          "type": "OpenApiConnection",
-                          "inputs": {
-                            "host": {
-                              "connectionName": "shared_commondataserviceforapps",
-                              "operationId": "ListRecords",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                            },
-                            "parameters": {
-                              "entityName": "avtex_foiarequests",
-                              "$filter": "statecode eq 0",
-                              "$orderby": "modifiedon desc"
-                            },
-                            "authentication": "@parameters('$authentication')"
-                          }
-                        },
-                        "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_gatekeeper": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "d597f352-719a-49ae-b1ad-7a66d1a78b57"
-                          },
-                          "type": "OpenApiConnection",
-                          "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
-                            "parameters": {
-                              "dataset": "@variables('Sharepoint Site')",
-                              "parameters/method": "POST",
-                              "parameters/uri": "_api/web/lists/getbytitle('FOIA Request')/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
-                            },
-                            "authentication": "@parameters('$authentication')"
-                          }
-                        },
-                        "Apply_to_each": {
-                          "foreach": "@outputs('List_rows:_Active_FOIA_Requests_for_Add')?['body/value']",
-                          "actions": {
-                            "Set_variable:_Folder_Name_for_Add": {
-                              "runAfter": {},
-                              "metadata": {
-                                "operationMetadataId": "f760da17-2778-462a-8768-f8ae9032df12"
-                              },
-                              "type": "SetVariable",
-                              "inputs": {
-                                "name": "Folder Name",
-                                "value": "@{replace(concat('avtex_foiarequest/',items('Apply_to_each')?['avtex_subject'],'_',toUpper(replace(items('Apply_to_each')?['avtex_foiarequestid'],'-',''))),' ','%20')}"
-                              }
-                            },
-                            "Try_Add": {
-                              "actions": {
-                                "Send_an_HTTP_request_to_SharePoint_assigned_access_for_add": {
-                                  "runAfter": {},
-                                  "metadata": {
-                                    "operationMetadataId": "3d2d688b-20f2-48db-8825-d25a6737e3ea"
-                                  },
-                                  "type": "OpenApiConnection",
-                                  "inputs": {
-                                    "host": {
-                                      "connectionName": "shared_sharepointonline_1",
-                                      "operationId": "HttpRequest",
-                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                                    },
-                                    "parameters": {
-                                      "dataset": "@variables('Sharepoint Site')",
-                                      "parameters/method": "POST",
-                                      "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{variables('Folder Name')}')/ListItemAllFields/roleassignments/addroleassignment(principalid=@{items('Apply_to_each_User_Found')?['Id']},roledefid=1073741827)"
-                                    },
-                                    "authentication": "@parameters('$authentication')"
-                                  }
-                                }
-                              },
-                              "runAfter": {
-                                "Set_variable:_Folder_Name_for_Add": [
-                                  "Succeeded"
-                                ]
-                              },
-                              "metadata": {
-                                "operationMetadataId": "625b9186-831e-4cf3-b239-0f93f306c33d"
-                              },
-                              "type": "Scope"
-                            },
-                            "Catch_Add": {
-                              "actions": {},
-                              "runAfter": {
-                                "Try_Add": [
-                                  "Failed",
-                                  "TimedOut",
-                                  "Skipped"
-                                ]
-                              },
-                              "metadata": {
-                                "operationMetadataId": "b5f30592-8e02-4fdc-87f1-51a889b6b1de"
-                              },
-                              "type": "Scope"
-                            }
-                          },
-                          "runAfter": {
-                            "List_rows:_Active_FOIA_Requests_for_Add": [
-                              "Succeeded"
-                            ]
-                          },
-                          "metadata": {
-                            "operationMetadataId": "f2f74fe0-e5b6-4226-ae78-e5bf42adb7e6"
-                          },
-                          "type": "Foreach"
-                        }
-                      },
-                      "runAfter": {},
-                      "expression": {
-                        "equals": [
-                          "@triggerBody()?['Role']",
-                          "BARDA FOIA Gatekeeper"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "6d155d38-437e-45b0-ad32-c6c7fa2170b3"
-                      },
-                      "type": "If"
-                    }
-                  },
-                  "runAfter": {},
-                  "else": {
-                    "actions": {
-                      "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal": {
-                        "runAfter": {},
-                        "metadata": {
-                          "operationMetadataId": "24a98c5a-0f2a-48cc-8cec-e5bb1f673196"
-                        },
-                        "type": "OpenApiConnection",
-                        "inputs": {
-                          "host": {
-                            "connectionName": "shared_sharepointonline_1",
-                            "operationId": "HttpRequest",
-                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                          },
-                          "parameters": {
-                            "dataset": "@variables('Sharepoint Site')",
-                            "parameters/method": "POST",
-                            "parameters/uri": "_api/web/lists/getbytitle('FOIA Request')/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
-                          },
-                          "authentication": "@parameters('$authentication')"
-                        }
-                      },
-                      "List_rows:_Active_FOIA_Requests_for_Remove": {
-                        "runAfter": {
-                          "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal": [
-                            "Succeeded"
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "b0d271b5-cf5a-459b-b5ff-96e229f1f36e"
-                        },
-                        "type": "OpenApiConnection",
-                        "inputs": {
-                          "host": {
-                            "connectionName": "shared_commondataserviceforapps",
-                            "operationId": "ListRecords",
-                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                          },
-                          "parameters": {
-                            "entityName": "avtex_foiarequests",
-                            "$filter": "statecode eq 0",
-                            "$orderby": "modifiedon desc"
-                          },
-                          "authentication": "@parameters('$authentication')"
-                        }
-                      },
-                      "Apply_to_each_2": {
-                        "foreach": "@outputs('List_rows:_Active_FOIA_Requests_for_Remove')?['body/value']",
-                        "actions": {
-                          "Set_variable:_Folder_Name_for_Remove": {
-                            "runAfter": {},
-                            "metadata": {
-                              "operationMetadataId": "f760da17-2778-462a-8768-f8ae9032df12"
-                            },
-                            "type": "SetVariable",
-                            "inputs": {
-                              "name": "Folder Name",
-                              "value": "@{replace(concat('avtex_foiarequest/',items('Apply_to_each_2')?['avtex_subject'],'_',toUpper(replace(items('Apply_to_each_2')?['avtex_foiarequestid'],'-',''))),' ','%20')}"
-                            }
-                          },
-                          "Try_Remove": {
-                            "actions": {
-                              "Send_an_HTTP_request_to_SharePoint_assigned_access_for_remove": {
-                                "runAfter": {},
-                                "metadata": {
-                                  "operationMetadataId": "3d2d688b-20f2-48db-8825-d25a6737e3ea"
-                                },
-                                "type": "OpenApiConnection",
-                                "inputs": {
-                                  "host": {
-                                    "connectionName": "shared_sharepointonline_1",
-                                    "operationId": "HttpRequest",
-                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                                  },
-                                  "parameters": {
-                                    "dataset": "@variables('Sharepoint Site')",
-                                    "parameters/method": "POST",
-                                    "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{variables('Folder Name')}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_User_Found')?['Id']})"
-                                  },
-                                  "authentication": "@parameters('$authentication')"
-                                }
-                              }
-                            },
-                            "runAfter": {
-                              "Set_variable:_Folder_Name_for_Remove": [
-                                "Succeeded"
-                              ]
-                            },
-                            "metadata": {
-                              "operationMetadataId": "625b9186-831e-4cf3-b239-0f93f306c33d"
-                            },
-                            "type": "Scope"
-                          },
-                          "Catch_Remove": {
-                            "actions": {},
-                            "runAfter": {
-                              "Try_Remove": [
-                                "Failed",
-                                "TimedOut",
-                                "Skipped"
-                              ]
-                            },
-                            "metadata": {
-                              "operationMetadataId": "b5f30592-8e02-4fdc-87f1-51a889b6b1de"
-                            },
-                            "type": "Scope"
-                          }
-                        },
-                        "runAfter": {
-                          "List_rows:_Active_FOIA_Requests_for_Remove": [
-                            "Succeeded"
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "f2f74fe0-e5b6-4226-ae78-e5bf42adb7e6"
-                        },
-                        "type": "Foreach"
-                      }
-                    }
-                  },
-                  "expression": {
-                    "equals": [
-                      "@triggerBody()?['Mode']",
-                      "Add"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "5754cd03-bb02-4cc2-aa52-b3e1d3e518c4"
-                  },
-                  "type": "If"
-                }
-              },
-              "runAfter": {
-                "Parse_JSON:_User_ID": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "98932f8e-ea3b-45a1-b00c-d247997ebd9c"
-              },
-              "type": "Foreach"
-            }
-          },
-          "runAfter": {
-            "Get_User_by_ID": [
-              "Succeeded"
-            ]
-          },
-          "else": {
-            "actions": {
-              "Are_we_adding_or_removing": {
-                "actions": {
-                  "Terminate": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "febc661b-40a4-4e4f-aa3a-136e6841145f"
-                    },
-                    "type": "Terminate",
-                    "inputs": {
-                      "runStatus": "Cancelled"
-                    }
-                  }
-                },
-                "runAfter": {},
-                "expression": {
-                  "equals": [
-                    "@triggerBody()?['Mode']",
-                    "Add"
-                  ]
-                },
-                "metadata": {
-                  "operationMetadataId": "c2427757-49cf-4d47-90e9-e13b3e3fb410"
-                },
-                "type": "If"
-              },
-              "Send_an_HTTP_request_to_SharePoint:_Get_Users_ID": {
-                "runAfter": {
-                  "Are_we_adding_or_removing": [
-                    "Succeeded"
-                  ]
-                },
-                "metadata": {
-                  "operationMetadataId": "e128a188-911e-4e93-a6c3-5f9fa5cfb01e"
-                },
-                "type": "OpenApiConnection",
-                "inputs": {
-                  "host": {
-                    "connectionName": "shared_sharepointonline_1",
-                    "operationId": "HttpRequest",
-                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                  },
-                  "parameters": {
-                    "dataset": "@variables('Sharepoint Site')",
-                    "parameters/method": "GET",
-                    "parameters/uri": "_api/web/siteusers?$filter=UserPrincipalName eq '@{toLower(outputs('Get_User_By_ID')?['body/domainname'])}'&$select=Id&$top=1"
-                  },
-                  "authentication": "@parameters('$authentication')"
-                }
-              },
-              "Parse_JSON:_Users_ID": {
-                "runAfter": {
-                  "Send_an_HTTP_request_to_SharePoint:_Get_Users_ID": [
-                    "Succeeded"
-                  ]
-                },
-                "metadata": {
-                  "operationMetadataId": "c17d13a9-0696-4a37-812a-e31de7d1f386"
-                },
-                "type": "ParseJson",
-                "inputs": {
-                  "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Users_ID')",
-                  "schema": {
-                    "type": "object",
-                    "properties": {
-                      "d": {
-                        "type": "object",
-                        "properties": {
-                          "results": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "__metadata": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string"
-                                    },
-                                    "uri": {
-                                      "type": "string"
-                                    },
-                                    "type": {
-                                      "type": "string"
-                                    }
-                                  }
-                                },
-                                "Id": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "__metadata",
-                                "Id"
-                              ]
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "Apply_to_each_user": {
-                "foreach": "@body('Parse_JSON:_Users_ID')?['d']?['results']",
-                "actions": {
-                  "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal_2": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "24a98c5a-0f2a-48cc-8cec-e5bb1f673196"
-                    },
-                    "type": "OpenApiConnection",
-                    "inputs": {
-                      "host": {
-                        "connectionName": "shared_sharepointonline_1",
-                        "operationId": "HttpRequest",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                      },
-                      "parameters": {
-                        "dataset": "@variables('Sharepoint Site')",
-                        "parameters/method": "POST",
-                        "parameters/uri": "_api/web/lists/getbytitle('FOIA Request')/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
-                      },
-                      "authentication": "@parameters('$authentication')"
-                    }
-                  },
-                  "List_rows:_Active_FOIA_Requests_for_Remove_disabled": {
-                    "runAfter": {
-                      "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal_2": [
-                        "Succeeded"
-                      ]
-                    },
-                    "metadata": {
-                      "operationMetadataId": "b0d271b5-cf5a-459b-b5ff-96e229f1f36e"
-                    },
-                    "type": "OpenApiConnection",
-                    "inputs": {
-                      "host": {
-                        "connectionName": "shared_commondataserviceforapps",
-                        "operationId": "ListRecords",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                      },
-                      "parameters": {
-                        "entityName": "avtex_foiarequests",
-                        "$filter": "statecode eq 0",
-                        "$orderby": "modifiedon desc"
-                      },
-                      "authentication": "@parameters('$authentication')"
-                    }
-                  },
-                  "Apply_to_each_3": {
-                    "foreach": "@outputs('List_rows:_Active_FOIA_Requests_for_Remove_disabled')?['body/value']",
-                    "actions": {
-                      "Set_variable:_Folder_Name_for_Remove_disabled": {
-                        "runAfter": {},
-                        "metadata": {
-                          "operationMetadataId": "f760da17-2778-462a-8768-f8ae9032df12"
-                        },
-                        "type": "SetVariable",
-                        "inputs": {
-                          "name": "Folder Name",
-                          "value": "@{replace(concat('avtex_foiarequest/',items('Apply_to_each_3')?['avtex_subject'],'_',toUpper(replace(items('Apply_to_each_3')?['avtex_foiarequestid'],'-',''))),' ','%20')}"
-                        }
-                      },
-                      "Try_Remove_2": {
-                        "actions": {
-                          "Send_an_HTTP_request_to_SharePoint_assigned_access_for_remove_disabled": {
-                            "runAfter": {},
-                            "metadata": {
-                              "operationMetadataId": "3d2d688b-20f2-48db-8825-d25a6737e3ea"
-                            },
-                            "type": "OpenApiConnection",
-                            "inputs": {
-                              "host": {
-                                "connectionName": "shared_sharepointonline_1",
-                                "operationId": "HttpRequest",
-                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                              },
-                              "parameters": {
-                                "dataset": "@variables('Sharepoint Site')",
-                                "parameters/method": "POST",
-                                "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{variables('Folder Name')}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_User')?['Id']})"
-                              },
-                              "authentication": "@parameters('$authentication')"
-                            }
-                          }
-                        },
-                        "runAfter": {
-                          "Set_variable:_Folder_Name_for_Remove_disabled": [
-                            "Succeeded"
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "625b9186-831e-4cf3-b239-0f93f306c33d"
-                        },
-                        "type": "Scope"
-                      },
-                      "Catch_Remove_2": {
-                        "actions": {},
-                        "runAfter": {
-                          "Try_Remove_2": [
-                            "Failed",
-                            "TimedOut",
-                            "Skipped"
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "b5f30592-8e02-4fdc-87f1-51a889b6b1de"
-                        },
-                        "type": "Scope"
-                      }
-                    },
-                    "runAfter": {
-                      "List_rows:_Active_FOIA_Requests_for_Remove_disabled": [
-                        "Succeeded"
-                      ]
-                    },
-                    "metadata": {
-                      "operationMetadataId": "f2f74fe0-e5b6-4226-ae78-e5bf42adb7e6"
-                    },
-                    "type": "Foreach"
-                  }
-                },
-                "runAfter": {
-                  "Parse_JSON:_Users_ID": [
-                    "Succeeded"
-                  ]
-                },
-                "metadata": {
-                  "operationMetadataId": "0e7ffef4-cdd1-45a5-ad5b-0e25677db9d7"
-                },
-                "type": "Foreach"
-              }
-            }
-          },
-          "expression": {
-            "not": {
-              "equals": [
-                "@outputs('Get_User_By_ID')?['body/isdisabled@OData.Community.Display.V1.FormattedValue']",
-                "Disabled"
-              ]
-            }
-          },
-          "metadata": {
-            "operationMetadataId": "6314cfa1-5738-4539-9267-e6bddbcca7f5"
-          },
-          "type": "If"
         },
         "Initialize_variable:_Folder_Name": {
-          "runAfter": {
-            "Initialize_variable:_Sharepoint_Site": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "ff74c037-e6c3-4f7e-a33a-4e5583ba21b0"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -775,11 +84,693 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Sharepoint_Site": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ff74c037-e6c3-4f7e-a33a-4e5583ba21b0"
+          }
+        },
+        "Scope:_Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_SharePoint_Site": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "sharepointsites",
+                  "$select": "absoluteurl",
+                  "$filter": "isdefault eq true",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "be766f29-7d54-4907-95d5-5b7b4d1c304e"
+              }
+            },
+            "Apply_to_each_SharePoint_Site": {
+              "type": "Foreach",
+              "foreach": "@outputs('Get_SharePoint_Site')?['body/value']",
+              "actions": {
+                "Set_variable:_SharePoint_Site": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Sharepoint Site",
+                    "value": "@items('Apply_to_each_SharePoint_Site')?['absoluteurl']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "32f6e461-510f-409c-b477-c1d40e902d6a"
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_SharePoint_Site": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "bdd8bac4-3af1-4d1d-856f-9841e9719c08"
+              }
+            },
+            "Get_User_by_ID": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerBody()?['User ID']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "runAfter": {
+                "Apply_to_each_SharePoint_Site": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8f4f407e-bf3b-46b7-b0d2-55f760fba771"
+              }
+            },
+            "Is_User_Enabled": {
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Get_User_By_ID')?['body/isdisabled@OData.Community.Display.V1.FormattedValue']",
+                    "Disabled"
+                  ]
+                }
+              },
+              "actions": {
+                "Send_an_HTTP_request_to_SharePoint:_Get_User_Id": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "dataset": "@variables('Sharepoint Site')",
+                      "parameters/method": "GET",
+                      "parameters/uri": "_api/web/siteusers?$filter=UserPrincipalName eq '@{toLower(outputs('Get_User_By_ID')?['body/domainname'])}'&$select=Id&$top=1"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "operationId": "HttpRequest",
+                      "connectionName": "shared_sharepointonline_1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1e915a4d-6c25-41bb-840b-000ec10aee8d"
+                  }
+                },
+                "Parse_JSON:_User_ID": {
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_User_Id')",
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "d": {
+                          "type": "object",
+                          "properties": {
+                            "results": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "__metadata": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "uri": {
+                                        "type": "string"
+                                      },
+                                      "type": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "Id": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "__metadata",
+                                  "Id"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Send_an_HTTP_request_to_SharePoint:_Get_User_Id": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "63870847-d8f9-4a30-80f3-fd3cb95d1ca1"
+                  }
+                },
+                "Apply_to_each_User_Found": {
+                  "type": "Foreach",
+                  "foreach": "@body('Parse_JSON:_User_ID')?['d']?['results']",
+                  "actions": {
+                    "Are_we_adding_or_removing_permissions": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@triggerBody()?['Mode']",
+                          "Add"
+                        ]
+                      },
+                      "actions": {
+                        "Is_this_a_Gatekeeper_Role": {
+                          "type": "If",
+                          "expression": {
+                            "equals": [
+                              "@triggerBody()?['Role']",
+                              "BARDA FOIA Gatekeeper"
+                            ]
+                          },
+                          "actions": {
+                            "List_rows:_Active_FOIA_Requests_for_Add": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "entityName": "avtex_foiarequests",
+                                  "$filter": "statecode eq 0",
+                                  "$orderby": "modifiedon desc"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "operationId": "ListRecords",
+                                  "connectionName": "shared_commondataserviceforapps"
+                                }
+                              },
+                              "runAfter": {
+                                "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_gatekeeper": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "b0d271b5-cf5a-459b-b5ff-96e229f1f36e"
+                              }
+                            },
+                            "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_gatekeeper": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "dataset": "@variables('Sharepoint Site')",
+                                  "parameters/method": "POST",
+                                  "parameters/uri": "_api/web/lists/getbytitle('FOIA Request')/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                  "operationId": "HttpRequest",
+                                  "connectionName": "shared_sharepointonline_1"
+                                }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "d597f352-719a-49ae-b1ad-7a66d1a78b57"
+                              }
+                            },
+                            "Apply_to_each": {
+                              "type": "Foreach",
+                              "foreach": "@outputs('List_rows:_Active_FOIA_Requests_for_Add')?['body/value']",
+                              "actions": {
+                                "Set_variable:_Folder_Name_for_Add": {
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "Folder Name",
+                                    "value": "@{replace(concat('avtex_foiarequest/',items('Apply_to_each')?['avtex_subject'],'_',toUpper(replace(items('Apply_to_each')?['avtex_foiarequestid'],'-',''))),' ','%20')}"
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "f760da17-2778-462a-8768-f8ae9032df12"
+                                  }
+                                },
+                                "Try_Add": {
+                                  "type": "Scope",
+                                  "actions": {
+                                    "Send_an_HTTP_request_to_SharePoint_assigned_access_for_add": {
+                                      "type": "OpenApiConnection",
+                                      "inputs": {
+                                        "parameters": {
+                                          "dataset": "@variables('Sharepoint Site')",
+                                          "parameters/method": "POST",
+                                          "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{variables('Folder Name')}')/ListItemAllFields/roleassignments/addroleassignment(principalid=@{items('Apply_to_each_User_Found')?['Id']},roledefid=1073741827)"
+                                        },
+                                        "host": {
+                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                          "operationId": "HttpRequest",
+                                          "connectionName": "shared_sharepointonline_1"
+                                        }
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "3d2d688b-20f2-48db-8825-d25a6737e3ea"
+                                      }
+                                    }
+                                  },
+                                  "runAfter": {
+                                    "Set_variable:_Folder_Name_for_Add": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "625b9186-831e-4cf3-b239-0f93f306c33d"
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "List_rows:_Active_FOIA_Requests_for_Add": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "f2f74fe0-e5b6-4226-ae78-e5bf42adb7e6"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {}
+                          },
+                          "metadata": {
+                            "operationMetadataId": "6d155d38-437e-45b0-ad32-c6c7fa2170b3"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "dataset": "@variables('Sharepoint Site')",
+                                "parameters/method": "POST",
+                                "parameters/uri": "_api/web/lists/getbytitle('FOIA Request')/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                "operationId": "HttpRequest",
+                                "connectionName": "shared_sharepointonline_1"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "24a98c5a-0f2a-48cc-8cec-e5bb1f673196"
+                            }
+                          },
+                          "List_rows:_Active_FOIA_Requests_for_Remove": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "avtex_foiarequests",
+                                "$filter": "statecode eq 0",
+                                "$orderby": "modifiedon desc"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "ListRecords",
+                                "connectionName": "shared_commondataserviceforapps"
+                              }
+                            },
+                            "runAfter": {
+                              "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "b0d271b5-cf5a-459b-b5ff-96e229f1f36e"
+                            }
+                          },
+                          "Apply_to_each_2": {
+                            "type": "Foreach",
+                            "foreach": "@outputs('List_rows:_Active_FOIA_Requests_for_Remove')?['body/value']",
+                            "actions": {
+                              "Set_variable:_Folder_Name_for_Remove": {
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Folder Name",
+                                  "value": "@{replace(concat('avtex_foiarequest/',items('Apply_to_each_2')?['avtex_subject'],'_',toUpper(replace(items('Apply_to_each_2')?['avtex_foiarequestid'],'-',''))),' ','%20')}"
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "f760da17-2778-462a-8768-f8ae9032df12"
+                                }
+                              },
+                              "Try_Remove": {
+                                "type": "Scope",
+                                "actions": {
+                                  "Send_an_HTTP_request_to_SharePoint_assigned_access_for_remove": {
+                                    "type": "OpenApiConnection",
+                                    "inputs": {
+                                      "parameters": {
+                                        "dataset": "@variables('Sharepoint Site')",
+                                        "parameters/method": "POST",
+                                        "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{variables('Folder Name')}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_User_Found')?['Id']})"
+                                      },
+                                      "host": {
+                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                        "operationId": "HttpRequest",
+                                        "connectionName": "shared_sharepointonline_1"
+                                      }
+                                    },
+                                    "metadata": {
+                                      "operationMetadataId": "3d2d688b-20f2-48db-8825-d25a6737e3ea"
+                                    }
+                                  }
+                                },
+                                "runAfter": {
+                                  "Set_variable:_Folder_Name_for_Remove": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "625b9186-831e-4cf3-b239-0f93f306c33d"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_rows:_Active_FOIA_Requests_for_Remove": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f2f74fe0-e5b6-4226-ae78-e5bf42adb7e6"
+                            }
+                          }
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "5754cd03-bb02-4cc2-aa52-b3e1d3e518c4"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Parse_JSON:_User_ID": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "98932f8e-ea3b-45a1-b00c-d247997ebd9c"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Are_we_adding_or_removing": {
+                    "type": "If",
+                    "expression": {
+                      "equals": [
+                        "@triggerBody()?['Mode']",
+                        "Add"
+                      ]
+                    },
+                    "actions": {
+                      "Terminate": {
+                        "type": "Terminate",
+                        "inputs": {
+                          "runStatus": "Cancelled"
+                        },
+                        "metadata": {
+                          "operationMetadataId": "febc661b-40a4-4e4f-aa3a-136e6841145f"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {}
+                    },
+                    "metadata": {
+                      "operationMetadataId": "c2427757-49cf-4d47-90e9-e13b3e3fb410"
+                    }
+                  },
+                  "Send_an_HTTP_request_to_SharePoint:_Get_Users_ID": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "dataset": "@variables('Sharepoint Site')",
+                        "parameters/method": "GET",
+                        "parameters/uri": "_api/web/siteusers?$filter=UserPrincipalName eq '@{toLower(outputs('Get_User_By_ID')?['body/domainname'])}'&$select=Id&$top=1"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                        "operationId": "HttpRequest",
+                        "connectionName": "shared_sharepointonline_1"
+                      }
+                    },
+                    "runAfter": {
+                      "Are_we_adding_or_removing": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "e128a188-911e-4e93-a6c3-5f9fa5cfb01e"
+                    }
+                  },
+                  "Parse_JSON:_Users_ID": {
+                    "type": "ParseJson",
+                    "inputs": {
+                      "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Users_ID')",
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "d": {
+                            "type": "object",
+                            "properties": {
+                              "results": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "__metadata": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "uri": {
+                                          "type": "string"
+                                        },
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "Id": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "__metadata",
+                                    "Id"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Send_an_HTTP_request_to_SharePoint:_Get_Users_ID": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "c17d13a9-0696-4a37-812a-e31de7d1f386"
+                    }
+                  },
+                  "Apply_to_each_user": {
+                    "type": "Foreach",
+                    "foreach": "@body('Parse_JSON:_Users_ID')?['d']?['results']",
+                    "actions": {
+                      "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal_2": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "dataset": "@variables('Sharepoint Site')",
+                            "parameters/method": "POST",
+                            "parameters/uri": "_api/web/lists/getbytitle('FOIA Request')/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                            "operationId": "HttpRequest",
+                            "connectionName": "shared_sharepointonline_1"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "24a98c5a-0f2a-48cc-8cec-e5bb1f673196"
+                        }
+                      },
+                      "List_rows:_Active_FOIA_Requests_for_Remove_disabled": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "avtex_foiarequests",
+                            "$filter": "statecode eq 0",
+                            "$orderby": "modifiedon desc"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "ListRecords",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Send_an_HTTP_request_to_SharePoint:_break_role_inheritance_role_removal_2": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "b0d271b5-cf5a-459b-b5ff-96e229f1f36e"
+                        }
+                      },
+                      "Apply_to_each_3": {
+                        "type": "Foreach",
+                        "foreach": "@outputs('List_rows:_Active_FOIA_Requests_for_Remove_disabled')?['body/value']",
+                        "actions": {
+                          "Set_variable:_Folder_Name_for_Remove_disabled": {
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Folder Name",
+                              "value": "@{replace(concat('avtex_foiarequest/',items('Apply_to_each_3')?['avtex_subject'],'_',toUpper(replace(items('Apply_to_each_3')?['avtex_foiarequestid'],'-',''))),' ','%20')}"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f760da17-2778-462a-8768-f8ae9032df12"
+                            }
+                          },
+                          "Try_Remove_2": {
+                            "type": "Scope",
+                            "actions": {
+                              "Send_an_HTTP_request_to_SharePoint_assigned_access_for_remove_disabled": {
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "parameters": {
+                                    "dataset": "@variables('Sharepoint Site')",
+                                    "parameters/method": "POST",
+                                    "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{variables('Folder Name')}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_User')?['Id']})"
+                                  },
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                    "operationId": "HttpRequest",
+                                    "connectionName": "shared_sharepointonline_1"
+                                  }
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "3d2d688b-20f2-48db-8825-d25a6737e3ea"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Set_variable:_Folder_Name_for_Remove_disabled": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "625b9186-831e-4cf3-b239-0f93f306c33d"
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "List_rows:_Active_FOIA_Requests_for_Remove_disabled": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "f2f74fe0-e5b6-4226-ae78-e5bf42adb7e6"
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Parse_JSON:_Users_ID": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "0e7ffef4-cdd1-45a5-ad5b-0e25677db9d7"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_User_by_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6314cfa1-5738-4539-9267-e6bddbcca7f5"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Folder_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7ce15969-5c0a-4813-a34b-ddc7c3f097f9"
+          }
+        },
+        "Scope:_Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Scope:_Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "FOIA"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "2e7ff08a-0769-438e-aed0-ae4d08c553a6"
+              }
+            },
+            "Terminate_2": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "FOIA: Add or Remove User from FOIA Request Library FAILED"
+                }
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9f0a0da8-1c7d-4c26-897b-68ed5d58a2ed"
+              }
+            }
+          },
+          "runAfter": {
+            "Scope:_Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0fba70ab-c710-4f78-b9e0-e858974499b4"
           }
         }
       }
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

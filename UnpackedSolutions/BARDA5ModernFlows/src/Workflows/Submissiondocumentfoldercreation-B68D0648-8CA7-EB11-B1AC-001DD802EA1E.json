@@ -1,36 +1,36 @@
 {
   "properties": {
     "connectionReferences": {
-      "shared_sharepointonline_1": {
-        "runtimeSource": "embedded",
-        "connection": {
-          "connectionReferenceLogicalName": "avtex_BRDUser4"
-        },
-        "api": {
-          "name": "shared_sharepointonline"
-        }
-      },
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
+        "runtimeSource": "embedded"
+      },
+      "shared_sharepointonline_1": {
         "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+          "name": "shared_sharepointonline"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser4"
+        },
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         },
         "Sharepoint URL (avtex_SharepointURL)": {
           "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
@@ -44,63 +44,52 @@
           "defaultValue": "Submission",
           "type": "String",
           "metadata": {
-            "schemaName": "avtex_Constant_Submission",
-            "description": "SharePoint Document Library"
+            "schemaName": "avtex_Constant_Submission"
           }
         }
       },
       "triggers": {
         "NewSubmission": {
-          "metadata": {
-            "operationMetadataId": "a338e447-562a-4db6-b9e0-b02a9527a81f"
-          },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "SubscribeWebhookTrigger",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
             "parameters": {
               "subscriptionRequest/message": 1,
               "subscriptionRequest/entityname": "av_submission",
               "subscriptionRequest/scope": 4
             },
-            "authentication": "@parameters('$authentication')"
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
           },
-          "conditions": []
+          "conditions": [],
+          "metadata": {
+            "operationMetadataId": "a338e447-562a-4db6-b9e0-b02a9527a81f"
+          }
         }
       },
       "actions": {
         "Send_an_HTTP_request_to_SharePoint": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "8c689478-71be-4503-b576-4b6c983d7fa6"
-          },
           "type": "OpenApiConnection",
           "inputs": {
-            "host": {
-              "connectionName": "shared_sharepointonline_1",
-              "operationId": "HttpRequest",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-            },
             "parameters": {
               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
               "parameters/method": "GET",
               "parameters/uri": "_api/web/lists/GetByTitle('Submission')"
             },
-            "authentication": "@parameters('$authentication')"
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "HttpRequest",
+              "connectionName": "shared_sharepointonline_1"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "8c689478-71be-4503-b576-4b6c983d7fa6"
           }
         },
         "Parse_JSON": {
-          "runAfter": {
-            "Send_an_HTTP_request_to_SharePoint": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "b7177a0f-179e-42cd-bfea-66cc1a539259"
-          },
           "type": "ParseJson",
           "inputs": {
             "content": "@outputs('Send_an_HTTP_request_to_SharePoint')?['body']",
@@ -573,17 +562,17 @@
                 }
               }
             }
-          }
-        },
-        "VAR__Site": {
+          },
           "runAfter": {
-            "Parse_JSON": [
+            "Send_an_HTTP_request_to_SharePoint": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "0013d415-92ba-490b-87f8-61a3a78ad15d"
-          },
+            "operationMetadataId": "b7177a0f-179e-42cd-bfea-66cc1a539259"
+          }
+        },
+        "Initialize_variable:_Site": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -593,17 +582,17 @@
                 "value": "@{concat('https://hhsgov.sharepoint.com', body('Parse_JSON')?['d']?['ParentWebUrl'])}"
               }
             ]
-          }
-        },
-        "Initialize_variable:_Main_Folder_ID": {
+          },
           "runAfter": {
-            "VAR__Site": [
+            "Parse_JSON": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "2105a175-213e-42de-98b4-63331048f332"
-          },
+            "operationMetadataId": "0013d415-92ba-490b-87f8-61a3a78ad15d"
+          }
+        },
+        "Initialize_variable:_Main_Folder_ID": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -612,17 +601,17 @@
                 "type": "string"
               }
             ]
-          }
-        },
-        "Initialize_variable:_Group_Array": {
+          },
           "runAfter": {
-            "Initialize_variable:_Main_Folder_ID": [
+            "Initialize_variable:_Site": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "7474d006-dacd-4806-b33a-e36fd612d8a3"
-          },
+            "operationMetadataId": "2105a175-213e-42de-98b4-63331048f332"
+          }
+        },
+        "Initialize_variable:_Group_Array": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -631,18 +620,19 @@
                 "type": "array"
               }
             ]
-          }
-        },
-        "Initialize_variable:_User_Array": {
+          },
           "runAfter": {
-            "Initialize_variable:_Group_Array": [
+            "Initialize_variable:_Main_Folder_ID": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "e58d5dce-ec38-4e18-860c-5008cd951cef"
-          },
+            "operationMetadataId": "7474d006-dacd-4806-b33a-e36fd612d8a3"
+          }
+        },
+        "Initialize_variable:_User_Array": {
           "type": "InitializeVariable",
+          "description": "Stores array of all users with access to site",
           "inputs": {
             "variables": [
               {
@@ -651,17 +641,16 @@
               }
             ]
           },
-          "description": "Stores array of all users with access to site"
-        },
-        "Initialize_variable:_Single_User": {
           "runAfter": {
-            "Initialize_variable:_User_Array": [
+            "Initialize_variable:_Group_Array": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "85247fbd-ed0b-46f9-a8a4-529e3d2686a5"
-          },
+            "operationMetadataId": "e58d5dce-ec38-4e18-860c-5008cd951cef"
+          }
+        },
+        "Initialize_variable:_Single_User": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -670,17 +659,17 @@
                 "type": "array"
               }
             ]
-          }
-        },
-        "Initialize_variable:_Empty_Array": {
+          },
           "runAfter": {
-            "Initialize_variable:_Single_User": [
+            "Initialize_variable:_User_Array": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "ccbc3978-dddb-4cd9-89bc-c42d33f84df7"
-          },
+            "operationMetadataId": "85247fbd-ed0b-46f9-a8a4-529e3d2686a5"
+          }
+        },
+        "Initialize_variable:_Empty_Array": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -689,17 +678,17 @@
                 "type": "array"
               }
             ]
-          }
-        },
-        "Initialize_variable:_Contracting_Group_Array": {
+          },
           "runAfter": {
-            "Initialize_variable:_Empty_Array": [
+            "Initialize_variable:_Single_User": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "20a104a2-5b53-468d-aa87-b9bffac0acd9"
-          },
+            "operationMetadataId": "ccbc3978-dddb-4cd9-89bc-c42d33f84df7"
+          }
+        },
+        "Initialize_variable:_Contracting_Group_Array": {
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -708,61 +697,49 @@
                 "type": "array"
               }
             ]
-          }
-        },
-        "Initialize_variable_-_Error_Message": {
+          },
           "runAfter": {
-            "Initialize_variable:_Contracting_Group_Array": [
+            "Initialize_variable:_Empty_Array": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "4a182e46-8362-4dc9-8ba5-c699a42978ab"
-          },
-          "type": "InitializeVariable",
-          "inputs": {
-            "variables": [
-              {
-                "name": "Error Message",
-                "type": "string"
-              }
-            ]
+            "operationMetadataId": "20a104a2-5b53-468d-aa87-b9bffac0acd9"
           }
         },
-        "Scope:_Try": {
+        "Try": {
+          "type": "Scope",
           "actions": {
             "List_rows:_TeamMembership_for_Contracting_Group": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "13d7a1af-68ce-4efd-93d4-169d8d02c519"
-              },
               "type": "OpenApiConnection",
+              "description": "US9659 - Added filter to exclude disabled users - attribute isdisabled",
               "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
                 "parameters": {
                   "entityName": "teammemberships",
                   "fetchXml": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">\n  <entity name=\"teammembership\">\n    <attribute name=\"systemuserid\" />\n    <link-entity name=\"team\" from=\"teamid\" to=\"teamid\" visible=\"false\" link-type=\"inner\" alias=\"a_30c44aef2f65ea11a994001dd800ba25\">\n    <filter type=\"and\">\n      <condition attribute=\"name\" operator=\"eq\" uitype=\"team\" value=\"Contracting Group\" />\n    </filter>\n      <attribute name=\"teamid\" />\n</link-entity>\n<link-entity name=\"systemuser\" from=\"systemuserid\" to=\"systemuserid\" visible=\"false\" link-type=\"inner\" alias=\"a_44444user\">\n<filter>\n<condition attribute=\"isdisabled\" operator=\"eq\" value=\"0\" />\n</filter>\n<attribute name=\"domainname\" />\n    </link-entity>\n  </entity>\n</fetch>"
                 },
-                "authentication": "@parameters('$authentication')"
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
               },
-              "description": "US9659 - Added filter to exclude disabled users - attribute isdisabled"
+              "metadata": {
+                "operationMetadataId": "13d7a1af-68ce-4efd-93d4-169d8d02c519"
+              }
             },
             "Apply_to_each": {
+              "type": "Foreach",
               "foreach": "@outputs('List_rows:_TeamMembership_for_Contracting_Group')?['body/value']",
               "actions": {
                 "Append_to_array_variable": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "d301ea91-bc09-4882-a589-d80148689911"
-                  },
                   "type": "AppendToArrayVariable",
                   "inputs": {
                     "name": "Contracting Group Array",
                     "value": "@items('Apply_to_each')?['a_44444user.domainname']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d301ea91-bc09-4882-a589-d80148689911"
                   }
                 }
               },
@@ -773,10 +750,22 @@
               },
               "metadata": {
                 "operationMetadataId": "a3f29885-c80c-4305-b5e9-3c83eb2bcd2b"
-              },
-              "type": "Foreach"
+              }
             },
             "Send_an_HTTP_request_to_SharePoint:_Access_to_site": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                  "parameters/method": "GET",
+                  "parameters/uri": "_api/web/siteusers?$filter=principaltype eq 4"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "operationId": "HttpRequest",
+                  "connectionName": "shared_sharepointonline_1"
+                }
+              },
               "runAfter": {
                 "Apply_to_each": [
                   "Succeeded"
@@ -784,31 +773,9 @@
               },
               "metadata": {
                 "operationMetadataId": "9035e9fd-4bbc-48bb-803a-4d33b391ef3a"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_sharepointonline_1",
-                  "operationId": "HttpRequest",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                },
-                "parameters": {
-                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-                  "parameters/method": "GET",
-                  "parameters/uri": "_api/web/siteusers?$filter=principaltype eq 4"
-                },
-                "authentication": "@parameters('$authentication')"
               }
             },
             "Parse_JSON_Access_to_Site": {
-              "runAfter": {
-                "Send_an_HTTP_request_to_SharePoint:_Access_to_site": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "438a57a7-ac95-4665-b8a6-a4daa51dc10e"
-              },
               "type": "ParseJson",
               "inputs": {
                 "content": "@body('Send_an_HTTP_request_to_SharePoint:_Access_to_site')",
@@ -919,37 +886,41 @@
                     }
                   }
                 }
+              },
+              "runAfter": {
+                "Send_an_HTTP_request_to_SharePoint:_Access_to_site": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "438a57a7-ac95-4665-b8a6-a4daa51dc10e"
               }
             },
             "Apply_to_each_2": {
+              "type": "Foreach",
               "foreach": "@body('Parse_JSON_Access_to_Site')?['d']?['results']",
               "actions": {
                 "Condition": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@empty(items('Apply_to_each_2')?['Email'])",
+                      false
+                    ]
+                  },
                   "actions": {
                     "Switch_2": {
-                      "runAfter": {},
+                      "type": "Switch",
+                      "expression": "@items('Apply_to_each_2')?['PrincipalType']",
+                      "default": {
+                        "actions": {}
+                      },
                       "cases": {
                         "Case:_Group": {
-                          "case": 4,
                           "actions": {
                             "Condition_2": {
-                              "actions": {
-                                "Append_to_array_variable:_Group_Array": {
-                                  "runAfter": {},
-                                  "metadata": {
-                                    "operationMetadataId": "5ce8393c-12cf-4156-afe7-7c94dc34a1a8"
-                                  },
-                                  "type": "AppendToArrayVariable",
-                                  "inputs": {
-                                    "name": "Group Array",
-                                    "value": {
-                                      "Id": "@{items('Apply_to_each_2')?['Id']}",
-                                      "Name": "@{items('Apply_to_each_2')?['Title']}"
-                                    }
-                                  }
-                                }
-                              },
-                              "runAfter": {},
+                              "type": "If",
+                              "description": "Allow owners to have access",
                               "expression": {
                                 "not": {
                                   "contains": [
@@ -958,22 +929,34 @@
                                   ]
                                 }
                               },
+                              "actions": {
+                                "Append_to_array_variable:_Group_Array": {
+                                  "type": "AppendToArrayVariable",
+                                  "inputs": {
+                                    "name": "Group Array",
+                                    "value": {
+                                      "Id": "@{items('Apply_to_each_2')?['Id']}",
+                                      "Name": "@{items('Apply_to_each_2')?['Title']}"
+                                    }
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "5ce8393c-12cf-4156-afe7-7c94dc34a1a8"
+                                  }
+                                }
+                              },
+                              "else": {
+                                "actions": {}
+                              },
                               "metadata": {
                                 "operationMetadataId": "b3ace3c5-2f23-4790-b2b4-5cada8dd2e4c"
-                              },
-                              "type": "If",
-                              "description": "Allow owners to have access"
+                              }
                             }
-                          }
+                          },
+                          "case": 4
                         },
                         "Case:_User": {
-                          "case": 1,
                           "actions": {
                             "Append_to_array_variable:_User_Array": {
-                              "runAfter": {},
-                              "metadata": {
-                                "operationMetadataId": "ef9e2bf7-e5b4-4c30-b217-7492ee81ca32"
-                              },
                               "type": "AppendToArrayVariable",
                               "inputs": {
                                 "name": "User Array",
@@ -981,32 +964,26 @@
                                   "Id": "@{items('Apply_to_each_2')?['Id']}",
                                   "Email": "@{items('Apply_to_each_2')?['Email']}"
                                 }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "ef9e2bf7-e5b4-4c30-b217-7492ee81ca32"
                               }
                             }
-                          }
+                          },
+                          "case": 1
                         }
                       },
-                      "default": {
-                        "actions": {}
-                      },
-                      "expression": "@items('Apply_to_each_2')?['PrincipalType']",
                       "metadata": {
                         "operationMetadataId": "bbf6479a-10a3-4881-9306-5d38bf2b4468"
-                      },
-                      "type": "Switch"
+                      }
                     }
                   },
-                  "runAfter": {},
-                  "expression": {
-                    "equals": [
-                      "@empty(items('Apply_to_each_2')?['Email'])",
-                      false
-                    ]
+                  "else": {
+                    "actions": {}
                   },
                   "metadata": {
                     "operationMetadataId": "924d2cd4-e686-486b-aa0e-5479965e4720"
-                  },
-                  "type": "If"
+                  }
                 }
               },
               "runAfter": {
@@ -1016,41 +993,31 @@
               },
               "metadata": {
                 "operationMetadataId": "e2501dfb-ba7d-494f-9aa0-92afc8d3d828"
-              },
-              "type": "Foreach"
+              }
             },
             "Apply_to_each_4": {
+              "type": "Foreach",
               "foreach": "@variables('Group Array')",
               "actions": {
                 "Send_an_HTTP_request_to_SharePoint:_Get_users_in_a_group": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "01de27d5-3e84-4f38-9a7a-1aa5337e3d2f"
-                  },
                   "type": "OpenApiConnection",
                   "inputs": {
-                    "host": {
-                      "connectionName": "shared_sharepointonline_1",
-                      "operationId": "HttpRequest",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                    },
                     "parameters": {
                       "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                       "parameters/method": "GET",
                       "parameters/uri": "_api/web/sitegroups/GetByName('@{items('Apply_to_each_4')['Name']}')/users?$select=Id,Email,PrincipalType"
                     },
-                    "authentication": "@parameters('$authentication')"
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "operationId": "HttpRequest",
+                      "connectionName": "shared_sharepointonline_1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "01de27d5-3e84-4f38-9a7a-1aa5337e3d2f"
                   }
                 },
                 "Parse_JSON_Users_in_Group": {
-                  "runAfter": {
-                    "Send_an_HTTP_request_to_SharePoint:_Get_users_in_a_group": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "be112879-a3e4-4231-882a-ce8596ee12d8"
-                  },
                   "type": "ParseJson",
                   "inputs": {
                     "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_users_in_a_group')",
@@ -1101,16 +1068,21 @@
                         }
                       }
                     }
+                  },
+                  "runAfter": {
+                    "Send_an_HTTP_request_to_SharePoint:_Get_users_in_a_group": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "be112879-a3e4-4231-882a-ce8596ee12d8"
                   }
                 },
                 "Apply_to_each_8": {
+                  "type": "Foreach",
                   "foreach": "@body('Parse_JSON_Users_in_Group')?['d']?['results']",
                   "actions": {
                     "Append_to_array_variable:_Single_User": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "901933d4-adc9-477a-9c47-95d5ffa1d686"
-                      },
                       "type": "AppendToArrayVariable",
                       "inputs": {
                         "name": "Single User",
@@ -1118,30 +1090,13 @@
                           "Id": "@{items('Apply_to_each_8')?['Id']}",
                           "Email": "@{items('Apply_to_each_8')?['Email']}"
                         }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "901933d4-adc9-477a-9c47-95d5ffa1d686"
                       }
                     },
                     "Condition_3": {
-                      "actions": {
-                        "Append_to_array_variable:_Remaining_Users": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "d59e224a-80f3-4d09-a744-9da956bf8a4c"
-                          },
-                          "type": "AppendToArrayVariable",
-                          "inputs": {
-                            "name": "User Array",
-                            "value": {
-                              "Id": "@{items('Apply_to_each_8')?['Id']}",
-                              "Email": "@{items('Apply_to_each_8')?['Email']}"
-                            }
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "Append_to_array_variable:_Single_User": [
-                          "Succeeded"
-                        ]
-                      },
+                      "type": "If",
                       "expression": {
                         "and": [
                           {
@@ -1164,12 +1119,39 @@
                           }
                         ]
                       },
+                      "actions": {
+                        "Append_to_array_variable:_Remaining_Users": {
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "User Array",
+                            "value": {
+                              "Id": "@{items('Apply_to_each_8')?['Id']}",
+                              "Email": "@{items('Apply_to_each_8')?['Email']}"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "d59e224a-80f3-4d09-a744-9da956bf8a4c"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Append_to_array_variable:_Single_User": [
+                          "Succeeded"
+                        ]
+                      },
                       "metadata": {
                         "operationMetadataId": "1b68e47d-3803-4b11-a5a0-49dba4f0c043"
-                      },
-                      "type": "If"
+                      }
                     },
                     "Clear_Single_User": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Single User",
+                        "value": "@variables('Empty Array')"
+                      },
                       "runAfter": {
                         "Condition_3": [
                           "Succeeded"
@@ -1177,11 +1159,6 @@
                       },
                       "metadata": {
                         "operationMetadataId": "5adf3ad9-e272-4c41-970e-7416c9eca683"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Single User",
-                        "value": "@variables('Empty Array')"
                       }
                     }
                   },
@@ -1192,8 +1169,7 @@
                   },
                   "metadata": {
                     "operationMetadataId": "8b8c7677-2ae8-41a5-88aa-a8866f956765"
-                  },
-                  "type": "Foreach"
+                  }
                 }
               },
               "runAfter": {
@@ -1203,10 +1179,22 @@
               },
               "metadata": {
                 "operationMetadataId": "c2ed07c2-38f3-4467-9f15-3a6c8803622c"
-              },
-              "type": "Foreach"
+              }
             },
             "Create_base_folder": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "@variables('site')",
+                  "table": "@body('Parse_JSON')?['d']?['Id']",
+                  "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "operationId": "CreateNewFolder",
+                  "connectionName": "shared_sharepointonline_1"
+                }
+              },
               "runAfter": {
                 "Apply_to_each_4": [
                   "Succeeded"
@@ -1214,53 +1202,49 @@
               },
               "metadata": {
                 "operationMetadataId": "43dbfd28-cbbd-4640-90f2-a265c994456a"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_sharepointonline_1",
-                  "operationId": "CreateNewFolder",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                },
-                "parameters": {
-                  "dataset": "@variables('site')",
-                  "table": "@body('Parse_JSON')?['d']?['Id']",
-                  "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}"
-                },
-                "authentication": "@parameters('$authentication')"
               }
             },
             "Switch": {
-              "runAfter": {
-                "Create_base_folder": [
-                  "Succeeded"
-                ]
+              "type": "Switch",
+              "expression": "@triggerOutputs()?['body/_avtex_proposaltype_label']",
+              "default": {
+                "actions": {}
               },
               "cases": {
                 "Case:_White_Paper": {
-                  "case": "White Paper",
                   "actions": {
                     "Create_base_folder_1": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "2a21d0a9-de85-432f-b75f-62e518fd6650"
-                      },
                       "type": "OpenApiConnection",
                       "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
                         "parameters": {
                           "dataset": "@variables('site')",
                           "table": "@body('Parse_JSON')?['d']?['Id']",
                           "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}"
                         },
-                        "authentication": "@parameters('$authentication')"
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "2a21d0a9-de85-432f-b75f-62e518fd6650"
                       }
                     },
                     "Create_new_folder:_Supplemental_WP": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Supplemental WP"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Grant_Access_to_Contracting_Group_WP": [
                           "Succeeded"
@@ -1268,23 +1252,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "4ad21a91-f388-4563-8a31-3751cf253f2a"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Supplemental WP"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_WP_Review": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/WP Review"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Supplemental_WP": [
                           "Succeeded"
@@ -1292,23 +1275,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "0baf81bd-a742-4f64-ae88-7b4551f5d339"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/WP Review"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_TEP_1": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/TEP"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_WP_Review": [
                           "Succeeded"
@@ -1316,23 +1298,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "1d3c2fde-8834-4f42-a6c6-72dde1a61d97"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/TEP"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_SSA_Briefing_1": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_TEP_1": [
                           "Succeeded"
@@ -1340,23 +1321,15 @@
                       },
                       "metadata": {
                         "operationMetadataId": "a17b9480-5c7e-4c88-8ab5-a5a2d89d9094"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Set_variable:_Main_Folder_ID_-_WP": {
+                      "type": "SetVariable",
+                      "description": "03/06/23",
+                      "inputs": {
+                        "name": "Main Folder ID",
+                        "value": "@{body('Parse_JSON_Folder_Info_WP')?['d']?['Id']}"
+                      },
                       "runAfter": {
                         "Parse_JSON_Folder_Info_WP": [
                           "Succeeded"
@@ -1364,15 +1337,23 @@
                       },
                       "metadata": {
                         "operationMetadataId": "08954d58-c759-474d-b653-4aa370cb62d1"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Main Folder ID",
-                        "value": "@{body('Parse_JSON_Folder_Info_WP')?['d']?['Id']}"
-                      },
-                      "description": "03/06/23"
+                      }
                     },
                     "Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_WP": {
+                      "type": "OpenApiConnection",
+                      "description": "03/06/23",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/method": "GET",
+                          "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_base_folder_1": [
                           "Succeeded"
@@ -1380,24 +1361,15 @@
                       },
                       "metadata": {
                         "operationMetadataId": "3251021d-dad9-4cd6-b4b4-ca58929f35db"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-                          "parameters/method": "GET",
-                          "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields"
-                        },
-                        "authentication": "@parameters('$authentication')"
-                      },
-                      "description": "03/06/23"
+                      }
                     },
                     "Parse_JSON_Folder_Info_WP": {
+                      "type": "ParseJson",
+                      "description": "03/06/23",
+                      "inputs": {
+                        "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_WP')",
+                        "schema": {}
+                      },
                       "runAfter": {
                         "Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_WP": [
                           "Succeeded"
@@ -1405,15 +1377,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "d60e0e50-cc03-4823-b338-68a3ba09376f"
-                      },
-                      "type": "ParseJson",
-                      "inputs": {
-                        "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_WP')",
-                        "schema": {}
-                      },
-                      "description": "03/06/23"
+                      }
                     },
                     "Send_an_HTTP_request_to_SharePoint_Break_Role_Inheritance_WP": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/method": "POST",
+                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Set_variable:_Main_Folder_ID_-_WP": [
                           "Succeeded"
@@ -1421,43 +1400,28 @@
                       },
                       "metadata": {
                         "operationMetadataId": "8e286257-e5ac-4581-b716-9b0119e903a6"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-                          "parameters/method": "POST",
-                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Apply_to_each:_Remove_User_Permissions": {
+                      "type": "Foreach",
                       "foreach": "@variables('User Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_-_Remove_Roles_Users_WP": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "0af8b454-7d6b-4ddc-82f0-a5acf05ac083"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/roleassignments/removeroleassignment(@{items('Apply_to_each:_Remove_User_Permissions')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "0af8b454-7d6b-4ddc-82f0-a5acf05ac083"
                           }
                         }
                       },
@@ -1468,30 +1432,28 @@
                       },
                       "metadata": {
                         "operationMetadataId": "7ab3c15d-b558-43e7-87aa-c8b071add0a4"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Apply_to_each:_Remove_Group_Permissions": {
+                      "type": "Foreach",
                       "foreach": "@variables('Group Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_-_Remove_Group_Roles_WP": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "2f870a20-ef58-4701-a1ae-95b8f6e2eb20"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each:_Remove_Group_Permissions')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "2f870a20-ef58-4701-a1ae-95b8f6e2eb20"
                           }
                         }
                       },
@@ -1502,24 +1464,15 @@
                       },
                       "metadata": {
                         "operationMetadataId": "633ebbc8-0a83-4349-9048-81a4112e0ad0"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Grant_Access_to_Contracting_Group_WP": {
+                      "type": "Foreach",
                       "foreach": "@variables('Contracting Group Array')",
                       "actions": {
                         "Grant_access_to_an_item_or_a_folder": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "7cd56419-dd34-421c-8b86-da585677e299"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "GrantAccess",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "table": "@parameters('Constant_Submission (avtex_Constant_Submission)')",
@@ -1527,7 +1480,14 @@
                               "parameter/recipients": "@items('Grant_Access_to_Contracting_Group_WP')",
                               "parameter/roleValue": "role:1073741827"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "GrantAccess",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "7cd56419-dd34-421c-8b86-da585677e299"
                           }
                         }
                       },
@@ -1538,10 +1498,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "ce602cc4-48bb-4347-997e-c2435b59092e"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Create_new_folder_-_Conflict_of_Interest_1": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_SSA_Briefing_1": [
                           "Succeeded"
@@ -1549,28 +1521,27 @@
                       },
                       "metadata": {
                         "operationMetadataId": "1999ac38-7c01-4426-94e1-a558fb20d1c2"
-                      },
+                      }
+                    }
+                  },
+                  "case": "White Paper"
+                },
+                "Case:_Full_Proposal": {
+                  "actions": {
+                    "Create_new_folder:_Supplemental_FP": {
                       "type": "OpenApiConnection",
                       "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
                         "parameters": {
                           "dataset": "@variables('site')",
                           "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Supplemental FP"
                         },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    }
-                  }
-                },
-                "Case:_Full_Proposal": {
-                  "case": "Full Proposal",
-                  "actions": {
-                    "Create_new_folder:_Supplemental_FP": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Grant_Access_Contracting_Group_FP": [
                           "Succeeded"
@@ -1578,23 +1549,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "6cd6572f-d1fc-4c1a-80dc-d6c394790739"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Supplemental FP"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_FP_Review": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/FP Review"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Supplemental_FP": [
                           "Succeeded"
@@ -1602,23 +1572,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "2a9ff55e-90f5-4848-aad8-3f40d69f273d"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/FP Review"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_TEP_2": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/TEP"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_FP_Review": [
                           "Succeeded"
@@ -1626,23 +1595,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "06a24f64-4ba7-4bad-9b78-00e95f995068"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/TEP"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_SSA_Briefing_2": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_TEP_2": [
                           "Succeeded"
@@ -1650,23 +1618,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "b4ef18dd-37e7-4a5d-beff-475ba168cff3"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_Invite_Letter": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Invite Letter"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_SSA_Briefing_2": [
                           "Succeeded"
@@ -1674,43 +1641,32 @@
                       },
                       "metadata": {
                         "operationMetadataId": "7b1f056e-694b-487a-9e19-a6cf36e29718"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Invite Letter"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_FP": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "d90fcaee-02aa-4e24-90dc-6c389e4c31d3"
-                      },
                       "type": "OpenApiConnection",
                       "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
                         "parameters": {
                           "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                           "parameters/method": "GET",
                           "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields"
                         },
-                        "authentication": "@parameters('$authentication')"
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d90fcaee-02aa-4e24-90dc-6c389e4c31d3"
                       }
                     },
                     "Parse_JSON_Folder_Info_FP": {
+                      "type": "ParseJson",
+                      "inputs": {
+                        "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_FP')",
+                        "schema": {}
+                      },
                       "runAfter": {
                         "Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_FP": [
                           "Succeeded"
@@ -1718,14 +1674,14 @@
                       },
                       "metadata": {
                         "operationMetadataId": "b319e82b-1c2c-406a-8baa-0a60221684a3"
-                      },
-                      "type": "ParseJson",
-                      "inputs": {
-                        "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Folder_ID_FP')",
-                        "schema": {}
                       }
                     },
                     "Set_variable:_Main_Folder_Id_FP": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Main Folder ID",
+                        "value": "@{body('Parse_JSON_Folder_Info_FP')?['d']?['Id']}"
+                      },
                       "runAfter": {
                         "Parse_JSON_Folder_Info_FP": [
                           "Succeeded"
@@ -1733,14 +1689,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "f456620b-2ba8-40fe-9082-05134bc74d96"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Main Folder ID",
-                        "value": "@{body('Parse_JSON_Folder_Info_FP')?['d']?['Id']}"
                       }
                     },
                     "Send_an_HTTP_request_to_SharePoint_Break_Role_Inheritance_FP": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/method": "POST",
+                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Set_variable:_Main_Folder_Id_FP": [
                           "Succeeded"
@@ -1748,43 +1712,29 @@
                       },
                       "metadata": {
                         "operationMetadataId": "26231814-43ff-4127-bbcb-aa5b97f26110"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-                          "parameters/method": "POST",
-                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Apply_to_each_Users_FP": {
+                      "type": "Foreach",
+                      "description": "Remove privileges from users",
                       "foreach": "@variables('User Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_2": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "4a90331d-7246-4f57-9ada-ef77c37f7dc7"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/roleassignments/removeroleassignment(@{items('Apply_to_each_Users_FP')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "4a90331d-7246-4f57-9ada-ef77c37f7dc7"
                           }
                         }
                       },
@@ -1795,31 +1745,28 @@
                       },
                       "metadata": {
                         "operationMetadataId": "a181811e-9d94-47ed-a76e-9a9751c33581"
-                      },
-                      "type": "Foreach",
-                      "description": "Remove privileges from users"
+                      }
                     },
                     "Apply_to_each_Groups_FP": {
+                      "type": "Foreach",
                       "foreach": "@variables('Group Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_3": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "d9849559-3d71-40a7-9e31-fdbdd3118831"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_Groups_FP')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "d9849559-3d71-40a7-9e31-fdbdd3118831"
                           }
                         }
                       },
@@ -1830,24 +1777,15 @@
                       },
                       "metadata": {
                         "operationMetadataId": "fe65a6b8-91ba-4997-84e3-b782094ef166"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Grant_Access_Contracting_Group_FP": {
+                      "type": "Foreach",
                       "foreach": "@variables('Contracting Group Array')",
                       "actions": {
                         "Grant_access_to_an_item_or_a_folder_2": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "c6f35596-a8c0-4c01-b53f-9901fe77ebe9"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "GrantAccess",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "table": "@parameters('Constant_Submission (avtex_Constant_Submission)')",
@@ -1855,7 +1793,14 @@
                               "parameter/recipients": "@items('Grant_Access_Contracting_Group_FP')",
                               "parameter/roleValue": "role:1073741827"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "GrantAccess",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "c6f35596-a8c0-4c01-b53f-9901fe77ebe9"
                           }
                         }
                       },
@@ -1866,10 +1811,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "c6bc7bd9-9910-4220-95d3-9970d80e6ac8"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Create_new_folder_-_Applicant_-_External": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Applicant - External"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Invite_Letter": [
                           "Succeeded"
@@ -1877,23 +1834,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "18b91c1e-53f7-478e-9dc0-fc0b10f921b5"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Applicant - External"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder_-_Abstract_Documents": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Abstract Documents"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder_-_Applicant_-_External": [
                           "Succeeded"
@@ -1901,23 +1857,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "18b91c1e-53f7-478e-9dc0-fc0b10f921b5"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Abstract Documents"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder_-_Conflict_of_Interest_2": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder_-_Abstract_Documents": [
                           "Succeeded"
@@ -1925,28 +1880,27 @@
                       },
                       "metadata": {
                         "operationMetadataId": "8554a5e8-b5d9-4c23-99af-0f799808fda7"
-                      },
+                      }
+                    }
+                  },
+                  "case": "Full Proposal"
+                },
+                "Case:_Market_Research_Abstract": {
+                  "actions": {
+                    "Create_new_folder:_MRA_Review": {
                       "type": "OpenApiConnection",
                       "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
                         "parameters": {
                           "dataset": "@variables('site')",
                           "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/MRA Review"
                         },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    }
-                  }
-                },
-                "Case:_Market_Research_Abstract": {
-                  "case": "Market Research Abstract",
-                  "actions": {
-                    "Create_new_folder:_MRA_Review": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Gran_Access_Contracting_Group_MRA": [
                           "Succeeded"
@@ -1954,23 +1908,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "3542ef64-1601-41ef-8bf5-4ecef804b119"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/MRA Review"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_Invite_Letter_MRA": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Invite Letter"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_SSA_Briefing_MRA": [
                           "Succeeded"
@@ -1978,43 +1931,32 @@
                       },
                       "metadata": {
                         "operationMetadataId": "6d6cecc5-a73d-4a0e-aec6-0cbd13c81fc3"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Invite Letter"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Send_an_HTTP_request_to_SharePoint:_Get_Folder_Id_MRA": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "65aa718b-7288-4870-9dba-3a4930ab11c8"
-                      },
                       "type": "OpenApiConnection",
                       "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
                         "parameters": {
                           "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                           "parameters/method": "GET",
                           "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields"
                         },
-                        "authentication": "@parameters('$authentication')"
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "65aa718b-7288-4870-9dba-3a4930ab11c8"
                       }
                     },
                     "Parse_JSON_Folder_MRA": {
+                      "type": "ParseJson",
+                      "inputs": {
+                        "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Folder_Id_MRA')",
+                        "schema": {}
+                      },
                       "runAfter": {
                         "Send_an_HTTP_request_to_SharePoint:_Get_Folder_Id_MRA": [
                           "Succeeded"
@@ -2022,14 +1964,14 @@
                       },
                       "metadata": {
                         "operationMetadataId": "ce538fbc-3dba-435f-9e52-0ec1e8729a7b"
-                      },
-                      "type": "ParseJson",
-                      "inputs": {
-                        "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_Folder_Id_MRA')",
-                        "schema": {}
                       }
                     },
                     "Set_variable_Main_Folder_MRA": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Main Folder ID",
+                        "value": "@{body('Parse_JSON_Folder_MRA')?['d']?['Id']}"
+                      },
                       "runAfter": {
                         "Parse_JSON_Folder_MRA": [
                           "Succeeded"
@@ -2037,14 +1979,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "43196367-860d-4e94-8438-680938fa614b"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Main Folder ID",
-                        "value": "@{body('Parse_JSON_Folder_MRA')?['d']?['Id']}"
                       }
                     },
                     "Send_an_HTTP_request_to_SharePoint_Break_Role_Inheritance_MRA": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/method": "POST",
+                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Set_variable_Main_Folder_MRA": [
                           "Succeeded"
@@ -2052,43 +2002,28 @@
                       },
                       "metadata": {
                         "operationMetadataId": "4bac6d37-fa6c-41d6-a61c-60601be44015"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-                          "parameters/method": "POST",
-                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Apply_to_each_Users_MRA": {
+                      "type": "Foreach",
                       "foreach": "@variables('User Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_4": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "bfce5a0b-0e0c-40d8-afc5-820b42a8d003"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/roleassignments/removeroleassignment(@{items('Apply_to_each_Users_MRA')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "bfce5a0b-0e0c-40d8-afc5-820b42a8d003"
                           }
                         }
                       },
@@ -2099,30 +2034,28 @@
                       },
                       "metadata": {
                         "operationMetadataId": "63e70263-41f9-48f6-9a7a-23214e60f5a4"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Apply_to_each_Group_MRA": {
+                      "type": "Foreach",
                       "foreach": "@variables('Group Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_5": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "b9e0c879-3b63-46ac-afe0-c830758cf450"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_Group_MRA')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "b9e0c879-3b63-46ac-afe0-c830758cf450"
                           }
                         }
                       },
@@ -2133,24 +2066,15 @@
                       },
                       "metadata": {
                         "operationMetadataId": "081e3cf8-df96-4997-a9d7-d99a71a97253"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Gran_Access_Contracting_Group_MRA": {
+                      "type": "Foreach",
                       "foreach": "@variables('Contracting Group Array')",
                       "actions": {
                         "Grant_access_to_an_item_or_a_folder_3": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "0a3177b7-692e-41ad-a623-46e5e2ee7b2d"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "GrantAccess",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "table": "@parameters('Constant_Submission (avtex_Constant_Submission)')",
@@ -2158,7 +2082,14 @@
                               "parameter/recipients": "@items('Gran_Access_Contracting_Group_MRA')",
                               "parameter/roleValue": "role:1073741827"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "GrantAccess",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "0a3177b7-692e-41ad-a623-46e5e2ee7b2d"
                           }
                         }
                       },
@@ -2169,10 +2100,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "ef1f90b4-2e88-47f9-8df7-eae0a3cab0f1"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Create_new_folder:_SSA_Briefing_MRA": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_MRA_Review": [
                           "Succeeded"
@@ -2180,23 +2123,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "3780ec4c-2d43-484f-ae84-51ae1604c296"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder_-_Conflict_of_Interest_3": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Invite_Letter_MRA": [
                           "Succeeded"
@@ -2204,28 +2146,27 @@
                       },
                       "metadata": {
                         "operationMetadataId": "eb90239e-0cee-4de2-b39d-1fcbac9a1b13"
-                      },
+                      }
+                    }
+                  },
+                  "case": "Market Research Abstract"
+                },
+                "Case:_Proposal": {
+                  "actions": {
+                    "Create_new_folder:_Proposal_Review": {
                       "type": "OpenApiConnection",
                       "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
                         "parameters": {
                           "dataset": "@variables('site')",
                           "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Proposal Review"
                         },
-                        "authentication": "@parameters('$authentication')"
-                      }
-                    }
-                  }
-                },
-                "Case:_Proposal": {
-                  "case": "Proposal",
-                  "actions": {
-                    "Create_new_folder:_Proposal_Review": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Grant_Access_Contracting_Group_Prop": [
                           "Succeeded"
@@ -2233,23 +2174,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "af91907c-734e-4e35-afac-2b1f212e5cbe"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Proposal Review"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_Proposal_TEP": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/TEP"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Proposal_Review": [
                           "Succeeded"
@@ -2257,23 +2197,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "c15bda76-fa10-4004-894a-4808ad70e581"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/TEP"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_SSA_Brief_Proposal": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Proposal_TEP": [
                           "Succeeded"
@@ -2281,23 +2220,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "85f5d299-2c80-470a-b7e1-4ec9327a043f"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/SSA Briefing"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_Proposal_Invite_Letter": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Invite Letter"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_SSA_Brief_Proposal": [
                           "Succeeded"
@@ -2305,43 +2243,32 @@
                       },
                       "metadata": {
                         "operationMetadataId": "c13888f4-00fd-4428-b6f5-beec0ee4e882"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Invite Letter"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Send_an_HTTP_request_to_SharePoint_Get_Folder_ID_Prop": {
-                      "runAfter": {},
-                      "metadata": {
-                        "operationMetadataId": "7c883c15-1204-4d69-9a1d-52b5f09f86d9"
-                      },
                       "type": "OpenApiConnection",
                       "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
                         "parameters": {
                           "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                           "parameters/method": "GET",
                           "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields"
                         },
-                        "authentication": "@parameters('$authentication')"
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "7c883c15-1204-4d69-9a1d-52b5f09f86d9"
                       }
                     },
                     "Parse_JSON_Folder_Prop": {
+                      "type": "ParseJson",
+                      "inputs": {
+                        "content": "@body('Send_an_HTTP_request_to_SharePoint_Get_Folder_ID_Prop')",
+                        "schema": {}
+                      },
                       "runAfter": {
                         "Send_an_HTTP_request_to_SharePoint_Get_Folder_ID_Prop": [
                           "Succeeded"
@@ -2349,14 +2276,14 @@
                       },
                       "metadata": {
                         "operationMetadataId": "ff2c0a9b-9db7-4a0e-b887-559f23089310"
-                      },
-                      "type": "ParseJson",
-                      "inputs": {
-                        "content": "@body('Send_an_HTTP_request_to_SharePoint_Get_Folder_ID_Prop')",
-                        "schema": {}
                       }
                     },
                     "Set_variable_Main_Folder_Prop": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Main Folder ID",
+                        "value": "@{body('Parse_JSON_Folder_Prop')?['d']?['Id']}"
+                      },
                       "runAfter": {
                         "Parse_JSON_Folder_Prop": [
                           "Succeeded"
@@ -2364,14 +2291,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "7ec44525-ff4b-4253-a832-e99f49f72ddf"
-                      },
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "Main Folder ID",
-                        "value": "@{body('Parse_JSON_Folder_Prop')?['d']?['Id']}"
                       }
                     },
                     "Send_an_HTTP_request_to_SharePoint_Break_Role_Inheritance_Prop": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                          "parameters/method": "POST",
+                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "HttpRequest",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Set_variable_Main_Folder_Prop": [
                           "Succeeded"
@@ -2379,43 +2314,28 @@
                       },
                       "metadata": {
                         "operationMetadataId": "2922c213-a056-450a-ace8-dc2f465be255"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "HttpRequest",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-                          "parameters/method": "POST",
-                          "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/breakroleinheritance(copyRoleAssignments=false, clearSubscopes=true)"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Apply_to_each_User_Prop": {
+                      "type": "Foreach",
                       "foreach": "@variables('User Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_6": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "84ca44d3-d5d1-46f5-a34e-b0d2f8a3ee1f"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/lists/getbytitle('Submission')/items(@{variables('Main Folder ID')})/roleassignments/removeroleassignment(@{items('Apply_to_each_User_Prop')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "84ca44d3-d5d1-46f5-a34e-b0d2f8a3ee1f"
                           }
                         }
                       },
@@ -2426,30 +2346,28 @@
                       },
                       "metadata": {
                         "operationMetadataId": "1d9ea511-74f9-45b6-83d6-e56ce6318e2e"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Apply_to_each_Group_Prop": {
+                      "type": "Foreach",
                       "foreach": "@variables('Group Array')",
                       "actions": {
                         "Send_an_HTTP_request_to_SharePoint_7": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "9a416f39-58f9-4281-914a-cd476e4cf3f4"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "HttpRequest",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "parameters/method": "POST",
                               "parameters/uri": "_api/web/GetFolderByServerRelativeUrl('@{concat('av_submission/',triggerOutputs()?['body/av_name'],'_',toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', '')))}')/ListItemAllFields/roleassignments/removeroleassignment(principalid=@{items('Apply_to_each_Group_Prop')?['Id']})"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "HttpRequest",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "9a416f39-58f9-4281-914a-cd476e4cf3f4"
                           }
                         }
                       },
@@ -2460,24 +2378,15 @@
                       },
                       "metadata": {
                         "operationMetadataId": "b3b1a46d-7339-4be6-99fa-ad115aebcb25"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Grant_Access_Contracting_Group_Prop": {
+                      "type": "Foreach",
                       "foreach": "@variables('Contracting Group Array')",
                       "actions": {
                         "Grant_access_to_an_item_or_a_folder_4": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "d7f8880c-105d-464d-a279-e858a3d387c6"
-                          },
                           "type": "OpenApiConnection",
                           "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "GrantAccess",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
                             "parameters": {
                               "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
                               "table": "@parameters('Constant_Submission (avtex_Constant_Submission)')",
@@ -2485,7 +2394,14 @@
                               "parameter/recipients": "@items('Grant_Access_Contracting_Group_Prop')",
                               "parameter/roleValue": "role:1073741827"
                             },
-                            "authentication": "@parameters('$authentication')"
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "GrantAccess",
+                              "connectionName": "shared_sharepointonline_1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "d7f8880c-105d-464d-a279-e858a3d387c6"
                           }
                         }
                       },
@@ -2496,10 +2412,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "78a25592-584b-4da3-a08b-98b7b9ab429c"
-                      },
-                      "type": "Foreach"
+                      }
                     },
                     "Create_new_folder:_Negotiation": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Negotiation"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Proposal_Invite_Letter": [
                           "Succeeded"
@@ -2507,23 +2435,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "6f1cbf0b-0483-4395-9168-b77683e73ff4"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Negotiation"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder:_Award": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Award"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Negotiation": [
                           "Succeeded"
@@ -2531,23 +2458,22 @@
                       },
                       "metadata": {
                         "operationMetadataId": "9ff30827-9926-4b12-8812-fbb21fbb5a0f"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Award"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Create_new_folder_-_Conflict_of_Interest_4": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "@variables('site')",
+                          "table": "@body('Parse_JSON')?['d']?['Id']",
+                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "operationId": "CreateNewFolder",
+                          "connectionName": "shared_sharepointonline_1"
+                        }
+                      },
                       "runAfter": {
                         "Create_new_folder:_Award": [
                           "Succeeded"
@@ -2555,176 +2481,79 @@
                       },
                       "metadata": {
                         "operationMetadataId": "f7c4afd5-52e1-49a9-83d9-d59c5844bef0"
-                      },
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "host": {
-                          "connectionName": "shared_sharepointonline_1",
-                          "operationId": "CreateNewFolder",
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                        },
-                        "parameters": {
-                          "dataset": "@variables('site')",
-                          "table": "@body('Parse_JSON')?['d']?['Id']",
-                          "parameters/path": "@{triggerOutputs()?['body/av_name']}_@{toUpper(replace(triggerOutputs()?['body/av_submissionid'], '-', ''))}/Conflict of Interest"
-                        },
-                        "authentication": "@parameters('$authentication')"
                       }
                     }
-                  }
+                  },
+                  "case": "Proposal"
                 }
               },
-              "default": {
-                "actions": {}
+              "runAfter": {
+                "Create_base_folder": [
+                  "Succeeded"
+                ]
               },
-              "expression": "@triggerOutputs()?['body/_avtex_proposaltype_label']",
               "metadata": {
                 "operationMetadataId": "2910bc1d-34c3-4f85-981c-9dab0d9cf4f4"
-              },
-              "type": "Switch"
+              }
             }
           },
           "runAfter": {
-            "Initialize_variable_-_Error_Message": [
+            "Initialize_variable:_Contracting_Group_Array": [
               "Succeeded"
             ]
           },
           "metadata": {
             "operationMetadataId": "11948119-c2a4-4cbd-a80e-deb2329a7363"
-          },
-          "type": "Scope"
+          }
         },
-        "Scope:_Catch": {
+        "Catch": {
+          "type": "Scope",
           "actions": {
-            "Compose:_Get_Execution_Info": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "bcafe91c-1b99-452d-be2c-95e23b980d11"
-              },
-              "type": "Compose",
-              "inputs": "@workflow()"
-            },
-            "Filter_array:_Just_Failed_or_Timed_Out": {
-              "runAfter": {
-                "Compose:_Get_Execution_Info": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "499e4e4a-a487-487e-811b-5235057897ba"
-              },
-              "type": "Query",
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
               "inputs": {
-                "from": "@result('Scope:_Try')",
-                "where": "@contains(createArray('Failed', 'TimedOut'), item()?['status'])"
-              }
-            },
-            "Apply_to_each:_Concatenate_Errors": {
-              "foreach": "@body('Filter_array:_Just_Failed_or_Timed_Out')",
-              "actions": {
-                "Append_to_string_variable": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "e256088c-383d-441a-804d-40dc40cfa364"
-                  },
-                  "type": "AppendToStringVariable",
-                  "inputs": {
-                    "name": "Error Message",
-                    "value": "@concat(items('Apply_to_each:_Concatenate_Errors')?['error']?['message'],' * ')"
-                  }
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
                 }
               },
-              "runAfter": {
-                "Filter_array:_Just_Failed_or_Timed_Out": [
-                  "Succeeded"
-                ]
-              },
               "metadata": {
-                "operationMetadataId": "22f517cf-b685-401f-930b-b80429df0253"
-              },
-              "type": "Foreach"
-            },
-            "List_rows:_Event_Log_Type": {
-              "runAfter": {
-                "Apply_to_each:_Concatenate_Errors": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "c970d917-9b24-4757-b40a-92fbb1232f0e"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "ListRecords",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_eventlogtypes",
-                  "$select": "avtex_eventlogtypeid",
-                  "$filter": "avtex_name eq 'Flow Failure'",
-                  "$top": 1
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Add_a_new_row:_Event_Log": {
-              "runAfter": {
-                "List_rows:_Event_Log_Type": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "220ca81b-619d-4d7f-8a61-7a879978a798"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "avtex_eventlogs",
-                  "item/avtex_EventLogTypeId@odata.bind": "avtex_eventlogtypes(@{outputs('List_rows:_Event_Log_Type')?['body/value'][0]['avtex_eventlogtypeid']})",
-                  "item/avtex_message": "<p>Error Message: @{variables('Error Message')}</p><p>Flow Link: <a href=\"https://make.gov.powerautomate.us/environments/@{outputs('Compose:_Get_Execution_Info')?['tags']?['environmentName']}/flows/@{outputs('Compose:_Get_Execution_Info')?['name']}/runs/@{outputs('Compose:_Get_Execution_Info')?['run']?['name']}\">Click Here</a>",
-                  "item/avtex_name": "Failed Flow: @{outputs('Compose:_Get_Execution_Info')?['tags']?['flowDisplayName']}"
-                },
-                "authentication": "@parameters('$authentication')"
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             },
             "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
               "runAfter": {
-                "Add_a_new_row:_Event_Log": [
+                "Run_a_Child_Flow_-_Catch_Block": [
                   "Succeeded"
                 ]
               },
               "metadata": {
-                "operationMetadataId": "6ca9d872-047a-46f4-bcd3-d1ac88e30269"
-              },
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
               }
             }
           },
           "runAfter": {
-            "Scope:_Try": [
+            "Try": [
               "TimedOut",
-              "Failed",
-              "Skipped"
+              "Failed"
             ]
           },
           "metadata": {
             "operationMetadataId": "dea7b4a0-977f-49a0-82ff-6d70b5fd7927"
-          },
-          "type": "Scope"
+          }
         }
       },
       "outputs": {}
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }

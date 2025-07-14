@@ -51,70 +51,144 @@
         }
       },
       "actions": {
-        "Get_Referral_type": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "0a32a1ff-8cff-4396-a945-15461d6bebfc"
+        "Try": {
+          "actions": {
+            "Get_Referral_type": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "0a32a1ff-8cff-4396-a945-15461d6bebfc"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_referralsourcetypes",
+                  "$filter": "avtex_portalsubmissionfield1 eq '@{triggerBody()?['referralfield']}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_contact_referrals": {
+              "runAfter": {
+                "Get_Referral_type": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "669d23d3-8c49-41ac-a473-6afc3ac160aa"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_referralsources",
+                  "$filter": "avtex_Contact/contactid eq '@{triggerBody()?['contactid']}' and avtex_ReferralSourceType/avtex_portalsubmissionfield1 eq '@{triggerBody()?['referralfield']}' and (avtex_referralsourcenote eq '@{triggerBody()?['note']}' or avtex_referralsourcenote eq null)"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_2": {
+              "foreach": "@outputs('Get_Referral_type')?['body/value']",
+              "actions": {
+                "Set_ReferralTypeId": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "e940a631-5d8d-4e6d-8392-59632d860a0e"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "ReferralTypeId",
+                    "value": "@items('Apply_to_each_2')?['avtex_referralsourcetypeid']"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_contact_referrals": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d4d51fce-fae0-4fd2-8fa8-75e95c218127"
+              },
+              "type": "Foreach"
+            },
+            "Check_if_contact_has_referral": {
+              "actions": {
+                "Add_Referral_Source": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "fccdd94d-4a36-43b3-b8aa-702444d5f137"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_referralsources",
+                      "item/avtex_Contact@odata.bind": "@concat('/contacts/', triggerBody()?['contactid'])",
+                      "item/avtex_referralsourcenote": "@triggerBody()?['note']",
+                      "item/avtex_ReferralSourceType@odata.bind": "@concat('/avtex_referralsourcetypes/', variables('ReferralTypeId'))"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@length(outputs('List_contact_referrals')?['body/value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "600a208a-4ef5-4892-bf32-7af49523e29c"
+              },
+              "type": "If"
+            },
+            "Response": {
+              "runAfter": {
+                "Check_if_contact_has_referral": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cf15a56c-8224-4d5d-bc83-526c28e04ddd"
+              },
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 200
+              }
+            }
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_referralsourcetypes",
-              "$filter": "avtex_portalsubmissionfield1 eq '@{triggerBody()?['referralfield']}'",
-              "$top": 1
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "List_contact_referrals": {
           "runAfter": {
             "Init_ReferralTypeId": [
               "Succeeded"
             ]
           },
           "metadata": {
-            "operationMetadataId": "669d23d3-8c49-41ac-a473-6afc3ac160aa"
+            "operationMetadataId": "429b07a0-54bc-4cf6-9152-226bf9721027"
           },
-          "type": "OpenApiConnection",
-          "inputs": {
-            "host": {
-              "connectionName": "shared_commondataserviceforapps_1",
-              "operationId": "ListRecords",
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-            },
-            "parameters": {
-              "entityName": "avtex_referralsources",
-              "$filter": "avtex_Contact/contactid eq '@{triggerBody()?['contactid']}' and avtex_ReferralSourceType/avtex_portalsubmissionfield1 eq '@{triggerBody()?['referralfield']}' and (avtex_referralsourcenote eq '@{triggerBody()?['note']}' or avtex_referralsourcenote eq null)"
-            },
-            "authentication": "@parameters('$authentication')"
-          }
-        },
-        "Response": {
-          "runAfter": {
-            "Check_if_contact_has_referral": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "cf15a56c-8224-4d5d-bc83-526c28e04ddd"
-          },
-          "type": "Response",
-          "kind": "Http",
-          "inputs": {
-            "statusCode": 200
-          }
+          "type": "Scope"
         },
         "Init_ReferralTypeId": {
-          "runAfter": {
-            "Get_Referral_type": [
-              "Succeeded"
-            ]
-          },
+          "runAfter": {},
           "metadata": {
             "operationMetadataId": "d5099059-447a-4dcc-99d6-fd82c225c78a"
           },
@@ -128,70 +202,51 @@
             ]
           }
         },
-        "Apply_to_each_2": {
-          "foreach": "@outputs('Get_Referral_type')?['body/value']",
+        "Catch": {
           "actions": {
-            "Set_ReferralTypeId": {
+            "Run_a_Child_Flow": {
               "runAfter": {},
               "metadata": {
-                "operationMetadataId": "e940a631-5d8d-4e6d-8392-59632d860a0e"
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               },
-              "type": "SetVariable",
-              "inputs": {
-                "name": "ReferralTypeId",
-                "value": "@items('Apply_to_each_2')?['avtex_referralsourcetypeid']"
-              }
-            }
-          },
-          "runAfter": {
-            "List_contact_referrals": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "d4d51fce-fae0-4fd2-8fa8-75e95c218127"
-          },
-          "type": "Foreach"
-        },
-        "Check_if_contact_has_referral": {
-          "actions": {
-            "Add_Referral_Source": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "fccdd94d-4a36-43b3-b8aa-702444d5f137"
-              },
-              "type": "OpenApiConnection",
+              "type": "Workflow",
               "inputs": {
                 "host": {
-                  "connectionName": "shared_commondataserviceforapps_1",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
                 },
-                "parameters": {
-                  "entityName": "avtex_referralsources",
-                  "item/avtex_Contact@odata.bind": "@concat('/contacts/', triggerBody()?['contactid'])",
-                  "item/avtex_referralsourcenote": "@triggerBody()?['note']",
-                  "item/avtex_ReferralSourceType@odata.bind": "@concat('/avtex_referralsourcetypes/', variables('ReferralTypeId'))"
-                },
-                "authentication": "@parameters('$authentication')"
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
+                }
+              }
+            },
+            "Response_from_Finally": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cf15a56c-8224-4d5d-bc83-526c28e04ddd"
+              },
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 400
               }
             }
           },
           "runAfter": {
-            "Apply_to_each_2": [
-              "Succeeded"
-            ]
-          },
-          "expression": {
-            "equals": [
-              "@length(outputs('List_contact_referrals')?['body/value'])",
-              0
+            "Try": [
+              "TimedOut",
+              "Failed"
             ]
           },
           "metadata": {
-            "operationMetadataId": "600a208a-4ef5-4892-bf32-7af49523e29c"
+            "operationMetadataId": "81f34e99-53e5-45bd-b9a6-d9b331272a3b"
           },
-          "type": "If"
+          "type": "Scope"
         }
       }
     },
