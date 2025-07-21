@@ -220,15 +220,46 @@ namespace Submission
                                         context.SharedVariables.Add("InheritedContractingOfficerBackup", federalOpportunityRecord.GetAttributeValue<EntityReference>("avtex_contractingofficerbackupid"));
                                     }
                                     context.SharedVariables.Add("RFI_RFP_RTOR_Name", fedSubmissionTypeRecord.GetAttributeValue<string>("av_name"));
+                                    // Add BPF based on 
+                                    string rxBusinessProcessFlow = "";
+                                    switch (fedSubmissionTypeRecord.GetAttributeValue<string>("av_name"))
+                                    {
+                                        case "RFI":
+                                            rxBusinessProcessFlow = "Submission - RFI BPF";
+                                            break;
+                                        case "RFP":
+                                            rxBusinessProcessFlow = "Submission - RFP BPF";
+                                            break;
+                                        case "RTOR":
+                                            rxBusinessProcessFlow = "Submission - RTOR BPF";
+                                            break;
+                                    }
+                                    if (!string.IsNullOrEmpty(rxBusinessProcessFlow))
+                                    {
+                                        FilterExpression filterBpf = new FilterExpression();
+                                        filterBpf.AddCondition("name", ConditionOperator.Equal, rxBusinessProcessFlow);
+                                        filterBpf.AddCondition("type", ConditionOperator.Equal, 1);// published
+                                        var rxBusinessProcessFlowRecord = FetchMultipleRecords("workflow", filterBpf, new ColumnSet(new string[] { "uniquename" }), service).FirstOrDefault();
+                                        tracer.Trace($"BPF found: {rxBusinessProcessFlowRecord.Id}");
+                                        if (rxBusinessProcessFlowRecord != null)
+                                        {
+                                            // Get process stage for curent BPF
+                                            FilterExpression filterrxStage = new FilterExpression();
+                                            filterrxStage.AddCondition("processid", ConditionOperator.Equal, rxBusinessProcessFlowRecord.Id);
+                                            var rxBusinessProcessFlowStageRecord = FetchMultipleRecords("processstage", filterrxStage, new ColumnSet(new string[] { "processstageid" }), service).FirstOrDefault();
+                                            if (rxBusinessProcessFlowStageRecord != null)
+                                            {
+                                                // set current stage on Submission
+                                                entity["processid"] = rxBusinessProcessFlowRecord.Id;
+                                                entity["stageid"] = rxBusinessProcessFlowStageRecord.Id;
+                                            }
+                                        }
+                                    }
                                     //
                                 }
-
                             }
-
                         }
-
                     }
-
                     // end 10659
                 }
 
