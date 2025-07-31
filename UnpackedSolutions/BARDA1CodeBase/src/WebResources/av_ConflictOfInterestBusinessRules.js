@@ -78,8 +78,43 @@ function formBusinessRules(formContext) {
     } else {
         parentXrmPage.getAttribute("av_notes").setRequiredLevel("none");
     }
-
+	
+	//GLM - 11/21/2024
+	//User Story 9549
+	entityId = removeCurlyBrackets(parentXrmPage.data.entity.getId());
+	
+	//if (!CheckIfExcluded(userId.toLowerCase(), entityId))
+	//{
+	//	parentXrmPage.getControl('av_status').setDisabled(true);
+	//	parentXrmPage.getControl('av_notes').setDisabled(true);
+	//}
+	//else
+	//{
+	//	parentXrmPage.getAttribute('avtex_coiassessmentdocumentsigned').setValue(true);
+	//}
+	
+	showHideDocuSignFields(parentXrmPage, 'av_contactid');
+	showHideDocuSignFields(parentXrmPage, 'avtex_internallysignedby');
+	//showHideDocuSignFields(parentXrmPage, 'avtex_datesigned'); 
+	//
 }
+
+
+//GLM - 11/21/2024
+//User Story 9549
+function showHideDocuSignFields(formContext, fldName)
+{
+	if(formContext.getAttribute(fldName) !== null)
+	{
+		if (formContext.getAttribute(fldName).getValue() !== null)
+			formContext.getControl(fldName).setVisible(true);
+		else
+			formContext.getControl(fldName).setVisible(false);
+	}
+	else
+		formContext.getControl(fldName).setVisible(false);
+}
+//
 
 function SuppressAutoSave(formContext)
 {

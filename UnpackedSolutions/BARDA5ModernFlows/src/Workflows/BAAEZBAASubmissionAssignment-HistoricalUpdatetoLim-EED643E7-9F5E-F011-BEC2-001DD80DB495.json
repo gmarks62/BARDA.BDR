@@ -1,0 +1,530 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Submission ID",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Optional",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "Tenant URL",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text_1"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "6c17b189-6440-4954-a44a-2057fb4ff857"
+          }
+        }
+      },
+      "actions": {
+        "Condition": {
+          "type": "If",
+          "expression": {
+            "not": {
+              "equals": [
+                "@empty(triggerBody()?['text'])",
+                "@true"
+              ]
+            }
+          },
+          "actions": {
+            "Set_variable_-_Submission_Filter_(single)": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Submission Filter",
+                "value": "av_submissionid eq '@{triggerBody()['text']}'"
+              },
+              "metadata": {
+                "operationMetadataId": "bb9ae14f-aa65-44c3-8f7b-7c9f99f4da68"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Set_variable_-_Submission_Filter_(all)": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Submission Filter",
+                  "value": "statecode eq 0"
+                },
+                "metadata": {
+                  "operationMetadataId": "10d8d955-e9e6-4955-bcc4-16025eb23f61"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Target": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "948d6de9-3c54-4866-8f1d-243ea98e612e"
+          }
+        },
+        "Initialize_variable_-_Submission_Filter": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission Filter",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f4a4afc0-65dd-4632-ab28-0939489b63e0"
+          }
+        },
+        "List_rows_from_selected_environment_-_Submission": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "organization": "@triggerBody()['text_1']",
+              "entityName": "av_submissions",
+              "$select": "av_submissionid,_av_submissiontypeid_value",
+              "$filter": "@variables('Submission Filter')"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecordsWithOrganization",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "runAfter": {
+            "Condition": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dc7c99be-3822-49e3-a3a5-57403de21189"
+          }
+        },
+        "Apply_to_each": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows_from_selected_environment_-_Submission')?['body/value']",
+          "actions": {
+            "Condition_-_Exclude_Rx": {
+              "type": "If",
+              "description": "@OData.Community.Display.V1.FormattedValue",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@items('Apply_to_each')?['_av_submissiontypeid@OData.Community.Display.V1.FormattedValue']",
+                      "RFI"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@items('Apply_to_each')?['_av_submissiontypeid@OData.Community.Display.V1.FormattedValue']",
+                      "RFP"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@items('Apply_to_each')?['_av_submissiontypeid@OData.Community.Display.V1.FormattedValue']",
+                      "RTOR"
+                    ]
+                  }
+                ]
+              },
+              "actions": {},
+              "else": {
+                "actions": {
+                  "List_rows_from_selected_environment_-_Submission_Assignment": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "organization": "@triggerBody()['text_1']",
+                        "entityName": "av_workflowstepassignments",
+                        "$select": "av_workflowstepassignmentid,av_name,_av_assignedtouserid_value",
+                        "$filter": "_av_submissionid_value eq '@{items('Apply_to_each')?['av_submissionid']}' and av_name ne null"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "operationId": "ListRecordsWithOrganization",
+                        "connectionName": "shared_commondataserviceforapps-1"
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "d3ad1eb4-7e19-4dfd-926c-2b3a1b18767c"
+                    }
+                  },
+                  "Parse_JSON": {
+                    "type": "ParseJson",
+                    "inputs": {
+                      "content": "@outputs('List_rows_from_selected_environment_-_Submission_Assignment')?['body/value']",
+                      "schema": {}
+                    },
+                    "runAfter": {
+                      "List_rows_from_selected_environment_-_Submission_Assignment": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "bc11565e-0897-4530-a33c-24426aa0a4e1"
+                    }
+                  },
+                  "Filter_array_-_Leadership": {
+                    "type": "Query",
+                    "inputs": {
+                      "from": "@body('Parse_JSON')",
+                      "where": "@or(equals(item()['av_name'],'SSA'),equals(item()['av_name'],'Program Officer'),equals(item()['av_name'],'Program Branch Chief/Designee'),equals(item()['av_name'],'TEP Chair'),equals(item()['av_name'],'Contracting Branch Chief'))"
+                    },
+                    "runAfter": {
+                      "Parse_JSON": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "8a1d6021-e642-4030-957c-4d1bf0d6d9f7"
+                    }
+                  },
+                  "Filter_array_-_Deleteable": {
+                    "type": "Query",
+                    "inputs": {
+                      "from": "@body('Filter_array_-_Leadership')",
+                      "where": "@or(equals(item()['av_name'],'SME'),equals(item()['av_name'],'TEP Chair'),equals(item()['av_name'],'TEP Reviewer'),equals(item()['av_name'],'Technical Review Observer'),equals(item()['av_name'],'Contract Specialist'),equals(item()['av_name'],'Program Officer'),equals(item()['av_name'],'Contracting Officer'))"
+                    },
+                    "runAfter": {
+                      "Apply_to_each_-_Loop_Leadership": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "304a41f9-bbf0-48a2-a553-b42cf04e0f49"
+                    }
+                  },
+                  "Set_variable_-_Leadership_Members": {
+                    "type": "SetVariable",
+                    "description": "Union eliminates duplicates",
+                    "inputs": {
+                      "name": "Leadership Members",
+                      "value": "@union(variables('Temp Array'),variables('Temp Array'))"
+                    },
+                    "runAfter": {
+                      "Filter_array_-_Deleteable": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "cd3491a2-c6c3-411b-a2c7-b32206fe9fef"
+                    }
+                  },
+                  "Set_variable_-_Deleteable_Assignments": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Deleteable Assignments",
+                      "value": "@body('Filter_array_-_Deleteable')"
+                    },
+                    "runAfter": {
+                      "Set_variable_-_Leadership_Members": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "f964c578-d02c-4fd7-af71-375eb2931949"
+                    }
+                  },
+                  "Apply_to_each_-_Loop_Leaderships": {
+                    "type": "Foreach",
+                    "foreach": "@variables('Leadership Members')",
+                    "actions": {
+                      "Apply_to_each_-_Loop_Deleteables": {
+                        "type": "Foreach",
+                        "foreach": "@variables('Deleteable Assignments')",
+                        "actions": {
+                          "Set_variable_-_Principal_Access": {
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Principal Access",
+                              "value": "{\n  \"Principal\": {\n    \"@odata.type\": \"Microsoft.Dynamics.CRM.systemuser\",\n    \"systemuserid\": \"@{items('Apply_to_each_-_Loop_Leaderships')}\"\n  },\n  \"AccessMask\": \"DeleteAccess\"\n}"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f95ee8f4-0590-497b-9e3d-1970afabfad4"
+                            }
+                          },
+                          "Perform_an_unbound_action_in_selected_environment": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "organization": "current",
+                                "actionName": "GrantAccess",
+                                "item/Target": "av_workflowstepassignments(@{items('Apply_to_each_-_Loop_Deleteables')?['av_workflowstepassignmentid']})",
+                                "item/PrincipalAccess": {
+                                  "Principal": {
+                                    "systemuserid": "@{items('Apply_to_each_-_Loop_Leaderships')}",
+                                    "@@odata.type": "Microsoft.Dynamics.CRM.systemuser"
+                                  },
+                                  "AccessMask": "DeleteAccess"
+                                }
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "PerformUnboundActionWithOrganization",
+                                "connectionName": "shared_commondataserviceforapps-1"
+                              }
+                            },
+                            "runAfter": {
+                              "Set_variable_-_Target": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "3a8d038a-b792-4007-8c85-d327b5a9c454"
+                            }
+                          },
+                          "Set_variable_-_Target": {
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Target",
+                              "value": "{\n\"@odata.type\": \"Microsoft.Dynamics.CRM.av_workflowstepassignment\",\n\"av_workflowstepassignmentid\":\"@{items('Apply_to_each_-_Loop_Deleteables')?['av_workflowstepassignmentid']}\"\n }"
+                            },
+                            "runAfter": {
+                              "Set_variable_-_Principal_Access": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "dc3c42c8-1380-4e27-b921-9d72b4d7ed34"
+                            }
+                          }
+                        },
+                        "runtimeConfiguration": {
+                          "concurrency": {
+                            "repetitions": 1
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "85d7265b-d602-4e1b-a577-0e715fc4d566"
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Set_variable_-_Deleteable_Assignments": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "41d11144-7b8e-4d6c-91ad-7ec463c78fc0"
+                    }
+                  },
+                  "Apply_to_each_-_Loop_Leadership": {
+                    "type": "Foreach",
+                    "foreach": "@body('Filter_array_-_Leadership')",
+                    "actions": {
+                      "Append_to_array_variable": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "Temp Array",
+                          "value": "@items('Apply_to_each_-_Loop_Leadership')?['_av_assignedtouserid_value']"
+                        },
+                        "metadata": {
+                          "operationMetadataId": "d6620fd3-6b7b-439f-9b50-df7e8dbba7a4"
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Set_variable_-_Clear_Temp_Array": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "050dcd7b-bcb6-458c-b077-218fa38c957a"
+                    }
+                  },
+                  "Set_variable_-_Clear_Temp_Array": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Temp Array",
+                      "value": "@variables('Empty Array')"
+                    },
+                    "runAfter": {
+                      "Filter_array_-_Leadership": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "6575e693-6e85-4d5f-9cf0-2ceb9123b302"
+                    }
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "97d15ba3-7857-4ec8-ac6b-e26d091761ac"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_from_selected_environment_-_Submission": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e0068267-7fa9-417b-bf2a-c265d78ca869"
+          }
+        },
+        "Initialize_variable_-_Leadership_Members": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Leadership Members",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Submission_Filter": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "498a18fd-d2ba-4cb7-b2c0-4123e371ed9d"
+          }
+        },
+        "Initialize_variable_-_Deleteable_Assignments": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Deleteable Assignments",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Leadership_Members": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f3588040-1b31-4541-b871-3a99be245237"
+          }
+        },
+        "Initialize_variable_-_Temp_Array": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Temp Array",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Deleteable_Assignments": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5633f915-8781-4e43-9195-bd9ea3937f10"
+          }
+        },
+        "Initialize_variable_-_Empty_Array": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty Array",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Temp_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "468a6360-a77f-436c-8290-1cbd6b40cc1d"
+          }
+        },
+        "Initialize_variable_-_Principal_Access": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Principal Access",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Empty_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6d46996f-92cf-490a-bafb-39aee4de9702"
+          }
+        },
+        "Initialize_variable_-_Target": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Target",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Principal_Access": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1ca23564-39de-45f4-83be-6717d4bff7e3"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

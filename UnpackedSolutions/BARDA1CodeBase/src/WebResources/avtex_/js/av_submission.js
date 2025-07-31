@@ -12,10 +12,8 @@ var FORM_TYPE_READ_ONLY = 3;
 var FORM_TYPE_DISABLED = 4;
 var FORM_TYPE_QUICK_CREATE = 5;
 var FORM_TYPE_BULK_EDIT = 6;
-// end 5374
 
-//7976
-var isSysAdmin = false;
+// end 5374
 
 
 function SwitchBPF(executionContext) {
@@ -25,8 +23,6 @@ function SwitchBPF(executionContext) {
     if (formType != FORM_TYPE_UPDATE) {
         return;
     }
-	
-	isSysAdmin = false;
 
     // 5374
     LoadFormContext(executionContext);
@@ -39,11 +35,17 @@ function SwitchBPF(executionContext) {
 
     if (submissionRecord.length > 0) {//4883
         let processId = removeCurlyBrackets(submissionRecord[0]["processid"]);
+        // 10659
+        if (processId == null){
+            return;
+        }
+        // end 10659
         processId = processId.toUpperCase();
 
         if (parentXrmPage.data.process.getActiveProcess()) {
             let activeProcessId = parentXrmPage.data.process.getActiveProcess().getId();
             activeProcessId = activeProcessId.toUpperCase();
+
             // 5695 Only run if needed
             if (processId != activeProcessId) {
                 parentXrmPage.data.process.setActiveProcess(processId, callbackFunction);
@@ -51,48 +53,18 @@ function SwitchBPF(executionContext) {
         }
         else {
             // 5695 Actual activation for those without an active process
+
             parentXrmPage.data.process.setActiveProcess(processId, callbackFunction);
         }
     }//4883
-	
-	//7976
-	var context = Xrm.Utility.getGlobalContext();
-	var userSettings = context.userSettings;
-	var currentUserRoles = context.userSettings.roles;
-		
-	currentUserRoles.forEach(function(currentElement) {
-		if (currentElement.name.toLowerCase() == 'system administrator')
-			isSysAdmin = true;					
-	})	
-	//isSysAdmin = false;	
-	parentXrmPage.data.process.addOnPreStageChange(preStageChange);
 }
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-//7976
-function preStageChange(executionContext) {
-	debugger;
-	var direction = executionContext.getEventArgs().getDirection();
-	if (direction == "Previous") {
-		if (!isSysAdmin){
-			Xrm.Navigation.openAlertDialog("Previous Stage is not allowed");
-			executionContext.getEventArgs().preventDefault();
-		}
-	}else if (direction == "Next") {
-		if (!isSysAdmin){
-			Xrm.Navigation.openAlertDialog("Next Stage is not allowed");
-			executionContext.getEventArgs().preventDefault();
-		}
-	}
-}
-//7976
-
 
 function callbackFunction(result) {
     if (result == "success") {
         console.log("SwitchBPF - Success");
     }
     else {
+
         console.log("SwitchBPF - Failed");
     }
 }

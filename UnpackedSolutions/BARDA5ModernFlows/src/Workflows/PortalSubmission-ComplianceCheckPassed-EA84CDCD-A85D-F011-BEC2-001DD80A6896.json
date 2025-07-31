@@ -1,0 +1,341 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        }
+      },
+      "triggers": {
+        "Compliance_Check_marked_as_Compliant": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "av_submission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_compliancecheck,av_submissionid,av_name,avtex_submissionid",
+              "subscriptionRequest/filterexpression": "avtex_compliancecheck eq 1"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@equals(triggerBody()?['avtex_compliancecheck'], 1)"
+            }
+          ],
+          "metadata": {
+            "operationMetadataId": "c85c634e-c7e9-4a78-a9cb-8553193a87a0"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Apply_to_each": {
+              "type": "Foreach",
+              "foreach": "@outputs('Get_Program_POCs')?['body/value']",
+              "actions": {
+                "Get_COI_for_Program_POC": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "av_coiassessments",
+                      "$filter": "_av_submissionid_value eq '@{triggerOutputs()?['body/av_submissionid']}' and _av_userid_value eq '@{items('Apply_to_each')?['_av_assignedtouserid_value']}'"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "7d35fa20-5857-4045-8509-33bfbef767fb"
+                  }
+                },
+                "Apply_to_each_2": {
+                  "type": "Foreach",
+                  "foreach": "@outputs('Get_COI_for_Program_POC')?['body/value']",
+                  "actions": {
+                    "If_COI_Is_Cleared": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@items('Apply_to_each_2')?['av_status']",
+                          857220000
+                        ]
+                      },
+                      "actions": {
+                        "Run_a_Child_Flow:_Send_Email_to_Program_POC_for_Passed_COI": {
+                          "type": "Workflow",
+                          "inputs": {
+                            "host": {
+                              "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                            },
+                            "body": {
+                              "text_1": "@variables('Payload')",
+                              "text_2": "systemusers(@{items('Apply_to_each_2')?['_av_userid_value']})",
+                              "text_3": "queues(@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')})",
+                              "text_4": "@string(workflow())",
+                              "text": "NC-10223",
+                              "text_11": "/av_submissions/@{triggerOutputs()?['body/av_submissionid']}"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "449b4f45-bb87-43aa-b2af-1885c53575b9"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Run_a_Child_Flow:_Send_Email_to_Program_POC_for_NOT_Passed": {
+                            "type": "Workflow",
+                            "inputs": {
+                              "host": {
+                                "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                              },
+                              "body": {
+                                "text_1": "@variables('Payload')",
+                                "text_2": "systemusers(@{items('Apply_to_each_2')?['_av_userid_value']})",
+                                "text_3": "queues(@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')})",
+                                "text_4": "@string(workflow())",
+                                "text": "NC-10222",
+                                "text_11": "/av_submissions/@{triggerOutputs()?['body/av_submissionid']}"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "449b4f45-bb87-43aa-b2af-1885c53575b9"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable:_Payload": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "c7cc5692-b169-4637-85e0-8d8ddc4ff805"
+                      }
+                    },
+                    "Set_variable:_Payload": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Payload",
+                        "value": "{\n\"[[Program POC]]\": \"@{items('Apply_to_each')?['avtex_reviewername']}\",\n\"[[Submission Title]]\": \"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission ID]]\": \"@{triggerOutputs()?['body/avtex_submissionid']}\",\n\"[[Organization]]\": \"@{outputs('Get_Submission_Organization')?['body/name']}\",\n\"[[RFP Request Number]]\": \"@{outputs('Get_Federal_Opportunity')?['body/avtex_requestnumber']}\",\n\"[[SUBMISSION URL]]\": \"@{concat('https://',uriHost(outputs('Get_Assignment_Type:_Program_POC')?['body/value'][0]?['@odata.id']),'/main.aspx?newWindow=true&pageType=entityrecord&etn=av_submission&id=',triggerOutputs()?['body/av_submissionid'])}\",\n\"[[COI URL]]\": \"@{concat('https://',uriHost(outputs('Get_Assignment_Type:_Program_POC')?['body/value'][0]?['@odata.id']),'/main.aspx?newWindow=true&pageType=entityrecord&etn=av_coiassessment&id=',items('Apply_to_each_2')?['av_coiassessmentid'])}\"\n}"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "2729d716-6c91-44f6-a802-5225403b44a6"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Get_COI_for_Program_POC": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b366a0bf-a1c3-484a-b79e-b88af3c0d33f"
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_Federal_Opportunity": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c1365d57-2ac3-4a67-8b1d-8bc631ef6a50"
+              }
+            },
+            "Get_Federal_Opportunity": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_federalopportunities",
+                  "recordId": "@triggerOutputs()?['body/_avtex_federalopportunityid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "runAfter": {
+                "Get_Submission_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "71ead1e3-20ce-4b8b-aacf-bf94f4e4e90a"
+              }
+            },
+            "Get_Submission_Organization": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@triggerOutputs()?['body/_avtex_organizationid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "runAfter": {
+                "Get_Program_POCs": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "45094fec-cc39-41ce-baf5-6815ac07a988"
+              }
+            },
+            "Get_Assignment_Type:_Program_POC": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_assignmenttypes",
+                  "$select": "av_assignmenttypeid",
+                  "$filter": "av_name eq 'Program POC'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "c4320d36-7e8f-4d3e-9854-465f539dfe21"
+              }
+            },
+            "Get_Program_POCs": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_workflowstepassignments",
+                  "$filter": "_av_submissionid_value eq '@{triggerOutputs()?['body/av_submissionid']}' and _av_assignmenttypeid_value eq '@{outputs('Get_Assignment_Type:_Program_POC')?['body/value'][0]?['av_assignmenttypeid']}'"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "runAfter": {
+                "Get_Assignment_Type:_Program_POC": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0267ed16-bb6c-418f-a718-352cb988ea8a"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "43679c16-0566-4b12-941e-a5108dc01532"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "RFP"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "29770ced-2801-469f-b01d-6468803b271b"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "63977870-fb75-43f0-909f-1b383a3c34e6"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "872ae6e4-d153-445e-b364-d765b7cb1fdc"
+          }
+        },
+        "Initialize_variable:_Payload": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Payload",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "2a556562-2cd0-4c86-a476-a771211d1138"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

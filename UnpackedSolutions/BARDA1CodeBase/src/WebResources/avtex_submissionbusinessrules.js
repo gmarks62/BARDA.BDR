@@ -43,8 +43,10 @@ function submissionBusinessRules(formContext) {
     fetchXml += "</filter>";
     fetchXml += "</filter>";
 
-    // 
-    parentXrmPage.getControl("avtex_submissionsolicitationid").addPreSearch(function () { parentXrmPage.getControl("avtex_submissionsolicitationid").addCustomFilter(fetchXml); });
+    // 10659 Only add filter if avtex_submissionsolicitationid has a value
+    if (parentXrmPage.getControl("avtex_submissionsolicitationid") != null){
+        parentXrmPage.getControl("avtex_submissionsolicitationid").addPreSearch(function () { parentXrmPage.getControl("avtex_submissionsolicitationid").addCustomFilter(fetchXml); });
+    }
     // 2397
     var submissionType = parentXrmPage.getAttribute("av_submissiontypeid").getValue();
     if (submissionType != null) {

@@ -1,0 +1,119 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "8dbcac6a-b5c1-474e-acf2-b86081602b1d"
+          }
+        }
+      },
+      "actions": {
+        "List_rows:_Active_Accounts_with_Required_Geocode_data_": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "organization": "https://SprintDev.crm9.dynamics.com",
+              "entityName": "accounts",
+              "$select": "avtex_statusmsg",
+              "$filter": "avtex_locationoverride eq false and statecode eq 0"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecordsWithOrganization",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "af681d10-5bdd-4bbf-b486-523b0a162f10"
+          }
+        },
+        "Apply_to_each_account": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows:_Active_Accounts_with_Required_Geocode_data_')?['body/value']",
+          "actions": {
+            "Update_a_row_in_selected_environment": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "organization": "https://SprintDev.crm9.dynamics.com",
+                  "entityName": "accounts",
+                  "recordId": "@items('Apply_to_each_account')?['accountid']",
+                  "item/avtex_geocodedate": "@utcNow()"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecordWithOrganization",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "bedfd65d-d6b0-4212-8505-685ab662997f"
+              }
+            },
+            "Delay": {
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 5,
+                  "unit": "Second"
+                }
+              },
+              "runAfter": {
+                "Update_a_row_in_selected_environment": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d250c26f-a211-4eb5-83a3-2a45f51d9578"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Active_Accounts_with_Required_Geocode_data_": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dfe6e92f-e19e-4534-9d49-ad74ad6342c7"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

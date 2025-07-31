@@ -11,12 +11,47 @@ var canSave = true;
 var assignmentTypeId = null;
 var submissionId = null;
 var assignmentTypeName = "";
+var isRxSubmission = false; // 10924
 
 function filterAssignmentTypes(formContext) {
     LoadFormContext(formContext);
     // 9303
     var parentSubmissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_av_submissiontypeid_value"]);
     var parentSubmissionTypeRecord = FetchRecord("av_submissiontype", parentSubmissionRecord["_av_submissiontypeid_value"], ["av_name"]);
+    // 10924 - Find current user's assignment types
+    var currentUserSubmissionAssignmentTypeRecords = FetchRecordsWithFilter("av_workflowstepassignment", "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "'",  ["av_name"]);
+
+    var rxFetchXml = "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">" +
+                    "<entity name=\"av_assignmenttype\">" +
+                    "<attribute name=\"av_name\" />" +
+                    "<attribute name=\"av_displayorder\" />" +
+                    "<attribute name=\"av_assignmenttypeid\" />" +
+                    "<order attribute=\"av_displayorder\" descending=\"false\" />" +
+                    "<filter type=\"or\">";
+    var isProgramPOC = currentUserSubmissionAssignmentTypeRecords.find(x=> x.av_name == "Program POC");
+    if (typeof isProgramPOC != "undefined"){
+        rxFetchXml = rxFetchXml + "<condition attribute=\"av_name\" operator=\"eq\" value=\"Program POC\" />" +
+            "<condition attribute=\"av_name\" operator=\"eq\" value=\"SME\" />";
+    }
+    var isContractSpecialist = currentUserSubmissionAssignmentTypeRecords.find(x=> x.av_name == "Contract Specialist");
+    if (typeof isContractSpecialist != "undefined"){
+        rxFetchXml = rxFetchXml + "<condition attribute=\"av_name\" operator=\"eq\" value=\"Contract Specialist\" />";
+    }
+    var isContractingOfficer = currentUserSubmissionAssignmentTypeRecords.find(x=> x.av_name == "Contracting Officer");
+    if (typeof isContractingOfficer != "undefined"){
+        rxFetchXml = rxFetchXml + "<condition attribute=\"av_name\" operator=\"eq\" value=\"Contracting Officer\" />" +
+            "<condition attribute=\"av_name\" operator=\"eq\" value=\"Contract Specialist\" />";
+    }
+    var isSME = currentUserSubmissionAssignmentTypeRecords.find(x=> x.av_name == "SME");
+     if (typeof isSME != "undefined"){
+        rxFetchXml = rxFetchXml + "<condition attribute=\"av_name\" operator=\"eq\" value=\"This role cannot assign submissions\" />";
+    }
+    // add fetchxml closing
+    rxFetchXml = rxFetchXml + "</filter>" +
+                "</entity>" +
+                "</fetch>";
+    // end 10924
     switch (parentSubmissionTypeRecord["av_name"]) {
         case "EZ BAA (Full Proposal)":
         case "EZ BAA (Abstract)":
@@ -37,6 +72,13 @@ function filterAssignmentTypes(formContext) {
                 "</fetch>";
             parentXrmPage.getControl("av_assignmenttypeid").addPreSearch(function () { parentXrmPage.getControl("av_assignmenttypeid").addCustomFilter(fetchXml); });
             break;
+        case "RFI":
+        case "RFP":
+        case "RTOR":
+            isRxSubmission = true;
+            if (!isUserSystemAdministrator()){
+                parentXrmPage.getControl("av_assignmenttypeid").addPreSearch(function () { parentXrmPage.getControl("av_assignmenttypeid").addCustomFilter(rxFetchXml); });
+            }
     }
     // end 9303
 
@@ -183,49 +225,51 @@ function enforceUserSelection(formContext) {
                 }
                 break;
             case "SME":
-                userId = removeCurlyBrackets(userId);
-                var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; }); // 4684
-                var programOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Officer"; }); // 4684
-                var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
-                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
-                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
-                    branchChiefArray.av_assignmenttypeid + "'",
-                    ["av_workflowstepassignmentid"]); // 4684
-                var programOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
-                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
-                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
-                    programOfficerArray.av_assignmenttypeid + "'",
-                    ["av_workflowstepassignmentid"]); // 4684
-                if (typeof branchChiefArray == "undefined" && typeof programOfficerArray == "undefined") {
-                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Configuration Error - 'Program Branch Chief/Designee' and 'Program Officer' not defined on 'Assignment Types'", "WARNING", "noSME");
-                    canSave = false;
-                } else {
-                    if (programOfficer.length > 0 || branchChief.length > 0) {
-
-                        parentXrmPage.ui.clearFormNotification("noSME");
-                        // Reviewer needed
-                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
-                        // Contact not needed
-                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
-                        parentXrmPage.getControl("av_contactid").setVisible(false);
-                        parentXrmPage.getAttribute("av_contactid").setValue(null);
-                        //
-                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
-                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-
-                    }
-                    else {
-                        // No Branch Chief or Officer
+                if (!isRxSubmission){
+                    userId = removeCurlyBrackets(userId);
+                    var branchChiefArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Branch Chief/Designee"; }); // 4684
+                    var programOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Program Officer"; }); // 4684
+                    var branchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                        "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                        branchChiefArray.av_assignmenttypeid + "'",
+                        ["av_workflowstepassignmentid"]); // 4684
+                    var programOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                        "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                        programOfficerArray.av_assignmenttypeid + "'",
+                        ["av_workflowstepassignmentid"]); // 4684
+                    if (typeof branchChiefArray == "undefined" && typeof programOfficerArray == "undefined") {
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee or Program Officer not assigned on Submission", "WARNING", "noSME");
-                        // 2119
+                        parentXrmPage.ui.setFormNotification("Configuration Error - 'Program Branch Chief/Designee' and 'Program Officer' not defined on 'Assignment Types'", "WARNING", "noSME");
                         canSave = false;
+                    } else {
+                        if (programOfficer.length > 0 || branchChief.length > 0) {
+
+                            parentXrmPage.ui.clearFormNotification("noSME");
+                            // Reviewer needed
+                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                            parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+                            // Contact not needed
+                            parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+                            parentXrmPage.getControl("av_contactid").setVisible(false);
+                            parentXrmPage.getAttribute("av_contactid").setValue(null);
+                            //
+                            parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+                            parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+
+                        }
+                        else {
+                            // No Branch Chief or Officer
+                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                            parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                            parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                            parentXrmPage.ui.setFormNotification("Operation not allowed - Program Branch Chief/Designee or Program Officer not assigned on Submission", "WARNING", "noSME");
+                            // 2119
+                            canSave = false;
+                        }
                     }
                 }
                 break;
@@ -346,72 +390,74 @@ function enforceUserSelection(formContext) {
                 break;
 				
             case "Contracting Officer":
-                userId = removeCurlyBrackets(userId);
-				//2556
-				var contractingOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Officer"; });
-                var contractingOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
-                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
-                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
-                    contractingOfficerArray.av_assignmenttypeid + "'",
-                    ["av_workflowstepassignmentid"]); 				
-				//2556
-				
-                var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684				
-                var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
-                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
-                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
-                    contractingBranchArray.av_assignmenttypeid + "'",
-                    ["av_workflowstepassignmentid"]); // 4684
-                 // 3350
-				
-				
-                 var isDContractingOfficer = false;
-                 var associatedTeams = FetchUserTeamMembership(userId);
-                 var contractingOfficerTeam = FetchRecordsWithFilter("team", "filter=name eq 'DRIVe - Contracting Officer'", ["teamid"]);
-                 if (contractingOfficerTeam.length > 0) {
-                     var memberIfPopulated = [];
-                     memberIfPopulated = associatedTeams.filter(function (value) { return value == contractingOfficerTeam[0]["teamid"]; });
-                     if (memberIfPopulated.length > 0) {
-                        isDContractingOfficer = true;
-                     }
- 
-                 }
-				
-                 // end 3350
-				if (typeof contractingOfficerArray != "undefined" || typeof contractingBranchArray != "undefined") {//2556
-					if (isDContractingOfficer || contractingOfficer.length > 0 || contractingBranchChief.length > 0) {//2556
-                        //parentXrmPage.ui.clearFormNotification("noCChief");//2556
-						parentXrmPage.ui.clearFormNotification("noCOfficer");//2556
-                        // Reviewer needed
-                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
-                        // Contact not needed
-                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
-                        parentXrmPage.getControl("av_contactid").setVisible(false);
-                        parentXrmPage.getAttribute("av_contactid").setValue(null);
-                        //
-                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
-                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-                    } else {
-                        // User not needed
+                if (!isRxSubmission){
+                    userId = removeCurlyBrackets(userId);
+                    //2556
+                    var contractingOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Officer"; });
+                    var contractingOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                        "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                        contractingOfficerArray.av_assignmenttypeid + "'",
+                        ["av_workflowstepassignmentid"]); 				
+                    //2556
+                    
+                    var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684				
+                    var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                        "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                        contractingBranchArray.av_assignmenttypeid + "'",
+                        ["av_workflowstepassignmentid"]); // 4684
+                    // 3350
+                    
+                    
+                    var isDContractingOfficer = false;
+                    var associatedTeams = FetchUserTeamMembership(userId);
+                    var contractingOfficerTeam = FetchRecordsWithFilter("team", "filter=name eq 'DRIVe - Contracting Officer'", ["teamid"]);
+                    if (contractingOfficerTeam.length > 0) {
+                        var memberIfPopulated = [];
+                        memberIfPopulated = associatedTeams.filter(function (value) { return value == contractingOfficerTeam[0]["teamid"]; });
+                        if (memberIfPopulated.length > 0) {
+                            isDContractingOfficer = true;
+                        }
+    
+                    }
+                    
+                    // end 3350
+                    if (typeof contractingOfficerArray != "undefined" || typeof contractingBranchArray != "undefined") {//2556
+                        if (isDContractingOfficer || contractingOfficer.length > 0 || contractingBranchChief.length > 0) {//2556
+                            //parentXrmPage.ui.clearFormNotification("noCChief");//2556
+                            parentXrmPage.ui.clearFormNotification("noCOfficer");//2556
+                            // Reviewer needed
+                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                            parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+                            // Contact not needed
+                            parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+                            parentXrmPage.getControl("av_contactid").setVisible(false);
+                            parentXrmPage.getAttribute("av_contactid").setValue(null);
+                            //
+                            parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+                            parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+                        } else {
+                            // User not needed
+                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                            parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                            parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                            //parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCChief");//2556
+                            parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to the existing Contracting Officer, Contracting Branch Chief or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCOfficer");//2556
+                            // 2119
+                            canSave = false;
+                        }
+                    }
+                    else {
+                        // No Contracting Branch Chief
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        //parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCChief");//2556
-						parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to the existing Contracting Officer, Contracting Branch Chief or members of team 'DRIVe - Contracting Officer'", "WARNING", "noCOfficer");//2556
+                        //parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCChief");//2556
+                        parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Officer' and 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCOfficer");//2556
                         // 2119
                         canSave = false;
                     }
-                }
-                else {
-                    // No Contracting Branch Chief
-                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    //parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCChief");//2556
-					parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Officer' and 'Contracting Branch Chief' not defined on 'Assignment Types'", "WARNING", "noCOfficer");//2556
-                    // 2119
-                    canSave = false;
                 }
                 break;
             case "Cost Reviewer":
@@ -520,64 +566,65 @@ function enforceUserSelection(formContext) {
             //    }
             //    break;
             case "Contract Specialist":
-                userId = removeCurlyBrackets(userId);
-                var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
-                var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
-                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
-                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
-                    contractingBranchArray.av_assignmenttypeid + "'",
-                    ["av_workflowstepassignmentid"]); // 4684
-                var contractingOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Officer"; }); // 4684
-                var contractingOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
-                    "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
-                    "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
-                    contractingOfficerArray.av_assignmenttypeid + "'",
-                    ["av_workflowstepassignmentid"]); // 4684
+                if (!isRxSubmission){
+                    userId = removeCurlyBrackets(userId);
+                    var contractingBranchArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Branch Chief"; }); // 4684
+                    var contractingBranchChief = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                        "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                        contractingBranchArray.av_assignmenttypeid + "'",
+                        ["av_workflowstepassignmentid"]); // 4684
+                    var contractingOfficerArray = assignmentTypeArray.find(function (value) { return value.av_name == "Contracting Officer"; }); // 4684
+                    var contractingOfficer = FetchRecordsWithFilter("av_workflowstepassignment",
+                        "filter=_av_submissionid_value eq '" + parentXrmPage.getAttribute("av_submissionid").getValue()[0].id +
+                        "' and _av_assignedtouserid_value eq '" + userId.toLowerCase() + "' and _av_assignmenttypeid_value eq '" +
+                        contractingOfficerArray.av_assignmenttypeid + "'",
+                        ["av_workflowstepassignmentid"]); // 4684
 
 
-                // 3349
-                var isContractSpecialist = false;
-                var associatedTeams = FetchUserTeamMembership(userId);
-                var contractSpecialistTeam = FetchRecordsWithFilter("team", "filter=name eq 'DRIVe - Contract Specialist'", ["teamid"]);
-                if (contractSpecialistTeam.length > 0) {
-                    var memberIfPopulated = [];
-                    memberIfPopulated = associatedTeams.filter(function (value) { return value == contractSpecialistTeam[0]["teamid"]; });
-                    if (memberIfPopulated.length > 0) {
-                        isContractSpecialist = true;
+                    // 3349
+                    var isContractSpecialist = false;
+                    var associatedTeams = FetchUserTeamMembership(userId);
+                    var contractSpecialistTeam = FetchRecordsWithFilter("team", "filter=name eq 'DRIVe - Contract Specialist'", ["teamid"]);
+                    if (contractSpecialistTeam.length > 0) {
+                        var memberIfPopulated = [];
+                        memberIfPopulated = associatedTeams.filter(function (value) { return value == contractSpecialistTeam[0]["teamid"]; });
+                        if (memberIfPopulated.length > 0) {
+                            isContractSpecialist = true;
+                        }
+
                     }
-
-                }
-                // end 3349
-                if (typeof contractingBranchArray == "undefined" && typeof contractingOfficerArray == "undefined") {
-                    parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                    parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
-                    parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                    parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' and 'Contracting Officer' not defined on 'Assignment Types'", "WARNING", "noBrancOrOfficer");
-                    canSave = false;
-                } else {
-                    if (contractingBranchChief.length > 0 || contractingOfficer.length > 0 || isContractSpecialist) {
-                        parentXrmPage.ui.clearFormNotification("noBrancOrOfficer");
-                        // Reviewer needed
-                        parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
-                        parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
-                        // Contact not needed
-                        parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
-                        parentXrmPage.getControl("av_contactid").setVisible(false);
-                        parentXrmPage.getAttribute("av_contactid").setValue(null);
-                        //
-                        parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
-                        parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
-                    } else {
-                        // User not needed
+                    // end 3349
+                    if (typeof contractingBranchArray == "undefined" && typeof contractingOfficerArray == "undefined") {
                         parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
                         parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
                         parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
-                        parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief ,Contracting Officer or Contract Specialist", "WARNING", "noBrancOrOfficer");
-                        // 2119
+                        parentXrmPage.ui.setFormNotification("Configuration Error - 'Contracting Branch Chief' and 'Contracting Officer' not defined on 'Assignment Types'", "WARNING", "noBrancOrOfficer");
                         canSave = false;
+                    } else {
+                        if (contractingBranchChief.length > 0 || contractingOfficer.length > 0 || isContractSpecialist) {
+                            parentXrmPage.ui.clearFormNotification("noBrancOrOfficer");
+                            // Reviewer needed
+                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                            parentXrmPage.getControl("av_assignedtouserid").setVisible(true);
+                            // Contact not needed
+                            parentXrmPage.getAttribute("av_contactid").setRequiredLevel("none");
+                            parentXrmPage.getControl("av_contactid").setVisible(false);
+                            parentXrmPage.getAttribute("av_contactid").setValue(null);
+                            //
+                            parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
+                            parentXrmPage.getAttribute("av_submissionreviewtypeid").setRequiredLevel("none");
+                        } else {
+                            // User not needed
+                            parentXrmPage.getAttribute("av_assignedtouserid").setRequiredLevel("required");
+                            parentXrmPage.getControl("av_assignedtouserid").setVisible(false);
+                            parentXrmPage.getAttribute("av_assignedtouserid").setValue(null);
+                            parentXrmPage.ui.setFormNotification("Operation not allowed - Only available to Contracting Branch Chief ,Contracting Officer or Contract Specialist", "WARNING", "noBrancOrOfficer");
+                            // 2119
+                            canSave = false;
+                        }
                     }
                 }
-
                 break;
             default:
                 parentXrmPage.getControl("av_submissionreviewtypeid").setVisible(false);
@@ -638,6 +685,18 @@ function CheckIfCanSave(formContext) {
             }
         }
     }
+}
+
+function isUserSystemAdministrator () {
+  var hasRole = false;
+  var roles = Xrm.Utility.getGlobalContext().userSettings.roles;
+  roles.forEach(x => {
+    if (x.name === "System Administrator") { 
+      hasRole = true;
+      return;
+    }
+  });
+  return hasRole;
 }
 
 function FetchRecord(entityName, entityId, fieldArray) {
