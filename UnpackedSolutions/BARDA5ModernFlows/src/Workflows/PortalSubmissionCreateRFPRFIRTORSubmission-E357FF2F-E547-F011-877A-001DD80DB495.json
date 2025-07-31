@@ -1,0 +1,907 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_modified_-_Portal_Submission": {
+          "metadata": {
+            "operationMetadataId": "06a30d46-6524-4c31-8613-8cd72cc5b97f"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_portalsubmission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_submissionstatus",
+              "subscriptionRequest/runas": 3
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@equals(triggerOutputs()?['body/_avtex_submissionstatus_label'],'Submitted')"
+            },
+            {
+              "expression": "@or(not(equals(triggerOutputs()?['body/_avtex_federalopportunityid_value'],null)),not(equals(triggerOutputs()?['body/avtex_fedoppid'],null)))"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_Submission_Type": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b34c220b-73b5-4f59-a3e2-fa31aa32c434"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission Type",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Scope:_Try": {
+          "actions": {
+            "Get_a_row_by_ID_-_Federal_Opportunity": {
+              "metadata": {
+                "operationMetadataId": "b3fff2a5-d765-4611-97ea-ddafcf2b9a43"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_federalopportunities",
+                  "recordId": "@coalesce(triggerOutputs()?['body/_avtex_federalopportunityid_value'],triggerOutputs()?['body/avtex_fedoppid'])",
+                  "$select": "_avtex_opportunitytypeid_value"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              }
+            },
+            "Set_variable_-_Submission_Type": {
+              "runAfter": {
+                "Get_a_row_by_ID_-_Federal_Opportunity": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ebb146ec-89d1-4e08-ac1d-f67243be1534"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Submission Type",
+                "value": "@{outputs('Get_a_row_by_ID_-_Federal_Opportunity')?['body/_avtex_opportunitytypeid_value@OData.Community.Display.V1.FormattedValue']}"
+              },
+              "description": "Assumption: that the opportunity type matches exactly the submission type."
+            },
+            "Switch": {
+              "runAfter": {
+                "Condition": [
+                  "Succeeded"
+                ]
+              },
+              "cases": {
+                "Case_-_RFI": {
+                  "case": "RFI",
+                  "actions": {
+                    "Add_a_new_row_-_Submission_(RFI)": {
+                      "metadata": {
+                        "operationMetadataId": "c34e1d66-24e0-4017-a34f-61067670cf0e"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "av_submissions",
+                          "item/avtex_nonproprietarydescription": "@triggerOutputs()?['body/avtex_proposaldescription']",
+                          "item/avtex_OrganizationId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_organization_value']), null, concat('/accounts/', triggerOutputs()?['body/_avtex_organization_value']))",
+                          "item/avtex_submittedon": "@utcNow()",
+                          "item/av_name": "@triggerOutputs()?['body/avtex_name']",
+                          "item/avtex_submissionstatus": 1,
+                          "item/avtex_annualrevenue@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_annualrevenue_value']), null, concat('/avtex_organizationrevenues/', triggerOutputs()?['body/_avtex_annualrevenue_value']))",
+                          "item/avtex_fundingsource_barda": "@triggerOutputs()?['body/avtex_fundingsource_barda']",
+                          "item/avtex_cagecode": "@triggerOutputs()?['body/avtex_cage']",
+                          "item/avtex_fundingsource_carbx": "@triggerOutputs()?['body/avtex_fundingsource_carbx']",
+                          "item/avtex_fundingsource_cdc": "@triggerOutputs()?['body/avtex_fundingsource_cdc']",
+                          "item/avtex_contacttype@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_contacttype_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_contacttype_value']))",
+                          "item/avtex_contractorgrantname": "@triggerOutputs()?['body/avtex_contractorgrantname']",
+                          "item/avtex_fundingsource_dod_darpa": "@triggerOutputs()?['body/avtex_fundingsource_dod_darpa']",
+                          "item/avtex_fundingsource_dod_dha": "@triggerOutputs()?['body/avtex_fundingsource_dod_dha']",
+                          "item/avtex_fundingsource_dod_dtra": "@triggerOutputs()?['body/avtex_fundingsource_dod_dtra']",
+                          "item/avtex_fundingsource_departmentofdefensedod": "@triggerOutputs()?['body/avtex_fundingsource_departmentofdefensedod']",
+                          "item/avtex_fundingsource_departmentofenergydoe": "@triggerOutputs()?['body/avtex_fundingsource_departmentofenergydoe']",
+                          "item/avtex_fundingsource_departmentofhomelandsec": "@triggerOutputs()?['body/avtex_fundingsource_departmentofhomelandsec']",
+                          "item/avtex_FederalOpportunityId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_federalopportunityid_value']), if(empty(triggerOutputs()?['body/avtex_fedoppid']), null, concat('/avtex_federalopportunities/', triggerOutputs()?['body/avtex_fedoppid'])), concat('/avtex_federalopportunities/', triggerOutputs()?['body/_avtex_federalopportunityid_value']))",
+                          "item/avtex_GovernmentEntities@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_governmententities_value']), null, concat('/avtex_federalfundingtypes/', triggerOutputs()?['body/_avtex_governmententities_value']))",
+                          "item/avtex_GovernmentEntitiesSubType@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_governmententitiessubtype_value']), null, concat('/avtex_federalfundingtypes/', triggerOutputs()?['body/_avtex_governmententitiessubtype_value']))",
+                          "item/avtex_hascurrentbardacontract": "@triggerOutputs()?['body/avtex_hascurrentbardacontract']",
+                          "item/avtex_hascurrentbardacontractdate": "@triggerOutputs()?['body/avtex_hascurrentbardacontractdate']",
+                          "item/avtex_fundingsource_iarpa": "@triggerOutputs()?['body/avtex_fundingsource_iarpa']",
+                          "item/avtex_MinorityOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_minorityownedbusiness_value']), null, concat('/avtex_minoritytypes/', triggerOutputs()?['body/_avtex_minorityownedbusiness_value']))",
+                          "item/avtex_naicscode": "@variables('NAICS Code')",
+                          "item/avtex_fundingsource_nationalsciencefoundati": "@triggerOutputs()?['body/avtex_fundingsource_nationalsciencefoundati']",
+                          "item/avtex_fundingsource_niaidpreclinicalservice": "@triggerOutputs()?['body/avtex_fundingsource_niaidpreclinicalservice']",
+                          "item/avtex_fundingsource_nihniaidsbirsttrgrantco": "@triggerOutputs()?['body/avtex_fundingsource_nihniaidsbirsttrgrantco']",
+                          "item/avtex_numberofemployees@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_numberofemployees_value']), null, concat('/avtex_organizationsizes/', triggerOutputs()?['body/_avtex_numberofemployees_value']))",
+                          "item/avtex_organizationlegaltype@odata.bind": "@if(not(empty(triggerOutputs()?['body/_avtex_organizationlegaltype_value'])),concat('/avtex_organizationtypes/',triggerOutputs()?['body/_avtex_organizationlegaltype_value']),null)",
+                          "item/avtex_organizationtype@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_organizationtype_value']), null, concat('/avtex_organizationdomaintypes/', triggerOutputs()?['body/_avtex_organizationtype_value']))",
+                          "item/avtex_fundingsource_otherdepartment": "@triggerOutputs()?['body/avtex_fundingsource_otherdepartment']",
+                          "item/avtex_fundingsource_dod_otherdod": "@triggerOutputs()?['body/avtex_fundingsource_dod_otherdod']",
+                          "item/avtex_fundingsource_dod_otherdodtext": "@triggerOutputs()?['body/avtex_fundingsource_dod_otherdodtext']",
+                          "item/avtex_othergovernmententities": "@triggerOutputs()?['body/avtex_othergovernmententities']",
+                          "item/avtex_fundingsource_otherhhs": "@triggerOutputs()?['body/avtex_fundingsource_otherhhs']",
+                          "item/avtex_fundingsource_otherhhstext": "@triggerOutputs()?['body/avtex_fundingsource_otherhhstext']",
+                          "item/avtex_othersocioeconomicstatus@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_othersocioeconomicstatus_value']), null, concat('/avtex_socioeconomicstatuses/', triggerOutputs()?['body/_avtex_othersocioeconomicstatus_value']))",
+                          "item/avtex_PortalSubmission@odata.bind": "avtex_portalsubmissions(@{triggerOutputs()?['body/avtex_portalsubmissionid']})",
+                          "item/avtex_primarycity": "@triggerOutputs()?['body/avtex_address1_city']",
+                          "item/av_SubmissionPrimaryContact@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_primarycontact_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_primarycontact_value']))",
+                          "item/avtex_primarycountry": "@triggerOutputs()?['body/avtex_address1_country']",
+                          "item/avtex_primarystateprovince": "@triggerOutputs()?['body/avtex_address1_stateorprovince']",
+                          "item/avtex_primarystreet1": "@triggerOutputs()?['body/avtex_address1_line1']",
+                          "item/avtex_primarystreet2": "@triggerOutputs()?['body/avtex_address1_line2']",
+                          "item/avtex_primaryworksitecity": "@triggerOutputs()?['body/avtex_primaryworksitecity']",
+                          "item/avtex_primaryworksitecountry": "@triggerOutputs()?['body/avtex_primaryworksitecountry']",
+                          "item/avtex_primaryworksitestateprovince": "@triggerOutputs()?['body/avtex_primaryworksitestateprovince']",
+                          "item/avtex_primaryworksitestreet1": "@triggerOutputs()?['body/avtex_primaryworksitestreet1']",
+                          "item/avtex_primaryworksitestreet2": "@triggerOutputs()?['body/avtex_primaryworksitestreet2']",
+                          "item/avtex_primaryworksitezippostalcode": "@triggerOutputs()?['body/avtex_primaryworksitezippostalcode']",
+                          "item/avtex_primaryzippostalcode": "@triggerOutputs()?['body/avtex_address1_postalcode']",
+                          "item/avtex_priorgovernmentawardsboolean": "@triggerOutputs()?['body/avtex_priorgovernmentawardsboolean']",
+                          "item/avtex_proposedpopenddate": "@triggerOutputs()?['body/avtex_proposedperiodsofperformanceenddate']",
+                          "item/avtex_proposedpopstartdate": "@triggerOutputs()?['body/avtex_proposedperiodofperformancestartdate']",
+                          "item/avtex_samueiuniqueentityidentifier": "@triggerOutputs()?['body/avtex_samueiuniqueentityidentifier']",
+                          "item/avtex_fundingsource_smallbusinessadmin": "@triggerOutputs()?['body/avtex_fundingsource_smallbusinessadmin']",
+                          "item/avtex_issmallbusiness": "@triggerOutputs()?['body/avtex_issmallbusiness']",
+                          "item/avtex_SubmittedByContactId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_submittedbycontactid_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_submittedbycontactid_value']))",
+                          "item/avtex_VeteranOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_veteranownedbusiness_value']), null, concat('/avtex_veteranownedbusinesstypes/', triggerOutputs()?['body/_avtex_veteranownedbusiness_value']))",
+                          "item/avtex_WomanOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_womanownedbusiness_value']), null, concat('/avtex_womanownedbusinesstypes/', triggerOutputs()?['body/_avtex_womanownedbusiness_value']))"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      }
+                    },
+                    "Set_variable_-_New_Submission_ID_(RFI)": {
+                      "runAfter": {
+                        "Add_a_new_row_-_Submission_(RFI)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "c12859b0-92db-46d2-95d8-fa716e49f65f"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "New Submission ID",
+                        "value": "@outputs('Add_a_new_row_-_Submission_(RFI)')?['body/av_submissionid']"
+                      }
+                    }
+                  }
+                },
+                "Case_-_RFP": {
+                  "case": "RFP",
+                  "actions": {
+                    "Add_a_new_row_-_Submission_(RFP)": {
+                      "metadata": {
+                        "operationMetadataId": "0b5491f6-9f09-4d20-b28d-3a8a8a552b36"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "av_submissions",
+                          "item/avtex_nonproprietarydescription": "@triggerOutputs()?['body/avtex_proposaldescription']",
+                          "item/avtex_OrganizationId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_organization_value']), null, concat('/accounts/', triggerOutputs()?['body/_avtex_organization_value']))",
+                          "item/avtex_submittedon": "@utcNow()",
+                          "item/av_name": "@triggerOutputs()?['body/avtex_name']",
+                          "item/avtex_submissionstatus": 1,
+                          "item/avtex_annualrevenue@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_annualrevenue_value']), null, concat('/avtex_organizationrevenues/', triggerOutputs()?['body/_avtex_annualrevenue_value']))",
+                          "item/avtex_fundingsource_barda": "@triggerOutputs()?['body/avtex_fundingsource_barda']",
+                          "item/avtex_cagecode": "@triggerOutputs()?['body/avtex_cage']",
+                          "item/avtex_fundingsource_carbx": "@triggerOutputs()?['body/avtex_fundingsource_carbx']",
+                          "item/avtex_fundingsource_cdc": "@triggerOutputs()?['body/avtex_fundingsource_cdc']",
+                          "item/avtex_contacttype@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_contacttype_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_contacttype_value']))",
+                          "item/avtex_contractorgrantname": "@triggerOutputs()?['body/avtex_contractorgrantname']",
+                          "item/avtex_fundingsource_dod_darpa": "@triggerOutputs()?['body/avtex_fundingsource_dod_darpa']",
+                          "item/avtex_fundingsource_dod_dha": "@triggerOutputs()?['body/avtex_fundingsource_dod_dha']",
+                          "item/avtex_fundingsource_dod_dtra": "@triggerOutputs()?['body/avtex_fundingsource_dod_dtra']",
+                          "item/avtex_fundingsource_departmentofdefensedod": "@triggerOutputs()?['body/avtex_fundingsource_departmentofdefensedod']",
+                          "item/avtex_fundingsource_departmentofenergydoe": "@triggerOutputs()?['body/avtex_fundingsource_departmentofenergydoe']",
+                          "item/avtex_fundingsource_departmentofhomelandsec": "@triggerOutputs()?['body/avtex_fundingsource_departmentofhomelandsec']",
+                          "item/avtex_FederalOpportunityId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_federalopportunityid_value']), if(empty(triggerOutputs()?['body/avtex_fedoppid']), null, concat('/avtex_federalopportunities/', triggerOutputs()?['body/avtex_fedoppid'])), concat('/avtex_federalopportunities/', triggerOutputs()?['body/_avtex_federalopportunityid_value']))",
+                          "item/avtex_GovernmentEntities@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_governmententities_value']), null, concat('/avtex_federalfundingtypes/', triggerOutputs()?['body/_avtex_governmententities_value']))",
+                          "item/avtex_GovernmentEntitiesSubType@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_governmententitiessubtype_value']), null, concat('/avtex_federalfundingtypes/', triggerOutputs()?['body/_avtex_governmententitiessubtype_value']))",
+                          "item/avtex_hascurrentbardacontract": "@triggerOutputs()?['body/avtex_hascurrentbardacontract']",
+                          "item/avtex_hascurrentbardacontractdate": "@triggerOutputs()?['body/avtex_hascurrentbardacontractdate']",
+                          "item/avtex_fundingsource_iarpa": "@triggerOutputs()?['body/avtex_fundingsource_iarpa']",
+                          "item/avtex_MinorityOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_minorityownedbusiness_value']), null, concat('/avtex_minoritytypes/', triggerOutputs()?['body/_avtex_minorityownedbusiness_value']))",
+                          "item/avtex_naicscode": "@variables('NAICS Code')",
+                          "item/avtex_fundingsource_nationalsciencefoundati": "@triggerOutputs()?['body/avtex_fundingsource_nationalsciencefoundati']",
+                          "item/avtex_fundingsource_niaidpreclinicalservice": "@triggerOutputs()?['body/avtex_fundingsource_niaidpreclinicalservice']",
+                          "item/avtex_fundingsource_nihniaidsbirsttrgrantco": "@triggerOutputs()?['body/avtex_fundingsource_nihniaidsbirsttrgrantco']",
+                          "item/avtex_numberofemployees@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_numberofemployees_value']), null, concat('/avtex_organizationsizes/', triggerOutputs()?['body/_avtex_numberofemployees_value']))",
+                          "item/avtex_organizationlegaltype@odata.bind": "@if(not(empty(triggerOutputs()?['body/_avtex_organizationlegaltype_value'])),concat('/avtex_organizationtypes/',triggerOutputs()?['body/_avtex_organizationlegaltype_value']),null)",
+                          "item/avtex_organizationtype@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_organizationtype_value']), null, concat('/avtex_organizationdomaintypes/', triggerOutputs()?['body/_avtex_organizationtype_value']))",
+                          "item/avtex_fundingsource_otherdepartment": "@triggerOutputs()?['body/avtex_fundingsource_otherdepartment']",
+                          "item/avtex_fundingsource_dod_otherdod": "@triggerOutputs()?['body/avtex_fundingsource_dod_otherdod']",
+                          "item/avtex_fundingsource_dod_otherdodtext": "@triggerOutputs()?['body/avtex_fundingsource_dod_otherdodtext']",
+                          "item/avtex_othergovernmententities": "@triggerOutputs()?['body/avtex_fundingsource_dod_otherdodtext']",
+                          "item/avtex_fundingsource_otherhhs": "@triggerOutputs()?['body/avtex_fundingsource_otherhhs']",
+                          "item/avtex_fundingsource_otherhhstext": "@triggerOutputs()?['body/avtex_fundingsource_otherhhstext']",
+                          "item/avtex_othersocioeconomicstatus@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_othersocioeconomicstatus_value']), null, concat('/avtex_socioeconomicstatuses/', triggerOutputs()?['body/_avtex_othersocioeconomicstatus_value']))",
+                          "item/avtex_PortalSubmission@odata.bind": "avtex_portalsubmissions(@{triggerOutputs()?['body/avtex_portalsubmissionid']})",
+                          "item/avtex_primarycity": "@triggerOutputs()?['body/avtex_address1_city']",
+                          "item/av_SubmissionPrimaryContact@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_primarycontact_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_primarycontact_value']))",
+                          "item/avtex_primarycountry": "@triggerOutputs()?['body/avtex_address1_country']",
+                          "item/avtex_primarystateprovince": "@triggerOutputs()?['body/avtex_address1_stateorprovince']",
+                          "item/avtex_primarystreet1": "@triggerOutputs()?['body/avtex_address1_line1']",
+                          "item/avtex_primarystreet2": "@triggerOutputs()?['body/avtex_address1_line2']",
+                          "item/avtex_primaryworksitecity": "@triggerOutputs()?['body/avtex_primaryworksitecity']",
+                          "item/avtex_primaryworksitecountry": "@triggerOutputs()?['body/avtex_primaryworksitecountry']",
+                          "item/avtex_primaryworksitestateprovince": "@triggerOutputs()?['body/avtex_primaryworksitestateprovince']",
+                          "item/avtex_primaryworksitestreet1": "@triggerOutputs()?['body/avtex_primaryworksitestreet1']",
+                          "item/avtex_primaryworksitestreet2": "@triggerOutputs()?['body/avtex_primaryworksitestreet2']",
+                          "item/avtex_primaryworksitezippostalcode": "@triggerOutputs()?['body/avtex_primaryworksitezippostalcode']",
+                          "item/avtex_primaryzippostalcode": "@triggerOutputs()?['body/avtex_address1_postalcode']",
+                          "item/avtex_priorgovernmentawardsboolean": "@triggerOutputs()?['body/avtex_priorgovernmentawardsboolean']",
+                          "item/avtex_proposedpopenddate": "@triggerOutputs()?['body/avtex_proposedperiodsofperformanceenddate']",
+                          "item/avtex_proposedpopstartdate": "@triggerOutputs()?['body/avtex_proposedperiodofperformancestartdate']",
+                          "item/avtex_solesourcedrfpname": "@triggerOutputs()?['body/avtex_solesourcedrfpname']",
+                          "item/avtex_samueiuniqueentityidentifier": "@triggerOutputs()?['body/avtex_samueiuniqueentityidentifier']",
+                          "item/avtex_fundingsource_smallbusinessadmin": "@triggerOutputs()?['body/avtex_fundingsource_smallbusinessadmin']",
+                          "item/avtex_issmallbusiness": "@triggerOutputs()?['body/avtex_issmallbusiness']",
+                          "item/avtex_SubmittedByContactId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_submittedbycontactid_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_submittedbycontactid_value']))",
+                          "item/avtex_VeteranOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_veteranownedbusiness_value']), null, concat('/avtex_veteranownedbusinesstypes/', triggerOutputs()?['body/_avtex_veteranownedbusiness_value']))",
+                          "item/avtex_WomanOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_womanownedbusiness_value']), null, concat('/avtex_womanownedbusinesstypes/', triggerOutputs()?['body/_avtex_womanownedbusiness_value']))"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      }
+                    },
+                    "Set_variable_-_New_Submission_ID_(RFP)": {
+                      "runAfter": {
+                        "Add_a_new_row_-_Submission_(RFP)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "13cf58b5-71e9-4507-8d08-757013f5ee0f"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "New Submission ID",
+                        "value": "@outputs('Add_a_new_row_-_Submission_(RFP)')?['body/av_submissionid']"
+                      }
+                    }
+                  }
+                },
+                "Case_-_RTOR": {
+                  "case": "RTOR",
+                  "actions": {
+                    "Add_a_new_row_-_Submission_(RTOR)": {
+                      "metadata": {
+                        "operationMetadataId": "47edd598-25f4-4c17-be07-29df33e066bd"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "av_submissions",
+                          "item/avtex_nonproprietarydescription": "@triggerOutputs()?['body/avtex_proposaldescription']",
+                          "item/avtex_OrganizationId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_organization_value']), null, concat('/accounts/', triggerOutputs()?['body/_avtex_organization_value']))",
+                          "item/avtex_submittedon": "@utcNow()",
+                          "item/av_name": "@triggerOutputs()?['body/avtex_name']",
+                          "item/avtex_submissionstatus": 1,
+                          "item/avtex_annualrevenue@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_annualrevenue_value']), null, concat('/avtex_organizationrevenues/', triggerOutputs()?['body/_avtex_annualrevenue_value']))",
+                          "item/avtex_cagecode": "@triggerOutputs()?['body/avtex_cage']",
+                          "item/avtex_fundingsource_carbx": "@triggerOutputs()?['body/avtex_fundingsource_carbx']",
+                          "item/avtex_fundingsource_cdc": "@triggerOutputs()?['body/avtex_fundingsource_cdc']",
+                          "item/avtex_contacttype@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_contacttype_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_contacttype_value']))",
+                          "item/avtex_FederalOpportunityId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_federalopportunityid_value']), if(empty(triggerOutputs()?['body/avtex_fedoppid']), null, concat('/avtex_federalopportunities/', triggerOutputs()?['body/avtex_fedoppid'])), concat('/avtex_federalopportunities/', triggerOutputs()?['body/_avtex_federalopportunityid_value']))",
+                          "item/avtex_MinorityOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_minorityownedbusiness_value']), null, concat('/avtex_minoritytypes/', triggerOutputs()?['body/_avtex_minorityownedbusiness_value']))",
+                          "item/avtex_naicscode": "@variables('NAICS Code')",
+                          "item/avtex_numberofemployees@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_numberofemployees_value']), null, concat('/avtex_organizationsizes/', triggerOutputs()?['body/_avtex_numberofemployees_value']))",
+                          "item/avtex_organizationlegaltype@odata.bind": "@if(not(empty(triggerOutputs()?['body/_avtex_organizationlegaltype_value'])),concat('/avtex_organizationtypes/',triggerOutputs()?['body/_avtex_organizationlegaltype_value']),null)",
+                          "item/avtex_organizationtype@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_organizationtype_value']), null, concat('/avtex_organizationdomaintypes/', triggerOutputs()?['body/_avtex_organizationtype_value']))",
+                          "item/avtex_othersocioeconomicstatus@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_othersocioeconomicstatus_value']), null, concat('/avtex_socioeconomicstatuses/', triggerOutputs()?['body/_avtex_othersocioeconomicstatus_value']))",
+                          "item/avtex_PortalSubmission@odata.bind": "avtex_portalsubmissions(@{triggerOutputs()?['body/avtex_portalsubmissionid']})",
+                          "item/avtex_primarycity": "@triggerOutputs()?['body/avtex_address1_city']",
+                          "item/av_SubmissionPrimaryContact@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_primarycontact_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_primarycontact_value']))",
+                          "item/avtex_primarycountry": "@triggerOutputs()?['body/avtex_address1_country']",
+                          "item/avtex_primarystateprovince": "@triggerOutputs()?['body/avtex_address1_stateorprovince']",
+                          "item/avtex_primarystreet1": "@triggerOutputs()?['body/avtex_address1_line1']",
+                          "item/avtex_primarystreet2": "@triggerOutputs()?['body/avtex_address1_line2']",
+                          "item/avtex_primaryworksitecity": "@triggerOutputs()?['body/avtex_address1_city']",
+                          "item/avtex_primaryworksitecountry": "@triggerOutputs()?['body/avtex_address1_country']",
+                          "item/avtex_primaryworksitestateprovince": "@triggerOutputs()?['body/avtex_primaryworksitestateprovince']",
+                          "item/avtex_primaryworksitestreet1": "@triggerOutputs()?['body/avtex_primaryworksitestreet1']",
+                          "item/avtex_primaryworksitestreet2": "@triggerOutputs()?['body/avtex_primaryworksitestreet2']",
+                          "item/avtex_primaryworksitezippostalcode": "@triggerOutputs()?['body/avtex_primaryworksitezippostalcode']",
+                          "item/avtex_primaryzippostalcode": "@triggerOutputs()?['body/avtex_address1_postalcode']",
+                          "item/avtex_proposedpopenddate": "@triggerOutputs()?['body/avtex_proposedperiodsofperformanceenddate']",
+                          "item/avtex_proposedpopstartdate": "@triggerOutputs()?['body/avtex_proposedperiodofperformancestartdate']",
+                          "item/avtex_rtorid": "@triggerOutputs()?['body/avtex_rtorid']",
+                          "item/avtex_issmallbusiness": "@triggerOutputs()?['body/avtex_issmallbusiness']",
+                          "item/avtex_SubmittedByContactId@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_submittedbycontactid_value']), null, concat('/contacts/', triggerOutputs()?['body/_avtex_submittedbycontactid_value']))",
+                          "item/avtex_VeteranOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_veteranownedbusiness_value']), null, concat('/avtex_veteranownedbusinesstypes/', triggerOutputs()?['body/_avtex_veteranownedbusiness_value']))",
+                          "item/avtex_WomanOwnedBusiness@odata.bind": "@if(empty(triggerOutputs()?['body/_avtex_womanownedbusiness_value']), null, concat('/avtex_womanownedbusinesstypes/', triggerOutputs()?['body/_avtex_womanownedbusiness_value']))"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "CreateRecord",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      }
+                    },
+                    "Set_variable_-_New_Submission_ID_(RTOR)": {
+                      "runAfter": {
+                        "Add_a_new_row_-_Submission_(RTOR)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "c4ad17bc-756b-488f-a981-813430ab3a54"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "New Submission ID",
+                        "value": "@outputs('Add_a_new_row_-_Submission_(RTOR)')?['body/av_submissionid']"
+                      }
+                    }
+                  }
+                }
+              },
+              "default": {
+                "actions": {}
+              },
+              "expression": "@variables('Submission Type')",
+              "metadata": {
+                "operationMetadataId": "e7c9bbba-c7ee-4137-98e4-709019464914"
+              },
+              "type": "Switch"
+            },
+            "Condition": {
+              "actions": {
+                "Get_a_row_by_ID_-_NAICS_Code": {
+                  "metadata": {
+                    "operationMetadataId": "ab0e0fe8-cda3-44c6-9b90-a131146163e8"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_naicscodes",
+                      "recordId": "@triggerOutputs()?['body/_avtex_naicscodeid_value']",
+                      "$select": "avtex_name"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  }
+                },
+                "Set_variable_-_NAICS_Code": {
+                  "runAfter": {
+                    "Get_a_row_by_ID_-_NAICS_Code": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1356fe0a-043a-4bab-8a80-a55ebdeea0a2"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "NAICS Code",
+                    "value": "@outputs('Get_a_row_by_ID_-_NAICS_Code')?['body/avtex_name']"
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable_-_Submission_Type": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "equals": [
+                  "@not(empty(triggerOutputs()?['body/_avtex_naicscodeid_value']))",
+                  "@true"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "13ff4596-8f92-425a-aabb-128481cec603"
+              },
+              "type": "If"
+            },
+            "List_rows_-_Involved_Personnel_and_Organization": {
+              "runAfter": {
+                "Delay": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "63e1d460-b051-45e0-9516-5d6934b46196"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_keypersonnels",
+                  "$select": "avtex_keypersonnelid",
+                  "$filter": "_avtex_portalsubmission_value eq '@{triggerOutputs()?['body/avtex_portalsubmissionid']}'"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              }
+            },
+            "Condition_-_Submission_was_created": {
+              "actions": {
+                "Apply_to_each": {
+                  "foreach": "@outputs('List_rows_-_Involved_Personnel_and_Organization')?['body/value']",
+                  "actions": {
+                    "Update_a_row_-_Involved_Personnel_and_Organization": {
+                      "metadata": {
+                        "operationMetadataId": "4eab321f-9238-4900-bf4c-edbb084c9a45"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_keypersonnels",
+                          "recordId": "@items('Apply_to_each')?['avtex_keypersonnelid']",
+                          "item/avtex_Submission@odata.bind": "av_submissions(@{variables('New Submission ID')})"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      }
+                    },
+                    "List_rows_-_COI_Assessment": {
+                      "runAfter": {
+                        "Update_a_row_-_Involved_Personnel_and_Organization": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "58ed561f-f6e3-43e6-8f06-05924c0aa4e9"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "av_coiassessments",
+                          "$select": "av_coiassessmentid",
+                          "$filter": "_av_submissionid_value eq '@{variables('New Submission ID')}'"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      }
+                    },
+                    "Condition_-_Verify_if_COI_matches_available": {
+                      "actions": {
+                        "Apply_to_each_2": {
+                          "foreach": "@outputs('List_rows_-_COI_Assessment')?['body/value']",
+                          "actions": {
+                            "Add_a_new_row_-_Involved_Personnel_and_Organization_COI": {
+                              "metadata": {
+                                "operationMetadataId": "c95c05c6-7baa-4bdd-957a-4ce7cbd5c73f"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "entityName": "avtex_keypersonnelcois",
+                                  "item/avtex_COIAssessment@odata.bind": "av_coiassessments(@{items('Apply_to_each_2')?['av_coiassessmentid']})",
+                                  "item/avtex_KeyPersonnel@odata.bind": "avtex_keypersonnels(@{items('Apply_to_each')?['avtex_keypersonnelid']})",
+                                  "item/avtex_name": "@outputs('Update_a_row_-_Involved_Personnel_and_Organization')?['body/avtex_name']",
+                                  "item/avtex_type": "@outputs('Update_a_row_-_Involved_Personnel_and_Organization')?['body/avtex_type']"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "operationId": "CreateRecord",
+                                  "connectionName": "shared_commondataserviceforapps-1"
+                                }
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "f1152a3d-0d04-4c64-a35c-94882438993a"
+                          },
+                          "type": "Foreach"
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows_-_COI_Assessment": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "expression": {
+                        "greater": [
+                          "@length(outputs('List_rows_-_COI_Assessment')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "da71c404-c1ef-41aa-83fc-d09226504264"
+                      },
+                      "type": "If"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c3e811b0-ba81-4de5-9023-5c2a47dba862"
+                  },
+                  "type": "Foreach"
+                },
+                "Condition_-_Primary_Contact_Populated": {
+                  "actions": {
+                    "Update_a_row_-_Contact": {
+                      "metadata": {
+                        "operationMetadataId": "fab0f51c-0f73-43d3-b8ea-7b6d567620c8"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "contacts",
+                          "recordId": "@triggerOutputs()?['body/_avtex_primarycontact_value']",
+                          "item/avtex_contacttype@odata.bind": "@if(not(empty(triggerOutputs()?['body/_avtex_contacttype_value'])),concat('/avtex_contacttypes/',triggerOutputs()?['body/_avtex_contacttype_value']),null)",
+                          "item/firstname": "@triggerOutputs()?['body/avtex_firstname']",
+                          "item/jobtitle": "@triggerOutputs()?['body/avtex_jobtitle']",
+                          "item/lastname": "@triggerOutputs()?['body/avtex_lastname']",
+                          "item/telephone1": "@triggerOutputs()?['body/avtex_telephone1']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Apply_to_each": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@triggerOutputs()?['body/_avtex_primarycontact_value']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "f564eb56-8a0b-47c8-afca-b41380013f6f"
+                  },
+                  "type": "If"
+                },
+                "Update_a_row_-_Portal_Submission": {
+                  "runAfter": {
+                    "Condition_-_Primary_Contact_Populated": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b23756b0-67e9-4817-9e87-ccc467d37a87"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_portalsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_portalsubmissionid']",
+                      "item/avtex_Submission@odata.bind": "av_submissions(@{variables('New Submission ID')})"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  }
+                },
+                "Condition_-_Organization_populated": {
+                  "actions": {
+                    "Update_a_row_-_Organization": {
+                      "metadata": {
+                        "operationMetadataId": "da33e1d2-da12-4e5d-89b8-fb5fffded6da"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "accounts",
+                          "recordId": "@triggerOutputs()?['body/_avtex_organization_value']",
+                          "item/address1_city": "@triggerOutputs()?['body/avtex_address1_city']",
+                          "item/address1_stateorprovince": "@triggerOutputs()?['body/avtex_address1_stateorprovince']",
+                          "item/address1_line1": "@triggerOutputs()?['body/avtex_address1_line1']",
+                          "item/address1_line2": "@coalesce(triggerOutputs()?['body/avtex_address1_line2'],'')",
+                          "item/address1_postalcode": "@triggerOutputs()?['body/avtex_address1_postalcode']",
+                          "item/address1_country": "@triggerOutputs()?['body/avtex_address1_country']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      }
+                    },
+                    "Condition_-_Worksite_Populated": {
+                      "actions": {
+                        "Add_a_new_row_-_Submission_Work_Location": {
+                          "metadata": {
+                            "operationMetadataId": "cf3c03eb-4cd3-4ac5-ac9c-7383e0183479"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_submissionworklocations",
+                              "x-ms-odata-metadata-full": true,
+                              "item/avtex_name": "@outputs('Update_a_row_-_Organization')?['body/name']",
+                              "item/avtex_Organization@odata.bind": "accounts(@{triggerOutputs()?['body/_avtex_organization_value']})",
+                              "item/avtex_PortalSubmission@odata.bind": "avtex_portalsubmissions(@{triggerOutputs()?['body/avtex_portalsubmissionid']})",
+                              "item/avtex_sitecity": "@triggerOutputs()?['body/avtex_primaryworksitecity']",
+                              "item/avtex_sitecountry": "@triggerOutputs()?['body/avtex_primaryworksitecountry']",
+                              "item/avtex_sitestateprovince": "@triggerOutputs()?['body/avtex_primaryworksitestateprovince']",
+                              "item/avtex_sitestreet1": "@triggerOutputs()?['body/avtex_primaryworksitestreet1']",
+                              "item/avtex_sitestreet2": "@triggerOutputs()?['body/avtex_primaryworksitestreet2']",
+                              "item/avtex_sitezippostalcode": "@triggerOutputs()?['body/avtex_primaryworksitezippostalcode']",
+                              "item/avtex_SubmissionId@odata.bind": "av_submissions(@{variables('New Submission ID')})"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "connectionName": "shared_commondataserviceforapps-1"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Update_a_row_-_Organization": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "expression": {
+                        "not": {
+                          "equals": [
+                            "@triggerOutputs()?['body/avtex_primaryworksitestreet1']",
+                            "@variables('Empty String')"
+                          ]
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "e1d85868-9d74-4a1c-8217-99b773e3656a"
+                      },
+                      "type": "If"
+                    }
+                  },
+                  "runAfter": {
+                    "Update_a_row_-_Portal_Submission": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@triggerOutputs()?['body/_avtex_organization_value']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a51c1650-17ff-481d-9fae-4607e3f79c15"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Involved_Personnel_and_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@variables('New Submission ID')",
+                    "@variables('Empty String')"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "49b6d8aa-bc4b-456d-9e16-7200076b6d69"
+              },
+              "type": "If"
+            },
+            "Delay": {
+              "runAfter": {
+                "Switch": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6ad925ce-a6da-479d-9e24-cfeb75469ff6"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 10,
+                  "unit": "Second"
+                }
+              },
+              "description": "Added a 10 second delay after a submission is created to allow for the associated COI to be created"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ab3f36ea-0b2b-4a95-b250-1ad5d2d132f0"
+          },
+          "type": "Scope"
+        },
+        "Scope:_Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "metadata": {
+                "operationMetadataId": "fc96e7fd-0a16-40ce-9c0a-2c804b6b88a0"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Scope:_Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
+                }
+              }
+            },
+            "Terminate_-_Fail": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ef8f6ac1-c94a-476c-bb8d-d0a4a446b9cf"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "Portal Submission: Create RFP/RFI/RTOR Submission Failed"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Scope:_Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d7dc3552-40b9-4e23-9a5e-570f64470a56"
+          },
+          "type": "Scope"
+        },
+        "Initialize_variable_-_NAICS_Code": {
+          "runAfter": {
+            "Initialize_variable_-_Submission_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0990fb75-4773-48b4-b9f7-2795d09c1e03"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "NAICS Code",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_New_Submission_ID": {
+          "runAfter": {
+            "Initialize_variable_-_NAICS_Code": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "792e52af-6ae6-4b43-b644-747da5addb91"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "New Submission ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Empty_String": {
+          "runAfter": {
+            "Initialize_variable_-_New_Submission_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f6c8152d-250f-4b6f-ac89-61791416ca7a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty String",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

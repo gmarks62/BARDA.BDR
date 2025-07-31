@@ -23,7 +23,16 @@ function removeHeader(formContext){
 function filterAssignmentTypes(formContext) {
     LoadFormContext(formContext);
     debugger;
-    var fetchXml = "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">\n<entity name=\"av_assignmenttype\">\n<attribute name=\"av_name\" />\n<attribute name=\"createdon\" />\n<attribute name=\"statecode\" />\n<attribute name=\"av_displayorder\" />\n<attribute name=\"av_assignmenttypeid\" />\n<order attribute=\"av_name\" descending=\"false\" />\n<filter type=\"and\">\n<filter type=\"or\">\n<condition attribute=\"av_name\" operator=\"eq\" value=\"SME\" />\n<condition attribute=\"av_name\" operator=\"eq\" value=\"TEP Reviewer\" />\n<\/filter>\n<\/filter>\n<\/entity>\n<\/fetch>";
+    // 10924 - External users not considered for Rx submissions
+     var parentSubmissionRecord = FetchRecord("av_submission", parentXrmPage.getAttribute("av_submissionid").getValue()[0].id, ["_av_submissiontypeid_value"]);
+    var parentSubmissionTypeRecord = FetchRecord("av_submissiontype", parentSubmissionRecord["_av_submissiontypeid_value"], ["av_name"]);
+    var fetchXml = "";
+    if (parentSubmissionTypeRecord["av_name"] == "RFI" || parentSubmissionTypeRecord["av_name"] == "RFP" || parentSubmissionTypeRecord["av_name"] == "RTOR"){
+        fetchXml = "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">\n<entity name=\"av_assignmenttype\">\n<attribute name=\"av_name\" />\n<attribute name=\"createdon\" />\n<attribute name=\"statecode\" />\n<attribute name=\"av_displayorder\" />\n<attribute name=\"av_assignmenttypeid\" />\n<order attribute=\"av_name\" descending=\"false\" />\n<filter type=\"and\">\n<filter type=\"and\">\n<condition attribute=\"av_name\" operator=\"eq\" value=\"External Reviewers not Allowed\" /><\/filter>\n<\/filter>\n<\/entity>\n<\/fetch>";
+    } else {
+    // end 10924
+        fetchXml = "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\">\n<entity name=\"av_assignmenttype\">\n<attribute name=\"av_name\" />\n<attribute name=\"createdon\" />\n<attribute name=\"statecode\" />\n<attribute name=\"av_displayorder\" />\n<attribute name=\"av_assignmenttypeid\" />\n<order attribute=\"av_name\" descending=\"false\" />\n<filter type=\"and\">\n<filter type=\"or\">\n<condition attribute=\"av_name\" operator=\"eq\" value=\"SME\" />\n<condition attribute=\"av_name\" operator=\"eq\" value=\"TEP Reviewer\" />\n<\/filter>\n<\/filter>\n<\/entity>\n<\/fetch>";
+    }
     parentXrmPage.getControl("av_assignmenttypeid").addPreSearch(function () { parentXrmPage.getControl("av_assignmenttypeid").addCustomFilter(fetchXml); });
 }
 
