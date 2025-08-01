@@ -1,0 +1,25 @@
+$(document).ready(function () {
+
+
+    var target = document.querySelector('.sharepoint-loading')
+    // Create an observer instance.
+
+    var observer = new MutationObserver(function (mutations) {
+        //Remove the delete button and since that was the only option, delete the full action dropdown
+        var index = $("#SPDocuments .delete-link").closest("td").index();
+        $("#SPDocuments .delete-link").closest("td").each(function () {
+            $(this).remove()
+        });
+        $('div.sharepoint-grid.subgrid').find("table thead th:eq(2)").remove()
+
+    });
+
+    // Pass in the target node, as well as the observer options.
+    observer.observe(target, {
+        attributes: true,
+        childList: true,
+        characterData: true
+    });
+
+
+});

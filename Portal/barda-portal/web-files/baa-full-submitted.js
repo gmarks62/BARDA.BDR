@@ -21,7 +21,7 @@ $(document).ready(function () {
     docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Full Proposal.";
     docTitle += "</br></br>Submission file format for the electronic copy: Each volume of the proposal must be submitted as a separate and searchable Portable Document File (PDF) compatible with Adobe Acrobat version 11 or earlier. Each individual file shall not exceed 10 megabytes of storage space."
     docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
-    docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+    docTitle += "<p>Files have a maximum upload limit of 130MB.</p>"
     docTitle += ("</div>");
     $("#templatelink").after(docTitle);
     $('fieldset:visible legend').hide();
