@@ -1,4 +1,3 @@
-
 var currentStep = $('#avtex_currentstep').val();
 $(document).ready(function () {
   $("#UpdateButton").hide();
@@ -413,7 +412,7 @@ function onOtherDepartmentOnChange(){
 }
 
 function showiFrameDoc(){
-    var src = '../proposal-doc/?id='+$("#avtex_submission").val();
+    var src = '../../proposal-doc/?id='+$("#avtex_submission").val();
     $("#SPDocuments").hide();
     $("#SPDocuments").after("<iframe id='frameDoc' src='"+src+"' style='border:none; width:120%; height:600px' ></iframe>");
 
@@ -478,4 +477,3 @@ else {
      $("#avtex_otherproducttype").parents('td').hide();
 }
 }
-
