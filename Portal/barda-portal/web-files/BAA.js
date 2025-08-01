@@ -168,8 +168,7 @@ function saveForm(isSubmit) {
 
     if(!isSubmit)
     {
-        $("#avtex_submitforreview").prop("checked", false);
-        $("#avtex_submitforreview").change();
+        $("#avtex_submitforreview").prop("checked", false)
     }
     $('#UpdateButton').click();
 }
@@ -605,8 +604,6 @@ function loading() {
         docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
-
-        $("#doctemplate, #templatelink").remove();
     }
 
     if (currentStage == summaryTabIndex) {
