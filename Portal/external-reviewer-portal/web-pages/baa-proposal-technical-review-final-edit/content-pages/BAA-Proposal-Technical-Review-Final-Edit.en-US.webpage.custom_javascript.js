@@ -18,11 +18,15 @@ $(document).ready(function () {
   $("#avtex_finalrecommendation, #avtex_postscorelock input").attr("disabled", "disabled");
 
   setRequiredFieldsAndToggleEnabled();
-  $("#avtex_postrelevancescore, #avtex_postmeritscore, #avtex_postcapabilityscore").change(setRequiredFieldsAndToggleEnabled)
+  $("#avtex_postrelevancescore, #avtex_postmeritscore, #avtex_postcapabilityscore, #avtex_postselectagentsinvolved").change(setRequiredFieldsAndToggleEnabled)
 
 
   $("#avtex_finalrecommendation, #avtex_postscorelock input").change(EnableDisableFinalFields);
   $("#avtex_finalrecommendationdate_datepicker_description").closest(".control").on( "dp.change", EnableDisableFinalFields);
+
+  $("#avtex_postselectagentsinvolved, #avtex_postnongmowildtypestrainused").change(toggleResearchFieldsPost);
+  toggleResearchFieldsPost();
+  toggleResearchFieldsPre();
 })
 
 function EnableDisableFinalFields(){
@@ -59,10 +63,63 @@ function setRequiredFieldsAndToggleEnabled() {
   else
     makeNotRequired("avtex_offerordeficiencies");
 
-  if ($("#avtex_postrelevancescore").val() != "" && $("#avtex_postmeritscore").val() != "" && $("#avtex_postcapabilityscore").val() != "") {
+  makeNotRequired("avtex_postnongmowildtypestrainused");
+  makeNotRequired("avtex_postnongmowildtypestrainjustification");
+  
+  if($("#avtex_postselectagentsinvolved").val() == "1")
+  {
+    makeRequired("avtex_postnongmowildtypestrainused");
+  }
+  if($("#avtex_postnongmowildtypestrainused").val() == "2")
+  {
+    makeRequired("avtex_postnongmowildtypestrainjustification");
+  }
+
+  if ($("#avtex_postrelevancescore").val() != "" && $("#avtex_postmeritscore").val() != "" && $("#avtex_postcapabilityscore").val() != "" && $("#avtex_postselectagentsinvolved").val() != "") {
     $("#avtex_finalrecommendation, #avtex_postscorelock input").removeAttr("disabled", "disabled");
   }
   else{
     $("#avtex_finalrecommendation, #avtex_postscorelock input").attr("disabled", "disabled");
   }
+}
+
+function toggleResearchFieldsPost(){
+
+  let geneticallyModifiedTR = $("#avtex_postnongmowildtypestrainused").closest("tr");
+  let justificiationTR = $("#avtex_postnongmowildtypestrainjustification").closest("tr");
+
+  geneticallyModifiedTR.hide();
+  justificiationTR.hide();
+  
+  if($("#avtex_postselectagentsinvolved").val() == "1")
+  {
+         geneticallyModifiedTR.show();
+         if($("#avtex_postnongmowildtypestrainused").val() == "2")
+        {
+          justificiationTR.show();
+          makeRequired("avtex_postnongmowildtypestrainjustification");
+        }
+  }
+  
+  
+}
+
+function toggleResearchFieldsPre(){
+
+  let geneticallyModifiedTR = $("#avtex_nongmowildtypestrainused").closest("tr");
+  let justificiationTR = $("#avtex_nongmowildtypestrainjustification").closest("tr");
+
+  geneticallyModifiedTR.hide();
+  justificiationTR.hide();
+  
+  if($("#avtex_selectagentsinvolved").val() == "1")
+  {
+         geneticallyModifiedTR.show();
+  }
+  if($("#avtex_nongmowildtypestrainused").val() == "2")
+  {
+    justificiationTR.show();
+    makeRequired("avtex_nongmowildtypestrainjustification");
+  }
+  
 }
