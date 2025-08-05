@@ -11,17 +11,27 @@ using System.Xml;
 using System.Collections.Generic;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Diagnostics;
 
 namespace HHS.Geocoding
 {
     [DataContract]
     public class GeocodingConfig
     {
-        [DataMember(Name = "BingMapKey")]
-        public string BingMapKey { get; set; }
+        [DataMember(Name = "clientId")]
+        public string clientId { get; set; }
 
-        [DataMember(Name = "BingMapUri")]
-        public string BingMapUri { get; set; }
+        [DataMember(Name = "clientSecret")]
+        public string clientSecret { get; set; }
+
+        [DataMember(Name = "tenantId")]
+        public string tenantId { get; set; }
+
+        [DataMember(Name = "mapsClientId")]
+        public string mapsClientId { get; set; }
 
         public GeocodingConfig() { }
     }
@@ -57,11 +67,14 @@ namespace HHS.Geocoding
         private string _configEventLogRelatedTableName = null;
         private string _configEventLogRelatedUniqueId = null;
         private string _configEventLogRelatedAutoNumber = null;
+        private string _configBypassEventLog = null;
+        private string _configBypassAutonumber = null;
 
         private string _configEventLogTypeLookup = null;
         private string _configEventLogTypeChoice = null;
         private string _configEventLogTypeTable = null;
         private string _configEventLogTypeTablePrimary = null;
+        private string _configEventLogEventTypeName = null;
 
         private XmlDocument doc = null;
         //
@@ -102,6 +115,9 @@ namespace HHS.Geocoding
             _configEventLogMessage = PluginConfiguration.GetConfigDataString(doc, "EventLogMessage");
             _configEventLogMessageRAW = PluginConfiguration.GetConfigDataString(doc, "EventLogMessageRAW");
 
+            _configBypassEventLog = PluginConfiguration.GetConfigDataString(doc, "BypassEventLog");
+            _configBypassAutonumber = PluginConfiguration.GetConfigDataString(doc, "BypassAutonumber"); 
+
             _configEventLogTypeLookup = PluginConfiguration.GetConfigDataString(doc, "EventLogTypeLookup");
             _configEventLogTypeChoice = PluginConfiguration.GetConfigDataString(doc, "EventLogTypeChoice");
             _configEventLogTypeTable = PluginConfiguration.GetConfigDataString(doc, "EventLogTypeTable");
@@ -130,12 +146,15 @@ namespace HHS.Geocoding
 
                 var evGeocodeConfig = GetEnvironmentVariable(service, _configGeocodeConfig);
 
+                tracer.Trace("START");
                 tracer.Trace("Environment Variable: " + evGeocodeConfig);
 
                 GeocodingConfig envData = Deserialise<GeocodingConfig>(evGeocodeConfig);
 
-                var BingMapKey = envData.BingMapKey;
-                var BingMapUri = envData.BingMapUri;
+                var clientId = envData.clientId;
+                var clientSecret = envData.clientSecret;
+                var tenantId = envData.tenantId;
+                var mapsClientId = envData.mapsClientId;
 
                 if (context.Stage == (int)PluginStages.PreOperation && (context.MessageName == "Create" || context.MessageName == "Update"))
                 {
@@ -149,6 +168,8 @@ namespace HHS.Geocoding
                     var autoNumber = "";
                     var isCountryNorthAmerica = true;
                     var createdOn = DateTime.Now;
+
+                    tracer.Trace("In Create or Update");
 
                     if (context.MessageName == "Update")
                     {
@@ -249,17 +270,20 @@ namespace HHS.Geocoding
                             requiredFieldMissing.Add("postalcode");
                         }
 
-                        tracer.Trace("getting org record auto number");
-                        //autonumber
-                        if (entity.Contains(_configRecordAutonumber))
+                        if (!(_configBypassAutonumber.ToLower() == "true"))
                         {
-                            autoNumber = entity.GetAttributeValue<string>(_configRecordAutonumber);
+                            tracer.Trace("getting org record auto number");
+                            //autonumber
+                            if (entity.Contains(_configRecordAutonumber))
+                            {
+                                autoNumber = entity.GetAttributeValue<string>(_configRecordAutonumber);
+                            }
+                            else
+                            {
+                                autoNumber = preimage.GetAttributeValue<string>(_configRecordAutonumber);
+                            }
+                            tracer.Trace("org record auto number is {0}", autoNumber);
                         }
-                        else
-                        {
-                            autoNumber = preimage.GetAttributeValue<string>(_configRecordAutonumber);
-                        }
-                        tracer.Trace("org record auto number is {0}", autoNumber);
 
                         if (entity.Contains("createdon"))
                         {
@@ -290,50 +314,60 @@ namespace HHS.Geocoding
 
                             if (!string.IsNullOrEmpty(fullAddress.Trim()))
                             {
-                                tracer.Trace("BING MAP API Call: {0}?q={1}&key={2}", BingMapUri, fullAddress, BingMapKey);
+                                var results = GetAzureMapGeocodedData(clientId, clientSecret, tenantId, mapsClientId, fullAddress, tracer).Result;
 
-                                var results = getLatLong(BingMapUri, fullAddress, BingMapKey);
                                 tracer.Trace(results);
+
                                 if (results.Contains("ERROR:"))
                                 {
                                     errorMessage = results;
+                                    entity.Attributes[_configGeocodeStatus] = results;
                                 }
                                 else
                                 {
-                                    tracer.Trace("Bing Map API Call Result: " + results);
+                                    tracer.Trace("Azure Map API Call Result: " + results);
 
-                                    var jsonResults = Deserialise<Response>(results);
+                                    var jsonResults = Deserialise<AzureMapResponse>(results);
+
                                     tracer.Trace("Completed JSON Deserialization");
 
                                     if (jsonResults != null)
                                     {
                                         tracer.Trace("inside jsonResults");
 
-                                        var bingMapResults = jsonResults?.ResourceSets?.FirstOrDefault()?.Resources?.FirstOrDefault();
+                                        var azureMapResults = jsonResults?.results?.FirstOrDefault();
 
-                                        if (bingMapResults != null)
+                                        if (azureMapResults != null)
                                         {
-                                            var Resource = ((HHS.Geocoding.Location)bingMapResults);
-                                            var Coordinates = Resource?.GeocodePoints?.FirstOrDefault()?.Coordinates;
+                                            if (azureMapResults.position != null)
+                                            { 
+                                                double dblLat = azureMapResults.position.lat;
+                                                double dblLong = azureMapResults.position.lon;
 
-                                            if (Coordinates != null)
-                                            {
-                                                double dblLat = Coordinates[0];
-                                                double dblLong = Coordinates[1];
-                                                
                                                 entity.Attributes[_configLongitude] = dblLong;
                                                 entity.Attributes[_configLatitude] = dblLat;
 
-                                                if (Resource.Address != null)
+                                                if (azureMapResults.address != null)
                                                 {
-                                                    entity.Attributes[_configLine1] = Resource.Address.AddressLine;
-                                                    entity.Attributes[_configCity] = Resource.Address.Locality;
-                                                    entity.Attributes[_configStateOrProvince] = Resource.Address.AdminDistrict;
-                                                    entity.Attributes[_configPostalCode] = Resource.Address.PostalCode;
-                                                    entity.Attributes[_configCountry] = Resource.Address.CountryRegion;
-                                                    entity.Attributes[_configCounty] = Resource.Address.AdminDistrict2;
-                                                    entity.Attributes[_configGeocodeStatus] = "Confidence: " + Resource.Confidence;
-                                                    entity.Attributes[_configGeocodeDate] = DateTime.Now;
+                                                    //the street1 was getting unnecessarily blanked out with some incomplete addresses
+                                                    if (!string.IsNullOrEmpty(azureMapResults.address.streetNumber) || !string.IsNullOrEmpty(azureMapResults.address.streetName))
+                                                        entity.Attributes[_configLine1] = string.Format("{0} {1}", azureMapResults.address.streetNumber, azureMapResults.address.streetName);
+                                                    //the city was getting unnecessarily blanked out with some incomplete addresses
+                                                    if (!string.IsNullOrEmpty(azureMapResults.address.localName))
+                                                    {
+                                                        entity.Attributes[_configCity] = azureMapResults.address.localName;
+                                                    }
+                                                    else
+                                                    {
+                                                        if (!string.IsNullOrEmpty(azureMapResults.address.municipality))
+                                                            entity.Attributes[_configCity] = azureMapResults.address.municipality;
+                                                    }
+                                                    entity.Attributes[_configStateOrProvince] = azureMapResults.address.countrySubdivisionCode;
+                                                    entity.Attributes[_configPostalCode] = azureMapResults.address.postalCode;
+                                                    entity.Attributes[_configCountry] = azureMapResults.address.country;
+                                                    entity.Attributes[_configCounty] = azureMapResults.address.countrySecondarySubdivision;
+                                                    entity.Attributes[_configGeocodeStatus] = string.Format("Confidence: {0:P2}", azureMapResults.matchConfidence.score);
+                                                    entity.Attributes[_configGeocodeDate] = DateTime.Now.ToUniversalTime();
                                                 }
                                             }
                                             else//no coordinates
@@ -358,65 +392,70 @@ namespace HHS.Geocoding
 
                                 /////////////////////////////////////////
                                 /// Logging error here
+                                /// NOTE:   This piece is used by BBT and not in RRPV or BDR
+                                ///         It generates an event log record "EACH TIME"
                                 if (!string.IsNullOrEmpty(errorMessage))
                                 {
-                                    tracer.Trace("Writing inner error message from Exception");
-                                    Entity eventLog = new Entity(_configEventLogSchemaName);
-
-                                    QueryExpression qryEventType = new QueryExpression(_configEventLogTypeTable);
-                                    qryEventType.ColumnSet = new ColumnSet(true);
-                                    qryEventType.Criteria = new FilterExpression(LogicalOperator.And)
+                                    if (_configBypassEventLog.ToLower() != "true")
                                     {
-                                        Conditions =
+                                        tracer.Trace("Writing inner error message from Exception");
+                                        Entity eventLog = new Entity(_configEventLogSchemaName);
+
+                                        QueryExpression qryEventType = new QueryExpression(_configEventLogTypeTable);
+                                        qryEventType.ColumnSet = new ColumnSet(true);
+                                        qryEventType.Criteria = new FilterExpression(LogicalOperator.And)
+                                        {
+                                            Conditions =
                                         {
                                             new ConditionExpression(
                                                 attributeName: _configEventLogTypeTablePrimary,
                                                 conditionOperator: ConditionOperator.Equal,
                                                 value: "Error")
                                         }
-                                    };
+                                        };
 
-                                    tracer.Trace("querying event type for 'Error'");
-                                    EntityCollection collectedEventTypes = service.RetrieveMultiple(qryEventType);
+                                        tracer.Trace("querying event type for 'Error'");
+                                        EntityCollection collectedEventTypes = service.RetrieveMultiple(qryEventType);
 
-                                    if (collectedEventTypes != null)
-                                    {
-                                        tracer.Trace("collection is not null");
-                                        tracer.Trace("Entity Collection: {0}", collectedEventTypes.Entities.Count);
-                                        if (collectedEventTypes.Entities.Count > 0)
+                                        if (collectedEventTypes != null)
                                         {
-                                            tracer.Trace("count is greater than zero");
-                                            Entity tmp = collectedEventTypes.Entities[0];
-                                            tracer.Trace("tmp id = {0}", tmp.Id);
-                                            eventLog[_configEventLogTypeLookup] = new EntityReference(_configEventLogTypeTable, tmp.Id); //_eventType;
+                                            tracer.Trace("collection is not null");
+                                            tracer.Trace("Entity Collection: {0}", collectedEventTypes.Entities.Count);
+                                            if (collectedEventTypes.Entities.Count > 0)
+                                            {
+                                                tracer.Trace("count is greater than zero");
+                                                Entity tmp = collectedEventTypes.Entities[0];
+                                                tracer.Trace("tmp id = {0}", tmp.Id);
+                                                eventLog[_configEventLogTypeLookup] = new EntityReference(_configEventLogTypeTable, tmp.Id); //_eventType;
+                                            }
                                         }
+
+                                        var _eventTypeValue = GetOptionsSetValueForLabel(service, _configEventLogSchemaName, _configEventLogTypeChoice, "Error");
+                                        var _eventTypeText = GetOptionsSetTextForValue(service, _configEventLogSchemaName, _configEventLogTypeChoice, _eventTypeValue);
+
+                                        OptionSetValue _eventType = new OptionSetValue(_eventTypeValue);
+
+                                        eventLog[_configEventLogMessage] = errorMessage;
+                                        eventLog[_configEventLogMessageRAW] = errorMessage;
+                                        eventLog[_configEventLogTypeChoice] = _eventType;
+
+                                        eventLog[_configEventLogSource] = "HHS.Geocoding Plugin";
+                                        eventLog[_configEventLogRelatedTableName] = entity.LogicalName;
+                                        eventLog[_configEventLogRelatedUniqueId] = entity.Id.ToString();
+                                        eventLog[_configEventLogRelatedAutoNumber] = autoNumber;
+                                        //eventLog[_configEventLogName] = string.Format("{0} | {1} | {2}", _eventTypeText, autoNumber, createdOn.ToString("yyyyMMddmmss"));
+
+                                        service.Create(eventLog);
+
+                                        tracer.Trace("Logging error in Error Log table");
+
+                                        entity.Attributes[_configLongitude] = null;
+                                        entity.Attributes[_configLatitude] = null;
+                                        entity.Attributes[_configGeocodeStatus] = errorMessage;
+                                        entity.Attributes[_configGeocodeDate] = null;
+
+                                        tracer.Trace("Writing inner error completed from Exception");
                                     }
-
-                                    var _eventTypeValue = GetOptionsSetValueForLabel(service, _configEventLogSchemaName, _configEventLogTypeChoice, "Error");
-                                    var _eventTypeText = GetOptionsSetTextForValue(service, _configEventLogSchemaName, _configEventLogTypeChoice, _eventTypeValue);
-
-                                    OptionSetValue _eventType = new OptionSetValue(_eventTypeValue);                                    
-
-                                    eventLog[_configEventLogMessage] = errorMessage;
-                                    eventLog[_configEventLogMessageRAW] = errorMessage;
-                                    eventLog[_configEventLogTypeChoice] = _eventType;
-                                    
-                                    eventLog[_configEventLogSource] = "HHS.Geocoding Plugin";
-                                    eventLog[_configEventLogRelatedTableName] = entity.LogicalName;
-                                    eventLog[_configEventLogRelatedUniqueId] = entity.Id.ToString();
-                                    eventLog[_configEventLogRelatedAutoNumber] = autoNumber;
-                                    //eventLog[_configEventLogName] = string.Format("{0} | {1} | {2}", _eventTypeText, autoNumber, createdOn.ToString("yyyyMMddmmss"));
-
-                                    service.Create(eventLog);
-
-                                    tracer.Trace("Logging error in Error Log table");
-
-                                    entity.Attributes[_configLongitude] = null;
-                                    entity.Attributes[_configLatitude] = null;
-                                    entity.Attributes[_configGeocodeStatus] = errorMessage;
-                                    entity.Attributes[_configGeocodeDate] = null;
-
-                                    tracer.Trace("Writing inner error completed from Exception");
                                 }
                                 //////////////////////////////////////////
                                 /// end logging error
@@ -444,7 +483,122 @@ namespace HHS.Geocoding
 
                 throw new InvalidPluginExecutionException(ex.Message);
             }
+
+            tracer.Trace("STOP");
         }
+        
+        /// <summary>
+        /// GetAzureMapGeocodedData
+        /// </summary>
+        /// <param name="clientId"></param>
+        /// <param name="clientSecret"></param>
+        /// <param name="tenantId"></param>
+        /// <param name="mapsClientId"></param>
+        /// <param name="address"></param>
+        /// <param name="tracer"></param>
+        /// <returns></returns>
+        async Task<string> GetAzureMapGeocodedData(string clientId, string clientSecret, string tenantId, string mapsClientId, string address, ITracingService tracer)
+        {
+            try
+            {
+                string token = await GetAccessTokenAsync(tenantId, clientId, clientSecret, tracer);
+                tracer.Trace(token);
+                if (token.Contains("ERROR:"))
+                    return token;
+                else
+                {
+                    var results = await CallAzureMapsGeocodingAsync(address, token, mapsClientId, tracer);
+                    return results;
+                }
+            }
+            catch (Exception ex)
+            {
+                return "ERROR: " + ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// GetAccessTokenAsync
+        /// </summary>
+        /// <param name="tenantId"></param>
+        /// <param name="clientId"></param>
+        /// <param name="clientSecret"></param>
+        /// <param name="scope"></param>
+        /// <param name="tracer"></param>
+        /// <returns></returns>
+        async Task<string> GetAccessTokenAsync(string tenantId, string clientId, string clientSecret, ITracingService tracer)
+        {
+            // Entra ID token endpoint
+            string tokenUrl = $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token";
+
+            tracer.Trace(tokenUrl);
+
+            HttpClient client = new HttpClient();
+
+            // Prepare the form data for the token request
+            var formData = new FormUrlEncodedContent(new[]
+            {
+                        new KeyValuePair<string, string>("grant_type", "client_credentials"),
+                        new KeyValuePair<string, string>("client_id", clientId),
+                        new KeyValuePair<string, string>("client_secret", clientSecret),
+                        new KeyValuePair<string, string>("scope", "https://atlas.microsoft.com/.default")
+            });
+
+            tracer.Trace("Client ID:  {0}",  clientId);
+            tracer.Trace("Secret: {0}", clientSecret);
+
+            try
+            {
+                // Send POST request to the token endpoint
+                HttpResponseMessage response = await client.PostAsync(tokenUrl, formData);
+                response.EnsureSuccessStatusCode(); // Throws if not successful
+
+                // Read and parse the response
+                string jsonResponse = await response.Content.ReadAsStringAsync();
+                JsonDocument doc = JsonDocument.Parse(jsonResponse);
+                string accessToken = doc.RootElement.GetProperty("access_token").GetString();
+                return accessToken;
+            }
+            catch (HttpRequestException ex)
+            {
+                tracer.Trace("Caught exception trying to get token: " + ex.ToString());
+                return "ERROR: " + ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// CallAzureMapsGeocodingAsync
+        /// </summary>
+        /// <param name="address"></param>
+        /// <param name="accessToken"></param>
+        /// <param name="tracingService"></param>
+        /// <returns></returns>
+        async Task<string> CallAzureMapsGeocodingAsync(string address, string accessToken, string mapsClientId, ITracingService tracer)
+        {
+            string apiUrl = $"https://atlas.microsoft.com/search/address/json?api-version=1.0&language=en-US&query={Uri.EscapeDataString(address)}";
+
+            HttpClient client = new HttpClient();
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+            client.DefaultRequestHeaders.Add("x-ms-client-id", mapsClientId);
+
+            tracer.Trace("mapclientid: {0}", mapsClientId);
+            tracer.Trace("URL: {0}", apiUrl);
+
+            try
+            {
+                HttpResponseMessage response = await client.GetAsync(apiUrl);
+                response.EnsureSuccessStatusCode();
+                string jsonResponse = await response.Content.ReadAsStringAsync();
+                JsonDocument doc = JsonDocument.Parse(jsonResponse);
+                return doc.RootElement.ToString();
+            }
+            catch (Exception ex)
+            {
+                tracer.Trace("exception caught when trying to get geocode data: " + ex.Message);
+                return "ERROR: " + ex.Message;
+            }
+        }
+
 
         /// <summary>
         /// GetEnvironmentVariable
@@ -482,19 +636,12 @@ namespace HHS.Geocoding
             return envVariableValue;
         }
 
-        /// <summary>
-        /// getLatLong
-        ///     function to make web api call to bing to get latitude and longitude from address
-        /// </summary>
-        /// <param name="uri"></param>
-        /// <param name="address"></param>
-        /// <param name="mapKey"></param>
-        /// <returns></returns>
-        private string getLatLong(string uri, string address, string mapKey)
+        /*
+        private string getAzureMapLatLong(string uri, string mapKey, string address)
         {
             try
             {
-                string mapUri = string.Format("{0}?q={1}&key={2}", uri, address, mapKey);
+                string mapUri = string.Format("{0}{1}&query={2}", uri, mapKey, address);
                 HttpWebRequest request = (HttpWebRequest)WebRequest.Create(mapUri);
 
                 using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
@@ -509,15 +656,16 @@ namespace HHS.Geocoding
                 return "ERROR: " + ex.Message;
             }
         }
+        */
+
 
         /// <summary>
         /// Deserialize
-        ///     function to take bing map data and place in pre-defined class
+        ///     function to take azure map data and place in pre-defined class
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="json"></param>
         /// <returns></returns>
-
         public T Deserialise<T>(string json)
         {
             DataContractJsonSerializer deserializer = new DataContractJsonSerializer(typeof(T));
