@@ -3,7 +3,10 @@ using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text;
+using System.Xml.Linq;
 
 namespace PortalSubmission
 {
@@ -37,18 +40,22 @@ namespace PortalSubmission
                         preimage = (from x in context.PreEntityImages
                                     select x.Value).FirstOrDefault();
                     }
-                    //// FOR DEBUGGING
-                    //tracer.Trace("Attributes found: {0}", entity.Attributes.Count);
-                    //foreach (var singleAttribute in entity.Attributes)
-                    //{
-                    //    tracer.Trace("{0}:{1}", singleAttribute.Key, singleAttribute.Value);
-                    //}
-                    //// END DEBUGGING
-                    const string NoReturnValue = "Submitted";
-                    const string AllowedPortalStartedValue = "Started";
-                    const string AllowedPortalUpdatesRequestedValue = "Updates Requested";
+
                     string organizationId = context.OrganizationId.ToString();
                     string portalSignal = "3ec92d86-db48-4c40-91e8-5bb397654da6";
+                    string xmlAllowedPairs = ReadWebresource("rrpv_AllowedStatusChanges.xml", service, tracer);
+                    XDocument doc = XDocument.Parse(xmlAllowedPairs);
+                    var allowedStart = doc.Root.Elements("change").Select(x => x.Attribute("start")).ToArray();
+                    var allowedEnd = doc.Root.Elements("change").Select(x => x.Attribute("end")).ToArray();
+                    Dictionary<string, string> allowedPairs = new Dictionary<string, string>();
+                    int counter = 0;
+                    foreach (var pair in allowedStart)
+                    {
+                        allowedPairs.Add(pair.Value, allowedEnd[counter].Value);
+                        counter++;
+                    }
+
+
                     if (entity.Contains("avtex_fromportal") && entity["avtex_fromportal"] != null)
                     {
                         if (entity.GetAttributeValue<string>("avtex_fromportal") != context.OrganizationId.ToString() && entity.GetAttributeValue<string>("avtex_fromportal") != portalSignal)
@@ -75,11 +82,12 @@ namespace PortalSubmission
                                         {
                                             if (entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value)
                                             {
-                                                if (GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", NoReturnValue, service) == preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value ||
-                                                    (entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", NoReturnValue, service)) ||
-                                                    (entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value == GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", NoReturnValue, service) &&
-                                                    preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", AllowedPortalStartedValue, service) &&
-                                                    preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value != GetOptionSetValueValue("rrpv_portalsubmission", "rrpv_submissionstatus", AllowedPortalUpdatesRequestedValue, service)))
+                                                Dictionary<string, string> passedValues = new Dictionary<string, string>();
+                                                passedValues.Add(GetOptionSetValueLabel("rrpv_portalsubmission", "rrpv_submissionstatus", preimage.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value,
+                                                service), GetOptionSetValueLabel("rrpv_portalsubmission", "rrpv_submissionstatus", entity.GetAttributeValue<OptionSetValue>("rrpv_submissionstatus").Value,
+                                                service));
+                                                var foundPair = allowedPairs.Intersect(passedValues);
+                                                if (foundPair.Count() == 0)
                                                 {
                                                     tracer.Trace("Hacking attempt in portal detected");
                                                     throw new Exception($"Invalid Operation: Submission Locked'");
@@ -156,6 +164,96 @@ namespace PortalSubmission
             }
 
             return fetchedValue;
+        }
+
+        public static string GetOptionSetValueLabel(string entityName, string attributeName, int optionsetvalue, IOrganizationService crmService)
+        {
+            string fetchedLabel = String.Empty;
+            RetrieveAttributeRequest attributeRequest = new RetrieveAttributeRequest()
+            {
+                EntityLogicalName = entityName,
+                LogicalName = attributeName,
+                RetrieveAsIfPublished = false
+            };
+            RetrieveAttributeResponse response = (RetrieveAttributeResponse)crmService.Execute(attributeRequest);
+            AttributeMetadata metadata = (AttributeMetadata)response.AttributeMetadata;
+            string optionsetType = metadata.GetType().Name.ToLowerInvariant();
+            Microsoft.Xrm.Sdk.Label metadataLabel = null;
+            switch (optionsetType)
+            {
+                case "picklistattributemetadata":
+                    PicklistAttributeMetadata picklistAttributes = (PicklistAttributeMetadata)metadata;
+                    metadataLabel = (from l in picklistAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "statusattributemetadata":
+                    StatusAttributeMetadata statusAttributes = (StatusAttributeMetadata)metadata;
+                    metadataLabel = (from l in statusAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+                case "stateattributemetadata":
+                    StateAttributeMetadata stateAttributes = (StateAttributeMetadata)metadata;
+                    metadataLabel = (from l in stateAttributes.OptionSet.Options
+                                     where l.Value == optionsetvalue
+                                     select l.Label).FirstOrDefault();
+                    break;
+            }
+            if (metadataLabel != null)
+            {
+                fetchedLabel = metadataLabel.UserLocalizedLabel.Label;
+            }
+
+            return fetchedLabel;
+        }
+
+        public string ReadWebresource(string webResourceName, IOrganizationService service, ITracingService tracer)
+        {
+            string result = string.Empty;
+
+            var filter = new FilterExpression();
+            filter.AddCondition("name", ConditionOperator.Equal, webResourceName);
+
+            var columns = new ColumnSet("content");
+            var entity = this.FetchMultipleRecords("webresource", filter, columns, service).FirstOrDefault();
+
+            if (entity == null || !entity.Contains("content"))
+            {
+                tracer.Trace($"{webResourceName} was not found or does not contain 'content'.");
+                return result;
+            }
+            try
+            {
+                // Decode the Base64 content.
+                string encodedContent = entity.GetAttributeValue<string>("content");
+                result = Encoding.UTF8.GetString(Convert.FromBase64String(encodedContent));
+            }
+            catch (Exception ex)
+            {
+                tracer.Trace($"Error decoding content from {webResourceName}: {ex.Message}");
+            }
+
+            return result;
+        }
+
+        public List<Entity> FetchMultipleRecords(string entityName, FilterExpression filter, ColumnSet columnset, IOrganizationService crmService)
+        {
+            List<Entity> fetchedRecords = new List<Entity>();
+            if (!string.IsNullOrEmpty(entityName))
+            {
+                RetrieveMultipleRequest retrieveRequest = new RetrieveMultipleRequest();
+                QueryExpression query = new QueryExpression();
+                query.EntityName = entityName;
+                query.ColumnSet = columnset;
+                query.Criteria = filter;
+                query.NoLock = true;
+                retrieveRequest.Query = query;
+                RetrieveMultipleResponse retrieveResponse = (RetrieveMultipleResponse)crmService.Execute(retrieveRequest);
+                fetchedRecords = retrieveResponse.EntityCollection.Entities.ToList();
+            }
+            //
+            return fetchedRecords;
         }
 
         public enum PluginStages
