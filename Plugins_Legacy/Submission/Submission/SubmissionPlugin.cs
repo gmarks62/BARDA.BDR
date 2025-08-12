@@ -369,16 +369,15 @@ namespace Submission
                         List<Entity> relateAbstractTechReviews = FetchMultipleRecords("avtex_abstracttechnicalreview", filterAbstractTechnicalReviews, new ColumnSet(new string[] { "avtex_name", "ownerid", "avtex_externalreviewerreadonlyid" }), service);
                             foreach (var singleAbstractTechReview in relateAbstractTechReviews)
                             {
-                                Entity newFullProposalTechnicalReview = new Entity("avtex_fullproposaltechnicalreview");
-                                newFullProposalTechnicalReview.Attributes.Add("avtex_submissionid", new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId });
-                                newFullProposalTechnicalReview.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("ownerid").Id });
-                                newFullProposalTechnicalReview.Attributes.Add("avtex_name", string.Format("Full Proposal Review - {0}", entity.GetAttributeValue<string>("av_name")));
-                                //9458
-                                if (singleAbstractTechReview.Contains("avtex_externalreviewerreadonlyid") && singleAbstractTechReview["avtex_externalreviewerreadonlyid"] != null)
+                                // 11095 exclude tech Reviews from External Reviewers
+                                if (!singleAbstractTechReview.Contains("avtex_externalreviewerreadonlyid") || singleAbstractTechReview["avtex_externalreviewerreadonlyid"] == null)
                                 {
-                                    newFullProposalTechnicalReview["avtex_contactreadonlyid"] = new EntityReference() { LogicalName = "contact", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("avtex_externalreviewerreadonlyid").Id };
+                                    Entity newFullProposalTechnicalReview = new Entity("avtex_fullproposaltechnicalreview");
+                                    newFullProposalTechnicalReview.Attributes.Add("avtex_submissionid", new EntityReference() { LogicalName = "av_submission", Id = context.PrimaryEntityId });
+                                    newFullProposalTechnicalReview.Attributes.Add("ownerid", new EntityReference() { LogicalName = "systemuser", Id = singleAbstractTechReview.GetAttributeValue<EntityReference>("ownerid").Id });
+                                    newFullProposalTechnicalReview.Attributes.Add("avtex_name", string.Format("Full Proposal Review - {0}", entity.GetAttributeValue<string>("av_name")));
+                                    var newFullProposalTechReviewId = service.Create(newFullProposalTechnicalReview);
                                 }
-                                var newFullProposalTechReviewId = service.Create(newFullProposalTechnicalReview);
                             }
                         // Loop thru users with access to Submission (all reviewers in av_workflowstepassignment)
                         FilterExpression filterAbstractReviewers = new FilterExpression();
