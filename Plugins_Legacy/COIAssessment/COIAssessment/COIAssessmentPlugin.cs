@@ -74,7 +74,7 @@ namespace COIAssessment
 
                     }
                     // When he change is made by CO-FED
-                    if (entity.Contains("avtex_coicofedstatus"))
+                    if (entity.Contains("avtex_coicofedstatus") && entity["avtex_coicofedstatus"] != null)
                     {
                         tracer.Trace("COFED status change - STARTED");
                         cofedStatus = GetOptionSetValueLabel("av_coiassessment", "avtex_coicofedstatus", entity.GetAttributeValue<OptionSetValue>("avtex_coicofedstatus").Value, service);
@@ -1148,7 +1148,7 @@ namespace COIAssessment
                                                 newAbstractreview["avtex_reviewertype"] = new OptionSetValue(reviewerType);
                                                 newAbstractreview["avtex_reviewername"] = reviewerName;
                                                 Guid newAbstractReviewId = service.Create(newAbstractreview);
-                                                tracer.Trace("New EXTERNAL TechReview created ({0})", newAbstractReviewId);
+                                                tracer.Trace($"New EXTERNAL TechReview created ({newAbstractReviewId}) - Message: {context.MessageName}" );
 
                                             }
                                             // END REVIEW creation
