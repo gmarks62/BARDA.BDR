@@ -93,6 +93,7 @@ namespace SubmissionAssignment
                                     }
                                     break;
                                 case "Contracting Branch Chief":
+                                    tracer.Trace("Entered CBC");
                                     // # 2032
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "COST", service, tracer);
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
@@ -399,7 +400,8 @@ namespace SubmissionAssignment
                                 //  2290
                                 if (parentSubmissionType.GetAttributeValue<string>("av_name") == "EZ BAA (Full Proposal)" && HasExternalCOICleared(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_contactid").Id, service, tracer))
                                 {
-                                    CreateFullProposalTechnicalReviewForExternal(parentSubmission, entity.GetAttributeValue<EntityReference>("av_contactid").Id, externalValue, contactRecord.GetAttributeValue<string>("fullname"), service, tracer);
+                                    // 11095 Given all the difficulties that this generates for Docusign, we are not automatically creating these anymore
+                                    //CreateFullProposalTechnicalReviewForExternal(parentSubmission, entity.GetAttributeValue<EntityReference>("av_contactid").Id, externalValue, contactRecord.GetAttributeValue<string>("fullname"), service, tracer);
                                 }
 
                                 break;
@@ -696,8 +698,9 @@ namespace SubmissionAssignment
 
         private bool CheckIfExcluded(EntityReference entityReference, Guid entityId, ITracingService tracer, IOrganizationService service)
         {
+            tracer.Trace($"Submission ID: {entityId}");
             // 1624
-            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] {"av_submissiontypeid"}));
+            Entity entity = service.Retrieve("av_submission", entityId, new ColumnSet(new string[] { "av_submissiontypeid" }));
             return CheckIfExcluded(entityReference, entity, tracer, service);
         }
 
@@ -706,6 +709,7 @@ namespace SubmissionAssignment
             // 1624
             bool isExcluded = false;
             // 10651 Exclude from COI requirement to RFI
+            tracer.Trace($"SubmissionTypeID =  {submissionEntity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id}");
             var submissionTypeRecord = service.Retrieve("av_submissiontype", submissionEntity.GetAttributeValue<EntityReference>("av_submissiontypeid").Id, new ColumnSet(new string[] { "av_name" }));
             if (submissionTypeRecord.GetAttributeValue<string>("av_name") == "RFI")
             {
@@ -800,8 +804,10 @@ namespace SubmissionAssignment
 
         public void ConnectPrivateDocuments(Guid submissionId, EntityReference user, string typeDocument, IOrganizationService service, ITracingService tracer)
         {
+            tracer.Trace("entered ConnectPrivateDocuments");
             // First verify if user is exempted from COI
-            var exemptedFromCOI = CheckIfExcluded(user, new Entity("av_submission") { Id = submissionId }, tracer, service);
+            Entity mainSubmission = service.Retrieve("av_submission", submissionId, new ColumnSet(new string[] { "av_submissiontypeid" }));
+            var exemptedFromCOI = CheckIfExcluded(user, mainSubmission, tracer, service);
             // Verify if COI cleared
             FilterExpression filterCOI = new FilterExpression();
             filterCOI.AddCondition("av_submissionid", ConditionOperator.Equal, submissionId);
