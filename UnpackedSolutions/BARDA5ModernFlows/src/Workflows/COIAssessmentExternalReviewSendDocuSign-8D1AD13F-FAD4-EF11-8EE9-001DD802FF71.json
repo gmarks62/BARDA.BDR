@@ -10,6 +10,15 @@
           "name": "shared_commondataserviceforapps"
         }
       },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedcommondataserviceforapps_26775"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
       "shared_wordonlinebusiness": {
         "runtimeSource": "embedded",
         "connection": {
@@ -637,8 +646,7 @@
                 },
                 "parameters": {
                   "entityName": "avtex_keypersonnelcois",
-                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 2",
-                  "$expand": "avtex_KeyPersonnel($select=avtex_organization)"
+                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 2"
                 },
                 "authentication": "@parameters('$authentication')"
               }
@@ -671,8 +679,31 @@
                   "Apply_to_each_Key_Personnel_found": {
                     "foreach": "@outputs('List_rows:_Key_Personnel')?['body/value']",
                     "actions": {
-                      "Append_to_array_variable:_Key_Personnel": {
+                      "Get_related_key_personnel_row_by_ID": {
                         "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "4db6b329-2d4c-4d75-80b2-e8b97c705f7a"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "GetItem",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "avtex_keypersonnels",
+                            "recordId": "@items('Apply_to_each_Key_Personnel_found')?['_avtex_keypersonnel_value']"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      },
+                      "Append_to_array_variable:_Key_Personnel": {
+                        "runAfter": {
+                          "Get_related_key_personnel_row_by_ID": [
+                            "Succeeded"
+                          ]
+                        },
                         "metadata": {
                           "operationMetadataId": "568ef9d3-cf32-4e01-b521-741db97dba47"
                         },
@@ -681,7 +712,7 @@
                           "name": "Key Personnel",
                           "value": {
                             "Full Name": "@{items('Apply_to_each_Key_Personnel_found')?['_avtex_keypersonnel_value@OData.Community.Display.V1.FormattedValue']}",
-                            "Organization Name": "@{items('Apply_to_each_Key_Personnel_found')?['avtex_KeyPersonnel']?['avtex_organization']}",
+                            "Organization Name": "@{outputs('Get_related_key_personnel_row_by_ID')?['body/avtex_organization']}",
                             "Created On": "@{formatDateTime(items('Apply_to_each_Key_Personnel_found')?['createdon'], 'MM/dd/yyyy')}"
                           }
                         }
@@ -724,8 +755,7 @@
                 },
                 "parameters": {
                   "entityName": "avtex_keypersonnelcois",
-                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 1",
-                  "$expand": "avtex_KeyPersonnel($select=avtex_organization)"
+                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 1"
                 },
                 "authentication": "@parameters('$authentication')"
               }
@@ -1003,7 +1033,7 @@
                       "emailSubject": "COI Assignment for @{triggerOutputs()?['body/av_name']}",
                       "accountCustomFields/Custom Field [Custom Field Text]": "true,@{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']},@{variables('Timestamp')},@{outputs('Get_a_row_by_ID:_Contact_-_External_User')?['body/contactid']}",
                       "accountCustomFields/Environment ID [Custom Field Text]": "@workflow()['tags']['environmentName']",
-                      "accountCustomFields/CompletedEmailSubject [Custom Field Text]": "COI Assessment for BARDA @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']} Submission @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}",
+                      "accountCustomFields/CompletedEmailSubject [Custom Field Text]": "COI Assessment for BARDA @{outputs('List_rows:_Submission_Assignments')?['body/value'][0]?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']} Submission @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}",
                       "accountCustomFields/AssignerName [Custom Field Text]": "@variables('Support Name')",
                       "accountCustomFields/AssignerEmail [Custom Field Text]": "@variables('Support Email')",
                       "accountCustomFields/AssignmentType [Custom Field Text]": "@outputs('List_rows:_Submission_Assignments')?['body/value'][0]?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']",
@@ -1012,7 +1042,8 @@
                       "accountCustomFields/PasswordResetPage [Custom Field Text]": "@parameters('DocuSign B2C Password Reset Page (avtex_DocuSignB2CPasswordResetPage)')",
                       "accountCustomFields/PasswordResetClientID [Custom Field Text]": "@parameters('DocuSign B2C Password Reset Client ID (avtex_DocuSignB2CPasswordResetClientID)')",
                       "accountCustomFields/PasswordResetPortalURL [Custom Field Text]": "@encodeUriComponent(parameters('BDR Portal: Portal URL (avtex_PortalURL)'))",
-                      "accountCustomFields/ExternalUserURL [Custom Field Text]": "@parameters('BDR - External Reviewer Portal (avtex_BDRExternalReviewerPortal)')"
+                      "accountCustomFields/ExternalUserURL [Custom Field Text]": "@parameters('BDR - External Reviewer Portal (avtex_BDRExternalReviewerPortal)')",
+                      "accountCustomFields/SubmissionType [Custom Field Text]": "@outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']"
                     },
                     "authentication": "@parameters('$authentication')"
                   }
