@@ -7,7 +7,7 @@ $(document).ready(function () {
         
         //Remove Specific Folders
         $(".sharepoint-data").find("tr").each(function(index, element) {
-            if($(element).attr("data-folderpath") == "/FP Review" || $(element).attr("data-folderpath") == "/Invite Letter" || $(element).attr("data-folderpath") == "/SSA Briefing" || $(element).attr("data-folderpath") == "/TEP" || $(element).attr("data-folderpath") == "/Supplemental FP" || $(element).attr("data-folderpath") == "/Abstract Documents")
+            if($(element).attr("data-folderpath") == "/FP Review" || $(element).attr("data-folderpath") == "/Invite Letter" || $(element).attr("data-folderpath") == "/SSA Briefing" || $(element).attr("data-folderpath") == "/TEP" || $(element).attr("data-folderpath") == "/Supplemental FP" || $(element).attr("data-folderpath") == "/Abstract Documents" || $(element).attr("data-folderpath") == "/Conflict of Interest")
             {
                 $(element).remove();
             }
