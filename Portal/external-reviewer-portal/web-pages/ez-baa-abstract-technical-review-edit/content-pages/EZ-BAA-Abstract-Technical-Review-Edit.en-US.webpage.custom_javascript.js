@@ -22,7 +22,8 @@ $(document).ready(function () {
         $("#UpdateButton").val("Submit");
       }
         
-  })
+  });
+  $("#avtex_overallrating").change();
 })
 
 function toggleInterestField() {

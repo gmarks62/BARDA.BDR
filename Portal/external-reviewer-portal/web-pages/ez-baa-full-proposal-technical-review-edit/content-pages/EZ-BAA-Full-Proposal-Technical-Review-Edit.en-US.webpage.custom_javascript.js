@@ -23,6 +23,7 @@ $(document).ready(function () {
       }
         
   });
+  $("#avtex_overallrating").change();
 
   $("#avtex_selectagentsinvolved, #avtex_nongmowildtypestrainused").change(toggleResearchFields);
   toggleResearchFields();
