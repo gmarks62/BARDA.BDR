@@ -33,9 +33,9 @@ $(document).ready(function () {
     contact_setFieldsOnChange();
 
     var sType = "";
-    if(window.location.pathname.replaceAll("/", "") == "new-baa-proposal" || window.location.pathname.replaceAll("/", "") == "new-market-research-abstract")
+    if(window.location.pathname.replaceAll("/", "") == "baanew-baa-proposal" || window.location.pathname.replaceAll("/", "") == "baanew-market-research-abstract")
         sType = "BAA"
-    else if(window.location.pathname.replaceAll("/", "") == "new-abstract")
+    else if(window.location.pathname.replaceAll("/", "") == "ez-baanew-abstract")
         sType = "EZ-BAA";
 
     const htmlContent = `
@@ -48,7 +48,7 @@ $(document).ready(function () {
       <div class="text">
         <span>If you are not associated to any organizations yet, you can click the Add an Organization button to add your Organization</span>
       </div>
-      <a class="btn btn-info find-organization" onclick=\"window.open('../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\" href="#">Add Organization</a>
+      <a class="btn btn-info find-organization" onclick=\"window.open('../../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\" href="#">Add Organization</a>
       <br><br>
     </div>
   </div>
