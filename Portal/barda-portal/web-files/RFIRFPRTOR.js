@@ -1517,7 +1517,8 @@ function checkFile() {
 
                 if (ext.toUpperCase() != "PDF" && ext.toUpperCase() != "XLS" && ext.toUpperCase() != "XLSX" && ext.toUpperCase() != "DOC" && ext.toUpperCase() != "DOCX"
                     && ext.toUpperCase() != "XLT" && ext.toUpperCase() != "XLTX" && ext.toUpperCase() != "DOT" && ext.toUpperCase() != "DOTX"
-                    && ext.toUpperCase() != "PNG" && ext.toUpperCase() != "JPG" && ext.toUpperCase() != "JPEG" && ext.toUpperCase() != "GIF" && ext.toUpperCase() != "BMP" && ext.toUpperCase() != "PPT" && ext.toUpperCase() != "PPTX") {
+                    && ext.toUpperCase() != "PNG" && ext.toUpperCase() != "JPG" && ext.toUpperCase() != "JPEG" && ext.toUpperCase() != "GIF" && ext.toUpperCase() != "BMP" && ext.toUpperCase() != "PPT" && ext.toUpperCase() != "PPTX"
+                    && ext.toUpperCase() != "MPP" && ext.toUpperCase() != "MPT") {
                     typePass = false;
                 }
             }
