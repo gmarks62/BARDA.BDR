@@ -3,7 +3,6 @@ var title = $("h4:contains('View details')", window.parent.document);
       title[i].innerText = "Download PDF";
   }
   var proposalType;
-  var opportunityType;
   var modifiedonstr;
   var filename;
   $('head').append('<link rel="stylesheet" type="text/css" href="/portalsubmission.css">'); 
@@ -15,7 +14,6 @@ $(document).ready(function () {
    $('table[data-name="titleSection"]')[0].innerHTML = "<tr><td><div id='overlay'><div class='cv-spinner'><div class='spinner_text'>Generating PDF. Please wait...</div><div class='spinner'></div></div></div></td></tr>";
      $("#overlay").fadeIn();
         proposalType = $("#avtex_proposaltype").val();
-        opportunityType = $('#avtex_opportunitytype option:selected').text();
         generatePDF();
     /*     modifiedonstr = $("#modifiedon").val();
         var modifiedon = new Date(modifiedonstr);
@@ -76,19 +74,7 @@ function getTemplateID(){
     else if (proposalType == "857220005"){//BAA Proposal
     filename = "BAA Proposal Submission.pdf";
         return '{{settings["Template-BAA Proposal Submission.pdf"]}}';
-    }
-    else if (opportunityType == "RFI"){//RFI
-    filename = "RFI Submission.pdf";
-        return '{{settings["Template-RFI Submission.pdf"]}}';
     } 
-    else if (opportunityType == "RFP"){//RFP
-    filename = "RFP Submission.pdf";
-        return '{{settings["Template-RFP Submission.pdf"]}}';
-    } 
-    else if (opportunityType == "RTOR"){//RTOR
-    filename = "RTOR Submission.pdf";
-        return '{{settings["Template-RTOR Submission.pdf"]}}';
-    }  
 }
 
 function getgeneratePDFURL(){
@@ -96,7 +82,6 @@ function getgeneratePDFURL(){
 }
 
 function generatePDF(){
-    debugger;
     var id = '{{request.params.id}}';
     var templateid = getTemplateID();
     var url = getgeneratePDFURL();
