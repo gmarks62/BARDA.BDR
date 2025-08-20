@@ -482,7 +482,7 @@ function loading() {
       <div class="text">
         <span>If you are not associated to any organizations yet, you can click the Add an Organization button to add your Organization</span>
       </div>
-      <a class="btn btn-info find-organization" href="#" onclick=\"window.open('../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\">Add Organization</a>
+      <a class="btn btn-info find-organization" href="#" onclick=\"window.open('../../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\">Add Organization</a>
       <br><br>
     </div>
   </div>
@@ -522,7 +522,7 @@ function loading() {
 
     if (currentStage == "4" && $("#avtex_proposaltype").val() == "857220004") {
 
-        setTitleHiddenField("avtex_name", $("avtex_name").val());
+        setTitleHiddenField("avtex_name", $("#avtex_name").val());
     }
 
     if (currentStage == "5" && $("#avtex_proposaltype").val() == "857220004") {
@@ -539,14 +539,14 @@ function loading() {
         docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
         docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
-        docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+        docTitle += "<p>Files have a maximum upload limit of 130MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
 
     if ((currentStage == "6" && $("#avtex_proposaltype").val() == "857220003") || (currentStage == "4" && $("#avtex_proposaltype").val() == "857220004")) {
 
-        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=1000,height=800'); return false;\">Add Technical POC</a>");
+        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../../new-technical-poc','popup','width=1000,height=800'); return false;\">Add Technical POC</a>");
         countWordDescriptionFields();
         setDefaultSolicitation();
         $("#avtex_name").change(titleOnChange);
@@ -594,20 +594,27 @@ function loading() {
 
         setAddFilesDialogue();
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        //$('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>EZ-BAA Document Templates</h3></div>")
-        //var link1 = "<li><a href='../EZBAA_ROM_Template.xlsx' target='_blank'>EZ-BAA ROM Template</a></li>";
-        //$("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
+        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>EZ-BAA Document Templates</h3></div>")
+        var link1 = "<li><a href='../../EZBAA_ROM_Template.xlsx' target='_blank'>EZ-BAA ROM Template</a></li>";
+        // var link2 = "<li><a href='../EZBAA_Sample_Cost_Estimate.pdf' target='_blank'>EZ-BAA Sample Cost Estimate</a></li>";
+        // var link3 = "<li><a href='../DRIVe_Therapeutic_WBS_Reference_Template.pdf' target='_blank'>DRIVe Therapeutic WBS Reference Template</a></li>";
+        // var link4 = "<li><a href='../DRIVe_Diagnostics_and_Device_WBS_Reference_Template.pdf' target='_blank'>DRIVe Diagnostics and Device WBS Reference Template</a></li>";
+        $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
+        
+        
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
-        docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+        docTitle += "<p>Files have a maximum upload limit of 130MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
+
+        $("#doctemplate, #templatelink").remove();
     }
 
     if (currentStage == summaryTabIndex) {
         $("#WebResource_NewSubmissionOptions").parents('fieldset').hide();
 
-        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
+        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
         //  setSolicitationCloseDate();
         site_setFieldsOnChange();
         contact_setFieldsOnChange();
@@ -1835,7 +1842,7 @@ function onProductTypeOnChange() {
 }
 
 function containCharacters(name) {
-    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[]/
+    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=]/
     if (name.match(pattern)) {
         return true;
     }
@@ -1852,7 +1859,7 @@ function titleOnChange() {
             $("#titleError").show();
         }
         else {
-            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ [ ] . '</span>");
+            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ [ ] . + ='</span>");
         }
     }
     else {
@@ -1862,7 +1869,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
