@@ -65,6 +65,14 @@
             "description": "The File path in Teams where the base Word Template for the BDR DocuSign is located"
           }
         },
+        "BDR: Data Sharepoint Site (avtex_BARDADataSharepointSite)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDAdata",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDADataSharepointSite",
+            "description": "used for the document location in the word template flow"
+          }
+        },
         "BARDA Submission Document Library ID (avtex_BARDASubmissionDocumentLibraryID)": {
           "defaultValue": "b!MoxQpDFnzUyKTTr-4oqHvcE7CPfUPIVArsn-iYgE5xzCQUWxfG8ITK4bJU1RymUd",
           "type": "String",
@@ -81,12 +89,44 @@
             "description": "Sharepoint URL"
           }
         },
-        "BARDA Data Sharepoint Site (avtex_BARDADataSharepointSite)": {
-          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDAdata",
+        "BDR Portal: Portal URL (avtex_PortalURL)": {
+          "defaultValue": "https://bardasprintdev.powerappsportals.us/",
           "type": "String",
           "metadata": {
-            "schemaName": "avtex_BARDADataSharepointSite",
-            "description": "used for the document location in the word template flow"
+            "schemaName": "avtex_PortalURL",
+            "description": "Base Portal URL for this environment for use in Flows and Workflows"
+          }
+        },
+        "BDR - External Reviewer Portal (avtex_BDRExternalReviewerPortal)": {
+          "defaultValue": "https://externalreviewersprintdev.powerappsportals.us",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRExternalReviewerPortal",
+            "description": "External Reviewer Portal"
+          }
+        },
+        "DocuSign B2C Base URL (avtex_DocuSignB2CBaseURL)": {
+          "defaultValue": "bardab2cdev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_DocuSignB2CBaseURL",
+            "description": "Building password reset link in DocuSign email to external users"
+          }
+        },
+        "DocuSign B2C Password Reset Page (avtex_DocuSignB2CPasswordResetPage)": {
+          "defaultValue": "B2C_1_BDR_passwordreset",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_DocuSignB2CPasswordResetPage",
+            "description": "Building password reset link in DocuSign email to external users"
+          }
+        },
+        "DocuSign B2C Password Reset Client ID (avtex_DocuSignB2CPasswordResetClientID)": {
+          "defaultValue": "14abe8bb-d128-4f83-bf79-29238e9a75b1",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_DocuSignB2CPasswordResetClientID",
+            "description": "Building password reset link in DocuSign email to external users"
           }
         }
       },
@@ -597,8 +637,7 @@
                 },
                 "parameters": {
                   "entityName": "avtex_keypersonnelcois",
-                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 2",
-                  "$expand": "avtex_KeyPersonnel($select=avtex_organization)"
+                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 2"
                 },
                 "authentication": "@parameters('$authentication')"
               }
@@ -631,8 +670,31 @@
                   "Apply_to_each_Key_Personnel_found": {
                     "foreach": "@outputs('List_rows:_Key_Personnel')?['body/value']",
                     "actions": {
-                      "Append_to_array_variable:_Key_Personnel": {
+                      "Get_related_key_personnel_row_by_ID": {
                         "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "4db6b329-2d4c-4d75-80b2-e8b97c705f7a"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps-1",
+                            "operationId": "GetItem",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "avtex_keypersonnels",
+                            "recordId": "@items('Apply_to_each_Key_Personnel_found')?['_avtex_keypersonnel_value']"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      },
+                      "Append_to_array_variable:_Key_Personnel": {
+                        "runAfter": {
+                          "Get_related_key_personnel_row_by_ID": [
+                            "Succeeded"
+                          ]
+                        },
                         "metadata": {
                           "operationMetadataId": "568ef9d3-cf32-4e01-b521-741db97dba47"
                         },
@@ -641,7 +703,7 @@
                           "name": "Key Personnel",
                           "value": {
                             "Full Name": "@{items('Apply_to_each_Key_Personnel_found')?['_avtex_keypersonnel_value@OData.Community.Display.V1.FormattedValue']}",
-                            "Organization Name": "@{items('Apply_to_each_Key_Personnel_found')?['avtex_KeyPersonnel']?['avtex_organization']}",
+                            "Organization Name": "@{outputs('Get_related_key_personnel_row_by_ID')?['body/avtex_organization']}",
                             "Created On": "@{formatDateTime(items('Apply_to_each_Key_Personnel_found')?['createdon'], 'MM/dd/yyyy')}"
                           }
                         }
@@ -684,8 +746,7 @@
                 },
                 "parameters": {
                   "entityName": "avtex_keypersonnelcois",
-                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 1",
-                  "$expand": "avtex_KeyPersonnel($select=avtex_organization)"
+                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']} and avtex_type eq 1"
                 },
                 "authentication": "@parameters('$authentication')"
               }
@@ -769,7 +830,7 @@
                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_wordonlinebusiness"
                 },
                 "parameters": {
-                  "source": "@parameters('BARDA Data Sharepoint Site (avtex_BARDADataSharepointSite)')",
+                  "source": "@parameters('BDR: Data Sharepoint Site (avtex_BARDADataSharepointSite)')",
                   "drive": "b!oblyPNQZxUCHuGzKgdiBG1Fj9gWImb5MlubhbaLkOlZ9hqxON53uTaVdAxghDrcc",
                   "file": "@parameters('DocuSign Word Template File Path (avtex_DocuSignWordTemplateFilePath)')",
                   "dynamicFileSchema/224959433": "@outputs('Get_a_row_by_ID:_Organization')?['body/name']",
@@ -962,7 +1023,18 @@
                       "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
                       "emailSubject": "COI Assignment for @{triggerOutputs()?['body/av_name']}",
                       "accountCustomFields/Custom Field [Custom Field Text]": "true,@{outputs('Get_a_row_by_ID')?['body/av_coiassessmentid']},@{variables('Timestamp')},@{outputs('Get_a_row_by_ID:_Contact_-_External_User')?['body/contactid']}",
-                      "accountCustomFields/Environment ID [Custom Field Text]": "@workflow()['tags']['environmentName']"
+                      "accountCustomFields/Environment ID [Custom Field Text]": "@workflow()['tags']['environmentName']",
+                      "accountCustomFields/CompletedEmailSubject [Custom Field Text]": "COI Assessment for BARDA @{outputs('List_rows:_Submission_Assignments')?['body/value'][0]?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']} Submission @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}",
+                      "accountCustomFields/AssignerName [Custom Field Text]": "@variables('Support Name')",
+                      "accountCustomFields/AssignerEmail [Custom Field Text]": "@variables('Support Email')",
+                      "accountCustomFields/AssignmentType [Custom Field Text]": "@outputs('List_rows:_Submission_Assignments')?['body/value'][0]?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "accountCustomFields/IsExternal [Custom Field Text]": "Yes",
+                      "accountCustomFields/PasswordResetDomain [Custom Field Text]": "@parameters('DocuSign B2C Base URL (avtex_DocuSignB2CBaseURL)')",
+                      "accountCustomFields/PasswordResetPage [Custom Field Text]": "@parameters('DocuSign B2C Password Reset Page (avtex_DocuSignB2CPasswordResetPage)')",
+                      "accountCustomFields/PasswordResetClientID [Custom Field Text]": "@parameters('DocuSign B2C Password Reset Client ID (avtex_DocuSignB2CPasswordResetClientID)')",
+                      "accountCustomFields/PasswordResetPortalURL [Custom Field Text]": "@encodeUriComponent(parameters('BDR Portal: Portal URL (avtex_PortalURL)'))",
+                      "accountCustomFields/ExternalUserURL [Custom Field Text]": "@parameters('BDR - External Reviewer Portal (avtex_BDRExternalReviewerPortal)')",
+                      "accountCustomFields/SubmissionType [Custom Field Text]": "@outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']"
                     },
                     "authentication": "@parameters('$authentication')"
                   }
@@ -990,7 +1062,7 @@
                       "routingOrder": "1",
                       "emailNotificationLanguage": "English US (en)",
                       "emailNotificationSubject": "@variables('Email Subject')",
-                      "emailNotificationBody": " <b>This is an automated notification from the BARDA Digital Resources (BDR) system and replies to this inbox are not monitored.</b> \n\n@{outputs('Get_a_row_by_ID:_Contact_-_External_User')?['body/fullname']},  \n\nYou have been assigned as the @{outputs('List_rows:_Submission_Assignments')?['body/value']?[0]?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']} for the BARDA @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']} submission listed below. To access the assigned submission, you are first required to review and attest to any Conflict of Interest (COI) using the <b>\"Review Document\"</b> link above. Once you have you have submitted the COI form, you will receive an email providing instructions on how to access BARDA’s External Reviewer Portal to complete your review. \n\nIf you have questions regarding this assignment, reach out to the @{variables('Assignment Support Type')}: @{variables('Support Name')} @{variables('Support Email')}  \n\n<u>Submission Details</u>:<ul style=\"margin-top: 0;\">\n<li style=\"margin: 0;\"><b>Submission Title</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}<li style=\"margin: 0;\"><b>Submission ID</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}<li style=\"margin: 0;\"><b>Organization</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Area of Interest</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Submission Type</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\n</ul>\n\nThank you, \n<b>BARDA Digital Resources Team</b> \nFor assistance with the BARDA Digital Resources External Reviewer Portal or the enclosed DocuSign COI form, please contact BDR_Admin_Inbox@hhs.gov ",
+                      "emailNotificationBody": "<u>Submission Details</u>:<ul style=\"margin-top: 0;\">\n<li style=\"margin: 0;\"><b>Submission Title</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}<li style=\"margin: 0;\"><b>Submission ID</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}<li style=\"margin: 0;\"><b>Organization</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Area of Interest</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Submission Type</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\n</ul>",
                       "additionalRecipientParams/name": "@outputs('Get_a_row_by_ID:_Contact_-_External_User')?['body/fullname']",
                       "additionalRecipientParams/email": "@outputs('Get_a_row_by_ID:_Contact_-_External_User')?['body/emailaddress1']"
                     },
