@@ -626,30 +626,6 @@
             },
             "Is_DocuSign_DEMO": {
               "actions": {
-                "Create_envelope": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "3e7f199b-3837-4362-ac36-14e3780650a7"
-                  },
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "connectionName": "shared_docusigndemo_1",
-                      "operationId": "CreateBlankEnvelope",
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo"
-                    },
-                    "parameters": {
-                      "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
-                      "emailSubject": "COI Assessment for @{outputs('Get_a_row_by_ID:_COI_Assessment')?['body/av_name']} - @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}",
-                      "emailBody": "this is the email body in the internal envelope",
-                      "accountCustomFields/Custom Field [Custom Field Text]": "@{variables('Is External User')},@{triggerBody()?['COI_Id']},@{variables('Timestamp')},@{triggerBody()?['User_Id']}",
-                      "accountCustomFields/Environment ID [Custom Field Text]": "@workflow()['tags']['environmentName']",
-                      "accountCustomFields/CompletedEmailSubject [Custom Field Text]": "COI Assessment for BARDA @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']} Submission @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}",
-                      "accountCustomFields/InternalUser [Custom Field Text]": "Yes"
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  }
-                },
                 "Add_recipient_to_an_envelope_(V2)": {
                   "runAfter": {
                     "Create_envelope": [
@@ -672,7 +648,7 @@
                       "recipientType": "signers",
                       "clientUserId": "21",
                       "emailNotificationSubject": "COI Assessment for @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}",
-                      "emailNotificationBody": "<u>Submission Details</u>:<ul style=\"margin-top: 0;\">\n<li style=\"margin: 0;\"><b>Submission Title</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}<li style=\"margin: 0;\"><b>Submission ID</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}<li style=\"margin: 0;\"><b>Organization</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Area of Interest</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Submission Type</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\n</ul>",
+                      "emailNotificationBody": "@variables('Email Content Body')",
                       "additionalRecipientParams/name": "@outputs('Get_a_row_by_ID:_User')?['body/fullname']",
                       "additionalRecipientParams/email": "@outputs('Get_a_row_by_ID:_User')?['body/internalemailaddress']"
                     },
@@ -908,10 +884,46 @@
                     },
                     "authentication": "@parameters('$authentication')"
                   }
+                },
+                "Email_Subject": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "3a5f97d4-5f05-4509-a329-96125acd7f9b"
+                  },
+                  "type": "Compose",
+                  "inputs": "@concat('COI Assessment for BARDA ', \r\n\toutputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue'],\r\n\t' Submission ',\r\n\toutputs('Get_a_row_by_ID:_Submission')?['body/av_name'])"
+                },
+                "Create_envelope": {
+                  "runAfter": {
+                    "Email_Subject": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3e7f199b-3837-4362-ac36-14e3780650a7"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_docusigndemo_1",
+                      "operationId": "CreateBlankEnvelope",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo"
+                    },
+                    "parameters": {
+                      "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                      "emailSubject": "COI Assessment for @{outputs('Get_a_row_by_ID:_COI_Assessment')?['body/av_name']} - @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}",
+                      "emailBody": "this is the email body in the internal envelope",
+                      "accountCustomFields/Custom Field [Custom Field Text]": "@{variables('Is External User')},@{triggerBody()?['COI_Id']},@{variables('Timestamp')},@{triggerBody()?['User_Id']}",
+                      "accountCustomFields/Environment ID [Custom Field Text]": "@workflow()['tags']['environmentName']",
+                      "accountCustomFields/CompletedEmailSubject [Custom Field Text]": "@if (greaterOrEquals(length(outputs('Email_Subject')),100), substring(outputs('Email_Subject'),0,100), outputs('Email_Subject'))",
+                      "accountCustomFields/InternalUser [Custom Field Text]": "Yes"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
                 }
               },
               "runAfter": {
-                "Delete_Temporary_DOCX_File": [
+                "Is_this_an_RFx_Submission": [
                   "Succeeded"
                 ]
               },
@@ -963,10 +975,65 @@
                 },
                 "authentication": "@parameters('$authentication')"
               }
+            },
+            "Is_this_an_RFx_Submission": {
+              "actions": {
+                "Set_variable:_Email_Content_Body_for_RFx": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "61965ae8-f9e7-4574-a40b-8ca6bf3b65d8"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Email Content Body",
+                    "value": "<u>Submission Details</u>:<ul style=\"margin-top: 0;\">\n<li style=\"margin: 0;\"><b>Submission Title</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}<li style=\"margin: 0;\"><b>Submission ID</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}<li style=\"margin: 0;\"><b>Organization</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Federal Opportunity</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_federalopportunityid_value@OData.Community.Display.V1.FormattedValue']} <li style=\"margin: 0;\"><b>Submission Type</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\n</ul>"
+                  }
+                }
+              },
+              "runAfter": {
+                "Delete_Temporary_DOCX_File": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Set_variable:_Email_Content_Body_for_Non_RFx": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "9c66a0e5-2949-4bc4-8ac3-7d5808df38f7"
+                    },
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Email Content Body",
+                      "value": "<u>Submission Details</u>:<ul style=\"margin-top: 0;\">\n<li style=\"margin: 0;\"><b>Submission Title</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}<li style=\"margin: 0;\"><b>Submission ID</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}<li style=\"margin: 0;\"><b>Organization</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Area of Interest</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Submission Type</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\n</ul>"
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "RFP"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "RTOR"
+                    ]
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "269c52f2-06b5-4cde-bbd9-840356a81a44"
+              },
+              "type": "If"
             }
           },
           "runAfter": {
-            "Initialize_variable:_Error_Message": [
+            "Initialize_variable:_Email_Content_Body": [
               "Succeeded"
             ]
           },
@@ -1028,7 +1095,7 @@
               {
                 "name": "Timestamp",
                 "type": "string",
-                "value": "@{formatDateTime(utcNow(),'MMddyyyyhhmm')}"
+                "value": "@{formatDateTime(utcNow(),'MMddyyyy')}"
               }
             ]
           }
@@ -1191,6 +1258,25 @@
             "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
           },
           "type": "Scope"
+        },
+        "Initialize_variable:_Email_Content_Body": {
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "175a497c-1690-422c-ae42-826b66079f14"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Email Content Body",
+                "type": "string"
+              }
+            ]
+          }
         }
       }
     },
