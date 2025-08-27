@@ -91,9 +91,11 @@ namespace NotificationMerge
                             foreach (var singleObject in payloadDictionary)
                             {
                                 string pattern = $@"{Regex.Escape(singleObject.Key)}";
-                                subjectLine = Regex.Replace(subjectLine, pattern, singleObject.Value ?? string.Empty);
+                                string value = UnescapeJsonValue(singleObject.Value ?? string.Empty); // Issue } if last element is part of the Subject
+                                subjectLine = Regex.Replace(subjectLine, pattern, value);
                             }
                             subject = subjectLine;
+                            subject = subject.Replace("\"\n}", "");
                             // Fetch stylesheet for notifications
                             string notificationStylesheet = ReadWebresource("avtex_notificationcontentstyle.css", service, tracer);
                             notificationStylesheet = notificationStylesheet.Replace("\r", "").Replace("\n", "");
@@ -103,7 +105,7 @@ namespace NotificationMerge
                             //
                             result = $"{htmlTags}{htmlTemplate}</body></html>"; 
                             result = result.Replace("\"\n}", "");
-                            //tracer.Trace(result);
+                            
                         }
                     }
                 }
