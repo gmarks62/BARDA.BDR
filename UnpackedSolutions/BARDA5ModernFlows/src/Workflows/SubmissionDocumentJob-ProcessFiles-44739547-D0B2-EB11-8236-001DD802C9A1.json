@@ -10,6 +10,15 @@
           "name": "shared_sharepointonline"
         }
       },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedsharepointonline_b8afe"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
       "shared_commondataserviceforapps_1": {
         "runtimeSource": "embedded",
         "connection": {
@@ -739,12 +748,8 @@
               "actions": {
                 "Condition_2": {
                   "actions": {
-                    "List_folder": {
-                      "runAfter": {
-                        "Condition_3": [
-                          "Succeeded"
-                        ]
-                      },
+                    "List_folder_-_Verify_if_target_exists_1": {
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "e0483bf8-2346-4d6f-b67f-bed7801ed00c"
                       },
@@ -757,46 +762,10 @@
                         },
                         "parameters": {
                           "dataset": "@variables('SharepointSite')",
-                          "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'],triggerOutputs()?['body/avtex_fromfolder']))"
+                          "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'], triggerOutputs()?['body/avtex_fromfolder']))"
                         },
                         "authentication": "@parameters('$authentication')"
                       }
-                    },
-                    "Apply_to_each": {
-                      "foreach": "@outputs('List_folder')?['body']",
-                      "actions": {
-                        "Copy_file": {
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "30ec626a-26aa-4d27-8751-77b5baab5914"
-                          },
-                          "type": "OpenApiConnection",
-                          "inputs": {
-                            "host": {
-                              "connectionName": "shared_sharepointonline_1",
-                              "operationId": "CopyFileAsync",
-                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                            },
-                            "parameters": {
-                              "dataset": "@variables('SharepointSite')",
-                              "parameters/sourceFileId": "@items('Apply_to_each')?['Path']",
-                              "parameters/destinationDataset": "@variables('SharepointSite')",
-                              "parameters/destinationFolderPath": "@concat(triggerOutputs()?['body/avtex_topath'],triggerOutputs()?['body/avtex_tofolder'])",
-                              "parameters/nameConflictBehavior": 1
-                            },
-                            "authentication": "@parameters('$authentication')"
-                          }
-                        }
-                      },
-                      "runAfter": {
-                        "List_folder": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "a59d269c-e47b-44df-a40c-09ab730b0cd7"
-                      },
-                      "type": "Foreach"
                     },
                     "Condition_3": {
                       "actions": {
@@ -1158,7 +1127,11 @@
                           }
                         }
                       },
-                      "runAfter": {},
+                      "runAfter": {
+                        "List_folder_-_Verify_if_target_exists_1": [
+                          "Failed"
+                        ]
+                      },
                       "expression": {
                         "equals": [
                           "@triggerOutputs()?['body/avtex_createtargetdocumentlocation']",
@@ -1167,6 +1140,296 @@
                       },
                       "metadata": {
                         "operationMetadataId": "d0f7d35e-e208-4c07-8204-498ccf5a2f9d"
+                      },
+                      "type": "If"
+                    },
+                    "Do_until": {
+                      "actions": {
+                        "List_folder_-_Actual_Target_Folder": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "621eb42e-bd65-4d52-a46d-adb94e49ac52"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "ListFolder",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@variables('SharepointSite')",
+                              "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_topath'],triggerOutputs()?['body/avtex_tofolder']))"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Set_variable_-_Target_Folder_Found": {
+                          "runAfter": {
+                            "List_folder_-_Actual_Target_Folder": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "171e78ee-a4ce-4928-929e-7d7d4013f77c"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Target Folder Found",
+                            "value": "@true"
+                          }
+                        },
+                        "Delay": {
+                          "runAfter": {
+                            "List_folder_-_Actual_Target_Folder": [
+                              "Failed",
+                              "Skipped",
+                              "TimedOut"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "471f8578-fde8-40dd-84a8-6dbc13bca4c6"
+                          },
+                          "type": "Wait",
+                          "inputs": {
+                            "interval": {
+                              "count": 10,
+                              "unit": "Second"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Condition_3": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": "@equals(variables('Target Folder Found'), true)",
+                      "limit": {
+                        "count": 10,
+                        "timeout": "PT1H"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b4bdfbf5-4904-4b8a-aa9f-9ffea9c762b8"
+                      },
+                      "type": "Until"
+                    },
+                    "Condition_-_Target_Folder_Exists": {
+                      "actions": {
+                        "List_folder": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "e0483bf8-2346-4d6f-b67f-bed7801ed00c"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline_1",
+                              "operationId": "ListFolder",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@variables('SharepointSite')",
+                              "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'],triggerOutputs()?['body/avtex_fromfolder']))"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Apply_to_each": {
+                          "foreach": "@outputs('List_folder')?['body']",
+                          "actions": {
+                            "Copy_file": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "30ec626a-26aa-4d27-8751-77b5baab5914"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_sharepointonline_1",
+                                  "operationId": "CopyFileAsync",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                },
+                                "parameters": {
+                                  "dataset": "@variables('SharepointSite')",
+                                  "parameters/sourceFileId": "@items('Apply_to_each')?['Path']",
+                                  "parameters/destinationDataset": "@variables('SharepointSite')",
+                                  "parameters/destinationFolderPath": "@concat(triggerOutputs()?['body/avtex_topath'],triggerOutputs()?['body/avtex_tofolder'])",
+                                  "parameters/nameConflictBehavior": 1
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "List_folder": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "a59d269c-e47b-44df-a40c-09ab730b0cd7"
+                          },
+                          "type": "Foreach"
+                        }
+                      },
+                      "runAfter": {
+                        "Do_until": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": {
+                        "equals": [
+                          "@variables('Target Folder Found')",
+                          "@true"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8c9cd19e-23bb-4ea4-9f9a-aa863240eb93"
+                      },
+                      "type": "If"
+                    },
+                    "Do_until_2": {
+                      "actions": {
+                        "List_folder_-_Actual_Target_Folder_2": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "7edd7862-d411-4103-a2d7-04c348cddce5"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "ListFolder",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@variables('SharepointSite')",
+                              "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_topath'], triggerOutputs()?['body/avtex_tofolder']))"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Set_variable_-_Target_Folder_Found_2": {
+                          "runAfter": {
+                            "List_folder_-_Actual_Target_Folder_2": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "dd9c8d1d-30de-48b9-8818-57b6fcb68bfb"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Target Folder Found",
+                            "value": "@true"
+                          }
+                        },
+                        "Delay_2": {
+                          "runAfter": {
+                            "List_folder_-_Actual_Target_Folder_2": [
+                              "Failed",
+                              "Skipped",
+                              "TimedOut"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "416c67bb-a8d5-4139-a130-6b9869833c8c"
+                          },
+                          "type": "Wait",
+                          "inputs": {
+                            "interval": {
+                              "count": 10,
+                              "unit": "Second"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_folder_-_Verify_if_target_exists_1": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": "@equals(variables('Target Folder Found'), true)",
+                      "limit": {
+                        "count": 10,
+                        "timeout": "PT1H"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "277d50a2-bb79-4897-a369-36472854d9e4"
+                      },
+                      "type": "Until"
+                    },
+                    "Condition_8": {
+                      "actions": {
+                        "List_folder_Folder_Exists": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "e0483bf8-2346-4d6f-b67f-bed7801ed00c"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_sharepointonline_1",
+                              "operationId": "ListFolder",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                            },
+                            "parameters": {
+                              "dataset": "@variables('SharepointSite')",
+                              "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'], triggerOutputs()?['body/avtex_fromfolder']))"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Apply_to_each_6": {
+                          "foreach": "@body('List_folder_Folder_Exists')",
+                          "actions": {
+                            "Copy_file_2": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "30ec626a-26aa-4d27-8751-77b5baab5914"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_sharepointonline_1",
+                                  "operationId": "CopyFileAsync",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                },
+                                "parameters": {
+                                  "dataset": "@variables('SharepointSite')",
+                                  "parameters/sourceFileId": "@items('Apply_to_each_6')?['Path']",
+                                  "parameters/destinationDataset": "@variables('SharepointSite')",
+                                  "parameters/destinationFolderPath": "@concat(triggerOutputs()?['body/avtex_topath'], triggerOutputs()?['body/avtex_tofolder'])",
+                                  "parameters/nameConflictBehavior": 1
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "List_folder_Folder_Exists": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "a59d269c-e47b-44df-a40c-09ab730b0cd7"
+                          },
+                          "type": "Foreach"
+                        }
+                      },
+                      "runAfter": {
+                        "Do_until_2": [
+                          "Succeeded"
+                        ]
+                      },
+                      "expression": {
+                        "equals": [
+                          "@variables('Target Folder Found')",
+                          "@true"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "396eb00a-0aa7-43f9-8236-49c5180b9201"
                       },
                       "type": "If"
                     }
@@ -1178,6 +1441,25 @@
                   },
                   "else": {
                     "actions": {
+                      "List_folder_-_Verify_if_target_folder_exists_2": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "e3a10d3b-7bb9-4bd7-a666-f50cc3ada94e"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_sharepointonline_1",
+                            "operationId": "ListFolder",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                          },
+                          "parameters": {
+                            "dataset": "@variables('SharepointSite')",
+                            "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'], triggerOutputs()?['body/avtex_fromfolder']))"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      },
                       "Condition_4": {
                         "actions": {
                           "Create_new_folder_2": {
@@ -1513,7 +1795,11 @@
                             }
                           }
                         },
-                        "runAfter": {},
+                        "runAfter": {
+                          "List_folder_-_Verify_if_target_folder_exists_2": [
+                            "Failed"
+                          ]
+                        },
                         "expression": {
                           "equals": [
                             "@triggerOutputs()?['body/avtex_createtargetdocumentlocation']",
@@ -1525,64 +1811,295 @@
                         },
                         "type": "If"
                       },
-                      "List_folder_2": {
+                      "Do_until_3": {
+                        "actions": {
+                          "List_folder_-_Actual_Target_Folder_3": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "e40a7ce1-38c3-4ade-9eac-672e1b3f9ea1"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_sharepointonline",
+                                "operationId": "ListFolder",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                              },
+                              "parameters": {
+                                "dataset": "@variables('SharepointSite')",
+                                "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_topath'], triggerOutputs()?['body/avtex_tofolder']))"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Set_variable_-_Target_Folder_Found_3": {
+                            "runAfter": {
+                              "List_folder_-_Actual_Target_Folder_3": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "c36c0e3a-be4d-44f4-8211-4a76048ddbc4"
+                            },
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Target Folder Found",
+                              "value": "@true"
+                            }
+                          },
+                          "Delay_3": {
+                            "runAfter": {
+                              "List_folder_-_Actual_Target_Folder_3": [
+                                "Failed",
+                                "Skipped",
+                                "TimedOut"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "76543402-4f96-4079-9e6c-718a2a46103c"
+                            },
+                            "type": "Wait",
+                            "inputs": {
+                              "interval": {
+                                "count": 10,
+                                "unit": "Second"
+                              }
+                            }
+                          }
+                        },
                         "runAfter": {
                           "Condition_4": [
                             "Succeeded"
                           ]
                         },
-                        "metadata": {
-                          "operationMetadataId": "e3a10d3b-7bb9-4bd7-a666-f50cc3ada94e"
+                        "expression": "@equals(variables('Target Folder Found'), true)",
+                        "limit": {
+                          "count": 10,
+                          "timeout": "PT1H"
                         },
-                        "type": "OpenApiConnection",
-                        "inputs": {
-                          "host": {
-                            "connectionName": "shared_sharepointonline_1",
-                            "operationId": "ListFolder",
-                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                          },
-                          "parameters": {
-                            "dataset": "@variables('SharepointSite')",
-                            "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'],triggerOutputs()?['body/avtex_fromfolder']))"
-                          },
-                          "authentication": "@parameters('$authentication')"
-                        }
+                        "metadata": {
+                          "operationMetadataId": "8fd988f3-7ce0-4471-b6d7-b1db2b923cd3"
+                        },
+                        "type": "Until"
                       },
-                      "Apply_to_each_2": {
-                        "foreach": "@outputs('List_folder_2')?['body']",
+                      "Condition_9": {
                         "actions": {
-                          "Move_file": {
+                          "List_folder_2": {
                             "runAfter": {},
                             "metadata": {
-                              "operationMetadataId": "0f3313ab-0400-4832-bb71-e2e9318699dd"
+                              "operationMetadataId": "e3a10d3b-7bb9-4bd7-a666-f50cc3ada94e"
                             },
                             "type": "OpenApiConnection",
                             "inputs": {
                               "host": {
                                 "connectionName": "shared_sharepointonline_1",
-                                "operationId": "MoveFileAsync",
+                                "operationId": "ListFolder",
                                 "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
                               },
                               "parameters": {
                                 "dataset": "@variables('SharepointSite')",
-                                "parameters/sourceFileId": "@items('Apply_to_each_2')?['Path']",
-                                "parameters/destinationDataset": "@variables('SharepointSite')",
-                                "parameters/destinationFolderPath": "@concat(triggerOutputs()?['body/avtex_topath'],triggerOutputs()?['body/avtex_tofolder'])",
-                                "parameters/nameConflictBehavior": 1
+                                "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'],triggerOutputs()?['body/avtex_fromfolder']))"
                               },
                               "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Apply_to_each_2": {
+                            "foreach": "@outputs('List_folder_2')?['body']",
+                            "actions": {
+                              "Move_file": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "0f3313ab-0400-4832-bb71-e2e9318699dd"
+                                },
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "host": {
+                                    "connectionName": "shared_sharepointonline_1",
+                                    "operationId": "MoveFileAsync",
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                  },
+                                  "parameters": {
+                                    "dataset": "@variables('SharepointSite')",
+                                    "parameters/sourceFileId": "@items('Apply_to_each_2')?['Path']",
+                                    "parameters/destinationDataset": "@variables('SharepointSite')",
+                                    "parameters/destinationFolderPath": "@concat(triggerOutputs()?['body/avtex_topath'],triggerOutputs()?['body/avtex_tofolder'])",
+                                    "parameters/nameConflictBehavior": 1
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_folder_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "31fc9ea5-a702-4206-819f-f66c810fa637"
+                            },
+                            "type": "Foreach"
+                          }
+                        },
+                        "runAfter": {
+                          "Do_until_3": [
+                            "Succeeded"
+                          ]
+                        },
+                        "expression": {
+                          "equals": [
+                            "@variables('Target Folder Found')",
+                            "@true"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "a04fa361-2d89-4616-9d8d-cc1bf7549f2b"
+                        },
+                        "type": "If"
+                      },
+                      "Do_until_4": {
+                        "actions": {
+                          "List_folder_-_Actual_Target_Folder_4": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "575e6e04-c81e-4ddf-b2a6-c0a9f070f259"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_sharepointonline",
+                                "operationId": "ListFolder",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                              },
+                              "parameters": {
+                                "dataset": "@variables('SharepointSite')",
+                                "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_topath'], triggerOutputs()?['body/avtex_tofolder']))"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Set_variable_-_Target_Folder_Found_4": {
+                            "runAfter": {
+                              "List_folder_-_Actual_Target_Folder_4": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "31f743c0-ea49-4ae4-8b75-944d9140c86c"
+                            },
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Target Folder Found",
+                              "value": "@true"
+                            }
+                          },
+                          "Delay_4": {
+                            "runAfter": {
+                              "List_folder_-_Actual_Target_Folder_4": [
+                                "Failed",
+                                "Skipped",
+                                "TimedOut"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "79c1ffff-8e64-4607-b867-c106d4afcd0c"
+                            },
+                            "type": "Wait",
+                            "inputs": {
+                              "interval": {
+                                "count": 10,
+                                "unit": "Second"
+                              }
                             }
                           }
                         },
                         "runAfter": {
-                          "List_folder_2": [
+                          "List_folder_-_Verify_if_target_folder_exists_2": [
                             "Succeeded"
                           ]
                         },
-                        "metadata": {
-                          "operationMetadataId": "31fc9ea5-a702-4206-819f-f66c810fa637"
+                        "expression": "@equals(variables('Target Folder Found'), true)",
+                        "limit": {
+                          "count": 10,
+                          "timeout": "PT1H"
                         },
-                        "type": "Foreach"
+                        "metadata": {
+                          "operationMetadataId": "a76fa2d3-0060-4e4a-ba5b-2773d83c733b"
+                        },
+                        "type": "Until"
+                      },
+                      "Condition_10": {
+                        "actions": {
+                          "List_folder_3": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "e3a10d3b-7bb9-4bd7-a666-f50cc3ada94e"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_sharepointonline_1",
+                                "operationId": "ListFolder",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                              },
+                              "parameters": {
+                                "dataset": "@variables('SharepointSite')",
+                                "id": "@encodeUriComponent(concat(triggerOutputs()?['body/avtex_frompath'], triggerOutputs()?['body/avtex_fromfolder']))"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Apply_to_each_7": {
+                            "foreach": "@body('List_folder_3')",
+                            "actions": {
+                              "Move_file_2": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "0f3313ab-0400-4832-bb71-e2e9318699dd"
+                                },
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "host": {
+                                    "connectionName": "shared_sharepointonline_1",
+                                    "operationId": "MoveFileAsync",
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                                  },
+                                  "parameters": {
+                                    "dataset": "@variables('SharepointSite')",
+                                    "parameters/sourceFileId": "@items('Apply_to_each_7')?['Path']",
+                                    "parameters/destinationDataset": "@variables('SharepointSite')",
+                                    "parameters/destinationFolderPath": "@concat(triggerOutputs()?['body/avtex_topath'], triggerOutputs()?['body/avtex_tofolder'])",
+                                    "parameters/nameConflictBehavior": 1
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "List_folder_3": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "31fc9ea5-a702-4206-819f-f66c810fa637"
+                            },
+                            "type": "Foreach"
+                          }
+                        },
+                        "runAfter": {
+                          "Do_until_4": [
+                            "Succeeded"
+                          ]
+                        },
+                        "expression": {
+                          "equals": [
+                            "@variables('Target Folder Found')",
+                            "@true"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "d801ec96-5aab-4b6c-9538-c74e49426e0e"
+                        },
+                        "type": "If"
                       }
                     }
                   },
@@ -2842,7 +3359,7 @@
             },
             "List_rows:_TeamMembership_for_Contracting_Group": {
               "runAfter": {
-                "Condition_-_Exclude_EZBAA_Full_Proposal": [
+                "Get_a_row_by_ID_-_Fetch_parent_Submission": [
                   "Succeeded"
                 ]
               },
@@ -2862,40 +3379,10 @@
                 },
                 "authentication": "@parameters('$authentication')"
               }
-            },
-            "Condition_-_Exclude_EZBAA_Full_Proposal": {
-              "actions": {
-                "Terminate_2": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "abb3b50c-c614-4448-b88b-e4c0957e021d"
-                  },
-                  "type": "Terminate",
-                  "inputs": {
-                    "runStatus": "Cancelled"
-                  }
-                }
-              },
-              "runAfter": {
-                "Get_a_row_by_ID_-_Fetch_parent_Submission": [
-                  "Succeeded"
-                ]
-              },
-              "expression": {
-                "equals": [
-                  "@outputs('Get_a_row_by_ID_-_Fetch_parent_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
-                  "EZ BAA (Full Proposal)"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "1cf66ebc-3b20-456a-8ff1-ed9458709612"
-              },
-              "type": "If",
-              "description": "\"_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue\": \"EZ BAA (Full Proposal)"
             }
           },
           "runAfter": {
-            "Initialize_variable:_Error_Message": [
+            "Initialize_variable_-_Target_Folder_Found": [
               "Succeeded"
             ]
           },
@@ -2948,6 +3435,26 @@
             "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
           },
           "type": "Scope"
+        },
+        "Initialize_variable_-_Target_Folder_Found": {
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f6149952-2d8e-4af8-8bee-5fa4e64dddc6"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Target Folder Found",
+                "type": "boolean",
+                "value": "@false"
+              }
+            ]
+          }
         }
       },
       "outputs": {}
