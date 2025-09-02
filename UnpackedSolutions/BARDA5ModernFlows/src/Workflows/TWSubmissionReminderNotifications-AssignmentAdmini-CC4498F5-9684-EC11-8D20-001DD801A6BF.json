@@ -211,139 +211,181 @@
               "type": "Foreach",
               "foreach": "@outputs('List_rows:_TechWatch_Submissions')?['body/value']",
               "actions": {
-                "Set_variable:_DaysFromSubmission": {
-                  "type": "SetVariable",
+                "Get_a_row_by_ID:_TechWatch_Meeting_Request_Submission": {
+                  "type": "OpenApiConnection",
                   "inputs": {
-                    "name": "DaysFromSubmission",
-                    "value": "@div(div(mul(sub(ticks(utcNow()),ticks(items('Apply_to_each')?['avtex_submissiondate'])),100),1000000000),86400)"
-                  },
-                  "metadata": {
-                    "operationMetadataId": "3b6939d0-6e67-49ed-b7f0-684683e9e137"
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@items('Apply_to_each')?['avtex_techwatchsubmissionid']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "connectionName": "shared_commondataserviceforapps_2"
+                    }
                   }
                 },
-                "Check_every_2_weeks": {
+                "Condition:_Does_Submitted_By_Contain_Data": {
                   "type": "If",
-                  "description": "Modulus should equal 0",
                   "expression": {
-                    "equals": [
-                      "@mod(variables('DaysFromSubmission'),14)",
-                      0
+                    "and": [
+                      {
+                        "not": {
+                          "equals": [
+                            "@outputs('Get_a_row_by_ID:_TechWatch_Meeting_Request_Submission')?['body/_avtex_submittedbyid_value']",
+                            "@null"
+                          ]
+                        }
+                      }
                     ]
                   },
                   "actions": {
-                    "Get_Submitter": {
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "parameters": {
-                          "entityName": "contacts",
-                          "recordId": "@items('Apply_to_each')?['_avtex_submittedbyid_value']"
-                        },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "operationId": "GetItem",
-                          "connectionName": "shared_commondataserviceforapps_2"
-                        }
-                      },
-                      "runAfter": {
-                        "Get_the_Parent_Organization_Row_by_ID": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "2be1e279-86cd-4395-9ac3-7d49c2b97de3"
-                      }
-                    },
-                    "Get_Product": {
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "parameters": {
-                          "entityName": "avtex_techwatchofferings",
-                          "recordId": "@items('Apply_to_each')?['_avtex_productofferingid_value']"
-                        },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "operationId": "GetItem",
-                          "connectionName": "shared_commondataserviceforapps_2"
-                        }
-                      },
-                      "runAfter": {
-                        "Get_Submitter": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "4f519276-cb2a-4834-81e1-5c9b512839fc"
-                      }
-                    },
-                    "Get_the_Parent_Organization_Row_by_ID": {
-                      "type": "OpenApiConnection",
-                      "inputs": {
-                        "parameters": {
-                          "entityName": "accounts",
-                          "recordId": "@items('Apply_to_each')?['_avtex_account_value']",
-                          "$select": "name"
-                        },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "operationId": "GetItem",
-                          "connectionName": "shared_commondataserviceforapps_2"
-                        }
-                      },
-                      "metadata": {
-                        "operationMetadataId": "8b11f169-cbc3-415a-95e2-83759650eac7"
-                      }
-                    },
-                    "Set_variable:_TechWatch_Submission_Record_URL": {
+                    "Set_variable:_DaysFromSubmission": {
                       "type": "SetVariable",
                       "inputs": {
-                        "name": "TechWatch Submission Record URL",
-                        "value": "@{concat(concat(parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)'),'main.aspx?forceUCI=1&newWindow=true&pagetype=entityrecord&etn=avtex_techwatchsubmission&id='),items('Apply_to_each')?['avtex_techwatchsubmissionid'])}"
-                      },
-                      "runAfter": {
-                        "Get_Product": [
-                          "Succeeded"
-                        ]
+                        "name": "DaysFromSubmission",
+                        "value": "@div(div(mul(sub(ticks(utcNow()),ticks(items('Apply_to_each')?['avtex_submissiondate'])),100),1000000000),86400)"
                       },
                       "metadata": {
-                        "operationMetadataId": "083b40d5-6c6e-4a91-a528-87f4e851960f"
+                        "operationMetadataId": "3b6939d0-6e67-49ed-b7f0-684683e9e137"
                       }
                     },
-                    "Set_variable:_payload": {
-                      "type": "SetVariable",
-                      "inputs": {
-                        "name": "payload",
-                        "value": "{\n    \"[[Techwatch Request ID]]\":\"@{items('Apply_to_each')?['avtex_techwatchrequestid']}\",\n    \"[[Techwatch Admin]]\":\"@{items('Apply_to_each')?['_avtex_techwatchassignmentadminid_value@OData.Community.Display.V1.FormattedValue']}\",\n    \"[[Parent Organization]]\":\"@{outputs('Get_the_Parent_Organization_Row_by_ID')?['body/name']}\",\n    \"[[Product Name]]\":\"@{outputs('Get_Product')?['body/avtex_name']}\",\n    \"[[Submitter Full Name]]\":\"@{outputs('Get_Submitter')?['body/fullname']}\",\n    \"[[Techwatch Url]]\":\"@{variables('TechWatch Submission Record URL')}\",\n}"
-                      },
-                      "runAfter": {
-                        "Set_variable:_TechWatch_Submission_Record_URL": [
-                          "Succeeded"
+                    "Check_every_2_weeks": {
+                      "type": "If",
+                      "description": "Modulus should equal 0",
+                      "expression": {
+                        "equals": [
+                          "@mod(variables('DaysFromSubmission'),14)",
+                          0
                         ]
                       },
-                      "metadata": {
-                        "operationMetadataId": "99e34a49-8d77-4c55-8569-d18d7b01608a"
-                      }
-                    },
-                    "Child_Flow:_Send_Notification_to_TechWatch_Admin": {
-                      "type": "Workflow",
-                      "inputs": {
-                        "host": {
-                          "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                      "actions": {
+                        "Get_Submitter": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "contacts",
+                              "recordId": "@items('Apply_to_each')?['_avtex_submittedbyid_value']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_the_Parent_Organization_Row_by_ID": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "2be1e279-86cd-4395-9ac3-7d49c2b97de3"
+                          }
                         },
-                        "body": {
-                          "text_1": "@variables('payload')",
-                          "text_2": "/systemusers/@{items('Apply_to_each')?['_avtex_techwatchassignmentadminid_value']}",
-                          "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
-                          "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
-                          "text_12": "/avtex_techwatchsubmissions/@{items('Apply_to_each')?['avtex_techwatchsubmissionid']}"
+                        "Get_Product": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_techwatchofferings",
+                              "recordId": "@items('Apply_to_each')?['_avtex_productofferingid_value']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_Submitter": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "4f519276-cb2a-4834-81e1-5c9b512839fc"
+                          }
+                        },
+                        "Get_the_Parent_Organization_Row_by_ID": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "accounts",
+                              "recordId": "@items('Apply_to_each')?['_avtex_account_value']",
+                              "$select": "name"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "8b11f169-cbc3-415a-95e2-83759650eac7"
+                          }
+                        },
+                        "Set_variable:_TechWatch_Submission_Record_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "TechWatch Submission Record URL",
+                            "value": "@{concat(concat(parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)'),'main.aspx?forceUCI=1&newWindow=true&pagetype=entityrecord&etn=avtex_techwatchsubmission&id='),items('Apply_to_each')?['avtex_techwatchsubmissionid'])}"
+                          },
+                          "runAfter": {
+                            "Get_Product": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "083b40d5-6c6e-4a91-a528-87f4e851960f"
+                          }
+                        },
+                        "Set_variable:_payload": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "payload",
+                            "value": "{\n    \"[[Techwatch Request ID]]\":\"@{items('Apply_to_each')?['avtex_techwatchrequestid']}\",\n    \"[[Techwatch Admin]]\":\"@{items('Apply_to_each')?['_avtex_techwatchassignmentadminid_value@OData.Community.Display.V1.FormattedValue']}\",\n    \"[[Parent Organization]]\":\"@{outputs('Get_the_Parent_Organization_Row_by_ID')?['body/name']}\",\n    \"[[Product Name]]\":\"@{outputs('Get_Product')?['body/avtex_name']}\",\n    \"[[Submitter Full Name]]\":\"@{outputs('Get_Submitter')?['body/fullname']}\",\n    \"[[Techwatch Url]]\":\"@{variables('TechWatch Submission Record URL')}\",\n}"
+                          },
+                          "runAfter": {
+                            "Set_variable:_TechWatch_Submission_Record_URL": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "99e34a49-8d77-4c55-8569-d18d7b01608a"
+                          }
+                        },
+                        "Child_Flow:_Send_Notification_to_TechWatch_Admin": {
+                          "type": "Workflow",
+                          "inputs": {
+                            "host": {
+                              "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                            },
+                            "body": {
+                              "text_1": "@variables('payload')",
+                              "text_2": "/systemusers/@{items('Apply_to_each')?['_avtex_techwatchassignmentadminid_value']}",
+                              "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                              "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                              "text_12": "/avtex_techwatchsubmissions/@{items('Apply_to_each')?['avtex_techwatchsubmissionid']}"
+                            }
+                          },
+                          "runAfter": {
+                            "Set_variable:_payload": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "22e64128-167a-43a9-ab2a-dc51c6abadee"
+                          }
                         }
                       },
+                      "else": {
+                        "actions": {}
+                      },
                       "runAfter": {
-                        "Set_variable:_payload": [
-                          "Succeeded"
+                        "Set_variable:_DaysFromSubmission": [
+                          "SUCCEEDED"
                         ]
                       },
                       "metadata": {
-                        "operationMetadataId": "22e64128-167a-43a9-ab2a-dc51c6abadee"
+                        "operationMetadataId": "4d800091-dcfe-497e-a009-2eff814410d3"
                       }
                     }
                   },
@@ -351,12 +393,9 @@
                     "actions": {}
                   },
                   "runAfter": {
-                    "Set_variable:_DaysFromSubmission": [
-                      "Succeeded"
+                    "Get_a_row_by_ID:_TechWatch_Meeting_Request_Submission": [
+                      "SUCCEEDED"
                     ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "4d800091-dcfe-497e-a009-2eff814410d3"
                   }
                 }
               },
