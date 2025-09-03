@@ -88,7 +88,7 @@ $(document).ready(function () {
 
     //For non-admins this was firing before things were rendered!
     setTimeout(function () {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
     }, 500);
 
     //Hide and disable overwrite option when uploading
@@ -225,7 +225,7 @@ function loading() {
     }
     //TEAM
     if (currentStage == "5") {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
 
         //$('#avtex_updatesubmission').val('1');
         //setRequiredFieldsTab5();
@@ -454,6 +454,7 @@ function saveForm(isSubmit) {
     if(!isSubmit)
     {
         $("#avtex_submitforreview").prop("checked", false)
+        $("#avtex_submitforreview").change();
     }
     $('#UpdateButton').click();
 }
@@ -1812,7 +1813,7 @@ function onProductTypeOnChange() {
 }
 
 function containCharacters(name) {
-    var pattern = /[~"#%&\*:<>\?\/\\{|}!$^']/
+    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=]/
     if (name.match(pattern)) {
         return true;
     }
@@ -1829,7 +1830,7 @@ function titleOnChange() {
             $("#titleError").show();
         }
         else {
-            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ '</span>");
+            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ + ='</span>");
         }
     }
     else {
@@ -1839,7 +1840,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
