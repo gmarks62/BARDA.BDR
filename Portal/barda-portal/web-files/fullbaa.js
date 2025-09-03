@@ -63,7 +63,7 @@ $(document).ready(function () {
       <div class="text">
         <span>If you are not associated to any organizations yet, you can click the Add an Organization button to add your Organization</span>
       </div>
-      <a class="btn btn-info find-organization" href="#" onclick=\"window.open('../new-org?type=about&stype=BAA&rtype=Submitter','popup','width=1600,height=1480'); return false;\">Add Organization</a>
+      <a class="btn btn-info find-organization" href="#" onclick=\"window.open('../../new-org?type=about&stype=BAA&rtype=Submitter','popup','width=1600,height=1480'); return false;\">Add Organization</a>
       <br><br>
     </div>
   </div>
@@ -88,7 +88,7 @@ $(document).ready(function () {
 
     //For non-admins this was firing before things were rendered!
     setTimeout(function () {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
     }, 500);
 
     //Hide and disable overwrite option when uploading
@@ -195,7 +195,7 @@ function loading() {
         setRequiredFieldsTab4();
 
         funding_setFieldsOnChange();
-        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
+        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
         countWordDescriptionFields();
         setDefaultSolicitation();
         $("#avtex_name").change(titleOnChange);
@@ -225,7 +225,7 @@ function loading() {
     }
     //TEAM
     if (currentStage == "5") {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
 
         //$('#avtex_updatesubmission').val('1');
         //setRequiredFieldsTab5();
@@ -245,7 +245,7 @@ function loading() {
         docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Proposal.";
         docTitle += "</br></br>Submission file format for the electronic copy: Each volume of the proposal must be submitted as a separate and searchable Portable Document File (PDF) compatible with Adobe Acrobat version 11 or earlier. Each individual file shall not exceed 10 megabytes of storage space."
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
-        docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+        docTitle += "<p>Files have a maximum upload limit of 130MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle); $('fieldset:visible legend').hide();
     }
@@ -255,7 +255,7 @@ function loading() {
 
         $("#WebResource_NewSubmissionOptions").parents('fieldset').hide();
 
-        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
+        $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
         //  setSolicitationCloseDate();
         site_setFieldsOnChange();
         contact_setFieldsOnChange();
@@ -454,6 +454,7 @@ function saveForm(isSubmit) {
     if(!isSubmit)
     {
         $("#avtex_submitforreview").prop("checked", false)
+        $("#avtex_submitforreview").change();
     }
     $('#UpdateButton').click();
 }
@@ -1812,7 +1813,7 @@ function onProductTypeOnChange() {
 }
 
 function containCharacters(name) {
-    var pattern = /[~"#%&\*:<>\?\/\\{|}!$^']/
+    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=]/
     if (name.match(pattern)) {
         return true;
     }
@@ -1829,7 +1830,7 @@ function titleOnChange() {
             $("#titleError").show();
         }
         else {
-            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ '</span>");
+            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ + ='</span>");
         }
     }
     else {
@@ -1839,7 +1840,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
