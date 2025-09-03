@@ -18,7 +18,7 @@ $(document).ready(function () {
   $("#avtex_finalrecommendation, #avtex_postscorelock input").attr("disabled", "disabled");
 
   setRequiredFieldsAndToggleEnabled();
-  $("#avtex_postrelevancescore, #avtex_postmeritscore, #avtex_postcapabilityscore, #avtex_postselectagentsinvolved").change(setRequiredFieldsAndToggleEnabled)
+  $("#avtex_postrelevancescore, #avtex_postmeritscore, #avtex_postcapabilityscore, #avtex_postselectagentsinvolved, #avtex_postnongmowildtypestrainused").change(setRequiredFieldsAndToggleEnabled)
 
 
   $("#avtex_finalrecommendation, #avtex_postscorelock input").change(EnableDisableFinalFields);
