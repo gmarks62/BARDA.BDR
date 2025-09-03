@@ -8,7 +8,13 @@ $(document).ready(function () {
     //Add Text area for comments
     $("#EntityFormControl").after(`
                   <div id="FileComments" style='display:none'>
-                      <textarea placeholder="Enter your comments here..." rows="4" style="width:100%;"></textarea>
+                      <h3>Add comments for the selected file</h3>
+                      <textarea class="textarea form-control " placeholder="Enter your comments here..." rows="4" style="width:100%;"></textarea>
+                      
+                      <div class="pull-right" id="commentsActions">
+                      <input id="commentsCancel" class="btn btn-secondary" value="Cancel"></input>  <input id="commentsSave" class="btn btn-primary" value="Save"></input> 
+                      </div>
+                      
                   </div>
                  `);
   
@@ -48,6 +54,7 @@ $(document).ready(function () {
       $(document).on("click", rowSel, function (e) {
         e.stopPropagation(); // prevent the "click anywhere" handler from firing
         $(".sp-item").removeClass("highlighted");
+        $("#commentsNotifications").remove();
         $(this).addClass("highlighted");
         $("#FileComments").show();
         $("#FileComments textarea").val("Loading comments...")
@@ -68,17 +75,17 @@ $(document).ready(function () {
       });
   
       // Click handler for anywhere else
-      $(document).on("click", function (e) {
+      $("#commentsCancel").on("click", function (e) {
         const clickedInsideComments =
           $(e.target).closest("#FileComments").length > 0; // use "#FileComments" if using an id
         const clickedRow = $(e.target).closest(rowSel).length > 0;
-        if (!clickedInsideComments && !clickedRow) {
+        //if (!clickedInsideComments && !clickedRow) {
           setTimeout(function () {
             $(".sp-item").removeClass("highlighted");
             $("#FileComments").hide(); // or #FileComments
             $("#FileComments textarea").val("");
           }, 100);
-        }
+        //}
       });
     });
   
@@ -193,9 +200,13 @@ $(document).ready(function () {
     });
   
     // Check if changed on blur
-    $(document).on("blur", "#FileComments textarea", function () {
+    $("#commentsSave").on("click", function () {
       const original = $(this).data("original");
       const current = $(this).val();
+
+      $("#commentsActions").after(`<div id="commentsNotifications" style="clear:both" class="alert alert-info" role="alert">
+                 Saving Comments...
+             </div>`);
   
       if (current !== original) {
         //Get data from highlighted row
@@ -207,9 +218,22 @@ $(document).ready(function () {
         LaunchWebhook(flowUrl, payload, true)
           .then(function (data) {
             console.log("success");
+            $("#commentsNotifications").remove();
+            $("#commentsActions").after(`<div id="commentsNotifications" style="clear:both" class="alert alert-success" role="alert">
+                 Comments Saved!
+             </div>`);
+
+             setTimeout(function(){
+
+              $("#commentsNotifications").remove();
+             }, 1000)
           })
           .catch(function (err) {
             console.error("Webhook error:", err);
+            $("#commentsNotifications").remove();
+            $("#commentsActions").after(`<div id="commentsNotifications style="clear:both" class="clearfix alert alert-error" role="alert">
+                 Error saving Comments!
+             </div>`);
           });
   
         
