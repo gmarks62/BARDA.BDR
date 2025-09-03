@@ -1853,6 +1853,10 @@ function containCharacters(name) {
 
 function titleOnChange() {
     var title = $("#avtex_name").val();
+
+    //Clean Title
+    $("#avtex_name").val(title?.trim().replace(/ {2,3}/g, " "))
+
     if (containCharacters(title)) {
         $("#avtex_name").val("");
         if ($("#titleError").length > 0) {
@@ -1869,7 +1873,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val()?.trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,

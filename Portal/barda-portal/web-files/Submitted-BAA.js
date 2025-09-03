@@ -2,14 +2,13 @@
 var currentStep = $('#avtex_currentstep').val();
 $(document).ready(function () {
     var pagetitle = "";
-    $("#UpdateButton").hide();
     if ($("#avtex_proposaltype").val() == "857220003") {
         pagetitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
 
-        $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
-        docTitle += ("</div></br>");
-        $('table[data-name="document_templates"]').before(docTitle);
+        //$('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
+        //var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Documents</h3>Attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed.";
+        //docTitle += ("</div></br>");
+        //$('table[data-name="document_templates"]').before(docTitle);
 
 
         if ($("#avtex_submissionstatus").val() == "4") { //Rejected, show clone button
@@ -31,7 +30,7 @@ $(document).ready(function () {
         docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
         docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
-        docTitle += "<p>Files have a maximum upload limit of 100MB.</p>"
+        docTitle += "<p>Files have a maximum upload limit of 130MB.</p>"
         docTitle += ("</div>");
         $("#templatelink").after(docTitle);
 
@@ -111,7 +110,7 @@ function conditionalShowHides() {
     else {
         $("#avtex_organizationlegaltypenote").parents('td').hide();
     }
-
+    $("#UpdateButton").hide();
 }
 
 
@@ -180,11 +179,11 @@ function successDialog(message, id, action) {
                         $(".spinner_text")[0].innerText = "Redirecting...";
                         $("#overlay").fadeIn(300);
                         if (action == "clone") {
-                            window.location.replace("../abstract?REC=" + id);
+                            window.location.replace("../../ez-baa/abstract?REC=" + id);
                         }
                         else if
                             (action == "proposal") {
-                            window.location.replace("../full-proposal?REC=" + id);
+                            window.location.replace("../../ez-baa/full-proposal?REC=" + id);
                         }
                     }
                 }
@@ -197,6 +196,9 @@ function successDialog(message, id, action) {
 };
 
 function proposaleDialog() {
+    debugger;
+    $("#btnProposal").attr("disabled", "disabled");
+
     if ($("#avtex_primarycontact").val() == userIdVar) {
         createFullProposal(userIdVar);
     }
