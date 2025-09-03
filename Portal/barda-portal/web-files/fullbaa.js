@@ -88,7 +88,7 @@ $(document).ready(function () {
 
     //For non-admins this was firing before things were rendered!
     setTimeout(function () {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
     }, 500);
 
     //Hide and disable overwrite option when uploading
@@ -225,7 +225,7 @@ function loading() {
     }
     //TEAM
     if (currentStage == "5") {
-        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
+        $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total:");
 
         //$('#avtex_updatesubmission').val('1');
         //setRequiredFieldsTab5();
@@ -454,6 +454,7 @@ function saveForm(isSubmit) {
     if(!isSubmit)
     {
         $("#avtex_submitforreview").prop("checked", false)
+        $("#avtex_submitforreview").change();
     }
     $('#UpdateButton').click();
 }
