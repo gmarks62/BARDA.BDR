@@ -46,6 +46,7 @@ $(document).ready(function () {
     
 
     $("li.active").text(pagetitle);
+    $("#UpdateButton").hide();
 
     if (currentStep == "1") {
         hideshowsteps(1);
@@ -60,6 +61,7 @@ $(document).ready(function () {
 	
     $("#avtex_referralsource_label").attr("class", "custom-section");
     $('table[data-name="referral"]').attr("style", "margin-left:30px");
+    $("#avtex_referralsource").hide();
 
 	conditionalShowHides();
     

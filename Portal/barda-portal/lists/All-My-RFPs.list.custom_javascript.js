@@ -9,7 +9,7 @@ $(document).ready(function () {
     $(".entitylist.entity-grid").on("loaded", function () {
 
         $(this).children(".view-grid").find("tr[data-entity='avtex_portalsubmission']").each(function () {
-            if ($(this).parents('div.entity-grid.entitylist').attr('data-selected-view') == '493e0ac9-0209-ed11-bb3a-001dd803eb7f' || $(this).parents('div.row').parents('div.entitylist').prev().prev().text() == "Market Research Abstracts") {
+            if ($(this).parents('div.entity-grid.entitylist').attr('data-selected-view') == '958e97ba-c435-f011-8c4e-001dd80db495') {
                 if ($(this).find('td:first-child').text() == "") {
 
                     var id = $(this).attr('data-id');
@@ -17,7 +17,7 @@ $(document).ready(function () {
                     if ($(this).find('td:first-child')[0].innerHTML == "UNTITLED") {
 
                         var query = '?ID=' + btoa(id1) + "&REC=" + id + "&R=" + btoa(id2);
-                        $(this).find('td:first-child')[0].innerHTML = "<a href='/market-research-abstract/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details' data-original-title='View details'>UNTITLED</a>";
+                        $(this).find('td:first-child')[0].innerHTML = "<a href='/rfp/request-for-proposal/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details' data-original-title='View details'>UNTITLED</a>";
                     }
                 }
                 else {
@@ -26,10 +26,10 @@ $(document).ready(function () {
                     var status = $(this).find("td[data-attribute='avtex_submissionstatus']").attr('data-value');
                     //if ($(this).find("td[data-attribute='avtex_name']")[0].innerHTML.indexOf("href=\"#\"") > -1) {
                         var query = '?ID=' + btoa(id1) + "&REC=" + guid + "&R=" + btoa(id2);
-                        $(this).find("td[data-attribute='avtex_name']")[0].innerHTML = "<a href='/market-research-abstract/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details'>" + name + "</a>";
+                        $(this).find("td[data-attribute='avtex_name']")[0].innerHTML = "<a href='/rfp/request-for-proposal/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details'>" + name + "</a>";
                     //}
                     if (status.indexOf("857220005") == -1) {//readonly
-                        var url = $(this).find("td[data-attribute='avtex_name']")[0].innerHTML.replace("market-research-abstract", "market-research-abstract-submitted");
+                        var url = $(this).find("td[data-attribute='avtex_name']")[0].innerHTML.replace("request-for-proposal", "submitted-request-for-proposal");
                         $(this).find("td[data-attribute='avtex_name']")[0].innerHTML = url;
                     }
                 }
