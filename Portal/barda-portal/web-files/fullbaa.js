@@ -95,6 +95,7 @@ $(document).ready(function () {
     $("input[name='overwrite']").attr("checked", false);
     $("input[name='overwrite']").closest(".form-group").hide();
 
+    refreshDocumentLocation(recParamVar);
 
 });
 //Main Loading
@@ -1841,7 +1842,8 @@ function titleOnChange() {
             title: $("#avtex_name").val()
           };
 
-        callSharePointUpdateFlow(SharPointUpdateFlowUrl, dataRequest)
+        callSharePointUpdateFlow(SharPointUpdateFlowUrl, dataRequest);
+        setTitleHiddenField("avtex_name", $("#avtex_name").val());
     }
 
 }

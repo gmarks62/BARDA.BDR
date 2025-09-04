@@ -1842,13 +1842,8 @@ function onProductTypeOnChange() {
 }
 
 function containCharacters(name) {
-    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=]/
-    if (name.match(pattern)) {
-        return true;
-    }
-    else {
-        return false;
-    }
+    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=©™®]/;
+    return pattern.test(name);
 }
 
 function titleOnChange() {
@@ -1863,27 +1858,29 @@ function titleOnChange() {
             $("#titleError").show();
         }
         else {
-            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ [ ] . + ='</span>");
+            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ [ ] . + = © ™ ®'</span>");
         }
     }
     else {
         if ($("#titleError").length > 0) {
             $("#titleError").hide();
         }
+
+        //Call Flow to update related sharepoint folder
+        if($("#avtex_name").val().trim() != $("#previousProjectTitle").val()?.trim())
+        {
+            var dataRequest = {
+                portalsubmissionid: recParamVar,
+                previoustitle: $("#previousProjectTitle").val(),
+                title: $("#avtex_name").val()
+              };
+
+            callSharePointUpdateFlow(SharPointUpdateFlowUrl, dataRequest)
+            setTitleHiddenField("avtex_name", $("#avtex_name").val());
+        }
     }
 
-    //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val()?.trim())
-    {
-        var dataRequest = {
-            portalsubmissionid: recParamVar,
-            previoustitle: $("#previousProjectTitle").val(),
-            title: $("#avtex_name").val()
-          };
-
-        callSharePointUpdateFlow(SharPointUpdateFlowUrl, dataRequest)
-        setTitleHiddenField("avtex_name", $("#avtex_name").val());
-    }
+    
     
 
 
