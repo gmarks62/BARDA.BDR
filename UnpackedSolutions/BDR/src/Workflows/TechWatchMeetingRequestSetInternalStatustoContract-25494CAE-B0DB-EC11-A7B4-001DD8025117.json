@@ -1,0 +1,189 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_TechWatch_Meeting_Request_row_is_Modified": {
+          "metadata": {
+            "operationMetadataId": "d2068364-c092-4fba-9e6f-97753c2decdf"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_techwatchsubmission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_smerating",
+              "subscriptionRequest/filterexpression": "(avtex_smerating eq 721380000) or (avtex_smerating eq 721380001) or (avtex_smerating eq 721380003)",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "description": "Trigger OnChange of Overall SME Rating. If Invited to Full or Light TechWatch Meeting and Contract Review Decision is still NULL "
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "Condition:_Is_Contract_Review_Decision_NULL": {
+              "actions": {
+                "Update_a_row:_Set_Internal_Status_to_Contract_Review": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "58906364-04c9-47bf-b406-90cf15e41f0f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                      "item/avtex_techwatchinternalstatus": 10
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "description": "This will set the Internal Status to Contract Review. This will not trigger a new Contract Review Deadline, as this is now set at the Triage Status per User Story 5448"
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Condition:_If_Contract_Review_Does_Not_Equal_Rejected": {
+                    "actions": {
+                      "Update_a_row:_Set_Internal_Status_to_Invite_to_TechWatch_Meeting": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "d5ebcbec-68b1-4f62-b783-e3ba2d035d8b"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "UpdateRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "avtex_techwatchsubmissions",
+                            "recordId": "@triggerOutputs()?['body/avtex_techwatchsubmissionid']",
+                            "item/avtex_techwatchinternalstatus": 5
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    },
+                    "runAfter": {},
+                    "expression": {
+                      "not": {
+                        "equals": [
+                          "@triggerOutputs()?['body/avtex_contractreviewdecision']",
+                          2
+                        ]
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "65e8aa3a-1ee4-4e25-af0d-a3be2f2c8c29"
+                    },
+                    "type": "If"
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@triggerOutputs()?['body/avtex_contractreviewdecision']",
+                  "@null"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ab6cb13b-8710-4008-b377-78efd10271a1"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "1e8ce532-3666-42d5-b689-b43a4c4ec718"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "TechWatch Error"
+                }
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

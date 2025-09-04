@@ -1,0 +1,262 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "Meeting Type - TechWatch Light (avtex_MeetingTypeTechWatchLight)": {
+          "defaultValue": "4c8e4390-ca59-ea11-a99c-001dd8009f4b",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_MeetingTypeTechWatchLight"
+          }
+        },
+        "Meeting Type - Full TechWatch (avtex_MeetingTypeFullTechWatch)": {
+          "defaultValue": "e7576b24-4f85-ec11-8d20-001dd801e28b",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_MeetingTypeFullTechWatch"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "schedule": {
+              "hours": [
+                "1"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "075b3338-d7e6-4320-848c-2a94b082c853"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "List_rows_-_Appointments": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "appointments",
+                  "$filter": "Microsoft.Dynamics.CRM.Yesterday(PropertyName='scheduledend')"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "b1e6b5cc-b5c0-4660-8bb1-f41c1a5d4b58"
+              }
+            },
+            "Apply_to_each:_All_Appointments_held_Yesterday": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows_-_Appointments')?['body/value']",
+              "actions": {
+                "Condition:_Check_if_this_is_a_TechWatch_Meeting": {
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "not": {
+                          "equals": [
+                            "@items('Apply_to_each:_All_Appointments_held_Yesterday')?['scheduledstart']",
+                            "@null"
+                          ]
+                        }
+                      },
+                      {
+                        "or": [
+                          {
+                            "equals": [
+                              "@items('Apply_to_each:_All_Appointments_held_Yesterday')?['_avtex_selectmeetingtypeid_value']",
+                              "@parameters('Meeting Type - Full TechWatch (avtex_MeetingTypeFullTechWatch)')"
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@items('Apply_to_each:_All_Appointments_held_Yesterday')?['_avtex_selectmeetingtypeid_value']",
+                              "@parameters('Meeting Type - TechWatch Light (avtex_MeetingTypeTechWatchLight)')"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "not": {
+                          "equals": [
+                            "@items('Apply_to_each:_All_Appointments_held_Yesterday')?['_regardingobjectid_value']",
+                            "@null"
+                          ]
+                        }
+                      },
+                      {
+                        "equals": [
+                          "@items('Apply_to_each:_All_Appointments_held_Yesterday')?['_regardingobjectid_value@Microsoft.Dynamics.CRM.lookuplogicalname']",
+                          "avtex_techwatchsubmission"
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Get_a_row_by_ID:_Regarding_TechWatch_Meeting_Request_": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_techwatchsubmissions",
+                          "recordId": "@items('Apply_to_each:_All_Appointments_held_Yesterday')?['_regardingobjectid_value']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "0522a2ba-46d2-44a7-9ed0-619e3a5acd75"
+                      }
+                    },
+                    "Condition": {
+                      "type": "If",
+                      "expression": {
+                        "not": {
+                          "equals": [
+                            "@outputs('Get_a_row_by_ID:_Regarding_TechWatch_Meeting_Request_')?['body/avtex_meetingsummary']",
+                            "@null"
+                          ]
+                        }
+                      },
+                      "actions": {},
+                      "else": {
+                        "actions": {
+                          "Update_a_row:_Set_Internal_Status_to_\"Pending_Summary\"": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "avtex_techwatchsubmissions",
+                                "recordId": "@items('Apply_to_each:_All_Appointments_held_Yesterday')?['_regardingobjectid_value']",
+                                "item/avtex_techwatchinternalstatus": 7
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "UpdateRecord",
+                                "connectionName": "shared_commondataserviceforapps"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "486717d4-e355-4e9c-a49b-021434bcb512"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Get_a_row_by_ID:_Regarding_TechWatch_Meeting_Request_": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "db503696-fd37-4a6b-b8e6-863c972e92f5"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a18f46a3-6ccf-4653-a5a1-9d036864de7a"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Appointments": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f770c937-2d75-4722-a5a4-210950a4c21f"
+              }
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "80d098d7-9448-4e6b-adb4-ee3e30599867"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "TechWatch Error"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7fecf407-1453-4bf1-baab-09a315877490"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8346138f-ce8c-47e0-80b2-58ac64107be4"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,193 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)": {
+          "defaultValue": "https://prod-14.usgovtexas.logic.azure.us:443/workflows/cb1d9542f3b041749fea1af7499d076e/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=cmtJ5bTxfqtVHl8ej9xCNd_1PCsrSJK_HEDHYoPpqdY",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SubmissionPermissionAdjustmentFlowURL"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "b2e36a58-0703-419f-9d0e-f9c3758b423b"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          },
+          "description": "Do not call as child flow, timeout issue."
+        }
+      },
+      "actions": {
+        "List_rows:_Submission": {
+          "runAfter": {
+            "Apply_to_each_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ed43146e-18e1-4501-a95f-93fbcf788cef"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "av_submissions",
+              "$select": "av_submissionid",
+              "$filter": "statecode eq 0 and _av_submissiontypeid_value eq '@{variables('Submission Type ID')}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Submission')?['body/value']",
+          "actions": {
+            "HTTP": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3b647336-ee45-4178-9eaf-f71175d60460"
+              },
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('Submission Permission Adjustment Flow URL (avtex_SubmissionPermissionAdjustmentFlowURL)')",
+                "body": {
+                  "Submission ID": "@{items('Apply_to_each')?['av_submissionid']}"
+                }
+              }
+            },
+            "Delay": {
+              "runAfter": {
+                "HTTP": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6821dc14-4d3e-499e-93b0-c23295d8d746"
+              },
+              "type": "Wait",
+              "inputs": {
+                "interval": {
+                  "count": 3,
+                  "unit": "Minute"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows:_Submission": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b8dcb52b-7ec5-4efa-bff1-18e365522a05"
+          },
+          "type": "Foreach"
+        },
+        "List_rows_-_Submission_Type": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b7495b05-e3d2-4db4-a216-3341fb801bda"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "av_submissiontypes",
+              "$select": "av_submissiontypeid",
+              "$filter": "av_name eq 'EZ BAA (Full Proposal)'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Initialize_variable_-_Submission_Type_ID": {
+          "runAfter": {
+            "List_rows_-_Submission_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0eef8587-370c-4afb-9f69-d6bf3af78a4c"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission Type ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Apply_to_each_2": {
+          "foreach": "@outputs('List_rows_-_Submission_Type')?['body/value']",
+          "actions": {
+            "Set_variable_-_Submission_Type_ID": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e414bb0b-163a-48fb-876b-39bc32fd33d3"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Submission Type ID",
+                "value": "@items('Apply_to_each_2')?['av_submissiontypeid']"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Submission_Type_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "87fab0f8-96cc-4703-b153-d0547803325a"
+          },
+          "type": "Foreach"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

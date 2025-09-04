@@ -1,0 +1,684 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_COI_Assessment_is_added_or_modified_with_Potential_COI": {
+          "metadata": {
+            "operationMetadataId": "990aaff1-aa1f-44b1-8f1b-d346441d29a1"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "av_coiassessment",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "av_status",
+              "subscriptionRequest/filterexpression": "av_status eq 772350001 and _av_contactid_value ne null"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "Create_Email": {
+              "runAfter": {
+                "Perform_an_unbound_action:_Merge_HTML": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "fe11ce19-0f2f-4f52-a5b3-5c2236581c96"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "emails",
+                  "item/activitypointer_activity_parties": "@variables('Activity Party')",
+                  "item/description": "@outputs('Perform_an_unbound_action:_Merge_HTML')?['body/MergedContent']",
+                  "item/regardingobjectid_av_submission_email@odata.bind": "/av_submissions/@{outputs('Get_a_row_by_ID:_Submission')?['body/av_submissionid']}",
+                  "item/subject": "@outputs('Perform_an_unbound_action:_Merge_HTML')?['body/MergedSubject']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Send_Email": {
+              "runAfter": {
+                "Create_Email": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "bb151586-924c-437f-80df-6df020d8db8b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "PerformBoundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "emails",
+                  "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                  "recordId": "@outputs('Create_Email')?['body/activityid']",
+                  "item/IssueSend": true
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_COI_Owner": {
+              "runAfter": {
+                "Set_variable:_Activity_Party": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4e3787b7-a7b9-4910-966b-a330d9102a96"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerOutputs()?['body/_ownerid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Get_Contracting_Officer_ID": {
+              "runAfter": {
+                "Get_a_row_by_ID:_COI_Owner": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "74bfaefb-856a-463f-bc81-299cf7cce6ff"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_assignmenttypes",
+                  "$filter": "av_name eq 'Contracting Officer'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Get_Contract_Specialist_ID": {
+              "runAfter": {
+                "Do_we_have_a_Contracting_Officer": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6215dbb1-8f97-4cb7-9d87-ebecde7a4744"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_assignmenttypes",
+                  "$filter": "av_name eq 'Contract Specialist'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Get_Contracting_Officer": {
+              "runAfter": {
+                "List_rows:_Get_Contracting_Officer_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "709d717d-86f8-42dd-a768-972efe3b7fa2"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowstepassignments",
+                  "$filter": "(_av_submissionid_value eq @{outputs('Get_a_row_by_ID:_Submission')?['body/av_submissionid']} and _av_assignmenttypeid_value eq @{outputs('List_rows:_Get_Contracting_Officer_ID')?['body/value'][0]['av_assignmenttypeid']})  and statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Get_Contract_Specialist": {
+              "runAfter": {
+                "List_rows:_Get_Contract_Specialist_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "57ba72f2-4e2e-453b-a2a2-a30965917cf3"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowstepassignments",
+                  "$filter": "(_av_submissionid_value eq @{outputs('Get_a_row_by_ID:_Submission')?['body/av_submissionid']} and _av_assignmenttypeid_value eq @{outputs('List_rows:_Get_Contract_Specialist_ID')?['body/value'][0]['av_assignmenttypeid']})  and statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Do_we_have_a_Contracting_Officer": {
+              "actions": {
+                "Apply_to_each_Contracting_Officer": {
+                  "foreach": "@outputs('List_rows:_Get_Contracting_Officer')?['body/value']",
+                  "actions": {
+                    "Append_to_array_variable:_Activity_Party_for_Contracting_Officer": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "a7fbd4a1-79e8-4aff-8825-640c5504a27a"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Activity Party",
+                        "value": {
+                          "participationtypemask": 3,
+                          "partyid@odata.bind": "/systemusers/@{items('Apply_to_each_Contracting_Officer')?['_av_assignedtouserid_value']}"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "498edf63-f3c0-4d36-b0d0-edec1dee76aa"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_rows:_Get_Contracting_Officer": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_Get_Contracting_Officer')?['body/value'])",
+                  "@false"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "36145091-7f51-4db2-977f-bb5b12ac3452"
+              },
+              "type": "If"
+            },
+            "Do_we_have_a_Contract_Specialist": {
+              "actions": {
+                "Apply_to_each_Contract_Specialist": {
+                  "foreach": "@outputs('List_rows:_Get_Contract_Specialist')?['body/value']",
+                  "actions": {
+                    "Append_to_array_variable:_Activity_Party_for_Contract_Specialist": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "9e119fd0-e7e5-40af-a8bb-ea24c441443f"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Activity Party",
+                        "value": {
+                          "participationtypemask": 3,
+                          "partyid@odata.bind": "/systemusers/@{items('Apply_to_each_Contract_Specialist')?['_av_assignedtouserid_value']}"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "8b7f3466-0c10-4f78-b0e1-a6f14d86131f"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_rows:_Get_Contract_Specialist": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_Get_Contract_Specialist')?['body/value'])",
+                  "@false"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e72c6ebb-25db-43b2-8655-ac471de54a50"
+              },
+              "type": "If"
+            },
+            "Set_variable:_Activity_Party": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "146f3d85-6987-4195-bfd4-3d1fad511a77"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Activity Party",
+                "value": [
+                  {
+                    "participationtypemask": 1,
+                    "partyid@odata.bind": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}"
+                  },
+                  {
+                    "participationtypemask": 2,
+                    "partyid@odata.bind": "/contacts/@{outputs('Get_a_row_by_ID:_External_Reviewer')?['body/contactid']}"
+                  }
+                ]
+              }
+            },
+            "Did_we_find_the_external_reviewer_contact_record": {
+              "actions": {
+                "Terminate:_Can't_find_External_User_Contact_Record": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "b608c383-f31f-4bf6-b037-b0204be17bd8"
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_External_Reviewer": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('Get_a_row_by_ID:_External_Reviewer')?['body'])",
+                  "@null"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "924ba080-f9a0-470d-82ba-f0fe3540e765"
+              },
+              "type": "If"
+            },
+            "Get_a_row_by_ID:_External_Reviewer": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "4fd97dd6-a107-4210-8932-e923a0748956"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerOutputs()?['body/_av_contactid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_a_row_by_ID:_Submission": {
+              "runAfter": {
+                "Did_we_find_the_external_reviewer_contact_record": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9325cbe4-b1d5-4ab1-b85a-1fe3700817f6"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@triggerOutputs()?['body/_av_submissionid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Get_Program_Branch_Chief_ID": {
+              "runAfter": {
+                "Do_we_have_a_Contract_Specialist": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "74bfaefb-856a-463f-bc81-299cf7cce6ff"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_assignmenttypes",
+                  "$filter": "av_name eq 'Program Branch Chief/Designee'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows:_Get_Program_Branch_Chief": {
+              "runAfter": {
+                "List_rows:_Get_Program_Branch_Chief_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "709d717d-86f8-42dd-a768-972efe3b7fa2"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowstepassignments",
+                  "$filter": "(_av_submissionid_value eq @{outputs('Get_a_row_by_ID:_Submission')?['body/av_submissionid']} and _av_assignmenttypeid_value eq @{outputs('List_rows:_Get_Program_Branch_Chief_ID')?['body/value'][0]['av_assignmenttypeid']})  and statecode eq 0"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Do_we_have_a_Program_Branch_Chief": {
+              "actions": {
+                "Apply_to_each_Program_Branch_Chief": {
+                  "foreach": "@outputs('List_rows:_Get_Program_Branch_Chief')?['body/value']",
+                  "actions": {
+                    "Append_to_array_variable:_Activity_Party_for_Program_Branch_Chief": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "9e119fd0-e7e5-40af-a8bb-ea24c441443f"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Activity Party",
+                        "value": {
+                          "participationtypemask": 3,
+                          "partyid@odata.bind": "/systemusers/@{items('Apply_to_each_Program_Branch_Chief')?['_av_assignedtouserid_value']}"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "59611faf-2134-478f-a774-0234c3c47799"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "List_rows:_Get_Program_Branch_Chief": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_Get_Program_Branch_Chief')?['body/value'])",
+                  "@false"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e72c6ebb-25db-43b2-8655-ac471de54a50"
+              },
+              "type": "If"
+            },
+            "List_rows:_Notification_Content": {
+              "runAfter": {
+                "Do_we_have_a_Program_Branch_Chief": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "fda9a00f-acc6-410d-88a0-c291e33c6d65"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_notificationcontents",
+                  "$select": "avtex_notificationcontentid",
+                  "$filter": "avtex_flowstepname eq 'Create Email' and _avtex_workflow_value eq '@{workflow()['tags']['xrmWorkflowId']}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Set_variable:_payload": {
+              "runAfter": {
+                "List_rows:_Notification_Content": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4ff5d804-20f5-4e13-9113-d1851a5472ec"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "payload",
+                "value": "{\n\"[[Full Name]]\":\"@{outputs('Get_a_row_by_ID:_External_Reviewer')?['body/fullname']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}\",\n\"[[Submission ID]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Name]]\":\"@{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}\"\n}"
+              }
+            },
+            "Perform_an_unbound_action:_Merge_HTML": {
+              "runAfter": {
+                "Set_variable:_payload": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "bace83d6-0d6e-4604-a0ac-60dc35048db0"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "PerformUnboundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "actionName": "avtex_NotificationContentMergeHTMLbody",
+                  "item/NotificationContentID": "@outputs('List_rows:_Notification_Content')?['body/value'][0]['avtex_notificationcontentid']",
+                  "item/FlowPayload": "@variables('payload')"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "788d50dc-2597-4d63-8b48-ad7f97bdfda2"
+          },
+          "type": "Scope"
+        },
+        "Initialize_variable:_Activity_Party": {
+          "runAfter": {
+            "Do_we_have_an_external_reviewer": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9377ce25-1781-4b32-9d73-ff2e988340b8"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Activity Party",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Do_we_have_an_external_reviewer": {
+          "actions": {
+            "Terminate:_No_external_Reviewer": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "e951f9ad-8566-4009-aa3a-ae38f4766873"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Cancelled"
+              }
+            }
+          },
+          "runAfter": {},
+          "expression": {
+            "equals": [
+              "@triggerOutputs()?['body/_av_contactid_value']",
+              "@null"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cf837e61-2d7f-467d-851a-19b37020cbc3"
+          },
+          "type": "If"
+        },
+        "Initialize_variable:_payload": {
+          "runAfter": {
+            "Initialize_variable:_Activity_Party": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6ea9f3ca-1d55-41df-957a-b1a42858420b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "payload",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Catch": {
+          "actions": {
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Conflict of Interest"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

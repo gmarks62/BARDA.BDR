@@ -1,0 +1,252 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_sharepointonline": {
+        "api": {
+          "name": "shared_sharepointonline"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser3"
+        },
+        "runtimeSource": "invoker"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "BDR: SharePoint URL - Collaboration Site (avtex_BARDAInternalSharepoint)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDACollaboration_SprintDev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDAInternalSharepoint",
+            "description": "BARDA Internal Sharepoint"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "002e90de-6d4f-496a-976e-f985300db350"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "List_rows_-_Document_Log": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_documentlogs",
+                  "$select": "avtex_foldername,avtex_entityid",
+                  "$filter": "avtex_processedon eq null and avtex_entityname eq 'avtex_contract' and avtex_foldername ne null",
+                  "$orderby": "avtex_foldername"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "limit": {
+                "timeout": "P1D"
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 5000
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "968d443a-c4c9-4a80-beb3-9fe3027bfa13"
+              }
+            },
+            "Apply_to_each_2": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows_-_Document_Log')?['body/value']",
+              "actions": {
+                "List_rows_-_Contract": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_contracts",
+                      "$select": "avtex_contractnumber",
+                      "$filter": "avtex_contractid eq '@{items('Apply_to_each_2')?['avtex_entityid']}'",
+                      "$top": 1
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5b969c7d-4b74-4076-840d-936d5f489840"
+                  }
+                },
+                "Condition": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@empty(outputs('List_rows_-_Contract')?['body/value'])",
+                      false
+                    ]
+                  },
+                  "actions": {
+                    "Apply_to_each": {
+                      "type": "Foreach",
+                      "foreach": "@outputs('List_rows_-_Contract')?['body/value']",
+                      "actions": {
+                        "Get_folder_metadata_using_path_2": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "dataset": "@{parameters('BDR: SharePoint URL - Collaboration Site (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each')?['avtex_contractnumber']}",
+                              "path": "Files/@{items('Apply_to_each_2')?['avtex_foldername']}"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "GetFolderMetadataByPath",
+                              "connectionName": "shared_sharepointonline"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "50287747-4b53-4e63-81c3-d638dd567ee5"
+                          }
+                        },
+                        "Create_new_folder_2": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "dataset": "@{parameters('BDR: SharePoint URL - Collaboration Site (avtex_BARDAInternalSharepoint)')}/@{items('Apply_to_each')?['avtex_contractnumber']}",
+                              "table": "Files",
+                              "parameters/path": "@items('Apply_to_each_2')?['avtex_foldername']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "operationId": "CreateNewFolder",
+                              "connectionName": "shared_sharepointonline"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_folder_metadata_using_path_2": [
+                              "Failed",
+                              "Skipped",
+                              "TimedOut"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "bef89212-e8d1-421a-a3fd-5dfb8d4cad6f"
+                          }
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "34ef2d5b-10cf-4034-b5ef-7f4cfe18eead"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "List_rows_-_Contract": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "23b7ea98-0e57-4c96-b162-3d986f8850d5"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Document_Log": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "34e9b8fc-b2ea-4aaa-9ac5-48fcaa789d4c"
+              }
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "ccf80f74-57b5-4c4d-b964-3997076cd739"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Collaboration Portal"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

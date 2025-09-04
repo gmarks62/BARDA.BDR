@@ -1,0 +1,663 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "api": {
+          "name": "shared_sharepointonline"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser1"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_commondataserviceforapps_1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        },
+        "Constant_Contract (avtex_Constant_Contract)": {
+          "defaultValue": "Contract",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_Constant_Contract"
+          }
+        },
+        "BDR: SharePoint URL - Collaboration Site (avtex_BARDAInternalSharepoint)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDACollaboration_SprintDev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDAInternalSharepoint",
+            "description": "BARDA Internal Sharepoint"
+          }
+        }
+      },
+      "triggers": {
+        "New_File_Uploaded": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+              "table": "@parameters('Constant_Contract (avtex_Constant_Contract)')"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "GetOnUpdatedFileItems",
+              "connectionName": "shared_sharepointonline"
+            }
+          },
+          "recurrence": {
+            "frequency": "Minute",
+            "interval": 1
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "7f5282e3-1bc4-4d4f-a1e4-502f05d2580d"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_fullpath": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "fullpath",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Contract_Number": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e85c6f70-6edd-43e6-ace6-1af947a42734"
+          }
+        },
+        "Initialize_variable:_rootpath": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "rootpath",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_fullpath": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0d02ce3f-6174-456d-8bff-c9e0353bdb4c"
+          }
+        },
+        "Initialize_variable:_Contract_Number": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Contract Number",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "24622b33-c40a-4031-af50-6dafcae9e729"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Set_variable_:_fileurl": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "fileurl",
+                "value": "@{substring(triggerOutputs()?['body/{Path}'], 15)}"
+              },
+              "metadata": {
+                "operationMetadataId": "35d46cd1-75f9-41da-8460-c21bc5d23638"
+              }
+            },
+            "Set_variable:_patharray": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "patharray",
+                "value": "@split(variables('fileurl'), '/')"
+              },
+              "runAfter": {
+                "Set_variable_:_fileurl": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "aae10042-3601-4f62-ac59-2e31d96639bd"
+              }
+            },
+            "Set_variable:_doclocation_first_time": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "doclocation",
+                "value": "@{substring(variables('patharray')[0], 0, sub(length(variables('patharray')[0]), 33))}"
+              },
+              "runAfter": {
+                "Set_variable:_patharray": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "64ab2275-d161-46ba-8204-4bef4d1c6579"
+              }
+            },
+            "Find_Contract": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_contracts",
+                  "$select": "avtex_contractnumber",
+                  "$filter": "avtex_name eq '@{variables('doclocation')}'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Set_variable:_doclocation_first_time": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "416470be-9a58-4bd9-92e1-b34bd5f0f9d3"
+              }
+            },
+            "Apply_to_each_2": {
+              "type": "Foreach",
+              "foreach": "@outputs('Find_Contract')?['body/value']",
+              "actions": {
+                "Set_variable": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Contract Number",
+                    "value": "@items('Apply_to_each_2')?['avtex_contractnumber']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "062b0125-a0a3-4072-94e1-6f96c0b5cabe"
+                  }
+                }
+              },
+              "runAfter": {
+                "Find_Contract": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "85b1396c-efb1-4a6d-ad84-8b0f6c8a6265"
+              }
+            },
+            "Set_variable:_doclocation": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "doclocation",
+                "value": "@variables('Contract Number')"
+              },
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "527950e1-f6a1-4a5b-9f1a-2744c2474299"
+              }
+            },
+            "Set_variable:_subfolder": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "subfolder",
+                "value": "@{variables('patharray')[1]}"
+              },
+              "runAfter": {
+                "Set_variable:_doclocation": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "73451b1e-ad21-497c-aec4-e73289762b45"
+              }
+            },
+            "Set_variable:_Folder_List": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Folder List",
+                "value": [
+                  {
+                    "folder": "01-Contract Award and Modifications"
+                  },
+                  {
+                    "folder": "03-Funding Documents and Budget Info"
+                  },
+                  {
+                    "folder": "05-Program Files"
+                  },
+                  {
+                    "folder": "02-Reports and Deliverables"
+                  },
+                  {
+                    "folder": "04-Invoices"
+                  },
+                  {
+                    "folder": "USG"
+                  }
+                ]
+              },
+              "runAfter": {
+                "Set_variable:_subfolder": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "62a15d9b-7887-4e2f-bfe2-a4505ac71b97"
+              }
+            },
+            "Set_variable:_foldername": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "foldername",
+                "value": "@{triggerOutputs()?['body/{Name}']}"
+              },
+              "runAfter": {
+                "Set_variable:_Folder_List": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ab16b009-daa0-47f7-a15f-148551c128a9"
+              }
+            },
+            "Set_variable:_rootpath": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "rootpath",
+                "value": "@{variables('patharray')[0]}"
+              },
+              "runAfter": {
+                "Set_variable:_foldername": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c0cb0308-be3e-494f-967d-5af959e60c97"
+              }
+            },
+            "Filter_array": {
+              "type": "Query",
+              "inputs": {
+                "from": "@variables('patharray')",
+                "where": "@and(not(equals(item(), variables('rootpath'))),not(equals(item(), '')))"
+              },
+              "runAfter": {
+                "Set_variable:_rootpath": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0febfcef-46c2-4716-80b1-c0d51f711205"
+              }
+            },
+            "Apply_to_each": {
+              "type": "Foreach",
+              "foreach": "@body('Filter_array')",
+              "actions": {
+                "Compose": {
+                  "type": "Compose",
+                  "inputs": "@concat(item(),'/')",
+                  "metadata": {
+                    "operationMetadataId": "3ebbd235-2249-41ee-9909-0c64be0ef342"
+                  }
+                },
+                "Compose_2": {
+                  "type": "Compose",
+                  "inputs": "@{variables('fullpath')}@{outputs('Compose')}",
+                  "runAfter": {
+                    "Compose": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2f12a1d9-058b-478f-8baf-dfd1169070c4"
+                  }
+                },
+                "Set_variable:_fullpath": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "fullpath",
+                    "value": "@{outputs('Compose_2')}"
+                  },
+                  "runAfter": {
+                    "Compose_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1dafccf3-d430-4ee2-b4e4-f256a5a014da"
+                  }
+                }
+              },
+              "runAfter": {
+                "Filter_array": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c550e9e5-7677-4751-b244-d92b0fbb51ea"
+              }
+            },
+            "Condition": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@triggerOutputs()?['body/{IsFolder}']",
+                  false
+                ]
+              },
+              "actions": {},
+              "else": {
+                "actions": {
+                  "Condition_2": {
+                    "type": "If",
+                    "expression": {
+                      "not": {
+                        "contains": [
+                          "@variables('Folder List')",
+                          "@variables('foldername')"
+                        ]
+                      }
+                    },
+                    "actions": {
+                      "Check_if_at_top_level": {
+                        "type": "If",
+                        "expression": {
+                          "equals": [
+                            "@empty(variables('fullpath'))",
+                            false
+                          ]
+                        },
+                        "actions": {
+                          "Set_variable:_subfolder_2": {
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "subfolder",
+                              "value": "@{substring(variables('fullpath'), 0, sub(length(variables('fullpath')), 1))}"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "199511df-784d-40b6-8481-02864315d1b7"
+                            }
+                          },
+                          "Create_new_folder": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "dataset": "@concat(parameters('BDR: SharePoint URL - Collaboration Site (avtex_BARDAInternalSharepoint)'), '/', encodeUriComponent(variables('doclocation')))",
+                                "table": "Files",
+                                "parameters/path": "@{variables('subfolder')}/@{variables('foldername')}"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                "operationId": "CreateNewFolder",
+                                "connectionName": "shared_sharepointonline"
+                              }
+                            },
+                            "runAfter": {
+                              "Set_variable:_subfolder_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "cc759032-6226-4401-a021-a7ca432962cc"
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Terminate_2": {
+                              "type": "Terminate",
+                              "inputs": {
+                                "runStatus": "Failed",
+                                "runError": {
+                                  "message": "Cannot create folder at top level"
+                                }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "98ad69f4-313e-4b2d-a3c4-1d14490b9197"
+                              }
+                            }
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "feabd9fa-fee2-459f-8033-0260cbfcfea0"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {}
+                    },
+                    "metadata": {
+                      "operationMetadataId": "c9cb84b6-8775-47d6-b4e0-7ec9130f08be"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0f2461a4-e5fc-4373-ad0e-2a686386a7e2"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_subfolder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "10cbc40f-bfbf-4001-b6fe-6b5984712a62"
+          }
+        },
+        "Initialize_variable:_fileurl": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "fileurl",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_rootpath": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "465cfc21-de0a-4a67-845f-17dcbac85071"
+          }
+        },
+        "Initialize_variable:_patharray": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "patharray",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_fileurl": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1df036f4-0857-41b9-ac48-c9ebd3d603ec"
+          }
+        },
+        "Initialize_variable:_doclocation": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "doclocation",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_patharray": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2d4b76d3-fed6-46dc-9f9e-e68880f58db4"
+          }
+        },
+        "Initialize_variable:_Folder_List": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Folder List",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_doclocation": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6ee7b1b4-bebd-4841-910a-f8dc5dfdc5cf"
+          }
+        },
+        "Initialize_variable:_foldername": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "foldername",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Folder_List": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a72f8c12-f646-42fb-901d-fc6650061d9e"
+          }
+        },
+        "Initialize_variable:_subfolder": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "subfolder",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_foldername": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e86aabe5-f1ed-454e-99ae-881f3a34fa88"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "File Sync"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

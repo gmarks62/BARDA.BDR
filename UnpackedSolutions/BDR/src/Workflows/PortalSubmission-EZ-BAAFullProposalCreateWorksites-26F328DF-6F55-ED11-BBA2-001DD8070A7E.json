@@ -1,0 +1,212 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_modified:_Full_EZ-BAA_Submission_has_been_Submitted": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "av_submission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_submissionstatus",
+              "subscriptionRequest/filterexpression": "(avtex_submissionstatus eq 1) and (avtex_proposaltype eq 857220001) and (avtex_solicitationtype eq 857220000)"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "c2e4a58b-ac12-448d-982f-99cdd0fe393f"
+          }
+        }
+      },
+      "actions": {
+        "Scope:_Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_a_row_by_ID:_Portal_Submission": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_portalsubmissions",
+                  "recordId": "@triggerOutputs()?['body/_avtex_portalsubmission_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "eb999417-1238-4fcd-a39c-c31bac1f8aaa"
+              }
+            },
+            "Get_a_row_by_ID:_Organization": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@triggerOutputs()?['body/_avtex_organizationid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Portal_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7299a90c-546b-4808-a4e9-e215c06c9c32"
+              }
+            },
+            "List_rows:_Submission_Work_Locations": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_submissionworklocations",
+                  "$filter": "_avtex_portalsubmission_value eq @{outputs('Get_a_row_by_ID:_Portal_Submission')?['body/avtex_portalsubmissionid']}"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e5d398aa-e02f-482b-b60d-db7bab79dc77"
+              }
+            },
+            "Apply_to_each:_Worksite_Addy": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows:_Submission_Work_Locations')?['body/value']",
+              "actions": {
+                "Add_a_new_row:_Worksite_Location": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_submissionworklocations",
+                      "item/avtex_name": "@outputs('Get_a_row_by_ID:_Organization')?['body/name']",
+                      "item/avtex_Organization@odata.bind": "/accounts/@{items('Apply_to_each:_Worksite_Addy')?['_avtex_organization_value']}",
+                      "item/avtex_sitecity": "@items('Apply_to_each:_Worksite_Addy')?['avtex_sitecity']",
+                      "item/avtex_sitecountry": "@items('Apply_to_each:_Worksite_Addy')?['avtex_sitecountry']",
+                      "item/avtex_sitephonenumber": "@items('Apply_to_each:_Worksite_Addy')?['avtex_sitephonenumber']",
+                      "item/avtex_sitestateprovince": "@items('Apply_to_each:_Worksite_Addy')?['avtex_sitestateprovince']",
+                      "item/avtex_sitestreet1": "@items('Apply_to_each:_Worksite_Addy')?['avtex_sitestreet1']",
+                      "item/avtex_sitestreet2": "@items('Apply_to_each:_Worksite_Addy')?['avtex_sitestreet2']",
+                      "item/avtex_sitezippostalcode": "@items('Apply_to_each:_Worksite_Addy')?['avtex_sitezippostalcode']",
+                      "item/avtex_SubmissionId@odata.bind": "/av_submissions/@{triggerOutputs()?['body/av_submissionid']}"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "connectionName": "shared_commondataserviceforapps_1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c474e5d7-8b83-4398-ac6d-a86ccf30045c"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Submission_Work_Locations": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c9ca29e6-82ee-4cff-b147-54053d6ac74c"
+              }
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "35dcefe5-6667-4040-8497-233f30149075"
+          }
+        },
+        "Scope:_Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Scope:_Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "EZ-BAA Full Proposal"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "2e7ff08a-0769-438e-aed0-ae4d08c553a6"
+              }
+            },
+            "Terminate_2": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "Portal Submission - EZ-BAA Full Proposal: Create Worksites When Submitted FAILED"
+                }
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9f0a0da8-1c7d-4c26-897b-68ed5d58a2ed"
+              }
+            }
+          },
+          "runAfter": {
+            "Scope:_Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0fba70ab-c710-4f78-b9e0-e858974499b4"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,277 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_2": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_Product:_Product_Name_value_is_modified": {
+          "metadata": {
+            "operationMetadataId": "ccf18043-b36d-4caa-82f2-9062d0fe9378"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_2",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_product",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_name",
+              "subscriptionRequest/runas": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "List_Funding_Action_Groups_rows_related_to_Product": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "b7b02eca-1cf6-4ef1-ae6a-6332da2d7ac5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fundingactiongroups",
+                  "$filter": "_avtex_productid_value eq @{triggerOutputs()?['body/avtex_productid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_Funding_Action_Group_row": {
+              "foreach": "@outputs('List_Funding_Action_Groups_rows_related_to_Product')?['body/value']",
+              "actions": {
+                "Update_Funding_Action_Group_row": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "5ce44807-a404-4650-a74e-64f3875a986f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_2",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_fundingactiongroups",
+                      "recordId": "@items('Apply_to_each_Funding_Action_Group_row')?['avtex_fundingactiongroupid']",
+                      "item/avtex_refrunnamechange": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Funding_Action_Groups_rows_related_to_Product": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "70d45e42-c777-4307-b5b5-d31baf463b7c"
+              },
+              "type": "Foreach"
+            },
+            "List_Funding_Action_to_Product_rows_related_to_Product": {
+              "runAfter": {
+                "Apply_to_each_Funding_Action_Group_row": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ee74f3e6-c40b-4c3e-8f24-1e6a958ef19b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_fundingactiontoproducts",
+                  "$filter": "_avtex_product_value eq @{triggerOutputs()?['body/avtex_productid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_Funding_Action_to_Product_row": {
+              "foreach": "@outputs('List_Funding_Action_to_Product_rows_related_to_Product')?['body/value']",
+              "actions": {
+                "Update_Funding_Action_to_Product_row": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "709c39a5-8973-4429-a856-4db125835f01"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_2",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_fundingactiontoproducts",
+                      "recordId": "@items('Apply_to_each_Funding_Action_to_Product_row')?['avtex_fundingactiontoproductid']",
+                      "item/avtex_refrunnamechange": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Funding_Action_to_Product_rows_related_to_Product": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "490fa8b8-5589-42af-a2dd-b54c6a920499"
+              },
+              "type": "Foreach"
+            },
+            "List_Product_to_Organization_rows_related_to_Product": {
+              "runAfter": {
+                "Apply_to_each_Funding_Action_to_Product_row": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "68219b13-528f-4e3c-8343-755487099d5d"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_2",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_producttoorganizations",
+                  "$filter": "_avtex_product_value eq @{triggerOutputs()?['body/avtex_productid']}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_Product_to_Organization_row": {
+              "foreach": "@outputs('List_Product_to_Organization_rows_related_to_Product')?['body/value']",
+              "actions": {
+                "Update_Product_to_Organization_rows_related_to_Product": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "41b4ee03-c6c7-49b5-ae35-0d9066047a0f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_2",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_producttoorganizations",
+                      "recordId": "@items('Apply_to_each_Product_to_Organization_row')?['avtex_producttoorganizationid']",
+                      "item/avtex_refrunnamechange": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Product_to_Organization_rows_related_to_Product": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0a932ef3-9526-401c-ae0c-8e1c179ee3d8"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "89ed6c9f-7c93-4eaf-975a-bc82cde70f0e"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
+                }
+              }
+            },
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3b65626a-d2c4-43dd-8f52-24077fbb712c"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "985ed5eb-5058-43e7-8dd0-9305b8395d66"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

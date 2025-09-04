@@ -1,0 +1,367 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "1846a91a-ae70-4bf0-820f-bb970f3d7bc2"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows:_Lots": {
+          "runAfter": {
+            "Initialize_variable:_shippedquantityrollup": [
+              "Succeeded"
+            ]
+          },
+          "limit": {
+            "timeout": "P1D"
+          },
+          "metadata": {
+            "operationMetadataId": "731245ae-b02c-4c8b-8d1a-8e8bbf8c822c"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "avtex_productlotreviews",
+              "$select": "avtex_dosesinlot,avtex_totaldosesreallocatedrollup,avtex_shippedquantityrollup,avtex_productlotreviewid",
+              "$filter": "statecode eq 0"
+            },
+            "authentication": {
+              "type": "Raw",
+              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+            }
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows:_Lots')?['body/value']",
+          "actions": {
+            "check_dosesinlot": {
+              "actions": {
+                "Set_variable:_dosesinlot": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "7728ac05-93ad-415e-ae31-3add96b7c45f"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "dosesinlot",
+                    "value": "@items('Apply_to_each')?['avtex_dosesinlot']"
+                  }
+                }
+              },
+              "runAfter": {},
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@items('Apply_to_each')?['avtex_dosesinlot']",
+                    null
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "f22f5c76-0d24-453c-8266-723b0e275337"
+              },
+              "type": "If"
+            },
+            "check_totaldosesreallocated": {
+              "actions": {
+                "Set_variable:_totaldosesreallocated": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "49bab91d-4b8a-45a7-900f-2075d1163e5e"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "totaldosesreallocated",
+                    "value": "@items('Apply_to_each')?['avtex_totaldosesreallocatedrollup']"
+                  }
+                }
+              },
+              "runAfter": {
+                "check_dosesinlot": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@items('Apply_to_each')?['avtex_totaldosesreallocatedrollup']",
+                    null
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "6a92f596-3c0e-4b03-9de9-65c7a56659b0"
+              },
+              "type": "If"
+            },
+            "check_shippedquantityrollup": {
+              "actions": {
+                "Set_variable": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "8945043b-9fd2-4a64-a951-be56ea651bd1"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "shippedquantityrollup",
+                    "value": "@items('Apply_to_each')?['avtex_shippedquantityrollup']"
+                  }
+                }
+              },
+              "runAfter": {
+                "check_totaldosesreallocated": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@items('Apply_to_each')?['avtex_shippedquantityrollup']",
+                    null
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "1d786a87-ce5a-4b33-bf77-bc03f8c73bd2"
+              },
+              "type": "If"
+            },
+            "clear_doesesinlot": {
+              "runAfter": {
+                "Condition": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6dec4000-b478-432f-9f67-3d912f57758d"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "dosesinlot",
+                "value": 0
+              }
+            },
+            "clear_shippedquantityrollup": {
+              "runAfter": {
+                "clear_doesesinlot": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "349e6e98-f794-4234-b120-b2418cd9c37d"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "shippedquantityrollup",
+                "value": 0
+              }
+            },
+            "clear_totaldosesreallocated": {
+              "runAfter": {
+                "clear_shippedquantityrollup": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1df3b0b6-0ca7-405e-95fc-dc4bb36d711f"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "totaldosesreallocated",
+                "value": 0
+              }
+            },
+            "Get_a_row_by_ID:_Product_Lot": {
+              "runAfter": {
+                "check_shippedquantityrollup": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2c797e72-4868-4dd4-bc70-6c1d10aca117"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_productlotreviews",
+                  "recordId": "@items('Apply_to_each')?['avtex_productlotreviewid']",
+                  "$select": "avtex_netdosesavailabletousgmanual"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Condition": {
+              "actions": {
+                "Update_a_row:_Product_Lot": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "42570e98-5dc2-4bc3-b120-2bc8017ee15f"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "UpdateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "avtex_productlotreviews",
+                      "recordId": "@items('Apply_to_each')?['avtex_productlotreviewid']",
+                      "item/avtex_netdosesavailabletousgmanual": "@sub(sub(variables('dosesinlot'),variables('totaldosesreallocated')),variables('shippedquantityrollup'))"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Product_Lot": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Get_a_row_by_ID:_Product_Lot')?['body/avtex_netdosesavailabletousgmanual']",
+                    "@sub(sub(variables('dosesinlot'),variables('totaldosesreallocated')),variables('shippedquantityrollup'))"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "a64b3935-0cf2-41be-a839-9e6173651624"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows:_Lots": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "894fa440-80a3-4ed1-90bc-7e8eb6bb6126"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          }
+        },
+        "Initialize_variable:_dosesinlot": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f7429283-3006-4b7b-9276-582e41af71f7"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "dosesinlot",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_totaldosesreallocated": {
+          "runAfter": {
+            "Initialize_variable:_dosesinlot": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8a52849f-6eaa-4181-a571-1c09f71ca80d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "totaldosesreallocated",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_shippedquantityrollup": {
+          "runAfter": {
+            "Initialize_variable:_totaldosesreallocated": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6c30fde6-7ebf-4888-a16e-b3ef9bf7d22b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "shippedquantityrollup",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

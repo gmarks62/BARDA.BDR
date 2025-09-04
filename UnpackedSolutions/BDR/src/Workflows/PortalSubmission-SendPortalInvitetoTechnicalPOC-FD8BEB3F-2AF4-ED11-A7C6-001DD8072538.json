@@ -1,0 +1,379 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)": {
+          "defaultValue": "https://prod-05.usgovtexas.logic.azure.us:443/workflows/5499409517984a3d89ec1c6ec94be02b/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MEpl1_1AfU_98_Hu8IFOrABr7YU5EOgDCXw6Muck_ko",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ContactToOrganizationCreateondemandURL"
+          }
+        }
+      },
+      "triggers": {
+        "Portal_Submission_-_Technical_POC_Modified": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_portalsubmission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_technicalpoc",
+              "subscriptionRequest/runas": 3
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "aa14df80-52ec-4b61-88db-705142846c16"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_Submission_Type": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission Type",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "9d7e1f47-0ad7-4496-b2c1-8e2e2f473907"
+          }
+        },
+        "Initialize_Relationship_Type": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Relationship Type",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_Submission_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2df0f81d-270e-4b9f-9c40-c075f88a729d"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Condition": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@triggerOutputs()?['body/_avtex_technicalpoc_value']",
+                  "@null"
+                ]
+              },
+              "actions": {
+                "Terminate": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "9c39b45c-cd9d-4abb-9087-9e8a6ff974ac"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "metadata": {
+                "operationMetadataId": "934a5d22-803a-4a4d-8fc2-deaaa3b8d1d2"
+              }
+            },
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "3865cf57-36f8-ee11-904b-001dd80b3072"
+                },
+                "body": {
+                  "text": "@triggerOutputs()?['body/_avtex_technicalpoc_value']",
+                  "text_3": "@triggerOutputs()?['body/avtex_portalsubmissionid']"
+                }
+              },
+              "runAfter": {
+                "Condition": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4f9bc59e-abe1-42ec-bfe5-d1df7031b2f6"
+              }
+            },
+            "Get_Associated_Portal_Contact": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerOutputs()?['body/_avtex_technicalpoc_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f533349e-536f-4f03-9a96-e5bf7fc1b3ec"
+              }
+            },
+            "Get_Portal_Submission_Organization": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@triggerOutputs()?['body/_avtex_organization_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Get_Associated_Portal_Contact": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a836391b-197c-4a37-bda4-dc618d3f2713"
+              }
+            },
+            "List_Submission_Types": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_contact2orgsubmissiontypes",
+                  "$select": "avtex_name,avtex_contact2orgsubmissiontypeid",
+                  "$filter": "avtex_name eq '@{triggerOutputs()?['body/_avtex_solicitationtype_label']}'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Get_Portal_Submission_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9a207dc2-4758-456f-a6ed-9b003d3b25f7"
+              }
+            },
+            "Set_Submission_Type_GUID": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_Submission_Types')?['body/value']",
+              "actions": {
+                "Set_Submission_Type": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Submission Type",
+                    "value": "@items('Set_Submission_Type_GUID')?['avtex_contact2orgsubmissiontypeid']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ee7559a6-8e2f-4fa3-9fbf-4a9e7d96b9e1"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Submission_Types": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "83637578-4b1c-4f6d-8c33-27be2e4bfbcc"
+              }
+            },
+            "List_Relationship_Types": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_relationshiptypes",
+                  "$filter": "avtex_name eq 'Technical PoC'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Set_Submission_Type_GUID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4402907a-c022-461d-ad53-59a95bd712ec"
+              }
+            },
+            "Set_Relationship_Type_GUID": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_Relationship_Types')?['body/value']",
+              "actions": {
+                "Set_Relationship_Type": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Relationship Type",
+                    "value": "@items('Set_Relationship_Type_GUID')?['avtex_relationshiptypeid']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "95143a1f-5641-4bbd-9d62-0843fd79b36a"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_Relationship_Types": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a050377c-5f67-4308-8195-fae446211529"
+              }
+            },
+            "Call_Contact_to_Org_Flow": {
+              "type": "Http",
+              "inputs": {
+                "uri": "@parameters('ContactToOrganization: Create on demand URL (avtex_ContactToOrganizationCreateondemandURL)')",
+                "method": "POST",
+                "body": {
+                  "ContactGuid": "@{triggerOutputs()?['body/_avtex_primarycontact_value']}",
+                  "NonSubmitterContactGuid": "@{outputs('Get_Associated_Portal_Contact')?['body/contactid']}",
+                  "OrganizationGuid": "@{outputs('Get_Portal_Submission_Organization')?['body/accountid']}",
+                  "SubmissionTypeGuid": "@{variables('Submission Type')}",
+                  "RelationshipTypeGuid": "@{variables('Relationship Type')}"
+                }
+              },
+              "runAfter": {
+                "Set_Relationship_Type_GUID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "31bb2bd8-eea9-46ad-bcd7-a6a226d3499e"
+              }
+            }
+          },
+          "runAfter": {
+            "Init_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3a64611e-2337-4f36-a074-ca1d4132e14f"
+          }
+        },
+        "Init_Error_Message": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_Relationship_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0d7a40b1-9bef-4dbb-a735-634bf7c7231d"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate_1": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Portal Submission"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TIMEDOUT",
+              "FAILED"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

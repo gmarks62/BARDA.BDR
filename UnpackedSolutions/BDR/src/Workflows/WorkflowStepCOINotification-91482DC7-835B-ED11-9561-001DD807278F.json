@@ -1,0 +1,1404 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_2": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "BDR: Environment URL - Dynamics (avtex_EnvironmentURL)": {
+          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_EnvironmentURL",
+            "description": "The Dynamics Environment URL for BARDA Digital Resources"
+          }
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "triggerAuthenticationType": "All",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "coiId": {
+                    "type": "string"
+                  },
+                  "dispositionId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "userId",
+                  "coiId",
+                  "dispositionId"
+                ]
+              }
+            },
+            "method": "POST"
+          },
+          "metadata": {
+            "operationMetadataId": "c07c3fef-1644-487c-acbf-debaa3c68210"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_EmptyString": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "EmptyString",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "4222e3c7-c38f-442b-bda2-d75043110af3"
+          }
+        },
+        "Initialize_variable:_COI_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "CoiURL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "559be36c-4a35-46a8-9082-0fd3c0a195ed"
+          }
+        },
+        "Initialize_variable:_Disposition_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "DispositionURL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_COI_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "69db7d6e-2a97-441d-b4be-ee0a9e88be0d"
+          }
+        },
+        "Initialize_variable:_Submission_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "SubmissionURL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Disposition_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3380a58f-886a-4ea7-b3d5-50d8262d10cf"
+          }
+        },
+        "Initialize_variable:_Solicitation_Type": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Solicitation Type",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Submission_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dac34c83-fb9c-4467-9fb4-6f566444247f"
+          }
+        },
+        "Initialize_variable_-_Roles_for_User": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Roles for User",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Solicitation_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "34ed3a5f-d2dd-4e42-97fe-e224f7aed63f"
+          }
+        },
+        "Initialize_variable_-_Roles_for_Disposition": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Roles for Disposition",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Roles_for_User": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b7c3b975-1c75-4115-aee4-81fe90cbe6eb"
+          }
+        },
+        "Initialize_variable_-_Empty_Array": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty Array",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Matched_Roles": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4698195c-d1ed-42e7-bf1b-8f3a3ef7add4"
+          }
+        },
+        "Initialize_variable_-_Matched_Roles": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Matched Roles",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Roles_for_Disposition": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cf66d25a-220f-476b-bc0f-bc2f25322aa7"
+          }
+        },
+        "Initialize_variable:_Payload": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Payload",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_EmptyString": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9bad5f52-0615-4743-8152-13832c3c23fc"
+          }
+        },
+        "Scope:_Try": {
+          "type": "Scope",
+          "actions": {
+            "Parse_JSON": {
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@union(triggerBody(),triggerBody())",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "userId": {
+                        "type": "string"
+                      },
+                      "coiId": {
+                        "type": "string"
+                      },
+                      "dispositionId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "userId",
+                      "coiId",
+                      "dispositionId"
+                    ]
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "1e3c9aab-5b63-4df2-a060-5693cca214b0"
+              }
+            },
+            "Apply_to_each:_Item_in_JSON_Array": {
+              "type": "Foreach",
+              "foreach": "@body('Parse_JSON')",
+              "actions": {
+                "Condition:_Is_Conflict_of_Interest_Excluded": {
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@items('Apply_to_each:_Item_in_JSON_Array')['coiId']",
+                        "EXCLUDED"
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Condition_2:_Is_Conflict_of_Interest_Empty_String": {
+                      "type": "If",
+                      "expression": {
+                        "not": {
+                          "equals": [
+                            "@items('Apply_to_each:_Item_in_JSON_Array')['coiId']",
+                            "@variables('EmptyString')"
+                          ]
+                        }
+                      },
+                      "actions": {
+                        "Get_User": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "recordId": "@items('Apply_to_each:_Item_in_JSON_Array')['userId']",
+                              "$select": "fullname"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "f5595cb4-8573-47e2-9de9-8a7fbc87e72c"
+                          }
+                        },
+                        "Get_a_row_by_ID:_WorkflowStep": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "av_workflowsteps",
+                              "recordId": "@items('Apply_to_each:_Item_in_JSON_Array')['dispositionId']",
+                              "$select": "av_name,_av_submissionid_value,_av_workflowtemplateid_value"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_User": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "ee3bb9a7-0261-48e5-b8fb-c5fc89eb8598"
+                          }
+                        },
+                        "Set_variable:_CoiURL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "CoiURL",
+                            "value": "@{concat('https://',uriHost(outputs('Get_User')?['body/@odata.id']),'/main.aspx?newWindow=true&pageType=entityrecord&etn=av_coiassessment&id=',items('Apply_to_each:_Item_in_JSON_Array')['coiId'])}"
+                          },
+                          "runAfter": {
+                            "Set_variable:_Submission_URL": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "8d29bd4f-4ea9-4422-a5ad-f9c52b6e14dd"
+                          }
+                        },
+                        "Set_variable:_DispositionURL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "DispositionURL",
+                            "value": "@{concat('https://',uriHost(outputs('Get_User')?['body/@odata.id']),'/main.aspx?newWindow=true&pageType=entityrecord&etn=av_workflowstep&id=',items('Apply_to_each:_Item_in_JSON_Array')['dispositionId'])}"
+                          },
+                          "runAfter": {
+                            "Set_variable:_CoiURL": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "baed067b-3697-4c93-8832-39445af580fa"
+                          }
+                        },
+                        "Get_Submission_by_ID_2": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "av_submissions",
+                              "recordId": "@outputs('Get_a_row_by_ID:_WorkflowStep')?['body/_av_submissionid_value']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Apply_to_each_-_Populate_Roles_for_Disposition": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "8544fcdc-a07f-4606-8ae5-0601dee3c216"
+                          }
+                        },
+                        "Set_variable:_Submission_URL": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "SubmissionURL",
+                            "value": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}main.aspx?pagetype=entityrecord&etn=av_submission&id=@{outputs('Get_Submission_by_ID_2')?['body/av_submissionid']}"
+                          },
+                          "runAfter": {
+                            "Set_variable:_Solicitation_Type_for_COI_Link": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "e0c4bb49-2ea9-4e23-873a-579716c087ed"
+                          }
+                        },
+                        "Set_variable:_Solicitation_Type_for_COI_Link": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Solicitation Type",
+                            "value": "@{outputs('Get_Submission_by_ID_2')?['body/avtex_solicitationtype@OData.Community.Display.V1.FormattedValue']}"
+                          },
+                          "runAfter": {
+                            "Apply_to_each_-_Populate_Roles_for_User": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "c00800c7-a377-4d97-b68a-07731ba00d85"
+                          }
+                        },
+                        "Get_a_row_by_ID_-_Area_of_Interest_2": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_focusareas",
+                              "recordId": "@outputs('Get_Submission_by_ID_2')?['body/_avtex_areaofinterest_value']",
+                              "$select": "_avtex_ssabackup_value"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Set_variable:_DispositionURL": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "eb964e76-62d3-4e2b-bd33-666bdf338783"
+                          }
+                        },
+                        "Check_SSA_Backup": {
+                          "type": "If",
+                          "expression": {
+                            "equals": [
+                              "@outputs('Get_a_row_by_ID_-_Area_of_Interest_2')?['body/_avtex_ssabackup_value']",
+                              "@items('Apply_to_each:_Item_in_JSON_Array')['userId']"
+                            ]
+                          },
+                          "actions": {
+                            "Set_variable_-_Matched_Roles": {
+                              "type": "SetVariable",
+                              "inputs": {
+                                "name": "Matched Roles",
+                                "value": "@intersection(variables('Roles for Disposition'),variables('Roles for User'))"
+                              },
+                              "metadata": {
+                                "operationMetadataId": "3c903ed7-2fca-4f50-8393-1cf4e8b59fbb"
+                              }
+                            },
+                            "Condition_-_US9635": {
+                              "type": "If",
+                              "expression": {
+                                "and": [
+                                  {
+                                    "equals": [
+                                      "@length(variables('Matched Roles'))",
+                                      1
+                                    ]
+                                  },
+                                  {
+                                    "equals": [
+                                      "@first(variables('Matched Roles'))",
+                                      "SSA"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "actions": {},
+                              "else": {
+                                "actions": {
+                                  "Run_a_Child_Flow:_Send_to_Backup_SSA_with_COI_URL_Link": {
+                                    "type": "Workflow",
+                                    "inputs": {
+                                      "host": {
+                                        "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                                      },
+                                      "body": {
+                                        "text_1": "@variables('Payload')",
+                                        "text_2": "systemusers(@{items('Apply_to_each:_Item_in_JSON_Array')['userId']})",
+                                        "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                                        "text_4": "@string(workflow())",
+                                        "text": "NC-10203",
+                                        "text_11": "/av_submissions/@{outputs('Get_Submission_by_ID_2')?['body/av_submissionid']}"
+                                      }
+                                    },
+                                    "metadata": {
+                                      "operationMetadataId": "5b79899f-0ddb-4439-8866-a56fb6142255"
+                                    }
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "Set_variable:_Payload_JSON": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "83efa15c-38d2-4fac-881f-afd88dd789fa"
+                              }
+                            },
+                            "Set_variable:_Payload_JSON": {
+                              "type": "SetVariable",
+                              "description": "For an SSA WITH the COI URL",
+                              "inputs": {
+                                "name": "Payload",
+                                "value": "{\n\"[[COI URL]]\":\"@{variables('CoiURL')}\",\n\"[[Full Name]]\":\"@{outputs('Get_User')?['body/fullname']}\",\n\"[[Disposition URL]]\":\"@{variables('DispositionURL')}\",\n\"[[Submission URL]]\":\"@{variables('SubmissionURL')}\",\n\"[[Submission ID]]\":\"@{outputs('Get_Submission_by_ID_2')?['body/avtex_submissionid']}\",\n\"[[Solicitation Type]]\":\"@{variables('Solicitation Type')}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID:_Submission_Type')?['body/avtex_name']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_Submission_by_ID_2')?['body/av_name']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID:_Organization')?['body/name']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID:_Area_of_Interest')?['body/avtex_name']}\",\n\"[[Disposition Name]]\":\"@{outputs('Get_a_row_by_ID:_WorkflowStep')?['body/av_name']}\"\n}"
+                              },
+                              "runAfter": {
+                                "Set_variable_-_Matched_Roles": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "6aaf77da-2143-43a0-9527-ac2cd7b9aff5"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {
+                              "Set_variable:_Payload_JSON_2": {
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Payload",
+                                  "value": "{\n\"[[COI URL]]\":\"@{variables('CoiURL')}\",\n\"[[Full Name]]\":\"@{outputs('Get_User')?['body/fullname']}\",\n\"[[Disposition URL]]\":\"@{variables('DispositionURL')}\",\n\"[[Submission URL]]\":\"@{variables('SubmissionURL')}\",\n\"[[Submission ID]]\":\"@{outputs('Get_Submission_by_ID_2')?['body/avtex_submissionid']}\",\n\"[[Solicitation Type]]\":\"@{variables('Solicitation Type')}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID:_Submission_Type')?['body/av_name']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_Submission_by_ID_2')?['body/av_name']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID:_Organization')?['body/name']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID:_Area_of_Interest')?['body/avtex_name']}\",\n\"[[Disposition Name]]\":\"@{outputs('Get_a_row_by_ID:_WorkflowStep')?['body/av_name']}\"\n}"
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "6aaf77da-2143-43a0-9527-ac2cd7b9aff5"
+                                }
+                              },
+                              "Run_a_Child_Flow:_Send_to_SSA_with_the_COI_Link": {
+                                "type": "Workflow",
+                                "inputs": {
+                                  "host": {
+                                    "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                                  },
+                                  "body": {
+                                    "text_1": "@variables('Payload')",
+                                    "text_2": "systemusers(@{items('Apply_to_each:_Item_in_JSON_Array')['userId']})",
+                                    "text_3": "queues(@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')})",
+                                    "text_4": "@string(workflow())",
+                                    "text": "NC-01031",
+                                    "text_11": "/av_submissions/@{outputs('Get_Submission_by_ID_2')?['body/av_submissionid']}"
+                                  }
+                                },
+                                "runAfter": {
+                                  "Set_variable:_Payload_JSON_2": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "e5784776-71b2-441a-b490-8878ea067ab3"
+                                }
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "Get_a_row_by_ID_-_Area_of_Interest_2": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "605db7d0-2235-44cb-a21b-dcc7d2ff5ccd"
+                          }
+                        },
+                        "List_rows_-_Submission_Assignment_(user_with_COI)": {
+                          "type": "OpenApiConnection",
+                          "description": "US9635",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "av_workflowstepassignments",
+                              "$select": "av_workflowstepassignmentid,av_name",
+                              "$filter": "_av_submissionid_value eq '@{outputs('Get_a_row_by_ID:_WorkflowStep')?['body/_av_submissionid_value']}' and _av_assignedtouserid_value eq '@{items('Apply_to_each:_Item_in_JSON_Array')['userId']}'"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "ListRecords",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_a_row_by_ID:_Area_of_Interest": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3cebafb3-2782-414f-a228-92ef6e6dadbd"
+                          }
+                        },
+                        "List_rows_-_ManytoMany_WorkflowTemplate-AssignmentType": {
+                          "type": "OpenApiConnection",
+                          "description": "_av_workflowtemplateid_value",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_submissionassignmenttype_m2m_workflowstset",
+                              "$select": "av_assignmenttypeid",
+                              "$filter": "av_workflowstepid eq '@{items('Apply_to_each:_Item_in_JSON_Array')['dispositionId']}'"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "ListRecords",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_a_row_by_ID:_WorkflowStep": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "391c5367-3ba7-4557-8134-ccd0610d8c84"
+                          }
+                        },
+                        "Apply_to_each_-_Populate_Roles_for_Disposition": {
+                          "type": "Foreach",
+                          "foreach": "@outputs('List_rows_-_ManytoMany_WorkflowTemplate-AssignmentType')?['body/value']",
+                          "actions": {
+                            "Get_a_row_by_ID_-_Assignment_Type": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "entityName": "av_assignmenttypes",
+                                  "recordId": "@items('Apply_to_each_-_Populate_Roles_for_Disposition')?['av_assignmenttypeid']",
+                                  "$select": "av_name"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "operationId": "GetItem",
+                                  "connectionName": "shared_commondataserviceforapps_2"
+                                }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "6253c1ed-dbfe-4c2a-88c9-4887d4aeaba3"
+                              }
+                            },
+                            "Append_to_array_variable_-_Roles_for_Disposition": {
+                              "type": "AppendToArrayVariable",
+                              "inputs": {
+                                "name": "Roles for Disposition",
+                                "value": "@outputs('Get_a_row_by_ID_-_Assignment_Type')?['body/av_name']"
+                              },
+                              "runAfter": {
+                                "Get_a_row_by_ID_-_Assignment_Type": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "b6b07576-ff64-444b-9a31-60462291276b"
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "Set_variable_-_Clear_Roles_for_Disposition": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "bae4f435-d3d1-49fb-9442-434ee3a61e88"
+                          }
+                        },
+                        "Set_variable_-_Clear_Roles_for_Disposition": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Roles for Disposition",
+                            "value": "@variables('Empty Array')"
+                          },
+                          "runAfter": {
+                            "List_rows_-_ManytoMany_WorkflowTemplate-AssignmentType": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "e9bc972d-b4cf-47ad-be4f-afd185471c5a"
+                          }
+                        },
+                        "Set_variable_-_Clear_Roles_for_User": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Roles for User",
+                            "value": "@variables('Empty Array')"
+                          },
+                          "runAfter": {
+                            "List_rows_-_Submission_Assignment_(user_with_COI)": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "e882599b-3942-4a86-b726-a8d904f1d98f"
+                          }
+                        },
+                        "Apply_to_each_-_Populate_Roles_for_User": {
+                          "type": "Foreach",
+                          "foreach": "@outputs('List_rows_-_Submission_Assignment_(user_with_COI)')?['body/value']",
+                          "actions": {
+                            "Append_to_array_variable_-_Roles_for_User": {
+                              "type": "AppendToArrayVariable",
+                              "inputs": {
+                                "name": "Roles for User",
+                                "value": "@items('Apply_to_each_-_Populate_Roles_for_User')?['av_name']"
+                              },
+                              "metadata": {
+                                "operationMetadataId": "8997172e-c31c-4add-92d4-d52eaa55ed5e"
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "Set_variable_-_Clear_Roles_for_User": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "de8a70d6-7b5f-44e1-875b-be94228410e5"
+                          }
+                        },
+                        "Get_a_row_by_ID:_Submission_Type": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "av_submissiontypes",
+                              "recordId": "@outputs('Get_Submission_by_ID_2')?['body/_av_submissiontypeid_value']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_Submission_by_ID_2": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "da2077f7-f29a-4f3a-ac9a-568db07b72b0"
+                          }
+                        },
+                        "Get_a_row_by_ID:_Organization": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "accounts",
+                              "recordId": "@outputs('Get_Submission_by_ID_2')?['body/_avtex_organizationid_value']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_a_row_by_ID:_Submission_Type": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "802aada8-5642-44b0-8f40-f85e16c2fa33"
+                          }
+                        },
+                        "Get_a_row_by_ID:_Area_of_Interest": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_focusareas",
+                              "recordId": "@outputs('Get_Submission_by_ID_2')?['body/_avtex_areaofinterest_value']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "GetItem",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "runAfter": {
+                            "Get_a_row_by_ID:_Organization": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "86579031-3a44-4189-9789-2c2a8595f006"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Get_a_row_by_ID:_WorkflowStep_2": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "av_workflowsteps",
+                                "recordId": "@items('Apply_to_each:_Item_in_JSON_Array')['dispositionId']",
+                                "$select": "av_name,_av_submissionid_value,_av_workflowtemplateid_value"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Get_User_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "a784e679-5a75-4f75-a662-63daaa15b0e2"
+                            }
+                          },
+                          "Get_Submission_by_ID": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "av_submissions",
+                                "recordId": "@outputs('Get_a_row_by_ID:_WorkflowStep_2')?['body/_av_submissionid_value']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Apply_to_each_-_Populate_Roles_for_Disposition_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "8544fcdc-a07f-4606-8ae5-0601dee3c216"
+                            }
+                          },
+                          "Get_User_2": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "systemusers",
+                                "recordId": "@items('Apply_to_each:_Item_in_JSON_Array')['userId']",
+                                "$select": "fullname"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "325b9a59-9a2f-4bbd-8742-705f3170b54c"
+                            }
+                          },
+                          "Get_a_row_by_ID_-_Area_of_Interest": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "avtex_focusareas",
+                                "recordId": "@outputs('Get_Submission_by_ID')?['body/_avtex_areaofinterest_value']",
+                                "$select": "_avtex_ssabackup_value"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Apply_to_each_-_Populate_Roles_4_User": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "eb964e76-62d3-4e2b-bd33-666bdf338783"
+                            }
+                          },
+                          "Condition_-_Check_if_SSA_backup": {
+                            "type": "If",
+                            "description": "US9453",
+                            "expression": {
+                              "equals": [
+                                "@outputs('Get_a_row_by_ID_-_Area_of_Interest')?['body/_avtex_ssabackup_value']",
+                                "@items('Apply_to_each:_Item_in_JSON_Array')['userId']"
+                              ]
+                            },
+                            "actions": {
+                              "Set_variable_-_Matched_Roles_2": {
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "Matched Roles",
+                                  "value": "@intersection(variables('Roles for Disposition'), variables('Roles for User'))"
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "8eae4b22-b2bb-4a39-9d7a-dbf139d65651"
+                                }
+                              },
+                              "Condition:_US9635": {
+                                "type": "If",
+                                "expression": {
+                                  "and": [
+                                    {
+                                      "equals": [
+                                        "@length(variables('Matched Roles'))",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "equals": [
+                                        "@first(variables('Matched Roles'))",
+                                        "SSA"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "actions": {},
+                                "else": {
+                                  "actions": {
+                                    "Run_a_Child_Flow_2:_Backup_SSA_with_no_COI_URL": {
+                                      "type": "Workflow",
+                                      "inputs": {
+                                        "host": {
+                                          "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                                        },
+                                        "body": {
+                                          "text_1": "@variables('Payload')",
+                                          "text_2": "systemusers(@{items('Apply_to_each:_Item_in_JSON_Array')['userId']})",
+                                          "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                                          "text_4": "@string(workflow())",
+                                          "text": "NC-10204",
+                                          "text_11": "/av_submissions/@{outputs('Get_Submission_by_ID')?['body/av_submissionid']}"
+                                        }
+                                      },
+                                      "runAfter": {
+                                        "Set_variable:_Payload_JSON_4": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "f8dfd8a0-1d75-4afa-ab7a-f1d1debba41f"
+                                      }
+                                    },
+                                    "Set_variable:_Payload_JSON_4": {
+                                      "type": "SetVariable",
+                                      "inputs": {
+                                        "name": "Payload",
+                                        "value": "{\n\"[[Full Name]]\":\"@{outputs('Get_User_2')?['body/fullname']}\",\n\"[[Disposition URL]]\":\"@{variables('DispositionURL')}\",\n\"[[Submission URL]]\":\"@{variables('SubmissionURL')}\",\n\"[[Submission ID]]\":\"@{outputs('Get_Submission_by_ID')?['body/avtex_submissionid']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_Submission_by_ID')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_Submission_by_ID')?['body/av_name']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID:_Organization_2')?['body/name']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID:_Submission''s_Area_of_Interest')?['body/avtex_name']}\",\n\"[[Disposition Name]]\":\"@{outputs('Get_a_row_by_ID:_WorkflowStep_2')?['body/av_name']}\"\n}"
+                                      },
+                                      "runAfter": {
+                                        "Set_variable:_DispositionURL_3": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "6aaf77da-2143-43a0-9527-ac2cd7b9aff5"
+                                      }
+                                    },
+                                    "Set_variable:_SubmissionURL_2": {
+                                      "type": "SetVariable",
+                                      "inputs": {
+                                        "name": "SubmissionURL",
+                                        "value": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}main.aspx?pagetype=entityrecord&etn=av_submission&id=@{outputs('Get_Submission_by_ID')?['body/av_submissionid']}"
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "3632e2f7-3c59-40b6-9923-8346d1bd43d9"
+                                      }
+                                    },
+                                    "Set_variable:_DispositionURL_3": {
+                                      "type": "SetVariable",
+                                      "inputs": {
+                                        "name": "DispositionURL",
+                                        "value": "@{concat('https://', uriHost(outputs('Get_User_2')?['body/@odata.id']), '/main.aspx?newWindow=true&pageType=entityrecord&etn=av_workflowstep&id=', items('Apply_to_each:_Item_in_JSON_Array')['dispositionId'])}"
+                                      },
+                                      "runAfter": {
+                                        "Set_variable:_SubmissionURL_2": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "76c745bd-74d5-4a2a-9da3-8a6533f3bb88"
+                                      }
+                                    }
+                                  }
+                                },
+                                "runAfter": {
+                                  "Set_variable_-_Matched_Roles_2": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "a46ec884-c2a7-4626-9a30-f31c141d2edc"
+                                }
+                              }
+                            },
+                            "else": {
+                              "actions": {
+                                "Set_variable:_SubmissionURL": {
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "SubmissionURL",
+                                    "value": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}main.aspx?pagetype=entityrecord&etn=av_submission&id=@{outputs('Get_Submission_by_ID')?['body/av_submissionid']}"
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "3632e2f7-3c59-40b6-9923-8346d1bd43d9"
+                                  }
+                                },
+                                "Set_variable:_DispositionURL_2": {
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "DispositionURL",
+                                    "value": "@{concat('https://', uriHost(outputs('Get_User_2')?['body/@odata.id']), '/main.aspx?newWindow=true&pageType=entityrecord&etn=av_workflowstep&id=', items('Apply_to_each:_Item_in_JSON_Array')['dispositionId'])}"
+                                  },
+                                  "runAfter": {
+                                    "Set_variable:_SubmissionURL": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "76c745bd-74d5-4a2a-9da3-8a6533f3bb88"
+                                  }
+                                },
+                                "Set_variable:_Payload_JSON_3": {
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "Payload",
+                                    "value": "{\n\"[[Full Name]]\":\"@{outputs('Get_User_2')?['body/fullname']}\",\n\"[[Disposition URL]]\":\"@{variables('DispositionURL')}\",\n\"[[Submission URL]]\":\"@{variables('SubmissionURL')}\",\n\"[[Submission ID]]\":\"@{outputs('Get_Submission_by_ID')?['body/avtex_submissionid']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_Submission_by_ID')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_Submission_by_ID')?['body/av_name']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID:_Organization_2')?['body/name']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID:_Submission''s_Area_of_Interest')?['body/avtex_name']}\",\n\"[[Disposition Name]]\":\"@{outputs('Get_a_row_by_ID:_WorkflowStep_2')?['body/av_name']}\"\n}"
+                                  },
+                                  "runAfter": {
+                                    "Set_variable:_DispositionURL_2": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "6aaf77da-2143-43a0-9527-ac2cd7b9aff5"
+                                  }
+                                },
+                                "Run_a_Child_Flow_2:_Backup_SSA_with_no_COI_URL_2": {
+                                  "type": "Workflow",
+                                  "inputs": {
+                                    "host": {
+                                      "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                                    },
+                                    "body": {
+                                      "text_1": "@variables('Payload')",
+                                      "text_2": "systemusers(@{items('Apply_to_each:_Item_in_JSON_Array')['userId']})",
+                                      "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                                      "text_4": "@string(workflow())",
+                                      "text": "NC-10204",
+                                      "text_11": "/av_submissions/@{outputs('Get_Submission_by_ID')?['body/av_submissionid']}"
+                                    }
+                                  },
+                                  "runAfter": {
+                                    "Set_variable:_Payload_JSON_3": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "f8dfd8a0-1d75-4afa-ab7a-f1d1debba41f"
+                                  }
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Get_a_row_by_ID_-_Area_of_Interest": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "5e0ed512-6eb3-419a-a9a8-0a5429a5237f"
+                            }
+                          },
+                          "List_rows_-_ManytoMany_WorkflowTemplate-AssignmentType_2": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "avtex_submissionassignmenttype_m2m_workflowstset",
+                                "$select": "av_assignmenttypeid",
+                                "$filter": "av_workflowstepid eq '@{items('Apply_to_each:_Item_in_JSON_Array')['dispositionId']}'"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "ListRecords",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Get_a_row_by_ID:_WorkflowStep_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "3ba1a8d7-bbea-4c8c-8ff3-3db36dbd06b4"
+                            }
+                          },
+                          "Set_variable_-_Clear_Roles_for_Disposition_2": {
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Roles for Disposition",
+                              "value": "@variables('Empty Array')"
+                            },
+                            "runAfter": {
+                              "List_rows_-_ManytoMany_WorkflowTemplate-AssignmentType_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "3b5b6e66-8267-44c6-97f4-737eb93dce15"
+                            }
+                          },
+                          "Apply_to_each_-_Populate_Roles_for_Disposition_2": {
+                            "type": "Foreach",
+                            "foreach": "@outputs('List_rows_-_ManytoMany_WorkflowTemplate-AssignmentType_2')?['body/value']",
+                            "actions": {
+                              "Get_a_row_by_ID_-_Roles_4_Disposition": {
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "parameters": {
+                                    "entityName": "av_assignmenttypes",
+                                    "recordId": "@items('Apply_to_each_-_Populate_Roles_for_Disposition_2')?['av_assignmenttypeid']"
+                                  },
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                    "operationId": "GetItem",
+                                    "connectionName": "shared_commondataserviceforapps_2"
+                                  }
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "d32f5a6e-35d2-444f-b674-4b5b69feb8bf"
+                                }
+                              },
+                              "Append_to_array_variable_-_Roles_4_Disposition": {
+                                "type": "AppendToArrayVariable",
+                                "inputs": {
+                                  "name": "Roles for Disposition",
+                                  "value": "@outputs('Get_a_row_by_ID_-_Roles_4_Disposition')?['body/av_name']"
+                                },
+                                "runAfter": {
+                                  "Get_a_row_by_ID_-_Roles_4_Disposition": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "da934faf-317d-4ab3-a8c5-74c6762e2946"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Set_variable_-_Clear_Roles_for_Disposition_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "17a95ffc-3176-4dec-9296-967ad0929b62"
+                            }
+                          },
+                          "List_rows_-_Submission_Assignment_(no_COI)": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "av_workflowstepassignments",
+                                "$select": "av_workflowstepassignmentid,av_name",
+                                "$filter": "_av_submissionid_value eq '@{outputs('Get_a_row_by_ID:_WorkflowStep_2')?['body/_av_submissionid_value']}' and _av_assignedtouserid_value eq '@{items('Apply_to_each:_Item_in_JSON_Array')['userId']}'"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "ListRecords",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Get_a_row_by_ID:_Submission's_Area_of_Interest": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "21f5ce3c-64d3-4238-836a-63da68d1809f"
+                            }
+                          },
+                          "Set_variable_-_Clear_Roles_for_User_2": {
+                            "type": "SetVariable",
+                            "inputs": {
+                              "name": "Roles for User",
+                              "value": "@variables('Empty Array')"
+                            },
+                            "runAfter": {
+                              "List_rows_-_Submission_Assignment_(no_COI)": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "1362e1b2-bc70-4978-8761-611f80f5e455"
+                            }
+                          },
+                          "Apply_to_each_-_Populate_Roles_4_User": {
+                            "type": "Foreach",
+                            "foreach": "@outputs('List_rows_-_Submission_Assignment_(no_COI)')?['body/value']",
+                            "actions": {
+                              "Append_to_array_variable_-_Roles_4_User": {
+                                "type": "AppendToArrayVariable",
+                                "inputs": {
+                                  "name": "Roles for User",
+                                  "value": "@items('Apply_to_each_-_Populate_Roles_4_User')?['av_name']"
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "554f8d07-01f2-4280-a7a7-30ca9a703630"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Set_variable_-_Clear_Roles_for_User_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "238a2949-9209-4841-ab48-8d12b9aba038"
+                            }
+                          },
+                          "Get_a_row_by_ID:_Organization_2": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "accounts",
+                                "recordId": "@outputs('Get_Submission_by_ID')?['body/_avtex_organizationid_value']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Get_a_row_by_ID:_Submission_Type_4": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "41564520-c6fc-436e-943c-0a40375c67cd"
+                            }
+                          },
+                          "Get_a_row_by_ID:_Submission's_Area_of_Interest": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "avtex_focusareas",
+                                "recordId": "@outputs('Get_Submission_by_ID')?['body/_avtex_areaofinterest_value']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Get_a_row_by_ID:_Organization_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "6fea5340-02c3-4b05-b0d0-3cef3a1eb96e"
+                            }
+                          },
+                          "Get_a_row_by_ID:_Submission_Type_4": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "av_submissiontypes",
+                                "recordId": "@outputs('Get_Submission_by_ID')?['body/_av_submissiontypeid_value']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_2"
+                              }
+                            },
+                            "runAfter": {
+                              "Get_Submission_by_ID": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "75d4509d-097d-4e74-9721-4af6426848d5"
+                            }
+                          }
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "37ae6123-dddd-4947-b3fd-eedd2be74915"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a2215d39-9d05-4e4b-be4b-1c9d159350a4"
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_JSON": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "5a52feae-de25-4976-8206-a42c822233dd"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Empty_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7b6bce2c-1ca6-42b6-98df-548b05e785a7"
+          }
+        },
+        "Scope:_Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8bc081b7-6b24-4113-a90b-02d5737cf581"
+              }
+            },
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Scope:_Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Workflow Step"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "99abb38a-a3ed-4427-b586-11fdc96f65a6"
+              }
+            }
+          },
+          "runAfter": {
+            "Scope:_Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9c9fe3e0-a4c0-4c96-865f-1d1860420e00"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

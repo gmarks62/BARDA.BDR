@@ -1,0 +1,924 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "2566d476-2eb9-48f6-8bbe-309bc351aa94"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "title": "Initial Date",
+                  "type": "string",
+                  "format": "date",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter or select a date (YYYY-MM-DD)",
+                  "x-ms-content-hint": "DATE"
+                },
+                "number": {
+                  "title": "Number of Business Days",
+                  "type": "number",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter a number",
+                  "x-ms-content-hint": "NUMBER"
+                }
+              },
+              "required": [
+                "date",
+                "number"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Holidays": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "a64ef17d-19e8-4a00-9d11-b998654cae7d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Holidays",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Calendar_ID": {
+          "runAfter": {
+            "Initialize_variable:_Holidays": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4d22c165-e1ee-4d6e-9206-c2144be0c97e"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Calendar ID",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Scope:_Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2e7ff08a-0769-438e-aed0-ae4d08c553a6"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
+                }
+              }
+            },
+            "Terminate_2": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9f0a0da8-1c7d-4c26-897b-68ed5d58a2ed"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0fba70ab-c710-4f78-b9e0-e858974499b4"
+          },
+          "type": "Scope"
+        },
+        "Try": {
+          "actions": {
+            "Find_Standard_Federal_Holidays": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f8065fbe-c6b7-4c3e-9877-65a0f07352a7"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "calendars",
+                  "$filter": "name eq 'Standard Federal Holidays'"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Apply_to_each:_Standard_Federal_Holidays_Schedule_found": {
+              "foreach": "@outputs('Find_Standard_Federal_Holidays')?['body/value']",
+              "actions": {
+                "Set_variable:_Calendar_ID": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "aeefca8a-af3d-4adb-a434-359b812dd119"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Calendar ID",
+                    "value": "@items('Apply_to_each:_Standard_Federal_Holidays_Schedule_found')?['calendarid']"
+                  }
+                }
+              },
+              "runAfter": {
+                "Find_Standard_Federal_Holidays": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d1f1a216-2d42-4f60-bbcf-0fe49d931e2a"
+              },
+              "type": "Foreach"
+            },
+            "Get_a_row_by_ID:_Calendar_ID": {
+              "runAfter": {
+                "Apply_to_each:_Standard_Federal_Holidays_Schedule_found": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1c4a63a3-af33-46a8-8d51-bd94d77a9a7a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "calendars",
+                  "recordId": "@variables('Calendar ID')",
+                  "$expand": "calendar_calendar_rules($select=description,effectiveintervalend,effectiveintervalstart,name)"
+                },
+                "authentication": {
+                  "type": "Raw",
+                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                }
+              }
+            },
+            "Parse_JSON": {
+              "runAfter": {
+                "Get_a_row_by_ID:_Calendar_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "61dcecca-981f-4a21-a25d-bdc39683f4f4"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Get_a_row_by_ID:_Calendar_ID')",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "@@odata.context": {
+                      "type": "string"
+                    },
+                    "@@odata.type": {
+                      "type": "string"
+                    },
+                    "@@odata.id": {
+                      "type": "string"
+                    },
+                    "@@odata.etag": {
+                      "type": "string"
+                    },
+                    "@@odata.editLink": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "integer"
+                    },
+                    "_businessunitid_value@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "_businessunitid_value@Microsoft.Dynamics.CRM.associatednavigationproperty": {
+                      "type": "string"
+                    },
+                    "_businessunitid_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
+                      "type": "string"
+                    },
+                    "_businessunitid_value@odata.type": {
+                      "type": "string"
+                    },
+                    "_businessunitid_value": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "versionnumber@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "versionnumber@odata.type": {
+                      "type": "string"
+                    },
+                    "versionnumber": {
+                      "type": "integer"
+                    },
+                    "createdon@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "createdon@odata.type": {
+                      "type": "string"
+                    },
+                    "createdon": {
+                      "type": "string"
+                    },
+                    "modifiedon@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "modifiedon@odata.type": {
+                      "type": "string"
+                    },
+                    "modifiedon": {
+                      "type": "string"
+                    },
+                    "calendarid@odata.type": {
+                      "type": "string"
+                    },
+                    "calendarid": {
+                      "type": "string"
+                    },
+                    "_createdby_value@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "_createdby_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
+                      "type": "string"
+                    },
+                    "_createdby_value@odata.type": {
+                      "type": "string"
+                    },
+                    "_createdby_value": {
+                      "type": "string"
+                    },
+                    "isshared@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "isshared": {
+                      "type": "boolean"
+                    },
+                    "_organizationid_value@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "_organizationid_value@Microsoft.Dynamics.CRM.associatednavigationproperty": {
+                      "type": "string"
+                    },
+                    "_organizationid_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
+                      "type": "string"
+                    },
+                    "_organizationid_value@odata.type": {
+                      "type": "string"
+                    },
+                    "_organizationid_value": {
+                      "type": "string"
+                    },
+                    "_modifiedby_value@OData.Community.Display.V1.FormattedValue": {
+                      "type": "string"
+                    },
+                    "_modifiedby_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
+                      "type": "string"
+                    },
+                    "_modifiedby_value@odata.type": {
+                      "type": "string"
+                    },
+                    "_modifiedby_value": {
+                      "type": "string"
+                    },
+                    "createdonbehalfby@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "createdonbehalfby@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "Calendar_BulkDeleteFailures@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "Calendar_BulkDeleteFailures@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "slabase_businesshoursid@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "slabase_businesshoursid@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "modifiedby@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "modifiedby@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_organization@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_organization@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "businessunitid@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "businessunitid@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "BusinessUnit_Calendar@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "BusinessUnit_Calendar@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "Calendar_Annotation@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "Calendar_Annotation@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "createdby@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "createdby@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_system_users@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_system_users@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "Calendar_AsyncOperations@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "Calendar_AsyncOperations@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "modifiedonbehalfby@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "modifiedonbehalfby@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "inner_calendar_calendar_rules@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "inner_calendar_calendar_rules@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "organizationid@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "organizationid@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "userentityinstancedata_calendar@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "userentityinstancedata_calendar@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_bookableresources@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_bookableresources@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_slaitem@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_slaitem@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_equipment@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_equipment@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_services@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_services@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "holidayschedulecalendarid@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "holidayschedulecalendarid@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_customercalendar_holidaycalendar@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_customercalendar_holidaycalendar@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_calendar_rules@odata.associationLink": {
+                      "type": "string"
+                    },
+                    "calendar_calendar_rules@odata.navigationLink": {
+                      "type": "string"
+                    },
+                    "calendar_calendar_rules@odata.type": {
+                      "type": "string"
+                    },
+                    "calendar_calendar_rules": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "@@odata.type": {
+                            "type": "string"
+                          },
+                          "@@odata.id": {
+                            "type": "string"
+                          },
+                          "@@odata.etag": {
+                            "type": "string"
+                          },
+                          "@@odata.editLink": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "effectiveintervalend@OData.Community.Display.V1.FormattedValue": {
+                            "type": "string"
+                          },
+                          "effectiveintervalend@odata.type": {
+                            "type": "string"
+                          },
+                          "effectiveintervalend": {
+                            "type": "string"
+                          },
+                          "effectiveintervalstart@OData.Community.Display.V1.FormattedValue": {
+                            "type": "string"
+                          },
+                          "effectiveintervalstart@odata.type": {
+                            "type": "string"
+                          },
+                          "effectiveintervalstart": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "calendarruleid@odata.type": {
+                            "type": "string"
+                          },
+                          "calendarruleid": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "@@odata.type",
+                          "@@odata.id",
+                          "@@odata.etag",
+                          "@@odata.editLink",
+                          "description",
+                          "effectiveintervalend@OData.Community.Display.V1.FormattedValue",
+                          "effectiveintervalend@odata.type",
+                          "effectiveintervalend",
+                          "effectiveintervalstart@OData.Community.Display.V1.FormattedValue",
+                          "effectiveintervalstart@odata.type",
+                          "effectiveintervalstart",
+                          "name",
+                          "calendarruleid@odata.type",
+                          "calendarruleid"
+                        ]
+                      }
+                    },
+                    "#Microsoft.Dynamics.CRM.CalculateTriggerDateTime": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "target": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "#Microsoft.Dynamics.CRM.ExpandCalendar": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "target": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "Apply_to_each": {
+              "foreach": "@body('Parse_JSON')?['calendar_calendar_rules']",
+              "actions": {
+                "Append_to_array_variable": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "f292b30a-38b7-4470-bd1b-f966beed339d"
+                  },
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "holidays",
+                    "value": "@formatDateTime(items('Apply_to_each')?['effectiveintervalstart'],'MM/dd/yyyy')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_JSON": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e9ad85f7-5adf-4495-8c0f-6a6e5ae468f9"
+              },
+              "type": "Foreach"
+            },
+            "Zero_Days": {
+              "actions": {
+                "Do_until_counter_reaches_number_of_business_days": {
+                  "actions": {
+                    "Is_this_day_of_week_a_saturday_or_sunday": {
+                      "actions": {
+                        "Increment_variable:_Number_of_Days_Adjusted": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "a6bd6957-1d09-4987-8ca1-5098c5c610af"
+                          },
+                          "type": "IncrementVariable",
+                          "inputs": {
+                            "name": "Number of Days Adjusted",
+                            "value": 1
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Get_Day_of_Week_for_Adjusted_Date": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "Filter_array": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "7ac6b9ae-b034-442e-b6a0-a2cc288513dd"
+                            },
+                            "type": "Query",
+                            "inputs": {
+                              "from": "@variables('Holidays')",
+                              "where": "@equals(item(), formatDateTime(variables('Adjusted Date'), 'MM/dd/yyyy'))"
+                            }
+                          },
+                          "Is_this_weekday_a_holiday": {
+                            "actions": {
+                              "Increment_variable:_Number_of_Days_Adjusted_for_Holiday": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "a6bd6957-1d09-4987-8ca1-5098c5c610af"
+                                },
+                                "type": "IncrementVariable",
+                                "inputs": {
+                                  "name": "Number of Days Adjusted",
+                                  "value": 1
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Filter_array": [
+                                "Succeeded"
+                              ]
+                            },
+                            "expression": {
+                              "greater": [
+                                "@length(body('Filter_array'))",
+                                0
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "128996e8-d752-40c8-bc99-cf06eabc68e5"
+                            },
+                            "type": "If"
+                          }
+                        }
+                      },
+                      "expression": {
+                        "or": [
+                          {
+                            "equals": [
+                              "@int(dayOfWeek(variables('Adjusted Date')))",
+                              6
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@int(dayOfWeek(variables('Adjusted Date')))",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "fc1d1fcb-932d-4435-af77-995ae28dfbdc"
+                      },
+                      "type": "If"
+                    },
+                    "Increment_variable:_Counter": {
+                      "runAfter": {
+                        "Is_this_day_of_week_a_saturday_or_sunday": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b3f86f85-c12e-4a2c-899c-0edbf9070a16"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Counter",
+                        "value": 1
+                      }
+                    },
+                    "Increment_Adjusted_Date_by_One": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "46b28c69-913d-4383-bcd4-b1d771424f9e"
+                      },
+                      "type": "Compose",
+                      "inputs": "@addDays(variables('Adjusted Date'), 1)"
+                    },
+                    "Get_Day_of_Week_for_Adjusted_Date": {
+                      "runAfter": {
+                        "Set_variable:_Adjusted_Date": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "67da442c-ff6d-4340-80fe-7391c9b2e5d8"
+                      },
+                      "type": "Compose",
+                      "inputs": "@dayOfWeek(variables('Adjusted Date'))"
+                    },
+                    "Set_variable:_Adjusted_Date": {
+                      "runAfter": {
+                        "Increment_Adjusted_Date_by_One": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "482349ff-dea4-4c55-80a6-87badb0586a9"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Adjusted Date",
+                        "value": "@{outputs('Increment_Adjusted_Date_by_One')}"
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": "@equals(variables('Counter'), variables('Number of Days Adjusted'))",
+                  "limit": {
+                    "count": 365,
+                    "timeout": "PT1H"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "34508711-ce45-4941-8a46-4da9eb71a542"
+                  },
+                  "type": "Until"
+                },
+                "Respond_to_a_Power_App_or_flow": {
+                  "runAfter": {
+                    "Do_until_counter_reaches_number_of_business_days": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "09db0cd2-e4d7-401e-adc4-7f63145e3594"
+                  },
+                  "type": "Response",
+                  "kind": "PowerApp",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "adjusted_date": "@variables('Adjusted Date')"
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "adjusted_date": {
+                          "title": "Adjusted Date",
+                          "x-ms-dynamically-added": true,
+                          "type": "string",
+                          "format": "date"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Respond_to_a_Power_App_or_flow_-_Zero_Days": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "09db0cd2-e4d7-401e-adc4-7f63145e3594"
+                    },
+                    "type": "Response",
+                    "kind": "PowerApp",
+                    "inputs": {
+                      "statusCode": 200,
+                      "body": {},
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "adjusted_date": {
+                            "title": "Adjusted Date",
+                            "x-ms-dynamically-added": true,
+                            "type": "string",
+                            "format": "date"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "greater": [
+                  "@variables('Number of Days Adjusted')",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e6be444e-5f3e-48ab-bdd2-4b438b3a0cc7"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Number_of_Days_Adjusted": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "55bba1fe-c566-46e3-b1e3-7c58e5ee3e7d"
+          },
+          "type": "Scope"
+        },
+        "Initialize_variable:_Counter": {
+          "runAfter": {
+            "Initialize_variable:_Calendar_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6a2f6579-37b3-4d07-8143-97bda21cd572"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Counter",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Is_Holiday": {
+          "runAfter": {
+            "Initialize_variable:_Counter": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6ec30db6-9ae7-42dc-9045-39c8f71d5c24"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Is Holiday",
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Adjusted_Date": {
+          "runAfter": {
+            "Initialize_variable:_Is_Holiday": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "283fe827-5f32-46bc-bf5f-71f8fbb3068d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Adjusted Date",
+                "type": "string",
+                "value": "@{addHours(triggerBody()['date'], 13)}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Number_of_Days_Adjusted": {
+          "runAfter": {
+            "Initialize_variable:_Adjusted_Date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0fda4f9b-7a28-48e7-b90b-8851c6bc3377"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Number of Days Adjusted",
+                "type": "integer",
+                "value": "@triggerBody()['number']"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,659 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_2": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)": {
+          "defaultValue": "433056F3-9816-EE11-8F6D-001DD8084515",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_FOIARequestAccessTeamGUID",
+            "description": "The GUID for the FOIA Request's Access Team Template to manage the Flow that adds/removes members"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Month",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time"
+          },
+          "metadata": {
+            "operationMetadataId": "aebe018a-818a-4779-9990-8ad4703f89b5"
+          }
+        }
+      },
+      "actions": {
+        "Try:_Add_Users_to_the_Access_Team_-_FOIA_Gatekeeper": {
+          "type": "Scope",
+          "description": "Try to add FOIA Gatekeeper User",
+          "actions": {
+            "Apply_to_each_FOIA_Gatekeeper": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows:_FOIA_Requests')?['body/value']",
+              "actions": {
+                "Condition:_Check_for_null_FOIA_Gatekeeper": {
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@items('Apply_to_each_FOIA_Gatekeeper')?['_avtex_gatekeepr_value']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Get_a_row_by_ID:_FOIA_Gatekeeper": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "recordId": "@items('Apply_to_each_FOIA_Gatekeeper')?['_avtex_gatekeepr_value']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps_2"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "67a0e454-31f7-4103-aaa8-2b2420cf06e8"
+                      }
+                    },
+                    "Is_FOIA_Gatekeeper_Enabled": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_FOIA_Gatekeeper')?['body/isdisabled']",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Perform_a_bound_action:_Add_Gatekeeper_User_to_the_Team": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
+                              "recordId": "@outputs('Get_a_row_by_ID:_FOIA_Gatekeeper')?['body/systemuserid']",
+                              "item/Record": "/avtex_foiarequests/@{items('Apply_to_each_FOIA_Gatekeeper')?['avtex_foiarequestid']}",
+                              "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "PerformBoundAction",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3fb2b284-2427-47f1-8bc7-8c6953058a78"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Get_a_row_by_ID:_FOIA_Gatekeeper": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8f754092-73ff-4a53-914f-ff014ef62f8c"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d15952b0-71a4-4baa-b885-18e1d1417817"
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "22fea5f9-7f7f-4b74-92e6-448edf2676ab"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "682df08e-1464-4b0f-8ba2-1ced7fdbfb8c"
+          }
+        },
+        "Catch:_Add_Error_to_the_BDR_Event_Log_-_FOIA_Gatekeeper": {
+          "type": "Scope",
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_FOIA_Gatekeeper": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_FOIA_Gatekeeper": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try:_Add_Users_to_the_Access_Team_-_FOIA_Gatekeeper'))",
+                  "text": "@string(workflow())",
+                  "text_4": "FOIA"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try:_Add_Users_to_the_Access_Team_-_FOIA_Gatekeeper": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "56d3e72d-707e-48dd-9836-30eaa46170a2"
+          }
+        },
+        "Initialize_variable:_Error_Message": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "List_rows:_FOIA_Requests": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8b5b29ab-be8a-4bc4-aaac-f6831c6cd0e9"
+          }
+        },
+        "Try:_Add_Users_to_the_Access_Team_-_Task_Assigned_To": {
+          "type": "Scope",
+          "description": "Try to add Assigned To user",
+          "actions": {
+            "Apply_to_each_Task_Assigned_To": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows:_FOIA_Requests')?['body/value']",
+              "actions": {
+                "Condition:_Check_for_null_Task_Assigned_To": {
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@items('Apply_to_each_Task_Assigned_To')?['_avtex_taskassignedto_value']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Get_a_row_by_ID:_FOIA_Task_Assigned_To": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "recordId": "@items('Apply_to_each_Task_Assigned_To')?['_avtex_taskassignedto_value']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps_2"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "67a0e454-31f7-4103-aaa8-2b2420cf06e8"
+                      }
+                    },
+                    "Is_Task_Assigned_To_user_enabled": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_FOIA_Task_Assigned_To')?['body/isdisabled']",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Perform_a_bound_action:_Add_FOIA_Task_Assigned_To_User_to_the_Team": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
+                              "recordId": "@outputs('Get_a_row_by_ID:_FOIA_Task_Assigned_To')?['body/systemuserid']",
+                              "item/Record": "/avtex_foiarequests/@{items('Apply_to_each_Task_Assigned_To')?['avtex_foiarequestid']}",
+                              "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "PerformBoundAction",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3fb2b284-2427-47f1-8bc7-8c6953058a78"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Get_a_row_by_ID:_FOIA_Task_Assigned_To": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "48db050d-8741-4810-9669-366b1d6906cf"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c03b5202-fc17-4684-a079-472b4b07bdd7"
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "1c2eef2f-c4f7-4ad5-8cec-94792e7cb935"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "682df08e-1464-4b0f-8ba2-1ced7fdbfb8c"
+          }
+        },
+        "Try:_Add_Users_to_the_Access_Team_-_CMA_POC": {
+          "type": "Scope",
+          "description": "Try to add CMA POC user",
+          "actions": {
+            "Apply_to_each_CMA_POC_user": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows:_FOIA_Requests')?['body/value']",
+              "actions": {
+                "Condition:_Check_for_null_CMA_POC": {
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@items('Apply_to_each_CMA_POC_user')?['_avtex_dcmapoc_value']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Get_a_row_by_ID:_CMA_POC": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "recordId": "@items('Apply_to_each_CMA_POC_user')?['_avtex_dcmapoc_value']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps_2"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "67a0e454-31f7-4103-aaa8-2b2420cf06e8"
+                      }
+                    },
+                    "Is_CMA_POC_User_enabled": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_CMA_POC')?['body/isdisabled']",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Perform_a_bound_action:_Add_CMA_POC_User_to_the_Team": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
+                              "recordId": "@outputs('Get_a_row_by_ID:_CMA_POC')?['body/systemuserid']",
+                              "item/Record": "/avtex_foiarequests/@{items('Apply_to_each_CMA_POC_user')?['avtex_foiarequestid']}",
+                              "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "PerformBoundAction",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3fb2b284-2427-47f1-8bc7-8c6953058a78"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Get_a_row_by_ID:_CMA_POC": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "948eab25-6453-4b03-8427-0c0561812194"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c813dc55-6b81-4298-b252-b673bec70412"
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "f5e88645-0503-4df3-adf2-8d127d29bf34"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "682df08e-1464-4b0f-8ba2-1ced7fdbfb8c"
+          }
+        },
+        "Try:_Add_Users_to_the_Access_Team_-_Leadership_POC": {
+          "type": "Scope",
+          "description": "Try to add Leadership POC user",
+          "actions": {
+            "Apply_to_each_Leadership_POC_user": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows:_FOIA_Requests')?['body/value']",
+              "actions": {
+                "Condition:_Check_for_null_Leadership_POC": {
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@items('Apply_to_each_Leadership_POC_user')?['_avtex_leadershippoc_value']",
+                        "@null"
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Get_a_row_by_ID:_Leadership_POC": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "recordId": "@items('Apply_to_each_Leadership_POC_user')?['_avtex_leadershippoc_value']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps_2"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "67a0e454-31f7-4103-aaa8-2b2420cf06e8"
+                      }
+                    },
+                    "Is_Leadership_POC_user_enabled": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID:_Leadership_POC')?['body/isdisabled']",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Perform_a_bound_action:_Add_Leadership_POC_User_to_the_Team": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "systemusers",
+                              "actionName": "Microsoft.Dynamics.CRM.AddUserToRecordTeam",
+                              "recordId": "@outputs('Get_a_row_by_ID:_Leadership_POC')?['body/systemuserid']",
+                              "item/Record": "/avtex_foiarequests/@{items('Apply_to_each_Leadership_POC_user')?['avtex_foiarequestid']}",
+                              "item/TeamTemplate/teamtemplateid": "@parameters('FOIA Request: Access Team GUID (avtex_FOIARequestAccessTeamGUID)')"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "PerformBoundAction",
+                              "connectionName": "shared_commondataserviceforapps_2"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3fb2b284-2427-47f1-8bc7-8c6953058a78"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Get_a_row_by_ID:_Leadership_POC": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "dc729d1a-0572-4274-86e4-d3f69edc94fb"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "metadata": {
+                    "operationMetadataId": "25d414b1-b9c7-4b72-ba25-991cb85ce8f7"
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "ec7a7301-e4ea-428d-9f20-41b98f8bcc3c"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "682df08e-1464-4b0f-8ba2-1ced7fdbfb8c"
+          }
+        },
+        "Catch:_Add_Error_to_the_BDR_Event_Log_-_Assigned_To": {
+          "type": "Scope",
+          "actions": {
+            "Terminate_2": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_Assigned_To": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_Assigned_To": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try:_Add_Users_to_the_Access_Team_-_Task_Assigned_To'))",
+                  "text": "@string(workflow())",
+                  "text_4": "FOIA"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try:_Add_Users_to_the_Access_Team_-_Task_Assigned_To": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "56d3e72d-707e-48dd-9836-30eaa46170a2"
+          }
+        },
+        "Catch:_Add_Error_to_the_BDR_Event_Log_-_CMA_POC": {
+          "type": "Scope",
+          "actions": {
+            "Terminate_3": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_CMA_POC": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_CMA_POC": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try:_Add_Users_to_the_Access_Team_-_CMA_POC'))",
+                  "text": "@string(workflow())",
+                  "text_4": "FOIA"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try:_Add_Users_to_the_Access_Team_-_CMA_POC": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "56d3e72d-707e-48dd-9836-30eaa46170a2"
+          }
+        },
+        "Catch:_Add_Error_to_the_BDR_Event_Log_-_Leadership_POC": {
+          "type": "Scope",
+          "actions": {
+            "Terminate_4": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_Leadership_POC": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block_-_BDR_Event_Log_-_Leadership_POC": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try:_Add_Users_to_the_Access_Team_-_Leadership_POC'))",
+                  "text": "@string(workflow())",
+                  "text_4": "FOIA"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try:_Add_Users_to_the_Access_Team_-_Leadership_POC": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "56d3e72d-707e-48dd-9836-30eaa46170a2"
+          }
+        },
+        "List_rows:_FOIA_Requests": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "avtex_foiarequests",
+              "$filter": "avtex_foiaidnumber ne null"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps_2"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f283a0f6-d4e4-48c1-aa73-b3768b95ad45"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,1539 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_sharepointonline": {
+        "api": {
+          "name": "shared_sharepointonline"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BRDUser4"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "Contracts Web Role GUID (avtex_ContractsWebRoleGUID)": {
+          "defaultValue": "e6a5f87c-5588-ec11-8d20-001dd800a9c3",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_ContractsWebRoleGUID",
+            "description": "The GUID of the Contracts Web Role for use in automating Assignment of Contract Partners "
+          }
+        },
+        "Sharepoint URL (avtex_SharepointURL)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDASprintDevASPR",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_SharepointURL",
+            "description": "Sharepoint URL"
+          }
+        },
+        "BDR Portal: Portal URL (avtex_PortalURL)": {
+          "defaultValue": "https://bardasprintdev.powerappsportals.us/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_PortalURL",
+            "description": "Base Portal URL for this environment for use in Flows and Workflows"
+          }
+        },
+        "BDR: Environment URL - Dynamics (avtex_EnvironmentURL)": {
+          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_EnvironmentURL",
+            "description": "The Dynamics Environment URL for BARDA Digital Resources"
+          }
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        },
+        "B2C: SignUpUrl (avtex_B2CSignUpUrl)": {
+          "defaultValue": "https://bardab2cdev.b2clogin.com/bardab2cdev.onmicrosoft.com/oauth2/v2.0/authorize?p=B2C_1_BDR_signup&client_id=14abe8bb-d128-4f83-bf79-29238e9a75b1&nonce=defaultNonce&redirect_uri=https%3A%2F%2Fbardasprintdev.powerappsportals.us%2Fsignin&scope=openid&response_type=id_token&prompt=login",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_B2CSignUpUrl"
+          }
+        }
+      },
+      "triggers": {
+        "Contract_Partner_Added_or_Modified": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "avtex_contractpartner",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "avtex_contactid",
+              "subscriptionRequest/filterexpression": "_avtex_contactid_value ne null",
+              "subscriptionRequest/runas": 3,
+              "subscriptionRequest/name": "2b22e471-9c8a-ec11-8d20-001dd8002b0a"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "caec173a-a69b-4765-87bc-85a47373aa02"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_Variable_-_Environment_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Environment URL",
+                "type": "string",
+                "value": "@parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "9754e614-2597-4099-8327-f5a24b09a78b"
+          }
+        },
+        "Initialize_variable:_Portal_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Portal URL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Body": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f0534782-f4fc-49a5-9de3-6e030edf5fa2"
+          }
+        },
+        "Initialize_variable:_EmailNotificationAttachmentId": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "EmailNotificationAttachmentId",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_PortalSignUp_Azure_B2C": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "06cae396-a73c-42a5-ae5d-9caf10aa1df0"
+          }
+        },
+        "Initialize_variable:_FileIdentifier": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FileIdentifier",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_EmailNotificationAttachmentId": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "030a4422-4a8a-4b1c-b9d5-403d15612dca"
+          }
+        },
+        "Initialize_variable:_AttachmentArray": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "AttachmentArray",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_FileIdentifier": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9253f2ac-24de-447c-ab7a-9f6b635c229e"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_the_Associated_Portal_Contact": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerBody()?['_avtex_contactid_value']",
+                  "$select": "fullname, contactid, emailaddress1, avtex_iscontractpartner, avtex_hassentcontractpartnerportalinvite, adx_identity_username, adx_identity_lastsuccessfullogin"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "07d04400-af12-4659-9aa0-5319051e9bb6"
+              }
+            },
+            "Get_Related_Contract_Row_By_ID:_Contract_Number": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_contracts",
+                  "recordId": "@triggerOutputs()?['body/_avtex_contractid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "runAfter": {
+                "Get_the_Associated_Portal_Contact": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1390fbdf-7dcd-4d3a-9f46-405d1928b9f0"
+              }
+            },
+            "Get_Contract_Organization:_Organization_Name": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/_avtex_accountid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "runAfter": {
+                "Get_Related_Contract_Row_By_ID:_Contract_Number": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6c3bc1df-7af6-4e18-8543-9889f1ac5e77"
+              }
+            },
+            "List_rows:_Email_NotificationAttachment": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_emailnotificationattachments",
+                  "$select": "avtex_emailnotificationattachmentid",
+                  "$filter": "avtex_filename eq 'Contract Partner: Send Invite Notification and Set up Portal Contact with Contracts Web Role'",
+                  "$top": 1
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "runAfter": {
+                "Get_Contract_Organization:_Organization_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "25e60651-ee37-4170-9957-15c8e0bc2ecb"
+              }
+            },
+            "Apply_to_each:_Email_Notification_Attachment_found": {
+              "type": "Foreach",
+              "foreach": "@outputs('List_rows:_Email_NotificationAttachment')?['body/value']",
+              "actions": {
+                "Set_variable:_EmailNotificationAttachmentId": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "EmailNotificationAttachmentId",
+                    "value": "@items('Apply_to_each:_Email_Notification_Attachment_found')?['avtex_emailnotificationattachmentid']"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4a7b9c67-d127-4c7a-9068-1991554ad3aa"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Email_NotificationAttachment": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "59144609-e7cc-4382-8703-e0a6b412cbe5"
+              }
+            },
+            "Get_files_(properties_only):_All_Attachments": {
+              "type": "OpenApiConnection",
+              "description": "Keep in mind that SharePoint will replace the colon character (:) with a dash (-)",
+              "inputs": {
+                "parameters": {
+                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                  "table": "Email Notification Attachment",
+                  "folderPath": "@concat('Contract Partner- Send Invite Notification and Set up Portal Contact with Contracts Web Role','_',toUpper(replace(variables('EmailNotificationAttachmentId'), '-', '')))"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "operationId": "GetFileItems",
+                  "connectionName": "shared_sharepointonline"
+                }
+              },
+              "runAfter": {
+                "Apply_to_each:_Email_Notification_Attachment_found": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d220b587-cbf4-4f45-a552-dfb306d1d84e"
+              }
+            },
+            "Parse_JSON:_Get_File_Name": {
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@outputs('Get_files_(properties_only):_All_Attachments')?['body/value']",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "@@odata.etag": {
+                        "type": "string"
+                      },
+                      "ItemInternalId": {
+                        "type": "string"
+                      },
+                      "ID": {
+                        "type": "integer"
+                      },
+                      "Modified": {
+                        "type": "string"
+                      },
+                      "Editor": {
+                        "type": "object",
+                        "properties": {
+                          "@@odata.type": {
+                            "type": "string"
+                          },
+                          "Claims": {
+                            "type": "string"
+                          },
+                          "DisplayName": {
+                            "type": "string"
+                          },
+                          "Email": {
+                            "type": "string"
+                          },
+                          "Picture": {
+                            "type": "string"
+                          },
+                          "Department": {
+                            "type": "string"
+                          },
+                          "JobTitle": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "Editor#Claims": {
+                        "type": "string"
+                      },
+                      "Created": {
+                        "type": "string"
+                      },
+                      "Author": {
+                        "type": "object",
+                        "properties": {
+                          "@@odata.type": {
+                            "type": "string"
+                          },
+                          "Claims": {
+                            "type": "string"
+                          },
+                          "DisplayName": {
+                            "type": "string"
+                          },
+                          "Email": {
+                            "type": "string"
+                          },
+                          "Picture": {
+                            "type": "string"
+                          },
+                          "Department": {
+                            "type": "string"
+                          },
+                          "JobTitle": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "Author#Claims": {
+                        "type": "string"
+                      },
+                      "OData__DisplayName": {
+                        "type": "string"
+                      },
+                      "{Identifier}": {
+                        "type": "string"
+                      },
+                      "{IsFolder}": {
+                        "type": "boolean"
+                      },
+                      "{Thumbnail}": {
+                        "type": "object",
+                        "properties": {
+                          "Large": {
+                            "type": "string"
+                          },
+                          "Medium": {
+                            "type": "string"
+                          },
+                          "Small": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "{Link}": {
+                        "type": "string"
+                      },
+                      "{Name}": {
+                        "type": "string"
+                      },
+                      "{FilenameWithExtension}": {
+                        "type": "string"
+                      },
+                      "{Path}": {
+                        "type": "string"
+                      },
+                      "{FullPath}": {
+                        "type": "string"
+                      },
+                      "{IsCheckedOut}": {
+                        "type": "boolean"
+                      },
+                      "{VersionNumber}": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "@@odata.etag",
+                      "ItemInternalId",
+                      "ID",
+                      "Modified",
+                      "Editor",
+                      "Editor#Claims",
+                      "Created",
+                      "Author",
+                      "Author#Claims",
+                      "OData__DisplayName",
+                      "{Identifier}",
+                      "{IsFolder}",
+                      "{Thumbnail}",
+                      "{Link}",
+                      "{Name}",
+                      "{FilenameWithExtension}",
+                      "{Path}",
+                      "{FullPath}",
+                      "{IsCheckedOut}",
+                      "{VersionNumber}"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_files_(properties_only):_All_Attachments": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f2336420-8162-402e-bb5c-c016248573dd"
+              }
+            },
+            "Apply_to_each_2": {
+              "type": "Foreach",
+              "foreach": "@body('Parse_JSON:_Get_File_Name')",
+              "actions": {
+                "Set_variable:_FileIdentifier": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "FileIdentifier",
+                    "value": "@{concat('Contract Partner- Send Invite Notification and Set up Portal Contact with Contracts Web Role','_',toUpper(replace(variables('EmailNotificationAttachmentId'), '-', '')),'/',items('Apply_to_each_2')['{FilenameWithExtension}'])}"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "0784767c-a0d9-48e3-85ad-11b5c53a80d3"
+                  }
+                },
+                "Send_an_HTTP_request_to_SharePoint:_Get_File_Properties": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                      "parameters/method": "GET",
+                      "parameters/uri": "_api/web/Lists/getByTitle('Email%20Notification%20Attachment')/files('@{variables('FileIdentifier')}')"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "operationId": "HttpRequest",
+                      "connectionName": "shared_sharepointonline"
+                    }
+                  },
+                  "runAfter": {
+                    "Set_variable:_Body": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "0fb3f689-43c8-40b6-ab91-852718ff6dab"
+                  }
+                },
+                "Set_variable:_Body": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Body",
+                    "value": "@{base64(body('Get_file_content'))}"
+                  },
+                  "runAfter": {
+                    "Get_file_content": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3a88632f-9aca-470a-a99c-fa576e8150bd"
+                  }
+                },
+                "Get_file_content": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                      "id": "@items('Apply_to_each_2')['{Identifier}']",
+                      "inferContentType": true
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "operationId": "GetFileContent",
+                      "connectionName": "shared_sharepointonline"
+                    }
+                  },
+                  "runAfter": {
+                    "Set_variable:_FileIdentifier": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8086e721-3783-4a77-8659-45c624764175"
+                  }
+                },
+                "Append_to_array_variable:_AttachmentArray": {
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "AttachmentArray",
+                    "value": {
+                      "content": "@{variables('Body')}",
+                      "size": "@body('Parse_JSON:_Get_Size')?['d']?['Size']",
+                      "name": "@{items('Apply_to_each_2')['{FilenameWithExtension}']}"
+                    }
+                  },
+                  "runAfter": {
+                    "Parse_JSON:_Get_Size": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "67369c14-7477-43b0-af54-964486b5cc86"
+                  }
+                },
+                "Parse_JSON:_Get_Size": {
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Send_an_HTTP_request_to_SharePoint:_Get_File_Properties')",
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "d": {
+                          "type": "object",
+                          "properties": {
+                            "__metadata": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "uri": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "CreatedBy": {
+                              "type": "object",
+                              "properties": {
+                                "__metadata": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "Id": {
+                                  "type": "string"
+                                },
+                                "Name": {
+                                  "type": "string"
+                                },
+                                "Puid": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "ETag": {
+                              "type": "string"
+                            },
+                            "Id": {
+                              "type": "string"
+                            },
+                            "LastModifiedBy": {
+                              "type": "object",
+                              "properties": {
+                                "__metadata": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "Id": {
+                                  "type": "string"
+                                },
+                                "Name": {
+                                  "type": "string"
+                                },
+                                "Puid": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "Name": {
+                              "type": "string"
+                            },
+                            "Size": {
+                              "type": "integer"
+                            },
+                            "TimeCreated": {
+                              "type": "string"
+                            },
+                            "TimeLastModified": {
+                              "type": "string"
+                            },
+                            "Url": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Send_an_HTTP_request_to_SharePoint:_Get_File_Properties": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "41b27f07-56f3-4f23-99e4-520642f0a024"
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_JSON:_Get_File_Name": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "e28258ad-372e-4644-96cb-77ea43f2cd7f"
+              }
+            },
+            "Parse_JSON:_Attachments": {
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@variables('AttachmentArray')",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "content": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "integer"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "content",
+                      "size",
+                      "name"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3b170256-4831-4d97-a30a-a6bd9c4cf9ea"
+              }
+            },
+            "Condition:_If_Is_Contract_Partner_=_Yes": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@outputs('Get_the_Associated_Portal_Contact')?['body/avtex_iscontractpartner']",
+                      "@false"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Get_the_Associated_Portal_Contact')?['body/avtex_hassentcontractpartnerportalinvite']",
+                      "@false"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Condition:_Do_they_have_a_User_Name": {
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "not": {
+                          "equals": [
+                            "@outputs('Get_the_Associated_Portal_Contact')?['body/adx_identity_username']",
+                            "@null"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Relate_rows_-_Add_Contract_Web_Role_to_Portal_Contact_2": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "contacts",
+                          "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                          "associationEntityRelationship": "adx_webrole_contact",
+                          "item/@odata.id": "@{variables('Environment URL')}api/data/v9.1/adx_webroles(@{parameters('Contracts Web Role GUID (avtex_ContractsWebRoleGUID)')})"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "AssociateEntities",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "runAfter": {
+                        "Run_a_Child_Flow:_Send_Email_to_new_Contract_Partner_with_existing_login": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6d5c4258-b686-4fbe-868d-491b3e814b87"
+                      }
+                    },
+                    "Update_a_Contact_Row_-_Set_Has_Been_Sent_Invite_to_Yes_2": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "contacts",
+                          "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                          "item/avtex_hassentcontractpartnerportalinvite": true
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "runAfter": {
+                        "Relate_rows_-_Add_Contract_Web_Role_to_Portal_Contact_2": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "926bb50e-428d-4711-be2d-d2a8b93960f2"
+                      }
+                    },
+                    "Set_variable:_Portal_URL_Home_Page": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Portal URL",
+                        "value": "@parameters('BDR Portal: Portal URL (avtex_PortalURL)')"
+                      },
+                      "runAfter": {
+                        "Update_a_Contact_Row_-_Set_Is_Contract_Partner_to_Yes_2": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d4e4321a-7bbe-4112-94f6-bf8063355454"
+                      }
+                    },
+                    "Set_variable:_Payload_for_NC-01004": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Payload",
+                        "value": "{\n\"[[Portal Login URL]]\":\"@{variables('Portal URL')}\",\n\"[[Full Name]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/fullname']}\",\n\"[[Organization]]\":\"@{outputs('Get_Contract_Organization:_Organization_Name')?['body/name']}\",\n\"[[Contract Number]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractnumber']}\",\n\"[[Contact Email]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/emailaddress1']}\",\n\"[[Contract Name]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractname']}\"\n}"
+                      },
+                      "runAfter": {
+                        "Set_variable:_Portal_URL_Home_Page": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "5dbcbee3-4d43-4fe2-aaac-8e9587c0b2c9"
+                      }
+                    },
+                    "Run_a_Child_Flow:_Send_Email_to_new_Contract_Partner_with_existing_login": {
+                      "type": "Workflow",
+                      "inputs": {
+                        "host": {
+                          "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                        },
+                        "body": {
+                          "text_1": "@variables('Payload')",
+                          "text_2": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}",
+                          "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                          "text_4": "@string(workflow())",
+                          "text": "NC-01004",
+                          "text_7": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable:_Payload_for_NC-01004": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "01d5a769-c615-473e-9e98-f4f7abdb85a1"
+                      }
+                    },
+                    "Update_a_Contact_Row_-_Set_Is_Contract_Partner_to_Yes_2": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "contacts",
+                          "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                          "item/avtex_iscontractpartner": true
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "926bb50e-428d-4711-be2d-d2a8b93960f2"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Update_a_Contact_Row_-_Set_Is_Contract_Partner_to_Yes": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "contacts",
+                            "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                            "item/avtex_iscontractpartner": true
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "UpdateRecord",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "926bb50e-428d-4711-be2d-d2a8b93960f2"
+                        }
+                      },
+                      "Add_a_new_row:_Contract_Partner_Portal_Welcome_Email": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "item/activitypointer_activity_parties": [
+                              {
+                                "participationtypemask": 2,
+                                "partyid@odata.bind": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}"
+                              },
+                              {
+                                "participationtypemask": 1,
+                                "partyid@odata.bind": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}"
+                              }
+                            ],
+                            "item/description": "@outputs('Perform_an_unbound_action_-_Merge_HTML')?['body/MergedContent']",
+                            "item/regardingobjectid_contact_email@odata.bind": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}",
+                            "item/subject": "@outputs('Perform_an_unbound_action_-_Merge_HTML')?['body/MergedSubject']"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "CreateRecord",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Perform_an_unbound_action_-_Merge_HTML": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "c9a0ac00-f510-4111-bcef-f3caabe0ab56"
+                        }
+                      },
+                      "Apply_to_each:_Email_Attachment_Row_Found": {
+                        "type": "Foreach",
+                        "foreach": "@body('Parse_JSON:_Attachments')",
+                        "actions": {
+                          "Add_a_new_row:_ActivityMimeAttachment": {
+                            "type": "OpenApiConnection",
+                            "description": "We need to pass an empty string to 'Attachment (Attachments)'. Also, the entity email is not available in the Entity dropdown, so we'll need to add it as a custom value.",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "activitymimeattachments",
+                                "item/attachmentid@odata.bind": "@concat('','')",
+                                "item/objecttypecode": "email",
+                                "item/objectid_email@odata.bind": "/emails/@{outputs('Add_a_new_row:_Contract_Partner_Portal_Welcome_Email')?['body/activityid']}",
+                                "item/body": "@items('Apply_to_each:_Email_Attachment_Row_Found')['content']",
+                                "item/filename": "@items('Apply_to_each:_Email_Attachment_Row_Found')['name']",
+                                "item/subject": "@items('Apply_to_each:_Email_Attachment_Row_Found')['name']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "CreateRecord",
+                                "connectionName": "shared_commondataserviceforapps"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "161dc236-9347-4c02-8e24-1c7366a90eb2"
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "Add_a_new_row:_Contract_Partner_Portal_Welcome_Email": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "db7fe0a8-66e8-4106-99b2-c43c9ef026e9"
+                        }
+                      },
+                      "Relate_rows_-_Add_Contract_Web_Role_to_Portal_Contact": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "contacts",
+                            "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                            "associationEntityRelationship": "adx_webrole_contact",
+                            "item/@odata.id": "@{variables('Environment URL')}api/data/v9.1/adx_webroles(@{parameters('Contracts Web Role GUID (avtex_ContractsWebRoleGUID)')})"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "AssociateEntities",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Perform_a_bound_action:_Send_New_Contract_Partner_Welcome_Email": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "6d5c4258-b686-4fbe-868d-491b3e814b87"
+                        }
+                      },
+                      "Update_a_Contact_Row_-_Set_Has_Been_Sent_Invite_to_Yes": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "contacts",
+                            "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                            "item/avtex_hassentcontractpartnerportalinvite": true
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "UpdateRecord",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Relate_rows_-_Add_Contract_Web_Role_to_Portal_Contact": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "926bb50e-428d-4711-be2d-d2a8b93960f2"
+                        }
+                      },
+                      "Set_variable:_Portal_Sign_Up_URL": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Portal URL",
+                          "value": "@parameters('B2C: SignUpUrl (avtex_B2CSignUpUrl)')"
+                        },
+                        "runAfter": {
+                          "Update_a_Contact_Row_-_Set_Is_Contract_Partner_to_Yes": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "e5965d1b-4a60-48bd-9847-bb2681aeec92"
+                        }
+                      },
+                      "Set_variable:_Payload__for_NC-01005": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Payload",
+                          "value": "{\n\"[[Portal URL]]\":\"@{variables('Portal URL')}\",\n\"[[Full Name]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/fullname']}\",\n\"[[Organization]]\":\"@{outputs('Get_Contract_Organization:_Organization_Name')?['body/name']}\",\n\"[[Contract Number]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractnumber']}\",\n\"[[Contact Email]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/emailaddress1']}\",\n\"[[Contract Name]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractname']}\"\n}"
+                        },
+                        "runAfter": {
+                          "Set_variable:_Portal_Sign_Up_URL": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "5dbcbee3-4d43-4fe2-aaac-8e9587c0b2c9"
+                        }
+                      },
+                      "List_rows_-_Notification_Content": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "avtex_notificationcontents",
+                            "$select": "avtex_notificationcontentid",
+                            "$filter": "avtex_name eq 'NC-01005'",
+                            "$top": 1
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "ListRecords",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Set_variable:_Payload__for_NC-01005": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "d13ee6ee-1b18-4044-9c15-63ae8dcaf5fd"
+                        }
+                      },
+                      "Perform_an_unbound_action_-_Merge_HTML": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "actionName": "avtex_NotificationContentMergeHTMLbody",
+                            "item/NotificationContentID": "@outputs('List_rows_-_Notification_Content')?['body/value'][0]['avtex_notificationcontentid']",
+                            "item/FlowPayload": "@variables('Payload')"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "PerformUnboundAction",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "List_rows_-_Notification_Content": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "9ba18af0-3c2a-42ab-adf5-b9e4f93f556e"
+                        }
+                      },
+                      "Perform_a_bound_action:_Send_New_Contract_Partner_Welcome_Email": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                            "recordId": "@outputs('Add_a_new_row:_Contract_Partner_Portal_Welcome_Email')?['body/activityid']",
+                            "item/IssueSend": true
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "PerformBoundAction",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Apply_to_each:_Email_Attachment_Row_Found": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "e52bec0d-3cd7-4644-935c-05cf664dd872"
+                        }
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "31dbf56f-9057-4bc7-8db2-ec373ea609e2"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Condition:_Have_they_been_Invited_but_have_not_yet_created_their_Account": {
+                    "type": "If",
+                    "expression": {
+                      "and": [
+                        {
+                          "equals": [
+                            "@outputs('Get_the_Associated_Portal_Contact')?['body/adx_identity_lastsuccessfullogin']",
+                            "@null"
+                          ]
+                        }
+                      ]
+                    },
+                    "actions": {
+                      "Set_variable_-_Portal_Sign-up_URL": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Portal URL",
+                          "value": "@{parameters('B2C: SignUpUrl (avtex_B2CSignUpUrl)')}&email=@{outputs('Get_the_Associated_Portal_Contact')?['body/emailaddress1']}"
+                        },
+                        "metadata": {
+                          "operationMetadataId": "c6e6bf7a-f67a-4604-9eaf-f41a37f3864d"
+                        }
+                      },
+                      "Set_variable:_Payload_for_NC-01006": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Payload",
+                          "value": "{\n\"[[Portal URL]]\":\"@{variables('Portal URL')}\",\n\"[[Full Name]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/fullname']}\",\n\"[[Organization]]\":\"@{outputs('Get_Contract_Organization:_Organization_Name')?['body/name']}\",\n\"[[Contract Number]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractnumber']}\",\n\"[[Contact Email]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/emailaddress1']}\",\n\"[[Contract Name]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractname']}\"\n}"
+                        },
+                        "runAfter": {
+                          "Set_variable_-_Portal_Sign-up_URL": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "5dbcbee3-4d43-4fe2-aaac-8e9587c0b2c9"
+                        }
+                      },
+                      "List_rows_-_Notification_Content_NC-01006": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "avtex_notificationcontents",
+                            "$select": "avtex_notificationcontentid",
+                            "$filter": "avtex_name eq 'NC-01006'",
+                            "$top": 1
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "ListRecords",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Set_variable:_Payload_for_NC-01006": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "d13ee6ee-1b18-4044-9c15-63ae8dcaf5fd"
+                        }
+                      },
+                      "Perform_an_unbound_action_-_Merge_HTML_-_NC-01006": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "actionName": "avtex_NotificationContentMergeHTMLbody",
+                            "item/NotificationContentID": "@outputs('List_rows_-_Notification_Content_NC-01006')?['body/value'][0]['avtex_notificationcontentid']",
+                            "item/FlowPayload": "@variables('Payload')"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "PerformUnboundAction",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "List_rows_-_Notification_Content_NC-01006": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "9ba18af0-3c2a-42ab-adf5-b9e4f93f556e"
+                        }
+                      },
+                      "Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "item/activitypointer_activity_parties": [
+                              {
+                                "participationtypemask": 2,
+                                "partyid@odata.bind": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}"
+                              },
+                              {
+                                "participationtypemask": 1,
+                                "partyid@odata.bind": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}"
+                              }
+                            ],
+                            "item/description": "@outputs('Perform_an_unbound_action_-_Merge_HTML_-_NC-01006')?['body/MergedContent']",
+                            "item/regardingobjectid_contact_email@odata.bind": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}",
+                            "item/subject": "@outputs('Perform_an_unbound_action_-_Merge_HTML_-_NC-01006')?['body/MergedSubject']"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "CreateRecord",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Perform_an_unbound_action_-_Merge_HTML_-_NC-01006": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "c9a0ac00-f510-4111-bcef-f3caabe0ab56"
+                        }
+                      },
+                      "Apply_to_each:_Email_Attachment_Row_Found-copy": {
+                        "type": "Foreach",
+                        "foreach": "@body('Parse_JSON:_Attachments')",
+                        "actions": {
+                          "Add_a_new_row:_ActivityMimeAttachment_2": {
+                            "type": "OpenApiConnection",
+                            "description": "We need to pass an empty string to 'Attachment (Attachments)'. Also, the entity email is not available in the Entity dropdown, so we'll need to add it as a custom value.",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "activitymimeattachments",
+                                "item/attachmentid@odata.bind": "@concat('','')",
+                                "item/objecttypecode": "email",
+                                "item/objectid_email@odata.bind": "/emails/@{outputs('Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment')?['body/activityid']}",
+                                "item/body": "@items('Apply_to_each:_Email_Attachment_Row_Found-copy')['content']",
+                                "item/filename": "@items('Apply_to_each:_Email_Attachment_Row_Found-copy')['name']",
+                                "item/subject": "@items('Apply_to_each:_Email_Attachment_Row_Found-copy')['name']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "CreateRecord",
+                                "connectionName": "shared_commondataserviceforapps"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "161dc236-9347-4c02-8e24-1c7366a90eb2"
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "db7fe0a8-66e8-4106-99b2-c43c9ef026e9"
+                        }
+                      },
+                      "Perform_a_bound_action:_Send_New_Contract_Partner_Welcome_Email_2": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "emails",
+                            "actionName": "Microsoft.Dynamics.CRM.SendEmail",
+                            "recordId": "@outputs('Add_a_new_row:_Contract_Partner_Portal_Welcome_Email_with_Attachment')?['body/activityid']",
+                            "item/IssueSend": true
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "PerformBoundAction",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Apply_to_each:_Email_Attachment_Row_Found-copy": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "e52bec0d-3cd7-4644-935c-05cf664dd872"
+                        }
+                      },
+                      "Relate_rows_-_Add_Contract_Web_Role_to_Portal_Contact__2": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "contacts",
+                            "recordId": "@outputs('Get_the_Associated_Portal_Contact')?['body/contactid']",
+                            "associationEntityRelationship": "adx_webrole_contact",
+                            "item/@odata.id": "@{variables('Environment URL')}api/data/v9.1/adx_webroles(@{parameters('Contracts Web Role GUID (avtex_ContractsWebRoleGUID)')})"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "AssociateEntities",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "runAfter": {
+                          "Perform_a_bound_action:_Send_New_Contract_Partner_Welcome_Email_2": [
+                            "SUCCEEDED"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "6d5c4258-b686-4fbe-868d-491b3e814b87"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {
+                        "Set_variable_-_Portal_URL_Only": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Portal URL",
+                            "value": "@parameters('BDR Portal: Portal URL (avtex_PortalURL)')"
+                          },
+                          "metadata": {
+                            "operationMetadataId": "c6e6bf7a-f67a-4604-9eaf-f41a37f3864d"
+                          }
+                        },
+                        "Set_variable:_Payload_for_NC-01007": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Payload",
+                            "value": "{\n\"[[Portal URL]]\":\"@{variables('Portal URL')}\",\n\"[[Full Name]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/fullname']}\",\n\"[[Organization]]\":\"@{outputs('Get_Contract_Organization:_Organization_Name')?['body/name']}\",\n\"[[Contract Number]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractnumber']}\",\n\"[[Contact Email]]\":\"@{outputs('Get_the_Associated_Portal_Contact')?['body/emailaddress1']}\",\n\"[[Contract Name]]\":\"@{outputs('Get_Related_Contract_Row_By_ID:_Contract_Number')?['body/avtex_contractname']}\"\n}"
+                          },
+                          "runAfter": {
+                            "Set_variable_-_Portal_URL_Only": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "5dbcbee3-4d43-4fe2-aaac-8e9587c0b2c9"
+                          }
+                        },
+                        "Run_a_Child_Flow:_Send_Email_to_Existing_Contract_Partner_Portal": {
+                          "type": "Workflow",
+                          "inputs": {
+                            "host": {
+                              "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                            },
+                            "body": {
+                              "text_1": "@variables('Payload')",
+                              "text_2": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}",
+                              "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                              "text_4": "@string(workflow())",
+                              "text": "NC-01004",
+                              "text_7": "/contacts/@{outputs('Get_the_Associated_Portal_Contact')?['body/contactid']}"
+                            }
+                          },
+                          "runAfter": {
+                            "Set_variable:_Payload_for_NC-01007": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "01d5a769-c615-473e-9e98-f4f7abdb85a1"
+                          }
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "8705fd84-f173-42a5-9b8b-2ab91252cd40"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_JSON:_Attachments": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0bcdae1a-3c38-4de9-9a44-311a0de030d4"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_AttachmentArray": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e00c28f3-037d-45f9-b350-b671616f8829"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow:_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f7bb7f4c-97cf-4ff6-a7d3-a412f92d38b2"
+              }
+            },
+            "Run_a_Child_Flow:_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(results('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Contract Partner Error"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "c2d169ec-3eb0-4fe8-9f4d-f7663b6b26cf"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "acc42007-68c4-4e69-bcea-ac4c5b1a71c7"
+          }
+        },
+        "Initialize_variable:_PortalSignUp_Azure_B2C": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "PortalSignUp",
+                "type": "string",
+                "value": "@parameters('B2C: SignUpUrl (avtex_B2CSignUpUrl)')"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Portal_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "41332ec8-aa3e-4a6f-a418-fe7558614b3a"
+          }
+        },
+        "Initialize_variable:_Payload": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Payload",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_Variable_-_Environment_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "75692400-4958-4b94-a5f7-95dc8164163d"
+          }
+        },
+        "Initialize_variable:_Body": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Body",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bf7e58a2-4dee-44a2-8d65-bbe005628e24"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

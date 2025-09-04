@@ -1,0 +1,499 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_a_FOIA_Task_is_Completed": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "avtex_foiatask",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "statecode",
+              "subscriptionRequest/filterexpression": "statecode eq 1"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "804ccf4e-1e67-4dbc-80d5-f09e5eecae04"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_a_row_by_ID:_Associated_FOIA_Request": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_foiarequests",
+                  "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "42b3b479-6706-4540-89bd-4e994767a1e5"
+              }
+            },
+            "Switch_on_FOIA_Task_Type": {
+              "type": "Switch",
+              "expression": "@triggerOutputs()?['body/avtex_foiatasktype']",
+              "default": {
+                "actions": {}
+              },
+              "cases": {
+                "Case:_FOIA_Task_Type_=_5_(CO_Research_and_Review)": {
+                  "actions": {
+                    "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_5_(CO_Research_and_Review)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_foiatasks",
+                          "$filter": "((avtex_foiatasktype eq 5 and regardingobjectid_avtex_foiarequest_avtex_foiatask/avtex_foiarequestid eq @{outputs('Get_a_row_by_ID:_Associated_FOIA_Request')?['body/avtex_foiarequestid']}) and (statecode eq 0 or statecode eq 3))"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1fbe94fa-9efe-46b5-8375-5d121ad468bc"
+                      }
+                    },
+                    "Are_all_the_CO_Research_and_Review_Tasks_Complete": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_5_(CO_Research_and_Review)')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Update_a_row:_Set_FOIA_Request:_CO_Research_and_Review_Complete_=_Yes": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_foiarequests",
+                              "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                              "item/avtex_coresearchandreviewcomplete": true
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "connectionName": "shared_commondataserviceforapps"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "82ecc1e1-061e-4d6b-954c-23af4ba4b0b4"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Terminate_Flow_as_Cancelled": {
+                            "type": "Terminate",
+                            "inputs": {
+                              "runStatus": "Cancelled"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "ca9ca4ae-e178-4785-bac7-a41667f797cf"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_5_(CO_Research_and_Review)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "4ed57852-1762-4112-b107-5506b2327ee6"
+                      }
+                    }
+                  },
+                  "case": 5
+                },
+                "Case:_FOIA_Task_Type_=_6_(COR_Research_and_Review)": {
+                  "actions": {
+                    "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_6_(COR_Research_and_Review)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_foiatasks",
+                          "$filter": "((avtex_foiatasktype eq 6 and regardingobjectid_avtex_foiarequest_avtex_foiatask/avtex_foiarequestid eq @{outputs('Get_a_row_by_ID:_Associated_FOIA_Request')?['body/avtex_foiarequestid']}) and (statecode eq 0 or statecode eq 3))"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "71beedc0-a9a5-4523-bf98-c422fa1c51aa"
+                      }
+                    },
+                    "Are_all_the_COR_Research_and_Review_Tasks_Complete": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_6_(COR_Research_and_Review)')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Update_a_row:_Set_FOIA_Request:_COR_Research_and_Review_Complete_=_Yes": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_foiarequests",
+                              "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                              "item/avtex_corresearchandreviewcomplete": true
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "connectionName": "shared_commondataserviceforapps"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "dc2213d4-6c31-4c6c-abc6-8ab074116d3c"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Terminate_as_Cancelled_2": {
+                            "type": "Terminate",
+                            "inputs": {
+                              "runStatus": "Cancelled"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f1a341e0-c1fb-407c-9dd6-92f55b83e3b8"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_6_(COR_Research_and_Review)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "f45af81c-4934-4f55-aeac-cd5683f899c0"
+                      }
+                    }
+                  },
+                  "case": 6
+                },
+                "Case:_FOIA_Task_Type_=_7_(CO_Review)": {
+                  "actions": {
+                    "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_7_(CO_Review)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_foiatasks",
+                          "$filter": "((avtex_foiatasktype eq 7 and regardingobjectid_avtex_foiarequest_avtex_foiatask/avtex_foiarequestid eq @{outputs('Get_a_row_by_ID:_Associated_FOIA_Request')?['body/avtex_foiarequestid']}) and (statecode eq 0 or statecode eq 3))"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "0fc58f43-7249-4662-9efa-5aabf5a5489b"
+                      }
+                    },
+                    "Are_all_the_CO_Review_Tasks_Complete": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_7_(CO_Review)')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Update_a_row:_Set_FOIA_Request:_CO_Review_Complete_=_Yes": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_foiarequests",
+                              "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                              "item/avtex_coreviewcomplete": true
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "connectionName": "shared_commondataserviceforapps"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "34ba6d9f-ab93-43e5-b0e2-766f0108a4c2"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Terminate_as_Cancelled_3": {
+                            "type": "Terminate",
+                            "inputs": {
+                              "runStatus": "Cancelled"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "78bb802f-f738-4db0-8dbd-4bb58fa251d0"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_7_(CO_Review)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b3311c34-4b14-4590-a994-e5fca7685599"
+                      }
+                    }
+                  },
+                  "case": 7
+                },
+                "Case:_FOIA_Task_Type_=_8_(COR_Review)": {
+                  "actions": {
+                    "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_8_(COR_Review)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_foiatasks",
+                          "$filter": "((avtex_foiatasktype eq 8 and regardingobjectid_avtex_foiarequest_avtex_foiatask/avtex_foiarequestid eq @{outputs('Get_a_row_by_ID:_Associated_FOIA_Request')?['body/avtex_foiarequestid']}) and (statecode eq 0 or statecode eq 3))"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "9d6935bc-852a-42a5-976c-43e2534c912f"
+                      }
+                    },
+                    "Are_all_the_COR_Review_Tasks_Complete": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_8_(COR_Review)')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "actions": {
+                        "Update_a_row:_Set_FOIA_Request:_COR_Review_Complete_=_Yes": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "avtex_foiarequests",
+                              "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                              "item/avtex_correviewcomplete": true
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "connectionName": "shared_commondataserviceforapps"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "5b324a36-f92d-45fd-b61e-96c4e74b1dd0"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Terminate_as_Cancelled_4": {
+                            "type": "Terminate",
+                            "inputs": {
+                              "runStatus": "Cancelled"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "570743c4-7676-45e5-a22d-644c414c18c6"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_FOIA_Open_Scheduled_Tasks:_FOIA_Task_Type_=_8_(COR_Review)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "595a8029-3990-4658-bad1-086062ad7495"
+                      }
+                    }
+                  },
+                  "case": 8
+                },
+                "Case:_FOIA_Task_Type_=_9_(Gatekeeper_Review)": {
+                  "actions": {
+                    "Update_a_row:_Set_FOIA_Request:_Ready_for_Leadership_Review_=_Yes": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_foiarequests",
+                          "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                          "item/avtex_readyforleadershipreview": true
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "039f5641-4490-4a86-bb3b-acd108d5d6c5"
+                      }
+                    }
+                  },
+                  "case": 9
+                },
+                "Case:_FOIA_Task_Type_=_10_(Leadership_Review)": {
+                  "actions": {
+                    "Update_a_row:_Set_FOIA_Request:_Approved_=_Yes": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_foiarequests",
+                          "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                          "item/avtex_approved": true
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "725853f8-3567-413e-9603-41d555bc473c"
+                      }
+                    }
+                  },
+                  "case": 10
+                },
+                "Case:_FOIA_Task_Type_=_11_(Submit_to_SWIFT)": {
+                  "actions": {
+                    "Update_a_row:_Set_FOIA_Request:_Submitted_to_SWIFT_=_Yes": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_foiarequests",
+                          "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']",
+                          "item/avtex_submittedtoswift": true
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "dc914923-3b34-4db9-8220-67e9bef4b7b4"
+                      }
+                    }
+                  },
+                  "case": 11
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Associated_FOIA_Request": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0c100a86-d3ce-475c-83f3-fef2b534fa9f"
+              }
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "2b888e52-4c50-4438-874f-26e9c7e65fa6"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "FOIA"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9290d0a0-c4cd-4569-8816-c15fc23a1dc6"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "693d8882-035c-4cc1-9633-dd91cc677cd6"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

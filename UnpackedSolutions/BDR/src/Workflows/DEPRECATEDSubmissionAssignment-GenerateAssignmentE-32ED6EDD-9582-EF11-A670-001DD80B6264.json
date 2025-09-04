@@ -1,0 +1,416 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added_-_Submission_Assignment": {
+          "metadata": {
+            "operationMetadataId": "7453547b-7fb6-46f7-89bf-cc8887f65b8f"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "av_workflowstepassignment",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filterexpression": "_av_contactid_value ne null"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_Referral_Type": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "8cd0216d-2585-46b4-9719-55c7b7e87963"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Referral Type",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Referral_Name": {
+          "runAfter": {
+            "Initialize_variable_-_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0c0cc113-ec26-4be0-abca-7ae3ac01b63e"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Referral Name",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Empty_String": {
+          "runAfter": {
+            "Initialize_variable_-_Referral_Type": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b42d9498-b98c-41be-ad44-981b2987f687"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty String",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Referral_Email": {
+          "runAfter": {
+            "Initialize_variable_-_Referral_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "98cef7da-abb0-4e46-affd-e13275cbf466"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Referral Email",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Try": {
+          "actions": {
+            "Get_a_row_by_ID_-_Submission": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "234102c3-006d-4be5-be9d-28ba2d3978ea"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@triggerOutputs()?['body/_av_submissionid_value']",
+                  "$select": "av_submissionid,_av_submissiontypeid_value,av_name,avtex_submissionid,_avtex_organizationid_value,_avtex_areaofinterest_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "description": "av_name,avtex_submissionid,_avtex_organizationid_value,_avtex_areaofinterest_value   _av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue"
+            },
+            "List_rows_-_Submission_Assignment_-_Internal": {
+              "runAfter": {
+                "Get_a_row_by_ID_-_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c9aaa33d-0f82-467a-aa5f-77ff1f673933"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "av_workflowstepassignments",
+                  "$select": "_av_assignmenttypeid_value,_av_assignedtouserid_value",
+                  "$filter": "_av_contactid_value eq null and _av_submissionid_value eq '@{triggerOutputs()?['body/_av_submissionid_value']}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each": {
+              "foreach": "@outputs('List_rows_-_Submission_Assignment_-_Internal')?['body/value']",
+              "actions": {
+                "Condition": {
+                  "actions": {
+                    "Set_variable_-_Referral_Type": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "dc387016-8f14-4095-a78b-7668643b434c"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Referral Type",
+                        "value": "@{items('Apply_to_each')?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']}"
+                      }
+                    },
+                    "Set_variable_-_Referral_Name": {
+                      "runAfter": {
+                        "Set_variable_-_Referral_Type": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8904fa8e-837a-406a-983c-f8525e1587c0"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Referral Name",
+                        "value": "@{items('Apply_to_each')?['_av_assignedtouserid_value@OData.Community.Display.V1.FormattedValue']}"
+                      },
+                      "description": "_av_assignedtouserid_value@OData.Community.Display.V1.FormattedValue"
+                    },
+                    "Get_a_row_by_ID_-_Users": {
+                      "runAfter": {
+                        "Set_variable_-_Referral_Name": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d408bd94-4440-4628-83f9-a1029315fc6a"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "recordId": "@items('Apply_to_each')?['_av_assignedtouserid_value']",
+                          "$select": "domainname"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Set_variable_-_Referral_Email": {
+                      "runAfter": {
+                        "Get_a_row_by_ID_-_Users": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "cb717799-2c29-4001-b51a-0f33afb7ea9d"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Referral Email",
+                        "value": "@outputs('Get_a_row_by_ID_-_Users')?['body/domainname']"
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": {
+                    "and": [
+                      {
+                        "or": [
+                          {
+                            "equals": [
+                              "@items('Apply_to_each')?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']",
+                              "TEP Chair"
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@items('Apply_to_each')?['_av_assignmenttypeid_value@OData.Community.Display.V1.FormattedValue']",
+                              "Program Branch Chief/Designee"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@variables('Referral Name')",
+                          "@variables('Empty String')"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a2c017ae-bfb6-45df-b106-c74d48514564"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Submission_Assignment_-_Internal": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c5cbad0f-2e8b-4221-8e41-95fe8e5eaa69"
+              },
+              "type": "Foreach",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              }
+            },
+            "Run_a_Child_Flow_-_Send_Submission_Assignment_Email": {
+              "runAfter": {
+                "Set_variable_-_Notification_Payload": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "44b57830-3014-459c-b123-b1d42b48e1e1"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                },
+                "body": {
+                  "text_1": "@variables('Notification Payload')",
+                  "text_2": "/contacts/@{triggerOutputs()?['body/_av_contactid_value']}",
+                  "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                  "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                  "text_11": "av_submissions(@{triggerOutputs()?['body/_av_submissionid_value']})"
+                }
+              }
+            },
+            "Set_variable_-_Notification_Payload": {
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Notification Payload",
+                "value": "{\"[[Reviewer Name]]\":\"@{triggerOutputs()?['body/avtex_reviewername']}\",\n\"[[Assignment Type]]\":\"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Referral Type]]\":\"@{variables('Referral Type')}\",\n\"[[Referral Name]]\":\"@{variables('Referral Name')}\",\n\"[[Referral Email]]\":\"@{variables('Referral Email')}\",\n\"[[Submission Title]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/av_name']}\",\n\"[[Submission Id]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionid']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\"}\n"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Notification_Payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8aee9d69-5e95-492b-99d5-6b453e2c7e29"
+          },
+          "type": "Scope"
+        },
+        "Initialize_variable_-_Notification_Payload": {
+          "runAfter": {
+            "Initialize_variable_-_Referral_Email": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Notification Payload",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Catch": {
+          "actions": {
+            "Terminate": {
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed",
+              "Skipped"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          },
+          "type": "Scope"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

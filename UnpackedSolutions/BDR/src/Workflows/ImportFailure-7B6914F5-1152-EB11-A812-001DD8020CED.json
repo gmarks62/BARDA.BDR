@@ -1,0 +1,149 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "impersonation": {},
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Find_ImportLog_with_failure": {
+          "metadata": {
+            "operationMetadataId": "c94547be-9592-4ba9-98bd-112922d4b4ca"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "avtex_importlog",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filterexpression": "contains(avtex_executionlog,'Header NOT found') or contains(avtex_executionlog,'ERROR')",
+              "subscriptionRequest/name": "7b6914f5-1152-eb11-a812-001dd8020ced"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Apply_to_each": {
+          "foreach": "@outputs('Get_eventlog_type_Import_Data')?['body/value']",
+          "actions": {
+            "Create_a_new_Event_Log": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f317a8ab-9c9f-4f49-8fae-6796993249b3"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "CreateRecord"
+                },
+                "parameters": {
+                  "entityName": "avtex_eventlogs",
+                  "item/avtex_EventLogTypeId@odata.bind": "/avtex_eventlogtypes/@{items('Apply_to_each')?['avtex_eventlogtypeid']}",
+                  "item/avtex_filename": "@triggerOutputs()?['body/avtex_filename']",
+                  "item/avtex_message": "This is an automated message from the BARDA Dynamics 365 system to alert you that an import log record has failed. <br><br>\n<span style=\"font-weight:bold;\">Execution Log Details:</span> @{triggerOutputs()?['body/avtex_executionlog']}\n<br><br><span style=\"font-weight:bold;\">Import Log Execution Time:</span> @{triggerOutputs()?['body/modifiedon']}\n<br><br><span style=\"font-weight:bold;\">Import Log URL:</span><a href='@{variables('Record URL')}'>@{variables('Record URL')}</a>\n",
+                  "item/avtex_name": "Import Data Failure: @{utcNow()}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Set_variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "66583a60-db53-4443-bf9f-bb17a82a42e0"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable": {
+          "runAfter": {
+            "Get_eventlog_type_Import_Data": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dd2bb537-78a7-40aa-85a9-c4b97f1e5852"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Record URL",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Set_variable": {
+          "runAfter": {
+            "Initialize_variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "71954eac-6627-42e4-b458-79a91524090f"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "Record URL",
+            "value": "https://@{uriHost(outputs('Get_eventlog_type_Import_Data')?['body/@odata.context'])}/main.aspx?newWindow=true&pagetype=entityrecord&etn=avtex_importlog&id=@{triggerOutputs()?['body/avtex_importlogid']}"
+          }
+        },
+        "Get_eventlog_type_Import_Data": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "0206c8ef-8eec-4120-a8b0-89d89832ff5e"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "avtex_eventlogtypes",
+              "$select": "avtex_eventlogtypeid",
+              "$filter": "avtex_name eq 'Import Data'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

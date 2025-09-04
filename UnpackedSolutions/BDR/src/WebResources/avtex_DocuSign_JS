@@ -1,0 +1,165 @@
+/*
+function onLoad(executionContext)
+{
+	debugger;
+	var formContext = executionContext.getFormContext();
+	showHideBanner(formContext);
+}
+
+function onChangeDocumentSigned(executionContext)
+{
+	debugger;
+	var formContext = executionContext.getFormContext();
+	showHideBanner(formContext);
+}
+
+function showHideBanner(formContext)
+{
+	//check if signed = true but not signed date or COI status
+	//avtex_coiassessmentdocumentsigned
+	//avtex_datesigned
+	//av_status
+	
+	if(formContext.getAttribute('avtex_coiassessmentdocumentsigned') !== null)
+	{
+		if (formContext.getAttribute('avtex_coiassessmentdocumentsigned').getValue() === true)
+		{
+			if(formContext.getAttribute('avtex_datesigned') === null)
+			{
+				formContext.ui.setFormNotification("This COI Assessment has been signed but is awaiting response from DocuSign to set status", "INFO", "001");
+			}
+			else
+			{
+				if (formContext.getAttribute('avtex_datesigned').getValue() === null)
+				{
+					formContext.ui.setFormNotification("This COI Assessment has been signed but is awaiting response from DocuSign to set status", "INFO", "001");
+				}
+				else
+					formContext.ui.clearFormNotification("001");				
+			}
+		}
+		else
+			formContext.ui.clearFormNotification("001");
+	}
+	else
+		formContext.ui.clearFormNotification("001");
+}
+*/
+
+function onCommand(formContext)
+{
+	debugger;
+	
+	var reviewerStatus = formContext.getAttribute('av_status');
+	
+	var conflictOfInterestId = formContext.data.entity.getId();
+	var ownerId = null;
+	
+	if (formContext.getAttribute('ownerid') !== null && formContext.getAttribute('ownerid').getValue() !== null)
+	{
+		var owner = formContext.getAttribute('ownerid').getValue();
+		if (owner != null && owner.length > 0)
+			ownerId = owner[0].id;
+	}
+		
+	if (conflictOfInterestId.includes('{'))
+		conflictOfInterestId = conflictOfInterestId.substring(1, conflictOfInterestId.length - 1);
+
+	if (ownerId.includes('{'))
+		ownerId = ownerId.substring(1, ownerId.length - 1);
+		
+	var data = JSON.stringify({
+		"COI_Id": conflictOfInterestId,			
+		"User_Id":ownerId
+	});		
+	
+	Xrm.Utility.showProgressIndicator("Preparing record for DocuSign, please wait");
+	
+	var url = getDocuSignFlowURL('avtex_DocuSignFlowHTTPGenerateDocuSignURL');
+
+	var req = new XMLHttpRequest();
+	req.open("POST", url, true);
+	req.setRequestHeader("Content-Type", "application/json");
+	req.onreadystatechange = function () {
+		if (this.readyState === 4) {	
+			req.onreadystatechange = null;
+			if (this.status === 200) {
+				console.log(this.response);
+				var docuSignSigningURL = formContext.getAttribute('avtex_docusignsigningurl');
+				docuSignSigningURL.setValue(this.response);	
+				Xrm.Utility.closeProgressIndicator();			
+		
+				var windowOptions = { height: 1000, width: 1200 };
+				Xrm.Navigation.openWebResource("avtex_DocuSign_Signing_Page", 
+												windowOptions, 
+											this.response);
+				
+				formContext.data.entity.save();
+														
+			} else {
+				console.log(this.responseText);
+				Xrm.Navigation.openAlertDialog("DocuSign Process Failed or does not apply: Contact Administrator with any further questions\n\n" + this.responseText);
+				Xrm.Utility.closeProgressIndicator();
+			}
+		}
+	};
+	req.send(data);	
+}
+
+function getDocuSignFlowURL(schemaName)
+{
+	var envVariableValue = "";
+	
+	var req = new XMLHttpRequest();
+	req.open("GET", Xrm.Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/environmentvariabledefinitions?$select=environmentvariabledefinitionid&$filter=schemaname eq '"+schemaName+"'", false);
+	req.setRequestHeader("OData-MaxVersion", "4.0");
+	req.setRequestHeader("OData-Version", "4.0");
+	req.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+	req.setRequestHeader("Accept", "application/json");
+	req.setRequestHeader("Prefer", "odata.include-annotations=*");
+	req.onreadystatechange = function () {
+		if (this.readyState === 4) {
+			req.onreadystatechange = null;
+			if (this.status === 200) {
+				var results = JSON.parse(this.response);
+				console.log(results);
+				for (var i = 0; i < results.value.length; i++) {
+					var result = results.value[i];
+					// Columns
+					var environmentvariabledefinitionid = result["environmentvariabledefinitionid"]; // Guid
+					
+					var req1 = new XMLHttpRequest();
+					req1.open("GET", Xrm.Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/environmentvariablevalues?$select=value&$filter=_environmentvariabledefinitionid_value eq " + environmentvariabledefinitionid, false);
+					req1.setRequestHeader("OData-MaxVersion", "4.0");
+					req1.setRequestHeader("OData-Version", "4.0");
+					req1.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+					req1.setRequestHeader("Accept", "application/json");
+					req1.setRequestHeader("Prefer", "odata.include-annotations=*");
+					req1.onreadystatechange = function () {
+						if (this.readyState === 4) {
+							req.onreadystatechange = null;
+							if (this.status === 200) {
+								var results = JSON.parse(this.response);
+								console.log(results);
+								for (var i = 0; i < results.value.length; i++) {
+									var result = results.value[i];
+									// Columns
+									var environmentvariablevalueid = result["environmentvariablevalueid"]; // Guid
+									envVariableValue = result["value"]; // Multiline Text
+								}
+							} else {
+								console.log(this.responseText);
+							}
+						}
+					};
+					req1.send();
+				}
+			} else {
+				console.log(this.responseText);
+			}
+		}
+	};
+	req.send();	
+	
+	return envVariableValue;
+}

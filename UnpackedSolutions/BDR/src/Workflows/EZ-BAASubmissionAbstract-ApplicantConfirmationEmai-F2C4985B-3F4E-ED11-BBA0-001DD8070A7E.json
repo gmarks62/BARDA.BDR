@@ -1,0 +1,240 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "BDR Portal: Portal URL (avtex_PortalURL)": {
+          "defaultValue": "https://bardasprintdev.powerappsportals.us/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_PortalURL",
+            "description": "Base Portal URL for this environment for use in Flows and Workflows"
+          }
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_Submission_Row_is_Added": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "av_submission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filterexpression": "(avtex_proposaltype eq 857220003) and (avtex_solicitationtype eq 857220000)"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "40c9ab6b-b32c-4b81-a4e7-0ed87c36b8a8"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Portal_Link": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "PortalURL",
+                "type": "string",
+                "value": "@{parameters('BDR Portal: Portal URL (avtex_PortalURL)')}abstract-submitted/?&REC=@{triggerOutputs()?['body/_avtex_portalsubmission_value']}"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "9b35ce0d-aa4e-4bff-98ee-234a411e8f20"
+          }
+        },
+        "Initialize_variable:_Payload": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Payload",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Portal_Link": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a393c963-1ceb-4798-8540-3a4cd9faa3b8"
+          }
+        },
+        "Scope:_Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_a_row_by_ID:_Submitted_By_Contact": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "contacts",
+                  "recordId": "@triggerOutputs()?['body/_avtex_submittedbycontactid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "3632864a-9f8d-4dff-ad0e-046d2480b3f1"
+              }
+            },
+            "Get_a_row_by_ID:_Solicitation": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_solicitations",
+                  "recordId": "@triggerOutputs()?['body/_avtex_submissionsolicitationid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps_1"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Submitted_By_Contact": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "91ffd897-cf10-48dd-b957-c8824bcc2142"
+              }
+            },
+            "Set_variable:_Payload": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Payload",
+                "value": "{\n\"[[Submission ID]]\":\"@{triggerOutputs()?['body/avtex_submissionid']}\",\n\"[[Full Name]]\":\"@{outputs('Get_a_row_by_ID:_Submitted_By_Contact')?['body/fullname']}\",\n\"[[Solicitation Number]]\":\"@{outputs('Get_a_row_by_ID:_Solicitation')?['body/avtex_name']}\",\n\"[[PortalURL]]\":\"@{variables('PortalURL')}\"\n}"
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Solicitation": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "24d9e996-6b37-420e-a2dc-b5b1d26225e5"
+              }
+            },
+            "Run_a_Child_Flow:_EZ-BAA_Applicant_Submission_Confirmation_Notification": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                },
+                "body": {
+                  "text_1": "@variables('Payload')",
+                  "text_2": "/contacts/@{outputs('Get_a_row_by_ID:_Submitted_By_Contact')?['body/contactid']}",
+                  "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                  "text_4": "@string(workflow())",
+                  "text": "NC-01010",
+                  "text_11": "/av_submissions/@{triggerOutputs()?['body/av_submissionid']}"
+                }
+              },
+              "runAfter": {
+                "Set_variable:_Payload": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "68a157cd-d9cc-4003-8f4a-13e6d113ff08"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "97b39be8-21fd-4d57-82b9-3f463fe9e46c"
+          }
+        },
+        "Scope:_Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(results('Scope:_Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "EZ-BAA Abstract"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "6d9da80d-5475-4227-984a-5cdfc27814c8"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f53e2f51-9bc7-4e55-91ec-7a47fffb7ed3"
+              }
+            }
+          },
+          "runAfter": {
+            "Scope:_Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ca968d23-80f3-4f9b-a1f7-2c8724c7baa9"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

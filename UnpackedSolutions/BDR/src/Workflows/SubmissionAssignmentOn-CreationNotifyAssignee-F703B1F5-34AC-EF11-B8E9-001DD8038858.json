@@ -1,0 +1,963 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added_-_Submission_Assignment": {
+          "type": "OpenApiConnectionWebhook",
+          "description": "Exclude when missing submissionid or external reviewer",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "av_workflowstepassignment",
+              "subscriptionRequest/scope": 4
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@not(equals(triggerOutputs()?['body/_av_submissionid_value'],null))"
+            },
+            {
+              "expression": "@not(equals(triggerOutputs()?['body/_av_assignedtouserid_value'],null))"
+            }
+          ],
+          "metadata": {
+            "operationMetadataId": "a0e1a362-0a96-42bd-9b5b-d4b2e7d9f2c3"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_Contracting_Group_Team_ID": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Contracting Group Team ID",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "c0699437-dd70-4f43-9315-7a1044936242"
+          }
+        },
+        "Initialize_variable_-_COI_Responded": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "COI Responded",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Contracting_Group_Team_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "352e7559-367d-4681-a898-de5ea13b6627"
+          }
+        },
+        "Initialize_variable_-_COI_ID": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "COI ID",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_COI_Responded": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "49509f2b-f0a3-4966-8b3a-abc936f32f66"
+          }
+        },
+        "Initialize_variable_-_Tenant_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Tenant URL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_COI_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "df3c288b-7909-44e1-a0bb-6f7ab35d9674"
+          }
+        },
+        "Initialize_variable_-_Submission_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Submission URL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Tenant_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d8df0550-28ff-47a7-bc2c-32adfb9c99f5"
+          }
+        },
+        "Initialize_variable_-_Assigned_To_Name": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Assigned To Name",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_COI_Exempted": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d0449345-3950-4062-9500-8d193122ed2c"
+          }
+        },
+        "Initialize_variable_-_COI_Exempted": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "COI Exempted",
+                "type": "boolean",
+                "value": "@false"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Submission_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e4871ea8-7cf0-4da1-8a6d-6bcd76314be0"
+          }
+        },
+        "Initialize_variable_-_COI_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "COI URL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_Assigned_To_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "360fa946-e09f-408d-aa7f-92e33c05cebb"
+          }
+        },
+        "Initialize_variable_-_Notification_Payload": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Notification Payload",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_COI_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_a_row_by_ID_-_User": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerOutputs()?['body/_av_assignedtouserid_value']",
+                  "$select": "fullname"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "8aac2afb-e819-41c4-acf1-2d67c893ec40"
+              }
+            },
+            "Set_variable_-_Assigned_To_Name": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Assigned To Name",
+                "value": "@outputs('Get_a_row_by_ID_-_User')?['body/fullname']"
+              },
+              "runAfter": {
+                "Get_a_row_by_ID_-_User": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3a9dfcea-2ee3-4a37-a5c6-83cc578403ca"
+              }
+            },
+            "Get_a_row_by_ID_-_Submission": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@triggerOutputs()?['body/_av_submissionid_value']",
+                  "$select": "_av_submissiontypeid_value,avtex_submissionstatus,_avtex_areaofinterest_value,av_name,avtex_submissionid,_avtex_organizationid_value"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "runAfter": {
+                "Set_variable_-_Assigned_To_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e7ae5e9b-36f2-49ec-b0da-9f6d9a8e5dae"
+              }
+            },
+            "Set_variable_-_Tenant_URL": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Tenant URL",
+                "value": "@{uriHost(outputs('Get_a_row_by_ID_-_Submission')?['body/@odata.id'])}"
+              },
+              "runAfter": {
+                "Get_a_row_by_ID_-_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c456abbe-76d5-4187-82a9-c8ca923fec4f"
+              }
+            },
+            "Set_variable_-_Submission_URL": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Submission URL",
+                "value": "https://@{variables('Tenant URL')}/main.aspx?pagetype=entityrecord&newWindow=true&etn=av_submission&id=@{outputs('Get_a_row_by_ID_-_Submission')?['body/av_submissionid']}"
+              },
+              "runAfter": {
+                "Set_variable_-_Tenant_URL": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "08b9be36-a7d9-44e7-a15a-2b94d4780313"
+              }
+            },
+            "Condition_-_Check_Submission_Type_and_Status": {
+              "type": "If",
+              "description": "@OData.Community.Display.V1.FormattedValue",
+              "expression": {
+                "and": [
+                  {
+                    "or": [
+                      {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionstatus@OData.Community.Display.V1.FormattedValue']",
+                          "Started"
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionstatus@OData.Community.Display.V1.FormattedValue']",
+                          "Additional Information Received"
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionstatus@OData.Community.Display.V1.FormattedValue']",
+                          "Additional Information Requested"
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionstatus@OData.Community.Display.V1.FormattedValue']",
+                          "Awarded"
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionstatus@OData.Community.Display.V1.FormattedValue']",
+                          "Withdrawn"
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionstatus@OData.Community.Display.V1.FormattedValue']",
+                          "Invited to Submit Proposal"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "EZ BAA (Full Proposal)"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Terminate": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1681cd02-1f1a-48f8-b9d0-5c08ec07e155"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Condition__Exclude_Rx_Submissions": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9c1903e9-e254-4a33-a616-d15157e77254"
+              }
+            },
+            "List_rows_-_Teams": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "teams",
+                  "$select": "teamid",
+                  "$filter": "name eq 'Contracting Group'"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "runAfter": {
+                "Condition_-_Check_Submission_Type_and_Status": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3e30c1fc-c736-4ede-b9ff-5dfb6e8ed9f8"
+              }
+            },
+            "Set_variable_-_Contracting_Group_Team_ID": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Contracting Group Team ID",
+                "value": "@{outputs('List_rows_-_Teams')?['body/value'][0]['teamid']}"
+              },
+              "runAfter": {
+                "List_rows_-_Teams": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1ff874a8-50d7-4d21-bda4-35150bd782cd"
+              }
+            },
+            "List_rows_-_TeamMembership": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "teammemberships",
+                  "$select": "teammembershipid",
+                  "$filter": "teamid eq '@{variables('Contracting Group Team ID')}' and systemuserid eq '@{triggerOutputs()?['body/_av_assignedtouserid_value']}'"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-1"
+                }
+              },
+              "runAfter": {
+                "Set_variable_-_Contracting_Group_Team_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "df86e2f7-1ae6-4d6c-97f0-4680c927049d"
+              }
+            },
+            "Condition_-_Check_membership_to_Contracting_Group": {
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(outputs('List_rows_-_TeamMembership')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Set_variable_-_COI_Exempted": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "COI Exempted",
+                    "value": "@true"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "18a593a9-d392-46e4-9029-db240a1bf29e"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "List_rows_-_COI_Assessment": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "entityName": "av_coiassessments",
+                        "$select": "av_coiassessmentid,avtex_overallstatus",
+                        "$filter": "_av_submissionid_value eq '@{triggerOutputs()?['body/_av_submissionid_value']}' and _av_userid_value eq '@{triggerOutputs()?['body/_av_assignedtouserid_value']}'"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "operationId": "ListRecords",
+                        "connectionName": "shared_commondataserviceforapps-1"
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "616a3a44-9026-4eaa-aee4-8b6718779971"
+                    }
+                  },
+                  "Set_variable_-_COI_ID": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "COI ID",
+                      "value": "@{outputs('List_rows_-_COI_Assessment')?['body/value'][0]['av_coiassessmentid']}"
+                    },
+                    "runAfter": {
+                      "List_rows_-_COI_Assessment": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "00ea2515-0565-4070-97e9-a7a7bd21cc14"
+                    }
+                  },
+                  "Condition": {
+                    "type": "If",
+                    "expression": {
+                      "not": {
+                        "equals": [
+                          "@outputs('List_rows_-_COI_Assessment')?['body/value'][0]['avtex_overallstatus@OData.Community.Display.V1.FormattedValue']",
+                          "Waiting For Feedback"
+                        ]
+                      }
+                    },
+                    "actions": {
+                      "Set_variable_-_COI_Responded": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "COI Responded",
+                          "value": true
+                        },
+                        "metadata": {
+                          "operationMetadataId": "fa18b4aa-c88f-408c-b810-ef60131f3773"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {}
+                    },
+                    "runAfter": {
+                      "Set_variable_-_COI_URL": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "b4767001-3beb-4011-ad8b-0711dd4cd382"
+                    }
+                  },
+                  "Set_variable_-_COI_URL": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "COI URL",
+                      "value": "https://@{variables('Tenant URL')}/main.aspx?pagetype=entityrecord&newWindow=true&etn=av_coiassessment&id=@{outputs('List_rows_-_COI_Assessment')?['body/value'][0]['av_coiassessmentid']}"
+                    },
+                    "runAfter": {
+                      "Set_variable_-_COI_ID": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "493ebf5e-dc62-4826-99cc-b7d8ec644984"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_TeamMembership": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "472f63b2-01f6-4617-abfe-7a40f6a89ee2"
+              }
+            },
+            "Condition_-_Check_If_role_is_SSA": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@triggerOutputs()?['body/av_name']",
+                  "SSA"
+                ]
+              },
+              "actions": {
+                "Get_a_row_by_ID_-_Area_of_Interest": {
+                  "type": "OpenApiConnection",
+                  "description": "avtex_areaofinterest",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_focusareas",
+                      "recordId": "@outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_areaofinterest_value']",
+                      "$select": "_avtex_ssabackup_value"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "0ff7e51e-5079-4876-9cc3-1f08aad76497"
+                  }
+                },
+                "Condition_-_Check_if_SSA_Backup": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID_-_Area_of_Interest')?['body/_avtex_ssabackup_value']",
+                      "@triggerOutputs()?['body/_av_assignedtouserid_value']"
+                    ]
+                  },
+                  "actions": {
+                    "Terminate_-_No_Notifications_for_SSA_Backup": {
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Cancelled"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "65c5dc41-a891-4199-9e1e-b90770d7da56"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Get_a_row_by_ID_-_Area_of_Interest": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2937665f-aacd-47eb-a1f4-401773112749"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Condition_-_Check_membership_to_Contracting_Group": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "17749224-d453-408d-baf3-3e7ffef6c709"
+              }
+            },
+            "Condition_-_Check_if_COI_exempted_or_COI_Responded": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@variables('COI Exempted')",
+                      "@true"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@variables('COI Responded')",
+                      "@true"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Set_variable_-_Notification_Payload": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Notification Payload",
+                    "value": "{\n\"[[Assigned To Name]]\":\"@{variables('Assigned To Name')}\",\n\"[[Submission Assignment]]\":\"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/av_name']}\",\n\"[[Submission ID]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionid']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission URL]]\":\"@{variables('Submission URL')}\"\n}\n"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+                  }
+                },
+                "Run_a_Child_Flow_-_Send_Email_for_COI_exempted": {
+                  "type": "Workflow",
+                  "inputs": {
+                    "host": {
+                      "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                    },
+                    "body": {
+                      "text_1": "@variables('Notification Payload')",
+                      "text_2": "systemusers(@{triggerOutputs()?['body/_av_assignedtouserid_value']})",
+                      "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                      "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                      "text": "NC-01066",
+                      "text_11": "av_submissions(@{triggerOutputs()?['body/_av_submissionid_value']})"
+                    }
+                  },
+                  "runAfter": {
+                    "Set_variable_-_Notification_Payload": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "39536b55-abc3-4be8-864c-549acceb3e7f"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Condition_3": {
+                    "type": "If",
+                    "expression": {
+                      "and": [
+                        {
+                          "not": {
+                            "equals": [
+                              "@triggerOutputs()?['body/_createdby_value']",
+                              "@triggerOutputs()?['body/_av_assignedtouserid_value']"
+                            ]
+                          }
+                        },
+                        {
+                          "equals": [
+                            "@variables('COI Responded')",
+                            "@false"
+                          ]
+                        },
+                        {
+                          "not": {
+                            "equals": [
+                              "@triggerOutputs()?['body/avtex_technicalscoresheetreviewduedate']",
+                              "@null"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "actions": {
+                      "Run_a_Child_Flow_-_Send_Email_with_Tech_Review_Due_date": {
+                        "type": "Workflow",
+                        "inputs": {
+                          "host": {
+                            "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                          },
+                          "body": {
+                            "text_1": "@variables('Notification Payload')",
+                            "text_2": "systemusers(@{triggerOutputs()?['body/_av_assignedtouserid_value']})",
+                            "text_3": "queues(@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')})",
+                            "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                            "text": "NC-10206",
+                            "text_11": "av_submissions(@{triggerOutputs()?['body/_av_submissionid_value']})"
+                          }
+                        },
+                        "runAfter": {
+                          "Set_variable_-_Notification_Payload_-_Email_with_Tech_Review_Due_date": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "355ab97e-904b-4e2f-a2a0-3cd0d602969e"
+                        }
+                      },
+                      "Set_variable_-_Notification_Payload_-_Email_with_Tech_Review_Due_date": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Notification Payload",
+                          "value": "{\n\"[[Assigned To Name]]\":\"@{variables('Assigned To Name')}\",\n\"[[Submission Assignment]]\":\"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/av_name']}\",\n\"[[Submission ID]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionid']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Technical Scoresheet Due Date]]\":\"@{formatDateTime(triggerOutputs()?['body/avtex_technicalscoresheetreviewduedate'], 'MM/dd/yyyy')}\",\n\"[[COI URL]]\":\"@{variables('COI URL')}\",\n\"[[Comment]]\":\"@{triggerOutputs()?['body/av_comment']}\",\n\"[[Submission URL]]\":\"@{variables('Submission URL')}\"\n}"
+                        },
+                        "metadata": {
+                          "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {
+                        "Condition_2": {
+                          "type": "If",
+                          "expression": {
+                            "and": [
+                              {
+                                "not": {
+                                  "equals": [
+                                    "@triggerOutputs()?['body/_createdby_value']",
+                                    "@triggerOutputs()?['body/_av_assignedtouserid_value']"
+                                  ]
+                                }
+                              },
+                              {
+                                "equals": [
+                                  "@variables('COI Responded')",
+                                  "@false"
+                                ]
+                              },
+                              {
+                                "equals": [
+                                  "@triggerOutputs()?['body/avtex_technicalscoresheetreviewduedate']",
+                                  "@null"
+                                ]
+                              }
+                            ]
+                          },
+                          "actions": {
+                            "Set_variable_-_Notification_Payload_-_Email_without_Tech_Review_Due_date": {
+                              "type": "SetVariable",
+                              "inputs": {
+                                "name": "Notification Payload",
+                                "value": "{\n\"[[Assigned To Name]]\":\"@{variables('Assigned To Name')}\",\n\"[[Submission Assignment]]\":\"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission Type]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Submission Title]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/av_name']}\",\n\"[[Submission ID]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/avtex_submissionid']}\",\n\"[[Organization]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[Area of Interest]]\":\"@{outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}\",\n\"[[COI URL]]\":\"@{variables('COI URL')}\",\n\"[[Submission URL]]\":\"@{variables('Submission URL')}\"\n}\n"
+                              },
+                              "metadata": {
+                                "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+                              }
+                            },
+                            "Run_a_Child_Flow_-_Send_Email_without_Tech_Review_Due_date": {
+                              "type": "Workflow",
+                              "inputs": {
+                                "host": {
+                                  "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                                },
+                                "body": {
+                                  "text_1": "@variables('Notification Payload')",
+                                  "text_2": "systemusers(@{triggerOutputs()?['body/_av_assignedtouserid_value']})",
+                                  "text_3": "queues(@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')})",
+                                  "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                                  "text": "NC-10207",
+                                  "text_11": "av_submissions(@{triggerOutputs()?['body/_av_submissionid_value']})"
+                                }
+                              },
+                              "runAfter": {
+                                "Set_variable_-_Notification_Payload_-_Email_without_Tech_Review_Due_date": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "af122250-73d2-410f-9e4c-e9849b3205cd"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {}
+                          },
+                          "metadata": {
+                            "operationMetadataId": "aa6b69af-ad7d-439c-a289-aaf496f907ae"
+                          }
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "7bc18e83-c5ed-4e86-a4bb-ec884d420288"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Condition_-_Check_If_role_is_SSA": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c92ea670-1f5d-4dfd-9e7b-fcdbf77d6754"
+              }
+            },
+            "Condition__Exclude_Rx_Submissions": {
+              "type": "If",
+              "description": "US10371 - US10372",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "RFI"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "RFP"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID_-_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "RTOR"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Terminate_2": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Cancelled"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5a06c0f4-5734-428b-a4ad-3e8be487fbd4"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Set_variable_-_Submission_URL": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a194264e-07f8-477d-847a-52f8f19170ae"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Notification_Payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c0421092-0abd-4f59-ad68-667afafa7f67"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate_1": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Flow Failure"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

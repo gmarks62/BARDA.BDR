@@ -1,0 +1,197 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-2": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added_-_Email": {
+          "type": "OpenApiConnectionWebhook",
+          "description": "Conditions in Settings",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "email",
+              "subscriptionRequest/scope": 4
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps-2"
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@contains(triggerOutputs()?['body/subject'],'RE: BDR Help Desk Case Closed')"
+            },
+            {
+              "expression": "@equals(triggerOutputs()?['body/_regardingobjectid_type'],'incidents')"
+            },
+            {
+              "expression": "@or(equals(triggerOutputs()?['body/_statuscode_label'],'Draft'),equals(triggerOutputs()?['body/_statuscode_label'],'Received'))"
+            }
+          ],
+          "metadata": {
+            "operationMetadataId": "7ae64d67-a215-40a4-a270-5566961af7f2"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_Case_ID": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Case ID",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "6cf43378-ec9f-4b39-84ec-a16f7d0c18db"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Set_variable_-_Case_ID": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Case ID",
+                "value": "@{triggerOutputs()?['body/_regardingobjectid_value']}"
+              },
+              "metadata": {
+                "operationMetadataId": "51402b3d-11c2-4ca2-9f92-76232b7a67be"
+              }
+            },
+            "Get_a_row_by_ID_-_Case": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "incidents",
+                  "recordId": "@variables('Case ID')",
+                  "$select": "_customerid_value,_avtex_casesystemimpact_value,_avtex_casetypeid_value,_avtex_casesubtypeid_value,prioritycode,_avtex_categoryid_value,_avtex_subcategory_value,title,_subjectid_value"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Set_variable_-_Case_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "75c5aff5-c408-427c-aff4-5a9d76134611"
+              }
+            },
+            "Add_a_new_row_-_Case": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "incidents",
+                  "item/title": "Email Reply Closed Case: @{outputs('Get_a_row_by_ID_-_Case')?['body/title']}",
+                  "item/parentcaseid@odata.bind": "incidents(@{variables('Case ID')})",
+                  "item/customerid_contact@odata.bind": "@if(equals(outputs('Get_a_row_by_ID_-_Case')?['body/_customerid_value@Microsoft.Dynamics.CRM.lookuplogicalname'],'contact'),concat('contacts(',outputs('Get_a_row_by_ID_-_Case')?['body/_customerid_value'],')'),null)",
+                  "item/customerid_account@odata.bind": "@if(equals(outputs('Get_a_row_by_ID_-_Case')?['body/_customerid_value@Microsoft.Dynamics.CRM.lookuplogicalname'],'account'),concat('accounts(',outputs('Get_a_row_by_ID_-_Case')?['body/_customerid_value'],')'),null)",
+                  "item/subjectid@odata.bind": "@outputs('Get_a_row_by_ID_-_Case')?['body/_subjectid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID_-_Case": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "31ec8ee2-a5ea-45a8-b03b-f189de6085c4"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Case_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "985c247c-d9b3-4862-a81a-12095993296f"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "Help Desk"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
