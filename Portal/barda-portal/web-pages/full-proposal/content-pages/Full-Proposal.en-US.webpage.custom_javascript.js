@@ -428,7 +428,7 @@ if (currentStage == "3") {
     var abstractHeaderTxt = "";
     $("table[data-name='Step3_PageHeader']").html(abstractHeaderTxt);
     $("table[data-name='Step3_PageHeader']").addClass("pageHeader");
-    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=1200,height=800'); return false;\">Add Technical POC</a>");
+    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../../new-technical-poc','popup','width=1200,height=800'); return false;\">Add Technical POC</a>");
     
     setCurrencyField("avtex_amountrequestedfromdrive");
     setCurrencyField("avtex_costshareamount");
@@ -587,16 +587,17 @@ if (currentStage == "8") {
     setAddFilesDialogue();
     $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
     $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>EZ-BAA Document Templates</h3></div>")
-    var link1 = "<li><a href='../EZBAA_Cost_And_Pricing_Template.xlsx' target='_blank'>EZ-BAA Cost and Pricing Template</a></li>";
+    var link1 = "<li><a href='../../EZBAA_Cost_And_Pricing_Template.xlsx' target='_blank'>EZ-BAA Cost and Pricing Template</a></li>";
     //  var link2 = "<li><a href='../EZBAA_ROM_Template.docx' target='_blank'>EZ-BAA ROM Template</a></li>";
     //  var link3 = "<li><a href='../EZBAA_Sample_Invoice_Request.pdf' target='_blank'>EZ-BAA Sample Invoice Request</a></li>";
     //  var link4 = "<li><a href='../EZBAA_Sample_Cost_Estimate.pdf' target='_blank'>EZ-BAA Sample Cost Estimate</a></li>";
-    var link5 = "<li><a href='../ATTACHMENT 1 - Statement of Work.docx' target='_blank'>EZ-BAA SOW Template</a></li>";
+    var link5 = "<li><a href='../../ATTACHMENT 1 - Statement of Work.docx' target='_blank'>EZ-BAA SOW Template</a></li>";
     //  var link6 = "<li><a href='../DRIVe_Therapeutic_WBS_Reference_Template.pdf' target='_blank'>DRIVe Therapeutic WBS Reference Template</a></li>";
     //  var link7 = "<li><a href='../DRIVe_Diagnostics_and_Device_WBS_Reference_Template.pdf' target='_blank'>DRIVe Diagnostics and Device WBS Reference Template</a></li>";
     $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + link5 + "</ul></div>");
     var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents<span class='fieldError'>*</span></h3>The EZ-BAA Cost and Pricing Proposal and EZ-BAA Statement of Work (SOW) are required as a part of the EZ-BAA Submission. Any additional attachments, such as relevant publication and graphs, are for supplementary information only and may not be reviewed. ";
     docTitle += "<p>Only file types listed below are allowed:</p> <ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
+    docTitle += "<p>Files have a maximum upload limit of 130MB.</p>";
     docTitle += ("</div>");
     $("#templatelink").after(docTitle);
 
@@ -627,7 +628,7 @@ if (currentStage == "9") {
     $('.step-eight').removeClass('current');
     $('.step-nine').addClass('current');
 
-    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
+    $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
     
     countWordDescriptionFields();
     $("#avtex_name").change(titleOnChange);
@@ -1403,7 +1404,7 @@ function addValidationSubContractors_CompanyAmount() {
 }
 
 function showiFrameDoc() {
-    var src = '../proposal-doc/?id=' + $("#avtex_submission").val();
+    var src = '../../proposal-doc/?id=' + $("#avtex_submission").val();
     $("#SPDocuments").hide();
     $("#SPDocuments").after("<iframe id='frameDoc' src='" + src + "' style='border:none; width:120%; height:600px' ></iframe>");
 
@@ -1467,7 +1468,7 @@ function checkFile() {
                     $("#errorFileType").show();
                 }
                 else {
-                    var msg2 = "Invalid file type. Only file types listed below are allowed: <ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul></ul><p>Files have a maximum upload limit of 100MB.</p>";
+                    var msg2 = "Invalid file type. Only file types listed below are allowed: <ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul></ul><p>Files have a maximum upload limit of 130MB.</p>";
                     $('div').find('.form-horizontal.add-file').before("<div id='errorFileType' class='alert alert-block alert-danger error clearfix'>" + msg2 + "</div>")
                 }
                 }

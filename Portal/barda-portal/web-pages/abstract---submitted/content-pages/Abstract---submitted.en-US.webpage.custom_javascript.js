@@ -1,4 +1,3 @@
-
 var currentStep = $('#avtex_currentstep').val();
 $(document).ready(function () {
   var pagetitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
@@ -114,11 +113,11 @@ function successDialog(message, id, action) {
             $(".spinner_text")[0].innerText = "Redirecting...";
             $("#overlay").fadeIn(300);
             if (action == "clone") {
-              window.location.replace("../abstract?REC=" + id);
+              window.location.replace("../../ez-baa/abstract?REC=" + id);
             }
             else if
               (action == "proposal") {
-              window.location.replace("../full-proposal?REC=" + id);
+              window.location.replace("../../ez-baa/full-proposal?REC=" + id);
             }
           }
         }
