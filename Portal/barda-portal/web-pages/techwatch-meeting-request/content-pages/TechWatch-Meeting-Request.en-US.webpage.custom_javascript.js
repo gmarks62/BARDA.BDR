@@ -53,10 +53,10 @@ function addRequiredValidator(fieldName) {
             Requiredvalidator.id = "RequiredFieldValidator" + fieldName;
             Requiredvalidator.controltovalidate = fieldName;
             Requiredvalidator.errormessage =
-              "<a href='#" +
+              "&lt;a href='#" +
               fieldName +
-              "_label'>" + label +
-              " is a required field.</a>";
+              "_label'&gt;" + label +
+              " is a required field.&lt;/a&gt;";
             Requiredvalidator.initialvalue = "";
             Requiredvalidator.evaluationfunction = function () {
               var value = $("#" + fieldName).val();

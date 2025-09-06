@@ -19,16 +19,16 @@ $(document).ready(function () {
             $('table[data-name="header"]')[0].tBodies[0].rows[0].cells[0].innerHTML = "<button id='btnProposal' class='btn-default btn' onclick='proposaleDialog();  return false;'>Convert to Full Proposal</button>";
         }
     }
-    else if($("#avtex_proposaltype").val() == "857220000")
+    else if($("#avtex_proposaltype").val() == "857220004")
     {
-        pagetitle = 'White Paper : ' + $("#avtex_name").val();
+        pagetitle = 'Market Research Abstract : ' + $("#avtex_name").val();
 
 
         $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
-        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>White Paper Document Templates</h3></div>")
+        $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>Market Research Abstract Document Templates</h3></div>")
         //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
         $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
-        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and White Paper, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, White Paper not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
+        var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>Interested Offerors shall submit a Quad Chart and Market Research Abstract, which expands on the information provided in the Quad Chart. The initial submission is limited to a cover page, one-page Quad Chart, Market Research Abstract not to exceed 10 pages, and an addendum (not to exceed two pages) as discussed below. ";
         docTitle += "This results in a submission packet not to exceed 14 pages. If submissions exceed these limitations, only those pages previously defined will be reviewed.";
         docTitle += "</br></br>Combine all files and forms into a single searchable PDF file before submitting.";
         docTitle += "</br></br>Only file types listed below are allowed:<ul><li>PDF</li><li>XLS (and XLSX)</li><li>DOC (and DOCX)</li><li>XLT (and XLTX)</li><li>DOT (and DOTX)</li><li>Image Files (PNG, JPEG, GIF, BMP)</li><li>PPT (and PPTX)</li></ul>";
@@ -38,6 +38,10 @@ $(document).ready(function () {
 
 
     }
+	else if($("#avtex_proposaltype").val() == "857220000")
+    {
+		pagetitle = 'White Paper : ' + $("#avtex_name").val();
+	}
 
     
 
@@ -46,9 +50,20 @@ $(document).ready(function () {
     if (currentStep == "1") {
         hideshowsteps(1);
     }
-    $('fieldset:visible legend').hide();
-    $("#avtex_keypersonnel").closest('div').find('div.text-muted').hide();
-    $("#avtex_potentialcoi").closest('div').find('div.text-muted').hide();
+    //$('fieldset:visible legend').hide();
+    
+    setTimeout(() => {
+        $("#avtex_keypersonnel").closest('.control').remove();
+        $("#avtex_potentialcoi").closest('.control').remove();
+        $("#avtex_keyorganizations").closest('.control').remove();    
+    }, 1000);
+	
+    $("#avtex_referralsource_label").attr("class", "custom-section");
+    $('table[data-name="referral"]').attr("style", "margin-left:30px");
+
+	conditionalShowHides();
+    
+
 });
 // Control of all chevrons
 /*
@@ -59,6 +74,46 @@ $("div[data-name='Step4']").hide();
 $("div[data-name='Step5']").hide();
 $("div[data-name='Step6']").hide();
 $("div[data-name='Step7']").hide();*/
+
+function conditionalShowHides(){
+	if ($('#avtex_referralsource_driveaccelerator_selected').is(":checked")) {
+        $("#avtex_accelerators").parents('td').show();
+    }
+    else {
+        $("#avtex_accelerators").parents('td').hide();    
+    }
+	
+	if ($('#avtex_contacttype').val() == "a67800be-dc5b-e911-a96e-001dd80081ad") {
+        $("#avtex_contacttypenote").parents('td').show();
+    }
+    else {
+        $("#avtex_contacttypenote").parents('td').hide();
+    }
+	
+	if ($("#avtex_producttypeid_name").val().toLowerCase() == "other") {
+        $("#avtex_otherproducttype").parents('td').show();
+    }
+    else {
+        $("#avtex_otherproducttype").parents('td').hide();
+        $("#avtex_otherproducttype").val('');
+    }
+	
+	if ($("#avtex_organizationtype").text().toLowerCase().indexOf("other") > -1) {
+        $("#avtex_otherorganizationtype").parents('td').show();
+    }
+    else {
+        $("#avtex_otherorganizationtype").parents('td').hide();
+    }
+	
+	
+    if ($("#avtex_organizationlegaltype_name").val().toLowerCase().indexOf("other") > -1) {
+        $("#avtex_organizationlegaltypenote").parents('td').show();
+    }
+    else {
+        $("#avtex_organizationlegaltypenote").parents('td').hide();
+    }
+	
+}
 
 
 function ajaxCall(dataRequest, url, action) {
@@ -237,7 +292,7 @@ function hideshowsteps(currentStageInt){
     {
         summaryTabIndex = 8;
     }
-    else if($("#avtex_proposaltype").val() == "857220000")
+    else if($("#avtex_proposaltype").val() == "857220004")
     {
         summaryTabIndex = 6;
     }

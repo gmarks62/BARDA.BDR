@@ -17,7 +17,7 @@ $(document).ready(function () {
                     if ($(this).find('td:first-child')[0].innerHTML == "UNTITLED") {
 
                         var query = '?ID=' + btoa(id1) + "&REC=" + id + "&R=" + btoa(id2);
-                        $(this).find('td:first-child')[0].innerHTML = "<a href='/baa/market-research-abstract/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details' data-original-title='View details'>UNTITLED</a>";
+                        $(this).find('td:first-child')[0].innerHTML = "<a href='/market-research-abstract/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details' data-original-title='View details'>UNTITLED</a>";
                     }
                 }
                 else {
@@ -26,7 +26,7 @@ $(document).ready(function () {
                     var status = $(this).find("td[data-attribute='avtex_submissionstatus']").attr('data-value');
                     //if ($(this).find("td[data-attribute='avtex_name']")[0].innerHTML.indexOf("href=\"#\"") > -1) {
                         var query = '?ID=' + btoa(id1) + "&REC=" + guid + "&R=" + btoa(id2);
-                        $(this).find("td[data-attribute='avtex_name']")[0].innerHTML = "<a href='/baa/market-research-abstract/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details'>" + name + "</a>";
+                        $(this).find("td[data-attribute='avtex_name']")[0].innerHTML = "<a href='/market-research-abstract/" + query + "' class='details-link has-tooltip' data-toggle='tooltip' title='View details'>" + name + "</a>";
                     //}
                     if (status.indexOf("857220005") == -1) {//readonly
                         var url = $(this).find("td[data-attribute='avtex_name']")[0].innerHTML.replace("market-research-abstract", "market-research-abstract-submitted");
@@ -38,4 +38,4 @@ $(document).ready(function () {
         });
 
     });
-});
+});  
