@@ -1,8 +1,8 @@
 
 
 $(document).ready(function () {
-    var currentStep = 1; //$('#avtex_currentstep').val();
-    var pagetitle ='BAA Full Proposal : ' + $("#avtex_name").val();   
+    var currentStep = $('#avtex_currentstep').val();
+    var pagetitle ='BAA Full Proposal : ' + $("#avtex_name").val();    
     
 
     $("li.active").text(pagetitle);
@@ -14,8 +14,8 @@ $(document).ready(function () {
 
     $('table[data-name="document_templates"]').parents('div').first().addClass('doc-table')
     $('table[data-name="document_templates"]').after("<div id='doctemplate' class='doc-title'><h3>BAA Full Proposal Document Templates</h3></div>")
-    //var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
-    $("#doctemplate").after("<div id='templatelink'>Tools and templates related to the BAA submission can be found in the <a target='_blank' href='https://www.medicalcountermeasures.gov/barda/barda-baa#toolkit'>BARDA BAA Toolkit</a></div>");
+    var link1 = "<li><a href='../BAA_ROM_Template.docx' target='_blank'>BAA ROM Template</a></li>";
+    $("#doctemplate").after("<div id='templatelink'><ul>" + link1 + "</ul></div>");
         var docTitle = "<div id='uploadtitle' class='doc-title'><h3>Upload Documents</h3>The Full Proposal must be prepared in two separate Volumes as follows: Volume I Technical Proposal and Volume II Cost Proposal. ";
         docTitle += "Each Volume will have its separate related Attachments. Additional applicable forms will be provided in the letter of invitation to submit a Full Proposal.";
         docTitle += "</br></br>Submission file format for the electronic copy: Each volume of the proposal must be submitted as a separate and searchable Portable Document File (PDF) compatible with Adobe Acrobat version 11 or earlier. Each individual file shall not exceed 10 megabytes of storage space."
@@ -36,7 +36,7 @@ $(document).ready(function () {
 // Step Loading Function
 function hideshowsteps(currentStageInt){
 
-    var summaryTabIndex = 7;
+    var summaryTabIndex = 6;
     
 
     var array = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
@@ -61,7 +61,7 @@ function hideshowsteps(currentStageInt){
 
 
         //TEAM
-    if (currentStageInt == "4" ) {
+    if (currentStage == "5" ) {
         $($('#WebResource_budgetTotals')[0].contentDocument).find("#budgetSummary_driveCost").html("Amount Requested from BARDA Total");
         
         var subcontractorsCompanyCostSum = 0;
