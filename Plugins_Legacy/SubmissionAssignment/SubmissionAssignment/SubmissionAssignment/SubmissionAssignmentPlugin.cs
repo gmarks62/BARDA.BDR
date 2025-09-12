@@ -8,6 +8,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 
+/// Entity: Submission Assignment
+/// Performs basic synchronous functions like providing access to associated Submission documents or creating BAA Technical Review records based on diverse rules
+/// Trigger: OnCreate Pre and Post
+///
+
 namespace SubmissionAssignment
 {
     public class SubmissionAssignmentPlugin : IPlugin
@@ -126,7 +131,7 @@ namespace SubmissionAssignment
                                     // end 5290
                                     break;
                                 case "TEP Reviewer":
-                                case "Technical Review Observer":
+                                    // 11153 - Remove automatic BAA creation for Technical Review Observer
                                     // traverse tech proposals and if COI cleared, create connection
                                     // Technical Review Observer added for 1161
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
@@ -134,6 +139,12 @@ namespace SubmissionAssignment
                                     {
                                         CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
                                     }
+                                    break;
+
+                                case "Technical Review Observer":
+                                    // traverse tech proposals and if COI cleared, create connection
+                                    // Technical Review Observer added for 1161
+                                    ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
                                     break;
                                 case "Sub-Cost Reviewer":
                                 case "Contract Specialist":
