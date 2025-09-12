@@ -509,8 +509,8 @@ namespace COIAssessment
                                     // cost reviewers should have access as per #824, pbc,sseb, ssa #1614//  "Technical Review Observer" for #1702
                                     // 6373 added 3rd line for missing roles
                                     filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
-                                "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", "Technical Review Observer",
-                                "Contracting Officer", "Contracting Branch Chief", "Program Officer", "Contract Specialist", "SME"});
+                                "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", 
+                                "Contracting Officer", "Contracting Branch Chief", "Program Officer", "Contract Specialist", "SME"}); // 11153 remove--> "Technical Review Observer"
                                     var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
                                     //
                                     if (tepReviewerId.Count() > 0)
@@ -811,7 +811,7 @@ namespace COIAssessment
                                     else
                                     {
                                         techRoles = new ConditionExpression("av_name", ConditionOperator.In,
-                                            new string[] { "TEP Reviewer", "Technical Review Observer" });
+                                            new string[] { "TEP Reviewer" });// 11153 remove--> "Technical Review Observer"
                                     }
                                     // end 5290
                                     // 2486
