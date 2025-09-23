@@ -2,26 +2,26 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps_1": {
-        "runtimeSource": "embedded",
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        }
+        "runtimeSource": "embedded"
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": {
-          "defaultValue": {},
-          "type": "Object"
-        },
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
         },
         "Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)": {
           "defaultValue": "https://prod-12.usgovtexas.logic.azure.us:443/workflows/333c5635f939488987dc21760773ef4b/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=_5B2E59k81Vqzi69S_douS1G5EpzF7Vy0M-uz_t0Jn0",
@@ -33,12 +33,11 @@
       },
       "triggers": {
         "manual": {
-          "metadata": {
-            "operationMetadataId": "2bb7e78b-c75e-49f1-9a45-a681cd1376db"
-          },
           "type": "Request",
+          "description": "Assumption 1: That ContactGuid and OrganizationGuid are populated and valid",
           "kind": "Http",
           "inputs": {
+            "triggerAuthenticationType": "All",
             "schema": {
               "type": "object",
               "properties": {
@@ -59,18 +58,15 @@
                 }
               }
             },
-            "method": "POST",
-            "triggerAuthenticationType": "All"
+            "method": "POST"
           },
-          "description": "Assumption 1: That ContactGuid and OrganizationGuid are populated and valid"
+          "metadata": {
+            "operationMetadataId": "2bb7e78b-c75e-49f1-9a45-a681cd1376db"
+          }
         }
       },
       "actions": {
         "Initialize_variable_-_Original_Organization_ID": {
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "e0f6e5ad-72a5-48e9-8acd-49ab6ea4a8d8"
-          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -79,1142 +75,59 @@
                 "type": "string"
               }
             ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "e0f6e5ad-72a5-48e9-8acd-49ab6ea4a8d8"
           }
         },
         "Try": {
+          "type": "Scope",
           "actions": {
             "Condition_-_Check_if_submitter_contact_is_empty": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@triggerBody()?['ContactGuid']",
+                  "@null"
+                ]
+              },
               "actions": {
                 "Terminate_2": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "a3cbef8b-1519-47e1-8be5-78f917f350d2"
-                  },
                   "type": "Terminate",
                   "inputs": {
                     "runStatus": "Failed",
                     "runError": {
                       "message": "Missing submitter contact id"
                     }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a3cbef8b-1519-47e1-8be5-78f917f350d2"
                   }
                 }
               },
-              "runAfter": {},
               "else": {
                 "actions": {
                   "Get_a_row_by_ID_-_Submission_Type": {
-                    "runAfter": {},
-                    "metadata": {
-                      "operationMetadataId": "aecd3ac7-e771-4bc1-9c1f-a351820d6210"
-                    },
                     "type": "OpenApiConnection",
                     "inputs": {
-                      "host": {
-                        "connectionName": "shared_commondataserviceforapps_1",
-                        "operationId": "GetItem",
-                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                      },
                       "parameters": {
                         "entityName": "avtex_contact2orgsubmissiontypes",
                         "recordId": "@triggerBody()?['SubmissionTypeGuid']",
                         "$select": "avtex_name"
                       },
-                      "authentication": "@parameters('$authentication')"
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "operationId": "GetItem",
+                        "connectionName": "shared_commondataserviceforapps_1"
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "aecd3ac7-e771-4bc1-9c1f-a351820d6210"
                     }
                   },
                   "Condition_-_Check_Submission_Type": {
-                    "actions": {
-                      "Condition_-_Check_if_non-submitter_is_empty": {
-                        "actions": {
-                          "Get_a_row_by_ID_-_Contact_(Submitted_by)": {
-                            "runAfter": {},
-                            "metadata": {
-                              "operationMetadataId": "38f6115e-3fb3-4e33-a9b0-0d1b426fb2a0"
-                            },
-                            "type": "OpenApiConnection",
-                            "inputs": {
-                              "host": {
-                                "connectionName": "shared_commondataserviceforapps_1",
-                                "operationId": "GetItem",
-                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                              },
-                              "parameters": {
-                                "entityName": "contacts",
-                                "recordId": "@triggerBody()?['ContactGuid']"
-                              },
-                              "authentication": "@parameters('$authentication')"
-                            }
-                          },
-                          "Condition:_Check_for_a_Null_Value_in_Parent_Organization_": {
-                            "actions": {
-                              "HTTP_-_Assign_Parent_Organization_for_net-new_Contacts": {
-                                "runAfter": {},
-                                "metadata": {
-                                  "operationMetadataId": "913bb23b-841c-4711-b7e8-a7a8882c9e34"
-                                },
-                                "type": "Http",
-                                "inputs": {
-                                  "method": "POST",
-                                  "uri": "@parameters('Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)')",
-                                  "body": {
-                                    "OrganizationGuid": "@{triggerBody()?['OrganizationGuid']}",
-                                    "ContactGuid": "@{triggerBody()?['ContactGuid']}"
-                                  }
-                                }
-                              }
-                            },
-                            "runAfter": {
-                              "Get_a_row_by_ID_-_Contact_(Submitted_by)": [
-                                "Succeeded"
-                              ]
-                            },
-                            "else": {
-                              "actions": {
-                                "Condition_-_Check_Foreign_Org": {
-                                  "actions": {
-                                    "Scope_-_Native_(Non_TW_)": {
-                                      "actions": {
-                                        "List_rows_-_ContactToOrganization_-_Check_Dups_5": {
-                                          "runAfter": {},
-                                          "metadata": {
-                                            "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
-                                          },
-                                          "type": "OpenApiConnection",
-                                          "inputs": {
-                                            "host": {
-                                              "connectionName": "shared_commondataserviceforapps_1",
-                                              "operationId": "ListRecords",
-                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                            },
-                                            "parameters": {
-                                              "entityName": "avtex_contacttoorganizations",
-                                              "$select": "avtex_contacttoorganizationid",
-                                              "$filter": "_avtex_contact_value eq '@{triggerBody()?['ContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
-                                            },
-                                            "authentication": "@parameters('$authentication')"
-                                          }
-                                        },
-                                        "Condition_-_Check_for_Dups_2": {
-                                          "actions": {
-                                            "Terminate_7": {
-                                              "runAfter": {},
-                                              "metadata": {
-                                                "operationMetadataId": "6636bcb0-2393-4873-871c-8fd2e9dd38ad"
-                                              },
-                                              "type": "Terminate",
-                                              "inputs": {
-                                                "runStatus": "Cancelled"
-                                              }
-                                            }
-                                          },
-                                          "runAfter": {
-                                            "List_rows_-_ContactToOrganization_-_Check_Dups_5": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "expression": {
-                                            "greater": [
-                                              "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_5')?['body/value'])",
-                                              0
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "d318a321-17db-45e2-92e0-527d952b9190"
-                                          },
-                                          "type": "If"
-                                        },
-                                        "Add_a_new_row_-_ContactToOrganization_5": {
-                                          "runAfter": {
-                                            "Condition_-_Check_for_Dups_2": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
-                                          },
-                                          "type": "OpenApiConnection",
-                                          "inputs": {
-                                            "host": {
-                                              "connectionName": "shared_commondataserviceforapps_1",
-                                              "operationId": "CreateRecord",
-                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                            },
-                                            "parameters": {
-                                              "entityName": "avtex_contacttoorganizations",
-                                              "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
-                                              "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
-                                              "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['ContactGuid']})",
-                                              "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
-                                            },
-                                            "authentication": "@parameters('$authentication')"
-                                          }
-                                        },
-                                        "Delay_5": {
-                                          "runAfter": {
-                                            "Add_a_new_row_-_ContactToOrganization_5": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "7fae19e5-32b8-42bb-b777-935e8b2dbc7c"
-                                          },
-                                          "type": "Wait",
-                                          "inputs": {
-                                            "interval": {
-                                              "count": 10,
-                                              "unit": "Second"
-                                            }
-                                          }
-                                        },
-                                        "Update_a_row_-_Organization_3": {
-                                          "runAfter": {
-                                            "Delay_5": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "f81bde83-06c3-4d29-a3f1-6714a8d69116"
-                                          },
-                                          "type": "OpenApiConnection",
-                                          "inputs": {
-                                            "host": {
-                                              "connectionName": "shared_commondataserviceforapps_1",
-                                              "operationId": "UpdateRecord",
-                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                            },
-                                            "parameters": {
-                                              "entityName": "accounts",
-                                              "recordId": "@triggerBody()?['OrganizationGuid']",
-                                              "item/primarycontactid@odata.bind": "@null"
-                                            },
-                                            "authentication": "@parameters('$authentication')"
-                                          }
-                                        }
-                                      },
-                                      "runAfter": {},
-                                      "metadata": {
-                                        "operationMetadataId": "c74c3147-52ed-48f1-84d0-22b372a20f83"
-                                      },
-                                      "type": "Scope"
-                                    }
-                                  },
-                                  "runAfter": {},
-                                  "else": {
-                                    "actions": {
-                                      "Scope_-_Non_Native_(Non_TW)": {
-                                        "actions": {
-                                          "List_rows_-_ContactToOrganization_-_Check_Dups_6": {
-                                            "runAfter": {},
-                                            "metadata": {
-                                              "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
-                                            },
-                                            "type": "OpenApiConnection",
-                                            "inputs": {
-                                              "host": {
-                                                "connectionName": "shared_commondataserviceforapps_1",
-                                                "operationId": "ListRecords",
-                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                              },
-                                              "parameters": {
-                                                "entityName": "avtex_contacttoorganizations",
-                                                "$select": "avtex_contacttoorganizationid",
-                                                "$filter": "_avtex_contact_value eq '@{triggerBody()?['ContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
-                                              },
-                                              "authentication": "@parameters('$authentication')"
-                                            }
-                                          },
-                                          "Condition_-_Check_Dups": {
-                                            "actions": {
-                                              "Terminate_8": {
-                                                "runAfter": {},
-                                                "metadata": {
-                                                  "operationMetadataId": "29342221-595d-49c6-9d7e-76e4b1c3483b"
-                                                },
-                                                "type": "Terminate",
-                                                "inputs": {
-                                                  "runStatus": "Cancelled"
-                                                }
-                                              }
-                                            },
-                                            "runAfter": {
-                                              "List_rows_-_ContactToOrganization_-_Check_Dups_6": [
-                                                "Succeeded"
-                                              ]
-                                            },
-                                            "expression": {
-                                              "greater": [
-                                                "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_6')?['body/value'])",
-                                                0
-                                              ]
-                                            },
-                                            "metadata": {
-                                              "operationMetadataId": "48896ba0-a0fe-416d-9f8c-af8c74e22498"
-                                            },
-                                            "type": "If"
-                                          },
-                                          "Add_a_new_row_-_ContactToOrganization_6": {
-                                            "runAfter": {
-                                              "Condition_-_Check_Dups": [
-                                                "Succeeded"
-                                              ]
-                                            },
-                                            "metadata": {
-                                              "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
-                                            },
-                                            "type": "OpenApiConnection",
-                                            "inputs": {
-                                              "host": {
-                                                "connectionName": "shared_commondataserviceforapps_1",
-                                                "operationId": "CreateRecord",
-                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                              },
-                                              "parameters": {
-                                                "entityName": "avtex_contacttoorganizations",
-                                                "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
-                                                "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
-                                                "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['ContactGuid']})",
-                                                "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
-                                              },
-                                              "authentication": "@parameters('$authentication')"
-                                            }
-                                          },
-                                          "Update_a_row_-_Organization_-_Remove_Primary_Contact": {
-                                            "runAfter": {
-                                              "Add_a_new_row_-_ContactToOrganization_6": [
-                                                "Succeeded"
-                                              ]
-                                            },
-                                            "metadata": {
-                                              "operationMetadataId": "f81bde83-06c3-4d29-a3f1-6714a8d69116"
-                                            },
-                                            "type": "OpenApiConnection",
-                                            "inputs": {
-                                              "host": {
-                                                "connectionName": "shared_commondataserviceforapps_1",
-                                                "operationId": "UpdateRecord",
-                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                              },
-                                              "parameters": {
-                                                "entityName": "accounts",
-                                                "recordId": "@triggerBody()?['OrganizationGuid']",
-                                                "item/primarycontactid@odata.bind": "@null"
-                                              },
-                                              "authentication": "@parameters('$authentication')"
-                                            }
-                                          }
-                                        },
-                                        "runAfter": {},
-                                        "metadata": {
-                                          "operationMetadataId": "79ecfd70-97c8-4287-b14e-4beb7f8b2d20"
-                                        },
-                                        "type": "Scope"
-                                      }
-                                    }
-                                  },
-                                  "expression": {
-                                    "equals": [
-                                      "@body('Get_a_row_by_ID_-_Contact_(Submitted_by)')?['_parentcustomerid_value']",
-                                      "@triggerBody()?['OrganizationGuid']"
-                                    ]
-                                  },
-                                  "metadata": {
-                                    "operationMetadataId": "9a9f2de5-5381-4625-9ca7-bbcbf56f2153"
-                                  },
-                                  "type": "If"
-                                }
-                              }
-                            },
-                            "expression": {
-                              "equals": [
-                                "@outputs('Get_a_row_by_ID_-_Contact_(Submitted_by)')?['body/_parentcustomerid_value']",
-                                "@null"
-                              ]
-                            },
-                            "metadata": {
-                              "operationMetadataId": "c20e378b-8578-453a-8ffc-b8d259dffd59"
-                            },
-                            "type": "If"
-                          }
-                        },
-                        "runAfter": {},
-                        "else": {
-                          "actions": {
-                            "Condition_-_Check_if_submitter_different_from_technical_POC": {
-                              "actions": {
-                                "Get_a_row_by_ID_-_Contact_(NonSubmitter)": {
-                                  "runAfter": {},
-                                  "metadata": {
-                                    "operationMetadataId": "04fddeaf-89d8-456d-b53e-2cf937800bde"
-                                  },
-                                  "type": "OpenApiConnection",
-                                  "inputs": {
-                                    "host": {
-                                      "connectionName": "shared_commondataserviceforapps_1",
-                                      "operationId": "GetItem",
-                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                    },
-                                    "parameters": {
-                                      "entityName": "contacts",
-                                      "recordId": "@triggerBody()?['NonSubmitterContactGuid']",
-                                      "$select": "_parentcustomerid_value"
-                                    },
-                                    "authentication": "@parameters('$authentication')"
-                                  }
-                                },
-                                "Get_a_row_by_ID_-_Contact_-_Submitter": {
-                                  "runAfter": {
-                                    "Get_a_row_by_ID_-_Contact_(NonSubmitter)": [
-                                      "Succeeded"
-                                    ]
-                                  },
-                                  "metadata": {
-                                    "operationMetadataId": "644beba1-b08d-499e-bb12-769f57dce027"
-                                  },
-                                  "type": "OpenApiConnection",
-                                  "inputs": {
-                                    "host": {
-                                      "connectionName": "shared_commondataserviceforapps_1",
-                                      "operationId": "GetItem",
-                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                    },
-                                    "parameters": {
-                                      "entityName": "contacts",
-                                      "recordId": "@triggerBody()?['ContactGuid']",
-                                      "$select": "_parentcustomerid_value"
-                                    },
-                                    "authentication": "@parameters('$authentication')"
-                                  }
-                                },
-                                "Condition_-_Check_if_Foreign_Org": {
-                                  "actions": {
-                                    "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)": {
-                                      "runAfter": {},
-                                      "metadata": {
-                                        "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
-                                      },
-                                      "type": "OpenApiConnection",
-                                      "inputs": {
-                                        "host": {
-                                          "connectionName": "shared_commondataserviceforapps_1",
-                                          "operationId": "ListRecords",
-                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                        },
-                                        "parameters": {
-                                          "entityName": "avtex_contacttoorganizations",
-                                          "$select": "avtex_contacttoorganizationid",
-                                          "$filter": "_avtex_contact_value eq '@{triggerBody()?['NonSubmitterContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
-                                        },
-                                        "authentication": "@parameters('$authentication')"
-                                      },
-                                      "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']"
-                                    },
-                                    "Condition_-_Check_C2Org_Dups": {
-                                      "actions": {
-                                        "Terminate_3": {
-                                          "runAfter": {},
-                                          "metadata": {
-                                            "operationMetadataId": "96398fd7-9e3e-4d16-9d90-88ea8f4a2580"
-                                          },
-                                          "type": "Terminate",
-                                          "inputs": {
-                                            "runStatus": "Cancelled"
-                                          }
-                                        }
-                                      },
-                                      "runAfter": {
-                                        "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)": [
-                                          "Succeeded"
-                                        ]
-                                      },
-                                      "expression": {
-                                        "greater": [
-                                          "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)')?['body/value'])",
-                                          0
-                                        ]
-                                      },
-                                      "metadata": {
-                                        "operationMetadataId": "8ad32856-2881-4b15-8cca-e9d483480df1"
-                                      },
-                                      "type": "If"
-                                    },
-                                    "Add_a_new_row_-_Contact2Org": {
-                                      "runAfter": {
-                                        "Condition_-_Check_C2Org_Dups": [
-                                          "Succeeded"
-                                        ]
-                                      },
-                                      "metadata": {
-                                        "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
-                                      },
-                                      "type": "OpenApiConnection",
-                                      "inputs": {
-                                        "host": {
-                                          "connectionName": "shared_commondataserviceforapps_1",
-                                          "operationId": "CreateRecord",
-                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                        },
-                                        "parameters": {
-                                          "entityName": "avtex_contacttoorganizations",
-                                          "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
-                                          "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
-                                          "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['NonSubmitterContactGuid']})",
-                                          "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
-                                        },
-                                        "authentication": "@parameters('$authentication')"
-                                      },
-                                      "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']"
-                                    },
-                                    "Delay_2": {
-                                      "runAfter": {
-                                        "Add_a_new_row_-_Contact2Org": [
-                                          "Succeeded"
-                                        ]
-                                      },
-                                      "metadata": {
-                                        "operationMetadataId": "f41342fb-03c0-4609-9aac-95640f7b05de"
-                                      },
-                                      "type": "Wait",
-                                      "inputs": {
-                                        "interval": {
-                                          "count": 10,
-                                          "unit": "Second"
-                                        }
-                                      },
-                                      "description": "We don't want to wipe out the POC too soon"
-                                    },
-                                    "Update_a_row_-_Org": {
-                                      "runAfter": {
-                                        "Delay_2": [
-                                          "Succeeded"
-                                        ]
-                                      },
-                                      "metadata": {
-                                        "operationMetadataId": "0bc1d652-daa3-44da-ab77-77e2bc912c96"
-                                      },
-                                      "type": "OpenApiConnection",
-                                      "inputs": {
-                                        "host": {
-                                          "connectionName": "shared_commondataserviceforapps_1",
-                                          "operationId": "UpdateRecord",
-                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                        },
-                                        "parameters": {
-                                          "entityName": "accounts",
-                                          "recordId": "@triggerBody()?['OrganizationGuid']",
-                                          "item/primarycontactid@odata.bind": "@null"
-                                        },
-                                        "authentication": "@parameters('$authentication')"
-                                      },
-                                      "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']"
-                                    }
-                                  },
-                                  "runAfter": {
-                                    "Get_a_row_by_ID_-_Contact_-_Submitter": [
-                                      "Succeeded"
-                                    ]
-                                  },
-                                  "else": {
-                                    "actions": {
-                                      "Scope_-_Teams_Chat_052124_17:23_EST": {
-                                        "actions": {
-                                          "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)_2": {
-                                            "runAfter": {},
-                                            "metadata": {
-                                              "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
-                                            },
-                                            "type": "OpenApiConnection",
-                                            "inputs": {
-                                              "host": {
-                                                "connectionName": "shared_commondataserviceforapps_1",
-                                                "operationId": "ListRecords",
-                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                              },
-                                              "parameters": {
-                                                "entityName": "avtex_contacttoorganizations",
-                                                "$select": "avtex_contacttoorganizationid",
-                                                "$filter": "_avtex_contact_value eq '@{triggerBody()?['NonSubmitterContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
-                                              },
-                                              "authentication": "@parameters('$authentication')"
-                                            },
-                                            "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']"
-                                          },
-                                          "Condition_3": {
-                                            "actions": {
-                                              "Add_a_new_row_-_Contact2Org_2": {
-                                                "runAfter": {},
-                                                "metadata": {
-                                                  "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
-                                                },
-                                                "type": "OpenApiConnection",
-                                                "inputs": {
-                                                  "host": {
-                                                    "connectionName": "shared_commondataserviceforapps_1",
-                                                    "operationId": "CreateRecord",
-                                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                                  },
-                                                  "parameters": {
-                                                    "entityName": "avtex_contacttoorganizations",
-                                                    "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
-                                                    "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
-                                                    "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['NonSubmitterContactGuid']})",
-                                                    "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
-                                                  },
-                                                  "authentication": "@parameters('$authentication')"
-                                                }
-                                              },
-                                              "Delay_4": {
-                                                "runAfter": {
-                                                  "Add_a_new_row_-_Contact2Org_2": [
-                                                    "Succeeded"
-                                                  ]
-                                                },
-                                                "metadata": {
-                                                  "operationMetadataId": "f41342fb-03c0-4609-9aac-95640f7b05de"
-                                                },
-                                                "type": "Wait",
-                                                "inputs": {
-                                                  "interval": {
-                                                    "count": 10,
-                                                    "unit": "Second"
-                                                  }
-                                                },
-                                                "description": "We don't want to wipe out the POC too soon"
-                                              },
-                                              "Update_a_row_-_Org_2": {
-                                                "runAfter": {
-                                                  "Delay_4": [
-                                                    "Succeeded"
-                                                  ]
-                                                },
-                                                "metadata": {
-                                                  "operationMetadataId": "0bc1d652-daa3-44da-ab77-77e2bc912c96"
-                                                },
-                                                "type": "OpenApiConnection",
-                                                "inputs": {
-                                                  "host": {
-                                                    "connectionName": "shared_commondataserviceforapps_1",
-                                                    "operationId": "UpdateRecord",
-                                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                                  },
-                                                  "parameters": {
-                                                    "entityName": "accounts",
-                                                    "recordId": "@triggerBody()?['OrganizationGuid']",
-                                                    "item/primarycontactid@odata.bind": "@null"
-                                                  },
-                                                  "authentication": "@parameters('$authentication')"
-                                                },
-                                                "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']"
-                                              }
-                                            },
-                                            "runAfter": {
-                                              "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)_2": [
-                                                "Succeeded"
-                                              ]
-                                            },
-                                            "expression": {
-                                              "equals": [
-                                                "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)_2')?['body/value'])",
-                                                0
-                                              ]
-                                            },
-                                            "metadata": {
-                                              "operationMetadataId": "a3473730-c520-404f-be4e-552adcde68fa"
-                                            },
-                                            "type": "If"
-                                          }
-                                        },
-                                        "runAfter": {},
-                                        "metadata": {
-                                          "operationMetadataId": "b5541e04-eea0-4c08-807f-ad5b9750ad27"
-                                        },
-                                        "type": "Scope"
-                                      }
-                                    }
-                                  },
-                                  "expression": {
-                                    "not": {
-                                      "equals": [
-                                        "@body('Get_a_row_by_ID_-_Contact_-_Submitter')?['_parentcustomerid_value']",
-                                        "@body('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['_parentcustomerid_value']"
-                                      ]
-                                    }
-                                  },
-                                  "metadata": {
-                                    "operationMetadataId": "8b66304b-4729-4be3-a40d-97129cc0f99c"
-                                  },
-                                  "type": "If"
-                                }
-                              },
-                              "runAfter": {},
-                              "expression": {
-                                "not": {
-                                  "equals": [
-                                    "@triggerBody()?['ContactGuid']",
-                                    "@triggerBody()?['NonSubmitterContactGuid']"
-                                  ]
-                                }
-                              },
-                              "metadata": {
-                                "operationMetadataId": "e116fa39-5970-4880-a535-8791005374af"
-                              },
-                              "type": "If"
-                            }
-                          }
-                        },
-                        "expression": {
-                          "equals": [
-                            "@length(triggerBody()?['NonSubmitterContactGuid'])",
-                            0
-                          ]
-                        },
-                        "metadata": {
-                          "operationMetadataId": "58e4c274-86c1-4013-a6a6-0824cace9ab6"
-                        },
-                        "type": "If"
-                      }
-                    },
-                    "runAfter": {
-                      "Get_a_row_by_ID_-_Submission_Type": [
-                        "Succeeded"
-                      ]
-                    },
-                    "else": {
-                      "actions": {
-                        "Scope_-_Default_to_TechWatch": {
-                          "actions": {
-                            "Condition_-_Verify_if_non-submitter_is_not_present": {
-                              "actions": {
-                                "Get_a_row_by_ID_-_Contact_-_Check_for_ParentOrg": {
-                                  "runAfter": {},
-                                  "metadata": {
-                                    "operationMetadataId": "7348dfdd-9a73-49f6-8344-2e8a85725141"
-                                  },
-                                  "type": "OpenApiConnection",
-                                  "inputs": {
-                                    "host": {
-                                      "connectionName": "shared_commondataserviceforapps_1",
-                                      "operationId": "GetItem",
-                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                    },
-                                    "parameters": {
-                                      "entityName": "contacts",
-                                      "recordId": "@triggerBody()?['ContactGuid']",
-                                      "$select": "_parentcustomerid_value"
-                                    },
-                                    "authentication": "@parameters('$authentication')"
-                                  }
-                                },
-                                "Check_if_ParentOrg_is_not_Null": {
-                                  "actions": {
-                                    "Get_a_row_by_ID_-_Organization_2": {
-                                      "runAfter": {},
-                                      "metadata": {
-                                        "operationMetadataId": "4de0149b-cf5d-44f0-8f16-02c409380195"
-                                      },
-                                      "type": "OpenApiConnection",
-                                      "inputs": {
-                                        "host": {
-                                          "connectionName": "shared_commondataserviceforapps_1",
-                                          "operationId": "GetItem",
-                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                        },
-                                        "parameters": {
-                                          "entityName": "accounts",
-                                          "recordId": "@triggerBody()?['OrganizationGuid']",
-                                          "$select": "_primarycontactid_value,accountid"
-                                        },
-                                        "authentication": "@parameters('$authentication')"
-                                      }
-                                    },
-                                    "Condition_-_Look_for_primary_contact": {
-                                      "actions": {
-                                        "List_rows_-_ContactToOrganization_-_Check_Dups_2": {
-                                          "runAfter": {},
-                                          "metadata": {
-                                            "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
-                                          },
-                                          "type": "OpenApiConnection",
-                                          "inputs": {
-                                            "host": {
-                                              "connectionName": "shared_commondataserviceforapps_1",
-                                              "operationId": "ListRecords",
-                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                            },
-                                            "parameters": {
-                                              "entityName": "avtex_contacttoorganizations",
-                                              "$select": "avtex_contacttoorganizationid",
-                                              "$filter": "_avtex_contact_value eq '@{outputs('Get_a_row_by_ID_-_Organization_2')?['body/_primarycontactid_value']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
-                                            },
-                                            "authentication": "@parameters('$authentication')"
-                                          }
-                                        },
-                                        "Condition_2_-_Dups": {
-                                          "actions": {
-                                            "Terminate_4": {
-                                              "runAfter": {},
-                                              "metadata": {
-                                                "operationMetadataId": "4178c30c-bb44-4634-b35d-f36c2da48760"
-                                              },
-                                              "type": "Terminate",
-                                              "inputs": {
-                                                "runStatus": "Cancelled"
-                                              }
-                                            }
-                                          },
-                                          "runAfter": {
-                                            "List_rows_-_ContactToOrganization_-_Check_Dups_2": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "expression": {
-                                            "greater": [
-                                              "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_2')?['body/value'])",
-                                              0
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "19e9e727-9137-49b7-bb92-24297c99ad49"
-                                          },
-                                          "type": "If"
-                                        },
-                                        "Add_a_new_row_-_ContactToOrganization_2": {
-                                          "runAfter": {
-                                            "Condition_2_-_Dups": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
-                                          },
-                                          "type": "OpenApiConnection",
-                                          "inputs": {
-                                            "host": {
-                                              "connectionName": "shared_commondataserviceforapps_1",
-                                              "operationId": "CreateRecord",
-                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                            },
-                                            "parameters": {
-                                              "entityName": "avtex_contacttoorganizations",
-                                              "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
-                                              "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
-                                              "item/avtex_Contact@odata.bind": "contacts(@{outputs('Get_a_row_by_ID_-_Organization_2')?['body/_primarycontactid_value']})",
-                                              "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
-                                            },
-                                            "authentication": "@parameters('$authentication')"
-                                          },
-                                          "description": "Relationship should be Submitted By"
-                                        },
-                                        "Delay_3": {
-                                          "runAfter": {
-                                            "Add_a_new_row_-_ContactToOrganization_2": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "ba4a613a-b243-4157-9727-54e61765b014"
-                                          },
-                                          "type": "Wait",
-                                          "inputs": {
-                                            "interval": {
-                                              "count": 10,
-                                              "unit": "Second"
-                                            }
-                                          }
-                                        },
-                                        "Update_a_row_-_Organization_2": {
-                                          "runAfter": {
-                                            "Delay_3": [
-                                              "Succeeded"
-                                            ]
-                                          },
-                                          "metadata": {
-                                            "operationMetadataId": "f81bde83-06c3-4d29-a3f1-6714a8d69116"
-                                          },
-                                          "type": "OpenApiConnection",
-                                          "inputs": {
-                                            "host": {
-                                              "connectionName": "shared_commondataserviceforapps_1",
-                                              "operationId": "UpdateRecord",
-                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                            },
-                                            "parameters": {
-                                              "entityName": "accounts",
-                                              "recordId": "@triggerBody()?['OrganizationGuid']",
-                                              "item/primarycontactid@odata.bind": "@null"
-                                            },
-                                            "authentication": "@parameters('$authentication')"
-                                          }
-                                        }
-                                      },
-                                      "runAfter": {
-                                        "Get_a_row_by_ID_-_Organization_2": [
-                                          "Succeeded"
-                                        ]
-                                      },
-                                      "expression": {
-                                        "not": {
-                                          "equals": [
-                                            "@outputs('Get_a_row_by_ID_-_Organization_2')?['body/_primarycontactid_value']",
-                                            "@null"
-                                          ]
-                                        }
-                                      },
-                                      "metadata": {
-                                        "operationMetadataId": "98bfb781-a829-4e3e-971c-ee818bc4f6c4"
-                                      },
-                                      "type": "If",
-                                      "description": "When an organization has a primary contact, we need to create a C2O record and clear that lookup afterwards"
-                                    }
-                                  },
-                                  "runAfter": {
-                                    "Get_a_row_by_ID_-_Contact_-_Check_for_ParentOrg": [
-                                      "Succeeded"
-                                    ]
-                                  },
-                                  "else": {
-                                    "actions": {
-                                      "HTTP_-_Assign_ParentOrg_-_New_contact": {
-                                        "runAfter": {},
-                                        "metadata": {
-                                          "operationMetadataId": "913bb23b-841c-4711-b7e8-a7a8882c9e34"
-                                        },
-                                        "type": "Http",
-                                        "inputs": {
-                                          "method": "POST",
-                                          "uri": "@parameters('Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)')",
-                                          "body": {
-                                            "OrganizationGuid": "@{triggerBody()?['OrganizationGuid']}",
-                                            "ContactGuid": "@{triggerBody()?['ContactGuid']}"
-                                          }
-                                        }
-                                      }
-                                    }
-                                  },
-                                  "expression": {
-                                    "not": {
-                                      "equals": [
-                                        "@body('Get_a_row_by_ID_-_Contact_-_Check_for_ParentOrg')?['_parentcustomerid_value']",
-                                        "@null"
-                                      ]
-                                    }
-                                  },
-                                  "metadata": {
-                                    "operationMetadataId": "badd32ac-56ff-45e0-b61c-3d1bfe23c21a"
-                                  },
-                                  "type": "If"
-                                }
-                              },
-                              "runAfter": {},
-                              "else": {
-                                "actions": {
-                                  "Condition_2": {
-                                    "actions": {
-                                      "Condition_-_check_for_dups_C2O": {
-                                        "actions": {
-                                          "Terminate_5": {
-                                            "runAfter": {},
-                                            "metadata": {
-                                              "operationMetadataId": "dd48d693-d5d9-44df-8cfb-e44173e5ebda"
-                                            },
-                                            "type": "Terminate",
-                                            "inputs": {
-                                              "runStatus": "Failed"
-                                            }
-                                          }
-                                        },
-                                        "runAfter": {
-                                          "List_rows_-_ContactToOrganization_-_Check_Dups_3": [
-                                            "Succeeded"
-                                          ]
-                                        },
-                                        "expression": {
-                                          "greater": [
-                                            "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_3')?['body/value'])",
-                                            0
-                                          ]
-                                        },
-                                        "metadata": {
-                                          "operationMetadataId": "1ab02e14-90e2-4ca4-97a7-510ecbc0fe37"
-                                        },
-                                        "type": "If"
-                                      },
-                                      "Add_a_new_row_-_ContactToOrganization_3": {
-                                        "runAfter": {
-                                          "Condition_-_check_for_dups_C2O": [
-                                            "Succeeded"
-                                          ]
-                                        },
-                                        "metadata": {
-                                          "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
-                                        },
-                                        "type": "OpenApiConnection",
-                                        "inputs": {
-                                          "host": {
-                                            "connectionName": "shared_commondataserviceforapps_1",
-                                            "operationId": "CreateRecord",
-                                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                          },
-                                          "parameters": {
-                                            "entityName": "avtex_contacttoorganizations",
-                                            "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
-                                            "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
-                                            "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['NonSubmitterContactGuid']})",
-                                            "item/avtex_Organization@odata.bind": "@if(not(empty(variables('Original Organization ID'))),concat('/accounts/',variables('Original Organization ID')),null)"
-                                          },
-                                          "authentication": "@parameters('$authentication')"
-                                        },
-                                        "description": "Relationship should be Submitted By"
-                                      },
-                                      "Get_a_row_by_ID_-_Contact_(Non_Submitter)": {
-                                        "runAfter": {},
-                                        "metadata": {
-                                          "operationMetadataId": "fdf52f0f-d849-4e8e-a33b-c28b4ea9c76f"
-                                        },
-                                        "type": "OpenApiConnection",
-                                        "inputs": {
-                                          "host": {
-                                            "connectionName": "shared_commondataserviceforapps_1",
-                                            "operationId": "GetItem",
-                                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                          },
-                                          "parameters": {
-                                            "entityName": "contacts",
-                                            "recordId": "@triggerBody()?['NonSubmitterContactGuid']",
-                                            "$select": "_parentcustomerid_value"
-                                          },
-                                          "authentication": "@parameters('$authentication')"
-                                        }
-                                      },
-                                      "List_rows_-_ContactToOrganization_-_Check_Dups_3": {
-                                        "runAfter": {
-                                          "Condition_-_Check_if_org_same_as_ParentOrg_in_Contact_Record": [
-                                            "Succeeded"
-                                          ]
-                                        },
-                                        "metadata": {
-                                          "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
-                                        },
-                                        "type": "OpenApiConnection",
-                                        "inputs": {
-                                          "host": {
-                                            "connectionName": "shared_commondataserviceforapps_1",
-                                            "operationId": "ListRecords",
-                                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                          },
-                                          "parameters": {
-                                            "entityName": "avtex_contacttoorganizations",
-                                            "$select": "avtex_contacttoorganizationid",
-                                            "$filter": "@if(\r\n  empty(variables('Original Organization ID')),\r\n  concat('_avtex_contact_value eq ''', triggerBody()?['NonSubmitterContactGuid'], ''' and _avtex_organization_value eq null'),\r\n  concat('_avtex_contact_value eq ''', triggerBody()?['NonSubmitterContactGuid'], ''' and _avtex_organization_value eq ''', variables('Original Organization ID'), '''')\r\n)"
-                                          },
-                                          "authentication": "@parameters('$authentication')"
-                                        }
-                                      },
-                                      "Condition_-_Check_if_org_same_as_ParentOrg_in_Contact_Record": {
-                                        "actions": {
-                                          "Get_a_row_by_ID_-_Contact_Submitter": {
-                                            "runAfter": {},
-                                            "metadata": {
-                                              "operationMetadataId": "eb6dd63a-e2e4-4fad-9190-0815ac48d64d"
-                                            },
-                                            "type": "OpenApiConnection",
-                                            "inputs": {
-                                              "host": {
-                                                "connectionName": "shared_commondataserviceforapps_1",
-                                                "operationId": "GetItem",
-                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                                              },
-                                              "parameters": {
-                                                "entityName": "contacts",
-                                                "recordId": "@triggerBody()?['ContactGuid']",
-                                                "$select": "_parentcustomerid_value"
-                                              },
-                                              "authentication": "@parameters('$authentication')"
-                                            }
-                                          },
-                                          "Set_variable_2": {
-                                            "runAfter": {
-                                              "Get_a_row_by_ID_-_Contact_Submitter": [
-                                                "Succeeded"
-                                              ]
-                                            },
-                                            "metadata": {
-                                              "operationMetadataId": "24c1494c-6f78-4e3f-bcfe-8b99024a247b"
-                                            },
-                                            "type": "SetVariable",
-                                            "inputs": {
-                                              "name": "Original Organization ID",
-                                              "value": "@{body('Get_a_row_by_ID_-_Contact_Submitter')?['_parentcustomerid_value']}"
-                                            }
-                                          }
-                                        },
-                                        "runAfter": {
-                                          "Get_a_row_by_ID_-_Contact_(Non_Submitter)": [
-                                            "Succeeded"
-                                          ]
-                                        },
-                                        "else": {
-                                          "actions": {
-                                            "Set_variable": {
-                                              "runAfter": {},
-                                              "metadata": {
-                                                "operationMetadataId": "d136748b-118a-4567-b37e-dd7e648cc5ef"
-                                              },
-                                              "type": "SetVariable",
-                                              "inputs": {
-                                                "name": "Original Organization ID",
-                                                "value": "@triggerBody()?['OrganizationGuid']"
-                                              }
-                                            }
-                                          }
-                                        },
-                                        "expression": {
-                                          "equals": [
-                                            "@body('Get_a_row_by_ID_-_Contact_(Non_Submitter)')?['_parentcustomerid_value']",
-                                            "@triggerBody()?['OrganizationGuid']"
-                                          ]
-                                        },
-                                        "metadata": {
-                                          "operationMetadataId": "7b19195f-cef9-458d-bae1-b34d565934e9"
-                                        },
-                                        "type": "If"
-                                      }
-                                    },
-                                    "runAfter": {},
-                                    "expression": {
-                                      "not": {
-                                        "equals": [
-                                          "@triggerBody()?['ContactGuid']",
-                                          "@triggerBody()?['NonSubmitterContactGuid']"
-                                        ]
-                                      }
-                                    },
-                                    "metadata": {
-                                      "operationMetadataId": "e47ced2e-f107-4fe2-b1f2-2d019593194e"
-                                    },
-                                    "type": "If"
-                                  }
-                                }
-                              },
-                              "expression": {
-                                "equals": [
-                                  "@length(triggerBody()?['NonSubmitterContactGuid'])",
-                                  0
-                                ]
-                              },
-                              "metadata": {
-                                "operationMetadataId": "6f5a83cc-ef09-4182-ab9a-2827f46b9674"
-                              },
-                              "type": "If"
-                            }
-                          },
-                          "runAfter": {},
-                          "metadata": {
-                            "operationMetadataId": "614a0ff3-54ce-498c-9cad-d8c185b1b4fe"
-                          },
-                          "type": "Scope"
-                        }
-                      }
-                    },
+                    "type": "If",
                     "expression": {
                       "or": [
                         {
@@ -1231,23 +144,1081 @@
                         }
                       ]
                     },
+                    "actions": {
+                      "Condition_-_Check_if_non-submitter_is_empty": {
+                        "type": "If",
+                        "expression": {
+                          "equals": [
+                            "@length(triggerBody()?['NonSubmitterContactGuid'])",
+                            0
+                          ]
+                        },
+                        "actions": {
+                          "Get_a_row_by_ID_-_Contact_(Submitted_by)": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "contacts",
+                                "recordId": "@triggerBody()?['ContactGuid']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "GetItem",
+                                "connectionName": "shared_commondataserviceforapps_1"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "38f6115e-3fb3-4e33-a9b0-0d1b426fb2a0"
+                            }
+                          },
+                          "Condition:_Check_for_a_Null_Value_in_Parent_Organization_": {
+                            "type": "If",
+                            "expression": {
+                              "equals": [
+                                "@outputs('Get_a_row_by_ID_-_Contact_(Submitted_by)')?['body/_parentcustomerid_value']",
+                                "@null"
+                              ]
+                            },
+                            "actions": {
+                              "HTTP_-_Assign_Parent_Organization_for_net-new_Contacts": {
+                                "type": "Http",
+                                "inputs": {
+                                  "uri": "@parameters('Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)')",
+                                  "method": "POST",
+                                  "body": {
+                                    "OrganizationGuid": "@{triggerBody()?['OrganizationGuid']}",
+                                    "ContactGuid": "@{triggerBody()?['ContactGuid']}"
+                                  }
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "913bb23b-841c-4711-b7e8-a7a8882c9e34"
+                                }
+                              }
+                            },
+                            "else": {
+                              "actions": {
+                                "Condition_-_Check_Foreign_Org": {
+                                  "type": "If",
+                                  "expression": {
+                                    "equals": [
+                                      "@body('Get_a_row_by_ID_-_Contact_(Submitted_by)')?['_parentcustomerid_value']",
+                                      "@triggerBody()?['OrganizationGuid']"
+                                    ]
+                                  },
+                                  "actions": {
+                                    "Scope_-_Native_(Non_TW_)": {
+                                      "type": "Scope",
+                                      "actions": {
+                                        "List_rows_-_ContactToOrganization_-_Check_Dups_5": {
+                                          "type": "OpenApiConnection",
+                                          "inputs": {
+                                            "parameters": {
+                                              "entityName": "avtex_contacttoorganizations",
+                                              "$select": "avtex_contacttoorganizationid",
+                                              "$filter": "_avtex_contact_value eq '@{triggerBody()?['ContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
+                                            },
+                                            "host": {
+                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                              "operationId": "ListRecords",
+                                              "connectionName": "shared_commondataserviceforapps_1"
+                                            }
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
+                                          }
+                                        },
+                                        "Condition_-_Check_for_Dups_2": {
+                                          "type": "If",
+                                          "expression": {
+                                            "greater": [
+                                              "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_5')?['body/value'])",
+                                              0
+                                            ]
+                                          },
+                                          "actions": {
+                                            "Terminate_7": {
+                                              "type": "Terminate",
+                                              "inputs": {
+                                                "runStatus": "Cancelled"
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "6636bcb0-2393-4873-871c-8fd2e9dd38ad"
+                                              }
+                                            }
+                                          },
+                                          "else": {
+                                            "actions": {}
+                                          },
+                                          "runAfter": {
+                                            "List_rows_-_ContactToOrganization_-_Check_Dups_5": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "d318a321-17db-45e2-92e0-527d952b9190"
+                                          }
+                                        },
+                                        "Add_a_new_row_-_ContactToOrganization_5": {
+                                          "type": "OpenApiConnection",
+                                          "inputs": {
+                                            "parameters": {
+                                              "entityName": "avtex_contacttoorganizations",
+                                              "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
+                                              "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
+                                              "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['ContactGuid']})",
+                                              "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
+                                            },
+                                            "host": {
+                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                              "operationId": "CreateRecord",
+                                              "connectionName": "shared_commondataserviceforapps_1"
+                                            }
+                                          },
+                                          "runAfter": {
+                                            "Condition_-_Check_for_Dups_2": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
+                                          }
+                                        },
+                                        "Delay_5": {
+                                          "type": "Wait",
+                                          "inputs": {
+                                            "interval": {
+                                              "count": 10,
+                                              "unit": "Second"
+                                            }
+                                          },
+                                          "runAfter": {
+                                            "Add_a_new_row_-_ContactToOrganization_5": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "7fae19e5-32b8-42bb-b777-935e8b2dbc7c"
+                                          }
+                                        },
+                                        "Update_a_row_-_Organization_3": {
+                                          "type": "OpenApiConnection",
+                                          "inputs": {
+                                            "parameters": {
+                                              "entityName": "accounts",
+                                              "recordId": "@triggerBody()?['OrganizationGuid']",
+                                              "item/primarycontactid@odata.bind": "@null"
+                                            },
+                                            "host": {
+                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                              "operationId": "UpdateRecord",
+                                              "connectionName": "shared_commondataserviceforapps_1"
+                                            }
+                                          },
+                                          "runAfter": {
+                                            "Delay_5": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "f81bde83-06c3-4d29-a3f1-6714a8d69116"
+                                          }
+                                        }
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "c74c3147-52ed-48f1-84d0-22b372a20f83"
+                                      }
+                                    }
+                                  },
+                                  "else": {
+                                    "actions": {
+                                      "Scope_-_Non_Native_(Non_TW)": {
+                                        "type": "Scope",
+                                        "actions": {
+                                          "List_rows_-_ContactToOrganization_-_Check_Dups_6": {
+                                            "type": "OpenApiConnection",
+                                            "inputs": {
+                                              "parameters": {
+                                                "entityName": "avtex_contacttoorganizations",
+                                                "$select": "avtex_contacttoorganizationid",
+                                                "$filter": "_avtex_contact_value eq '@{triggerBody()?['ContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
+                                              },
+                                              "host": {
+                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                                "operationId": "ListRecords",
+                                                "connectionName": "shared_commondataserviceforapps_1"
+                                              }
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
+                                            }
+                                          },
+                                          "Condition_-_Check_Dups": {
+                                            "type": "If",
+                                            "expression": {
+                                              "greater": [
+                                                "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_6')?['body/value'])",
+                                                0
+                                              ]
+                                            },
+                                            "actions": {
+                                              "Terminate_8": {
+                                                "type": "Terminate",
+                                                "inputs": {
+                                                  "runStatus": "Cancelled"
+                                                },
+                                                "metadata": {
+                                                  "operationMetadataId": "29342221-595d-49c6-9d7e-76e4b1c3483b"
+                                                }
+                                              }
+                                            },
+                                            "else": {
+                                              "actions": {}
+                                            },
+                                            "runAfter": {
+                                              "List_rows_-_ContactToOrganization_-_Check_Dups_6": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "48896ba0-a0fe-416d-9f8c-af8c74e22498"
+                                            }
+                                          },
+                                          "Add_a_new_row_-_ContactToOrganization_6": {
+                                            "type": "OpenApiConnection",
+                                            "inputs": {
+                                              "parameters": {
+                                                "entityName": "avtex_contacttoorganizations",
+                                                "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
+                                                "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
+                                                "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['ContactGuid']})",
+                                                "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
+                                              },
+                                              "host": {
+                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                                "operationId": "CreateRecord",
+                                                "connectionName": "shared_commondataserviceforapps_1"
+                                              }
+                                            },
+                                            "runAfter": {
+                                              "Condition_-_Check_Dups": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
+                                            }
+                                          },
+                                          "Update_a_row_-_Organization_-_Remove_Primary_Contact": {
+                                            "type": "OpenApiConnection",
+                                            "inputs": {
+                                              "parameters": {
+                                                "entityName": "accounts",
+                                                "recordId": "@triggerBody()?['OrganizationGuid']",
+                                                "item/primarycontactid@odata.bind": "@null"
+                                              },
+                                              "host": {
+                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                                "operationId": "UpdateRecord",
+                                                "connectionName": "shared_commondataserviceforapps_1"
+                                              }
+                                            },
+                                            "runAfter": {
+                                              "Add_a_new_row_-_ContactToOrganization_6": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "f81bde83-06c3-4d29-a3f1-6714a8d69116"
+                                            }
+                                          }
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "79ecfd70-97c8-4287-b14e-4beb7f8b2d20"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "9a9f2de5-5381-4625-9ca7-bbcbf56f2153"
+                                  }
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Get_a_row_by_ID_-_Contact_(Submitted_by)": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "c20e378b-8578-453a-8ffc-b8d259dffd59"
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Condition_-_Check_if_submitter_different_from_technical_POC": {
+                              "type": "If",
+                              "expression": {
+                                "not": {
+                                  "equals": [
+                                    "@triggerBody()?['ContactGuid']",
+                                    "@triggerBody()?['NonSubmitterContactGuid']"
+                                  ]
+                                }
+                              },
+                              "actions": {
+                                "Get_a_row_by_ID_-_Contact_(NonSubmitter)": {
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "parameters": {
+                                      "entityName": "contacts",
+                                      "recordId": "@triggerBody()?['NonSubmitterContactGuid']",
+                                      "$select": "_parentcustomerid_value"
+                                    },
+                                    "host": {
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                      "operationId": "GetItem",
+                                      "connectionName": "shared_commondataserviceforapps_1"
+                                    }
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "04fddeaf-89d8-456d-b53e-2cf937800bde"
+                                  }
+                                },
+                                "Get_a_row_by_ID_-_Contact_-_Submitter": {
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "parameters": {
+                                      "entityName": "contacts",
+                                      "recordId": "@triggerBody()?['ContactGuid']",
+                                      "$select": "_parentcustomerid_value"
+                                    },
+                                    "host": {
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                      "operationId": "GetItem",
+                                      "connectionName": "shared_commondataserviceforapps_1"
+                                    }
+                                  },
+                                  "runAfter": {
+                                    "Get_a_row_by_ID_-_Contact_(NonSubmitter)": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "644beba1-b08d-499e-bb12-769f57dce027"
+                                  }
+                                },
+                                "Condition_-_Check_if_Foreign_Org": {
+                                  "type": "If",
+                                  "expression": {
+                                    "not": {
+                                      "equals": [
+                                        "@body('Get_a_row_by_ID_-_Contact_-_Submitter')?['_parentcustomerid_value']",
+                                        "@body('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['_parentcustomerid_value']"
+                                      ]
+                                    }
+                                  },
+                                  "actions": {
+                                    "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)": {
+                                      "type": "OpenApiConnection",
+                                      "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']",
+                                      "inputs": {
+                                        "parameters": {
+                                          "entityName": "avtex_contacttoorganizations",
+                                          "$select": "avtex_contacttoorganizationid",
+                                          "$filter": "_avtex_contact_value eq '@{triggerBody()?['NonSubmitterContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
+                                        },
+                                        "host": {
+                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                          "operationId": "ListRecords",
+                                          "connectionName": "shared_commondataserviceforapps_1"
+                                        }
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
+                                      }
+                                    },
+                                    "Condition_-_Check_C2Org_Dups": {
+                                      "type": "If",
+                                      "expression": {
+                                        "greater": [
+                                          "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)')?['body/value'])",
+                                          0
+                                        ]
+                                      },
+                                      "actions": {
+                                        "Terminate_3": {
+                                          "type": "Terminate",
+                                          "inputs": {
+                                            "runStatus": "Cancelled"
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "96398fd7-9e3e-4d16-9d90-88ea8f4a2580"
+                                          }
+                                        }
+                                      },
+                                      "else": {
+                                        "actions": {}
+                                      },
+                                      "runAfter": {
+                                        "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "8ad32856-2881-4b15-8cca-e9d483480df1"
+                                      }
+                                    },
+                                    "Add_a_new_row_-_Contact2Org": {
+                                      "type": "OpenApiConnection",
+                                      "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']",
+                                      "inputs": {
+                                        "parameters": {
+                                          "entityName": "avtex_contacttoorganizations",
+                                          "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
+                                          "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
+                                          "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['NonSubmitterContactGuid']})",
+                                          "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
+                                        },
+                                        "host": {
+                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                          "operationId": "CreateRecord",
+                                          "connectionName": "shared_commondataserviceforapps_1"
+                                        }
+                                      },
+                                      "runAfter": {
+                                        "Condition_-_Check_C2Org_Dups": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
+                                      }
+                                    },
+                                    "Delay_2": {
+                                      "type": "Wait",
+                                      "description": "We don't want to wipe out the POC too soon",
+                                      "inputs": {
+                                        "interval": {
+                                          "count": 10,
+                                          "unit": "Second"
+                                        }
+                                      },
+                                      "runAfter": {
+                                        "Add_a_new_row_-_Contact2Org": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "f41342fb-03c0-4609-9aac-95640f7b05de"
+                                      }
+                                    },
+                                    "Update_a_row_-_Org": {
+                                      "type": "OpenApiConnection",
+                                      "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']",
+                                      "inputs": {
+                                        "parameters": {
+                                          "entityName": "accounts",
+                                          "recordId": "@triggerBody()?['OrganizationGuid']",
+                                          "item/primarycontactid@odata.bind": "@null"
+                                        },
+                                        "host": {
+                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                          "operationId": "UpdateRecord",
+                                          "connectionName": "shared_commondataserviceforapps_1"
+                                        }
+                                      },
+                                      "runAfter": {
+                                        "Delay_2": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "0bc1d652-daa3-44da-ab77-77e2bc912c96"
+                                      }
+                                    }
+                                  },
+                                  "else": {
+                                    "actions": {
+                                      "Scope_-_Teams_Chat_052124_17:23_EST": {
+                                        "type": "Scope",
+                                        "actions": {
+                                          "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)_2": {
+                                            "type": "OpenApiConnection",
+                                            "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']",
+                                            "inputs": {
+                                              "parameters": {
+                                                "entityName": "avtex_contacttoorganizations",
+                                                "$select": "avtex_contacttoorganizationid",
+                                                "$filter": "_avtex_contact_value eq '@{triggerBody()?['NonSubmitterContactGuid']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
+                                              },
+                                              "host": {
+                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                                "operationId": "ListRecords",
+                                                "connectionName": "shared_commondataserviceforapps_1"
+                                              }
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
+                                            }
+                                          },
+                                          "Condition_3": {
+                                            "type": "If",
+                                            "expression": {
+                                              "equals": [
+                                                "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)_2')?['body/value'])",
+                                                0
+                                              ]
+                                            },
+                                            "actions": {
+                                              "Add_a_new_row_-_Contact2Org_2": {
+                                                "type": "OpenApiConnection",
+                                                "inputs": {
+                                                  "parameters": {
+                                                    "entityName": "avtex_contacttoorganizations",
+                                                    "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
+                                                    "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
+                                                    "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['NonSubmitterContactGuid']})",
+                                                    "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
+                                                  },
+                                                  "host": {
+                                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                                    "operationId": "CreateRecord",
+                                                    "connectionName": "shared_commondataserviceforapps_1"
+                                                  }
+                                                },
+                                                "metadata": {
+                                                  "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
+                                                }
+                                              },
+                                              "Delay_4": {
+                                                "type": "Wait",
+                                                "description": "We don't want to wipe out the POC too soon",
+                                                "inputs": {
+                                                  "interval": {
+                                                    "count": 10,
+                                                    "unit": "Second"
+                                                  }
+                                                },
+                                                "runAfter": {
+                                                  "Add_a_new_row_-_Contact2Org_2": [
+                                                    "Succeeded"
+                                                  ]
+                                                },
+                                                "metadata": {
+                                                  "operationMetadataId": "f41342fb-03c0-4609-9aac-95640f7b05de"
+                                                }
+                                              },
+                                              "Update_a_row_-_Org_2": {
+                                                "type": "OpenApiConnection",
+                                                "description": "Replaced 050924: outputs('Get_a_row_by_ID_-_Contact_(NonSubmitter)')?['body/_parentcustomerid_value']",
+                                                "inputs": {
+                                                  "parameters": {
+                                                    "entityName": "accounts",
+                                                    "recordId": "@triggerBody()?['OrganizationGuid']",
+                                                    "item/primarycontactid@odata.bind": "@null"
+                                                  },
+                                                  "host": {
+                                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                                    "operationId": "UpdateRecord",
+                                                    "connectionName": "shared_commondataserviceforapps_1"
+                                                  }
+                                                },
+                                                "runAfter": {
+                                                  "Delay_4": [
+                                                    "Succeeded"
+                                                  ]
+                                                },
+                                                "metadata": {
+                                                  "operationMetadataId": "0bc1d652-daa3-44da-ab77-77e2bc912c96"
+                                                }
+                                              }
+                                            },
+                                            "else": {
+                                              "actions": {}
+                                            },
+                                            "runAfter": {
+                                              "List_rows_-_ContactToOrganization_-_Check_Dups_(Tech_POC)_2": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "a3473730-c520-404f-be4e-552adcde68fa"
+                                            }
+                                          }
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "b5541e04-eea0-4c08-807f-ad5b9750ad27"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "runAfter": {
+                                    "Get_a_row_by_ID_-_Contact_-_Submitter": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "8b66304b-4729-4be3-a40d-97129cc0f99c"
+                                  }
+                                }
+                              },
+                              "else": {
+                                "actions": {}
+                              },
+                              "metadata": {
+                                "operationMetadataId": "e116fa39-5970-4880-a535-8791005374af"
+                              }
+                            }
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "58e4c274-86c1-4013-a6a6-0824cace9ab6"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {
+                        "Scope_-_Default_to_TechWatch": {
+                          "type": "Scope",
+                          "actions": {
+                            "Condition_-_Verify_if_non-submitter_is_not_present": {
+                              "type": "If",
+                              "expression": {
+                                "equals": [
+                                  "@length(triggerBody()?['NonSubmitterContactGuid'])",
+                                  0
+                                ]
+                              },
+                              "actions": {
+                                "Get_a_row_by_ID_-_Contact_-_Check_for_ParentOrg": {
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "parameters": {
+                                      "entityName": "contacts",
+                                      "recordId": "@triggerBody()?['ContactGuid']",
+                                      "$select": "_parentcustomerid_value"
+                                    },
+                                    "host": {
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                      "operationId": "GetItem",
+                                      "connectionName": "shared_commondataserviceforapps_1"
+                                    }
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "7348dfdd-9a73-49f6-8344-2e8a85725141"
+                                  }
+                                },
+                                "Check_if_ParentOrg_is_not_Null": {
+                                  "type": "If",
+                                  "expression": {
+                                    "not": {
+                                      "equals": [
+                                        "@body('Get_a_row_by_ID_-_Contact_-_Check_for_ParentOrg')?['_parentcustomerid_value']",
+                                        "@null"
+                                      ]
+                                    }
+                                  },
+                                  "actions": {
+                                    "Get_a_row_by_ID_-_Organization_2": {
+                                      "type": "OpenApiConnection",
+                                      "inputs": {
+                                        "parameters": {
+                                          "entityName": "accounts",
+                                          "recordId": "@triggerBody()?['OrganizationGuid']",
+                                          "$select": "_primarycontactid_value,accountid"
+                                        },
+                                        "host": {
+                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                          "operationId": "GetItem",
+                                          "connectionName": "shared_commondataserviceforapps_1"
+                                        }
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "4de0149b-cf5d-44f0-8f16-02c409380195"
+                                      }
+                                    },
+                                    "Condition_-_Look_for_primary_contact": {
+                                      "type": "If",
+                                      "description": "When an organization has a primary contact, we need to create a C2O record and clear that lookup afterwards",
+                                      "expression": {
+                                        "not": {
+                                          "equals": [
+                                            "@outputs('Get_a_row_by_ID_-_Organization_2')?['body/_primarycontactid_value']",
+                                            "@null"
+                                          ]
+                                        }
+                                      },
+                                      "actions": {
+                                        "List_rows_-_ContactToOrganization_-_Check_Dups_2": {
+                                          "type": "OpenApiConnection",
+                                          "inputs": {
+                                            "parameters": {
+                                              "entityName": "avtex_contacttoorganizations",
+                                              "$select": "avtex_contacttoorganizationid",
+                                              "$filter": "_avtex_contact_value eq '@{outputs('Get_a_row_by_ID_-_Organization_2')?['body/_primarycontactid_value']}' and _avtex_organization_value eq '@{triggerBody()?['OrganizationGuid']}' "
+                                            },
+                                            "host": {
+                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                              "operationId": "ListRecords",
+                                              "connectionName": "shared_commondataserviceforapps_1"
+                                            }
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
+                                          }
+                                        },
+                                        "Condition_2_-_Dups": {
+                                          "type": "If",
+                                          "expression": {
+                                            "greater": [
+                                              "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_2')?['body/value'])",
+                                              0
+                                            ]
+                                          },
+                                          "actions": {
+                                            "Terminate_4": {
+                                              "type": "Terminate",
+                                              "inputs": {
+                                                "runStatus": "Cancelled"
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "4178c30c-bb44-4634-b35d-f36c2da48760"
+                                              }
+                                            }
+                                          },
+                                          "else": {
+                                            "actions": {}
+                                          },
+                                          "runAfter": {
+                                            "List_rows_-_ContactToOrganization_-_Check_Dups_2": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "19e9e727-9137-49b7-bb92-24297c99ad49"
+                                          }
+                                        },
+                                        "Add_a_new_row_-_ContactToOrganization_2": {
+                                          "type": "OpenApiConnection",
+                                          "description": "Relationship should be Submitted By",
+                                          "inputs": {
+                                            "parameters": {
+                                              "entityName": "avtex_contacttoorganizations",
+                                              "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
+                                              "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
+                                              "item/avtex_Contact@odata.bind": "contacts(@{outputs('Get_a_row_by_ID_-_Organization_2')?['body/_primarycontactid_value']})",
+                                              "item/avtex_Organization@odata.bind": "accounts(@{triggerBody()?['OrganizationGuid']})"
+                                            },
+                                            "host": {
+                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                              "operationId": "CreateRecord",
+                                              "connectionName": "shared_commondataserviceforapps_1"
+                                            }
+                                          },
+                                          "runAfter": {
+                                            "Condition_2_-_Dups": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
+                                          }
+                                        },
+                                        "Delay_3": {
+                                          "type": "Wait",
+                                          "inputs": {
+                                            "interval": {
+                                              "count": 10,
+                                              "unit": "Second"
+                                            }
+                                          },
+                                          "runAfter": {
+                                            "Add_a_new_row_-_ContactToOrganization_2": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "ba4a613a-b243-4157-9727-54e61765b014"
+                                          }
+                                        },
+                                        "Update_a_row_-_Organization_2": {
+                                          "type": "OpenApiConnection",
+                                          "inputs": {
+                                            "parameters": {
+                                              "entityName": "accounts",
+                                              "recordId": "@triggerBody()?['OrganizationGuid']",
+                                              "item/primarycontactid@odata.bind": "@null"
+                                            },
+                                            "host": {
+                                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                              "operationId": "UpdateRecord",
+                                              "connectionName": "shared_commondataserviceforapps_1"
+                                            }
+                                          },
+                                          "runAfter": {
+                                            "Delay_3": [
+                                              "Succeeded"
+                                            ]
+                                          },
+                                          "metadata": {
+                                            "operationMetadataId": "f81bde83-06c3-4d29-a3f1-6714a8d69116"
+                                          }
+                                        }
+                                      },
+                                      "else": {
+                                        "actions": {}
+                                      },
+                                      "runAfter": {
+                                        "Get_a_row_by_ID_-_Organization_2": [
+                                          "Succeeded"
+                                        ]
+                                      },
+                                      "metadata": {
+                                        "operationMetadataId": "98bfb781-a829-4e3e-971c-ee818bc4f6c4"
+                                      }
+                                    }
+                                  },
+                                  "else": {
+                                    "actions": {
+                                      "HTTP_-_Assign_ParentOrg_-_New_contact": {
+                                        "type": "Http",
+                                        "inputs": {
+                                          "uri": "@parameters('Child Flow: Set Organization for Contact URL (avtex_ChildFlowSetOrganizationforContactURL)')",
+                                          "method": "POST",
+                                          "body": {
+                                            "OrganizationGuid": "@{triggerBody()?['OrganizationGuid']}",
+                                            "ContactGuid": "@{triggerBody()?['ContactGuid']}"
+                                          }
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "913bb23b-841c-4711-b7e8-a7a8882c9e34"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "runAfter": {
+                                    "Get_a_row_by_ID_-_Contact_-_Check_for_ParentOrg": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "badd32ac-56ff-45e0-b61c-3d1bfe23c21a"
+                                  }
+                                }
+                              },
+                              "else": {
+                                "actions": {
+                                  "Condition_2": {
+                                    "type": "If",
+                                    "expression": {
+                                      "not": {
+                                        "equals": [
+                                          "@triggerBody()?['ContactGuid']",
+                                          "@triggerBody()?['NonSubmitterContactGuid']"
+                                        ]
+                                      }
+                                    },
+                                    "actions": {
+                                      "Condition_-_check_for_dups_C2O": {
+                                        "type": "If",
+                                        "expression": {
+                                          "greater": [
+                                            "@length(outputs('List_rows_-_ContactToOrganization_-_Check_Dups_3')?['body/value'])",
+                                            0
+                                          ]
+                                        },
+                                        "actions": {
+                                          "Terminate_5": {
+                                            "type": "Terminate",
+                                            "inputs": {
+                                              "runStatus": "Cancelled"
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "dd48d693-d5d9-44df-8cfb-e44173e5ebda"
+                                            }
+                                          }
+                                        },
+                                        "else": {
+                                          "actions": {}
+                                        },
+                                        "runAfter": {
+                                          "List_rows_-_ContactToOrganization_-_Check_Dups_3": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "1ab02e14-90e2-4ca4-97a7-510ecbc0fe37"
+                                        }
+                                      },
+                                      "Add_a_new_row_-_ContactToOrganization_3": {
+                                        "type": "OpenApiConnection",
+                                        "description": "Relationship should be Submitted By",
+                                        "inputs": {
+                                          "parameters": {
+                                            "entityName": "avtex_contacttoorganizations",
+                                            "item/avtex_RelationshipTypeId@odata.bind": "avtex_relationshiptypes(@{triggerBody()?['RelationshipTypeGuid']})",
+                                            "item/avtex_Contact2OrgSubmissionTypeId@odata.bind": "avtex_contact2orgsubmissiontypes(@{triggerBody()?['SubmissionTypeGuid']})",
+                                            "item/avtex_Contact@odata.bind": "contacts(@{triggerBody()?['NonSubmitterContactGuid']})",
+                                            "item/avtex_Organization@odata.bind": "@if(not(empty(variables('Original Organization ID'))),concat('/accounts/',variables('Original Organization ID')),null)"
+                                          },
+                                          "host": {
+                                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                            "operationId": "CreateRecord",
+                                            "connectionName": "shared_commondataserviceforapps_1"
+                                          }
+                                        },
+                                        "runAfter": {
+                                          "Condition_-_check_for_dups_C2O": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "569b338b-0ba0-47e6-b62d-adcc62e37c39"
+                                        }
+                                      },
+                                      "Get_a_row_by_ID_-_Contact_(Non_Submitter)": {
+                                        "type": "OpenApiConnection",
+                                        "inputs": {
+                                          "parameters": {
+                                            "entityName": "contacts",
+                                            "recordId": "@triggerBody()?['NonSubmitterContactGuid']",
+                                            "$select": "_parentcustomerid_value"
+                                          },
+                                          "host": {
+                                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                            "operationId": "GetItem",
+                                            "connectionName": "shared_commondataserviceforapps_1"
+                                          }
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "fdf52f0f-d849-4e8e-a33b-c28b4ea9c76f"
+                                        }
+                                      },
+                                      "List_rows_-_ContactToOrganization_-_Check_Dups_3": {
+                                        "type": "OpenApiConnection",
+                                        "inputs": {
+                                          "parameters": {
+                                            "entityName": "avtex_contacttoorganizations",
+                                            "$select": "avtex_contacttoorganizationid",
+                                            "$filter": "@if(\r\n  empty(variables('Original Organization ID')),\r\n  concat('_avtex_contact_value eq ''', triggerBody()?['NonSubmitterContactGuid'], ''' and _avtex_organization_value eq null'),\r\n  concat('_avtex_contact_value eq ''', triggerBody()?['NonSubmitterContactGuid'], ''' and _avtex_organization_value eq ''', variables('Original Organization ID'), '''')\r\n)"
+                                          },
+                                          "host": {
+                                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                            "operationId": "ListRecords",
+                                            "connectionName": "shared_commondataserviceforapps_1"
+                                          }
+                                        },
+                                        "runAfter": {
+                                          "Condition_-_Check_if_org_same_as_ParentOrg_in_Contact_Record": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "fc4e5fde-a811-47ba-b5a3-85f84f774abe"
+                                        }
+                                      },
+                                      "Condition_-_Check_if_org_same_as_ParentOrg_in_Contact_Record": {
+                                        "type": "If",
+                                        "expression": {
+                                          "equals": [
+                                            "@body('Get_a_row_by_ID_-_Contact_(Non_Submitter)')?['_parentcustomerid_value']",
+                                            "@triggerBody()?['OrganizationGuid']"
+                                          ]
+                                        },
+                                        "actions": {
+                                          "Get_a_row_by_ID_-_Contact_Submitter": {
+                                            "type": "OpenApiConnection",
+                                            "inputs": {
+                                              "parameters": {
+                                                "entityName": "contacts",
+                                                "recordId": "@triggerBody()?['ContactGuid']",
+                                                "$select": "_parentcustomerid_value"
+                                              },
+                                              "host": {
+                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                                "operationId": "GetItem",
+                                                "connectionName": "shared_commondataserviceforapps_1"
+                                              }
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "eb6dd63a-e2e4-4fad-9190-0815ac48d64d"
+                                            }
+                                          },
+                                          "Set_variable_2": {
+                                            "type": "SetVariable",
+                                            "inputs": {
+                                              "name": "Original Organization ID",
+                                              "value": "@{body('Get_a_row_by_ID_-_Contact_Submitter')?['_parentcustomerid_value']}"
+                                            },
+                                            "runAfter": {
+                                              "Get_a_row_by_ID_-_Contact_Submitter": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "24c1494c-6f78-4e3f-bcfe-8b99024a247b"
+                                            }
+                                          }
+                                        },
+                                        "else": {
+                                          "actions": {
+                                            "Set_variable": {
+                                              "type": "SetVariable",
+                                              "inputs": {
+                                                "name": "Original Organization ID",
+                                                "value": "@triggerBody()?['OrganizationGuid']"
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "d136748b-118a-4567-b37e-dd7e648cc5ef"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "runAfter": {
+                                          "Get_a_row_by_ID_-_Contact_(Non_Submitter)": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "7b19195f-cef9-458d-bae1-b34d565934e9"
+                                        }
+                                      }
+                                    },
+                                    "else": {
+                                      "actions": {}
+                                    },
+                                    "metadata": {
+                                      "operationMetadataId": "e47ced2e-f107-4fe2-b1f2-2d019593194e"
+                                    }
+                                  }
+                                }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "6f5a83cc-ef09-4182-ab9a-2827f46b9674"
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "614a0ff3-54ce-498c-9cad-d8c185b1b4fe"
+                          }
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Get_a_row_by_ID_-_Submission_Type": [
+                        "Succeeded"
+                      ]
+                    },
                     "metadata": {
                       "operationMetadataId": "38399134-26d6-4d42-bdc0-367aafe3860c"
-                    },
-                    "type": "If"
+                    }
                   }
                 }
               },
-              "expression": {
-                "equals": [
-                  "@triggerBody()?['ContactGuid']",
-                  "@null"
-                ]
-              },
               "metadata": {
                 "operationMetadataId": "1617ed98-5fa0-47c8-a877-1cc6bc0d5416"
-              },
-              "type": "If"
+              }
             }
           },
           "runAfter": {
@@ -1257,16 +1228,12 @@
           },
           "metadata": {
             "operationMetadataId": "c681686d-cb42-4655-adc5-11bbdfb8382a"
-          },
-          "type": "Scope"
+          }
         },
         "Catch": {
+          "type": "Scope",
           "actions": {
             "Run_a_Child_Flow": {
-              "runAfter": {},
-              "metadata": {
-                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
-              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -1277,9 +1244,16 @@
                   "text": "@string(workflow())",
                   "text_4": "ContactToOrganization"
                 }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             },
             "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
               "runAfter": {
                 "Run_a_Child_Flow": [
                   "Succeeded"
@@ -1287,10 +1261,6 @@
               },
               "metadata": {
                 "operationMetadataId": "53a1a98a-e137-4a30-a366-ca3b9fbd0cc0"
-              },
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
               }
             }
           },
@@ -1302,13 +1272,12 @@
           },
           "metadata": {
             "operationMetadataId": "28467134-eee8-4635-865a-b1f2269e8530"
-          },
-          "type": "Scope"
+          }
         }
       },
       "outputs": {}
     },
-    "templateName": ""
+    "templateName": null
   },
   "schemaVersion": "1.0.0.0"
 }
