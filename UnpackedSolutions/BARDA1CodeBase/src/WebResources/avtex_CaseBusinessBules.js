@@ -31,6 +31,52 @@ function formBusinessRules(formContext) {
     }
 }
 
+//////////////////////////////////////////////////
+//User Story 11159 - Task 11371 - GLM - 09/26/2025
+function adjustApprovalGrantedRequirements(executionContext)
+{
+	LoadFormContext(executionContext);
+	
+	var approvalGranted = false;
+	
+	if (parentXrmPage.getAttribute("avtex_approvalgranted") !== null && parentXrmPage.getAttribute("avtex_approvalgranted").getValue() !== null)
+		approvalGranted = parentXrmPage.getAttribute("avtex_approvalgranted").getValue();
+	
+	if (approvalGranted === true)
+	{
+		if (parentXrmPage.getAttribute("avtex_caseapprovedbyrole") != null) { 
+			parentXrmPage.getAttribute("avtex_caseapprovedbyrole").setRequiredLevel("required"); 
+		}
+		
+		if (parentXrmPage.getAttribute("avtex_approvedby") != null) {
+			parentXrmPage.getAttribute("avtex_approvedby").setRequiredLevel("required");
+		}
+		
+		if (parentXrmPage.getAttribute("avtex_approvedon") != null) {
+			parentXrmPage.getAttribute("avtex_approvedon").setRequiredLevel("required");
+
+			if (parentXrmPage.getAttribute("avtex_approvedon").getValue() === null)
+			{
+				parentXrmPage.getAttribute("avtex_approvedon").setValue(new Date());
+			}
+		}
+	}else{
+		if (parentXrmPage.getAttribute("avtex_caseapprovedbyrole") != null) { 
+			parentXrmPage.getAttribute("avtex_caseapprovedbyrole").setRequiredLevel("none"); 
+		}
+		
+		if (parentXrmPage.getAttribute("avtex_approvedby") != null) {
+			parentXrmPage.getAttribute("avtex_approvedby").setRequiredLevel("none");
+		}
+		
+		if (parentXrmPage.getAttribute("avtex_approvedon") != null) {
+			parentXrmPage.getAttribute("avtex_approvedon").setRequiredLevel("none");
+
+			parentXrmPage.getAttribute("avtex_approvedon").setValue(null);
+		}		
+	}
+}
+//////////////////////////////////////////////////
 
 function removeCurlyBrackets(stringToClean) {
     if (stringToClean != null && stringToClean != "") {
