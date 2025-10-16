@@ -18,11 +18,15 @@ $(document).ready(function () {
   $("#avtex_prescorerecommendation, #avtex_prescorelock input").attr("disabled", "disabled");
 
   setRequiredFieldsAndToggleEnabled();
-  $("#avtex_relevancescore, #avtex_technicalmeritscore, #avtex_offerorcapabilitiesscore").change(setRequiredFieldsAndToggleEnabled)
+  $("#avtex_relevancescore, #avtex_technicalmeritscore, #avtex_offerorcapabilitiesscore, #avtex_selectagentsinvolved").change(setRequiredFieldsAndToggleEnabled)
 
 
   $("#avtex_finalrecommendation, #avtex_prescorelock input").change(EnableDisableFinalFields);
+
   $("#avtex_initialrecommendationdate_datepicker_description").closest(".control").on( "dp.change", EnableDisableFinalFields);
+
+  $("#avtex_selectagentsinvolved, #avtex_nongmowildtypestrainused").change(toggleResearchFields);
+  toggleResearchFields();
 })
 
 function EnableDisableFinalFields(){
@@ -59,10 +63,43 @@ function setRequiredFieldsAndToggleEnabled() {
   else
     makeNotRequired("avtex_preofferordeficiencies");
 
-  if ($("#avtex_relevancescore").val() != "" && $("#avtex_technicalmeritscore").val() != "" && $("#avtex_offerorcapabilitiesscore").val() != "") {
+  makeNotRequired("avtex_nongmowildtypestrainused");
+  makeNotRequired("avtex_nongmowildtypestrainjustification");
+  
+  if($("#avtex_selectagentsinvolved").val() == "1")
+  {
+    makeRequired("avtex_nongmowildtypestrainused");
+  }
+  if($("#avtex_nongmowildtypestrainused").val() == "2")
+  {
+    makeRequired("avtex_nongmowildtypestrainjustification");
+  }
+
+  if ($("#avtex_relevancescore").val() != "" && $("#avtex_technicalmeritscore").val() != "" && $("#avtex_offerorcapabilitiesscore").val() != "" && $("#avtex_selectagentsinvolved").val() != "") {
     $("#avtex_prescorerecommendation, #avtex_prescorelock input").removeAttr("disabled", "disabled");
   }
   else{
     $("#avtex_prescorerecommendation, #avtex_prescorelock input").attr("disabled", "disabled");
   }
+}
+
+function toggleResearchFields(){
+
+  let geneticallyModifiedTR = $("#avtex_nongmowildtypestrainused").closest("tr");
+  let justificiationTR = $("#avtex_nongmowildtypestrainjustification").closest("tr");
+
+  geneticallyModifiedTR.hide();
+  justificiationTR.hide();
+  
+  if($("#avtex_selectagentsinvolved").val() == "1")
+  {
+         geneticallyModifiedTR.show();
+         if($("#avtex_nongmowildtypestrainused").val() == "2")
+        {
+          justificiationTR.show();
+          makeRequired("avtex_nongmowildtypestrainjustification");
+        }
+  }
+  
+  
 }
