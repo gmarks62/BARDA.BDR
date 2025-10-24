@@ -71,8 +71,8 @@
             }
           },
           "recurrence": {
-            "interval": 1,
-            "frequency": "Minute"
+            "frequency": "Minute",
+            "interval": 1
           },
           "splitOn": "@triggerOutputs()?['body/value']",
           "metadata": {
@@ -118,7 +118,7 @@
         "Scope:_Try": {
           "type": "Scope",
           "actions": {
-            "Condition": {
+            "Condition:_Is_Send_Completion_Notification_eq_Yes": {
               "type": "If",
               "expression": {
                 "and": [
@@ -152,7 +152,6 @@
                   "inputs": {
                     "parameters": {
                       "entityName": "incidents",
-                      "$select": "incidentid,title",
                       "$filter": "ticketnumber eq '@{triggerOutputs()?['body/CaseID']}' and statecode ne 1 and statuscode ne 5"
                     },
                     "host": {
@@ -165,7 +164,7 @@
                     "operationMetadataId": "6709f711-1ba9-4ee0-a6f0-491a317a7700"
                   }
                 },
-                "Condition_2": {
+                "Condition:_Was_a_row_returned": {
                   "type": "If",
                   "expression": {
                     "greater": [
@@ -218,24 +217,6 @@
                         "operationMetadataId": "c38e07fe-1f8e-40ec-b525-ccb46553e535"
                       }
                     },
-                    "Append_to_array_variable_-_Add_Receiver": {
-                      "type": "AppendToArrayVariable",
-                      "inputs": {
-                        "name": "ActivityParty",
-                        "value": {
-                          "participationtypemask": 2,
-                          "partyid@odata.bind": "systemusers(@{outputs('List_rows_-_User')?['body/value'][0]['systemuserid']})"
-                        }
-                      },
-                      "runAfter": {
-                        "List_rows_-_User": [
-                          "Succeeded"
-                        ]
-                      },
-                      "metadata": {
-                        "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
-                      }
-                    },
                     "Append_to_array_variable_-_Add_Sender_Queue": {
                       "type": "AppendToArrayVariable",
                       "inputs": {
@@ -246,7 +227,7 @@
                         }
                       },
                       "runAfter": {
-                        "Append_to_array_variable_-_Add_Receiver": [
+                        "Condition:_If_Recipient_is_not_Dynamics_User": [
                           "Succeeded"
                         ]
                       },
@@ -423,10 +404,70 @@
                       "metadata": {
                         "operationMetadataId": "13839b85-18c6-4693-b1d6-afbff383049f"
                       }
+                    },
+                    "Condition:_If_Recipient_is_not_Dynamics_User": {
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "equals": [
+                              "@empty(outputs('List_rows_-_User')?['body/value'])",
+                              true
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Append_to_array_variable_-_Add_Recipient_-_Email_Only": {
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "ActivityParty",
+                            "value": {
+                              "participationtypemask": 2,
+                              "partyid@odata.bind": "contacts(@{outputs('List_rows_-_Case')?['body/value'][0]['_customerid_value']})"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Append_to_array_variable_-_Add_Recipient": {
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "ActivityParty",
+                              "value": {
+                                "participationtypemask": 2,
+                                "partyid@odata.bind": "systemusers(@{outputs('List_rows_-_User')?['body/value'][0]['systemuserid']})"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "4f0fd913-7535-4284-9548-f65e7d470472"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows_-_User": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "7648da42-1d91-46b6-afde-87065c9e23dd"
+                      }
                     }
                   },
                   "else": {
-                    "actions": {}
+                    "actions": {
+                      "Terminate_as_Canceled_-_No_Case_Returned": {
+                        "type": "Terminate",
+                        "inputs": {
+                          "runStatus": "Cancelled"
+                        }
+                      }
+                    }
                   },
                   "runAfter": {
                     "List_rows_-_Case": [
@@ -439,7 +480,14 @@
                 }
               },
               "else": {
-                "actions": {}
+                "actions": {
+                  "Terminate_as_Canceled": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Cancelled"
+                    }
+                  }
+                }
               },
               "metadata": {
                 "operationMetadataId": "231d36dd-2a4a-4a2f-b673-59fe69f23ca6"
