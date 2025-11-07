@@ -48,7 +48,10 @@ $(document).ready(function () {
         .html("<span>Up to All Folders</span>");
   
       //Handle highlighting click event:
-      const rowSel = ".sp-item[data-filename]:not([data-filename=''])";
+      //const rowSel = ".sp-item[data-filename]:not([data-filename=''])";
+      
+      //Temp, until live:
+      const rowSel = ".DONOTUSEYET"
   
       // Click handler for the rows
       $(document).on("click", rowSel, function (e) {
