@@ -79,26 +79,30 @@ namespace DispositionActivationCOIReminder
                             }
                             else
                             {
-                                // If not cleared COI then send email with hyperlink
-                                bool responded = false;
-                                foreach (var singleCOI in coiList)
-                                {
-                                    if (singleCOI.Contains("avtex_overallstatus") && GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", singleCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service) != "Waiting For Feedback")
-                                    {
-                                        responded = true;
-                                        coiId = "\"coiId\":\"\",";
-                                        break;
-                                    }
-                                }
+                            // US11594 - Send the same template with hyperlink - regardless of response status
+                            //// If not cleared COI then send email with hyperlink
+                            //bool responded = false;
+                            //foreach (var singleCOI in coiList)
+                            //{
+                            //    if (singleCOI.Contains("avtex_overallstatus") && GetOptionSetValueLabel("av_coiassessment", "avtex_overallstatus", singleCOI.GetAttributeValue<OptionSetValue>("avtex_overallstatus").Value, service) != "Waiting For Feedback")
+                            //    {
+                            //        responded = true;
+                            //        coiId = "\"coiId\":\"\",";
+                            //        break;
+                            //    }
+                            //}
 
-                                if (!responded)
-                                {
-                                    tracer.Trace("Sending COI Id");
-                                    // Send COI Reminder
-                                    //
-                                    coiId = "\"coiId\":\"" + coiList[0].Id.ToString() + "\",";
-                                }
-                            }
+                            //if (!responded)
+                            //{
+                            //    tracer.Trace("Sending COI Id");
+                            //    // Send COI Reminder
+                            //    //
+                            //    coiId = "\"coiId\":\"" + coiList[0].Id.ToString() + "\",";
+                            //}
+                            tracer.Trace("Sending COI Id");
+                            coiId = "\"coiId\":\"" + coiList[0].Id.ToString() + "\",";
+
+                        }
                         // 7433 }
                         sb.Append(userId + coiId + dispositionId + ",");
                         userId = "";
