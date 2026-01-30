@@ -66,7 +66,6 @@ function filterAssignmentTypes(formContext) {
                 "<condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />" +
                 "<condition attribute=\"av_name\" operator=\"ne\" value=\"TEP Chair\" />" +
                 "<condition attribute=\"av_name\" operator=\"ne\" value=\"TEP Reviewer\" />" +
-                "<condition attribute=\"av_name\" operator=\"ne\" value=\"Technical Review Observer\" />" +
                 "</filter>" +
                 "</entity>" +
                 "</fetch>";
