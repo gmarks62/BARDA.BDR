@@ -50,24 +50,46 @@ function onCommand(formContext)
 {
 	debugger;
 	
+	var globalContext = Xrm.Utility.getGlobalContext();
+	var userId = globalContext.userSettings.userId;
+	
 	var reviewerStatus = formContext.getAttribute('av_status');
 	var coiName = formContext.getAttribute('av_name').getValue();
 	
 	var conflictOfInterestId = formContext.data.entity.getId();
-	var userId = null;
+	var ownerId = null;
+	var ownerName = null;
 	
 	if (formContext.getAttribute('av_userid') !== null && formContext.getAttribute('av_userid').getValue() !== null)
 	{
 		var owner = formContext.getAttribute('av_userid').getValue();
 		if (owner != null && owner.length > 0)
-			userId = owner[0].id;
+		{
+			ownerId = owner[0].id;
+			ownerName = owner[0].name;
+		}
 	}
+	
+	if(userId.toLowerCase() !== ownerId.toLowerCase())
+	{
+		var alertStrings = { confirmButtonLabel: "OK", text: "This COI assessment can only be signed by " + ownerName };
+		var alertOptions = { height: 220, width: 360 };
+		Xrm.Navigation.openAlertDialog(alertStrings, alertOptions).then(
+			function (success) {
+				console.log("Alert dialog closed");
+			},
+			function (error) {
+				console.log(error.message);
+			}
+		);
+		return;		
+	}	
 		
 	if (conflictOfInterestId.includes('{'))
 		conflictOfInterestId = conflictOfInterestId.substring(1, conflictOfInterestId.length - 1);
 
-	if (userId.includes('{'))
-		userId = userId.substring(1, userId.length - 1);
+	if (ownerId.includes('{'))
+		ownerId = ownerId.substring(1, ownerId.length - 1);
 		
 	//var data = JSON.stringify({
 	//	"COI_Id": conflictOfInterestId,			
@@ -78,7 +100,7 @@ function onCommand(formContext)
 	
 	var url = getDocuSignFlowURL('avtex_DocuSignFlowHTTPGenerateDocuSignURL');
 	
-	getDocuSignUrlFromFlow(url, {"COI_Id": conflictOfInterestId,"User_Id":userId}, coiName, formContext);
+	getDocuSignUrlFromFlow(url, {"COI_Id": conflictOfInterestId,"User_Id":ownerId}, coiName, formContext);
 
 	/*
 	var req = new XMLHttpRequest();

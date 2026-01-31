@@ -2,7 +2,6 @@
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps-1": {
-        "impersonation": {},
         "runtimeSource": "embedded",
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
@@ -16,13 +15,13 @@
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$authentication": {
-          "defaultValue": {},
-          "type": "SecureObject"
-        },
         "$connections": {
           "defaultValue": {},
           "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
         },
         "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
           "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
@@ -40,17 +39,18 @@
           },
           "type": "OpenApiConnectionWebhook",
           "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps-1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
             "parameters": {
               "subscriptionRequest/message": 1,
               "subscriptionRequest/entityname": "av_workflowstepassignment",
               "subscriptionRequest/scope": 4,
               "subscriptionRequest/runas": 3
             },
-            "host": {
-              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-              "operationId": "SubscribeWebhookTrigger",
-              "connectionName": "shared_commondataserviceforapps-1"
-            }
+            "authentication": "@parameters('$authentication')"
           }
         }
       },
@@ -73,33 +73,28 @@
         "Scope:_Try": {
           "actions": {
             "Get_a_row_by_ID_-_Submission": {
+              "runAfter": {},
               "metadata": {
                 "operationMetadataId": "e1222173-577d-4bb8-af61-8c38945b7823"
               },
               "type": "OpenApiConnection",
               "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps-1",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
                 "parameters": {
                   "entityName": "av_submissions",
                   "recordId": "@triggerOutputs()?['body/_av_submissionid_value']",
                   "x-ms-odata-metadata-full": true,
                   "$select": "_av_submissiontypeid_value,avtex_submissionid,av_name,_avtex_organizationid_value,_avtex_federalopportunityid_value"
                 },
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "operationId": "GetItem",
-                  "connectionName": "shared_commondataserviceforapps-1"
-                }
+                "authentication": "@parameters('$authentication')"
               }
             },
             "Condition_-_Check_if_RFI": {
               "actions": {
-                "Compose:_Get_Execution_Info": {
-                  "metadata": {
-                    "operationMetadataId": "99a37e14-5a21-4a68-a0d7-fb274cb20259"
-                  },
-                  "type": "Compose",
-                  "inputs": "@workflow()"
-                },
                 "Add_a_new_row_-_Email": {
                   "runAfter": {
                     "Perform_an_unbound_action_-_Merge_HTML": [
@@ -111,6 +106,11 @@
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
                     "parameters": {
                       "entityName": "emails",
                       "item/activitypointer_activity_parties": "@variables('Recipient Array')",
@@ -118,11 +118,7 @@
                       "item/regardingobjectid_av_submission_email@odata.bind": "av_submissions(@{triggerOutputs()?['body/_av_submissionid_value']})",
                       "item/subject": "@outputs('Perform_an_unbound_action_-_Merge_HTML')?['body/MergedSubject']"
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "CreateRecord",
-                      "connectionName": "shared_commondataserviceforapps-1"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 },
                 "List_rows_-_Notification_Content": {
@@ -136,16 +132,17 @@
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
                     "parameters": {
                       "entityName": "avtex_notificationcontents",
                       "$select": "avtex_notificationcontentid",
                       "$filter": "avtex_flowstepname eq 'Add a new row - Email' and _avtex_workflow_value eq '@{outputs('Compose:_Get_Execution_Info')?['tags']?['xrmWorkflowId']}'"
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "ListRecords",
-                      "connectionName": "shared_commondataserviceforapps-1"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 },
                 "Set_variable_-_payload": {
@@ -174,16 +171,17 @@
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "PerformUnboundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
                     "parameters": {
                       "actionName": "avtex_NotificationContentMergeHTMLbody",
                       "item/NotificationContentID": "@outputs('List_rows_-_Notification_Content')?['body/value'][0]['avtex_notificationcontentid']",
                       "item/FlowPayload": "@variables('payload')"
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "PerformUnboundAction",
-                      "connectionName": "shared_commondataserviceforapps-1"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 },
                 "Perform_a_bound_action": {
@@ -197,17 +195,18 @@
                   },
                   "type": "OpenApiConnection",
                   "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "PerformBoundAction",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
                     "parameters": {
                       "entityName": "emails",
                       "actionName": "Microsoft.Dynamics.CRM.SendEmail",
                       "recordId": "@outputs('Add_a_new_row_-_Email')?['body/activityid']",
                       "item/IssueSend": true
                     },
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "operationId": "PerformBoundAction",
-                      "connectionName": "shared_commondataserviceforapps-1"
-                    }
+                    "authentication": "@parameters('$authentication')"
                   }
                 },
                 "Set_variable_-_Tenant_URL": {
@@ -237,28 +236,30 @@
                   "type": "SetVariable",
                   "inputs": {
                     "name": "Submission URL",
-                    "value": "https://@{variables('Tenant URL')}/main.aspx?pagetype=entityrecord&newWindow=true&etn=av_submission&id=@{triggerOutputs()?['body/_av_submissionid_value']}"
+                    "value": "https://@{variables('Tenant URL')}/main.aspx?appid=@{variables('Application Id')}&pagetype=entityrecord&newWindow=true&etn=av_submission&id=@{triggerOutputs()?['body/_av_submissionid_value']}"
                   }
                 },
                 "Condition_-_Linked_To_Federal_Opportunity": {
                   "actions": {
                     "Get_a_row_by_ID_-_Federal_Opportunities": {
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "5bcbb692-983d-4b6e-88d2-106d8e67ca8d"
                       },
                       "type": "OpenApiConnection",
                       "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps-1",
+                          "operationId": "GetItem",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
                         "parameters": {
                           "entityName": "avtex_federalopportunities",
                           "recordId": "@outputs('Get_a_row_by_ID_-_Submission')?['body/_avtex_federalopportunityid_value']",
                           "x-ms-odata-metadata-full": true,
                           "$select": "avtex_requestnumber"
                         },
-                        "host": {
-                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                          "operationId": "GetItem",
-                          "connectionName": "shared_commondataserviceforapps-1"
-                        }
+                        "authentication": "@parameters('$authentication')"
                       }
                     },
                     "Set_variable_-_RFI_ID": {
@@ -281,9 +282,6 @@
                     "Condition_-_Internal_vs_External_Reviewer": [
                       "Succeeded"
                     ]
-                  },
-                  "else": {
-                    "actions": {}
                   },
                   "expression": {
                     "not": {
@@ -320,6 +318,7 @@
                 "Condition_-_Internal_vs_External_Reviewer": {
                   "actions": {
                     "Append_to_array_variable_-_Recipient_Array_(To_Internal)": {
+                      "runAfter": {},
                       "metadata": {
                         "operationMetadataId": "112d76bc-319d-4596-a30a-2878ac6ae12a"
                       },
@@ -341,6 +340,7 @@
                   "else": {
                     "actions": {
                       "Append_to_array_variable_-_Recipient_Array_(To_External)": {
+                        "runAfter": {},
                         "metadata": {
                           "operationMetadataId": "1c7ab005-26ea-4647-82d7-81a92e0cc016"
                         },
@@ -367,6 +367,71 @@
                     "operationMetadataId": "a66cf6a6-ef49-4796-9bf3-ce98c907391c"
                   },
                   "type": "If"
+                },
+                "Scope:_Bug_11688": {
+                  "actions": {
+                    "List_rows:_Model_Driven_Apps": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "51ca2033-61ad-45e8-89d4-06322392710b"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps-1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "appmodules",
+                          "$filter": "name eq 'BARDA Digital Resources'"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Apply_to_each_App_Module_Found": {
+                      "foreach": "@outputs('List_rows:_Model_Driven_Apps')?['body/value']",
+                      "actions": {
+                        "Set_variable:_Application_Id": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "f87d0d56-5bdc-47e7-87e7-8516acf58247"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Application Id",
+                            "value": "@items('Apply_to_each_App_Module_Found')?['appmoduleid']"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows:_Model_Driven_Apps": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "0e5d394c-9497-4f94-9c43-30fabea811fd"
+                      },
+                      "type": "Foreach"
+                    }
+                  },
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "50f33dbb-a62a-4a4a-88bc-bf6b341e81df"
+                  },
+                  "type": "Scope"
+                },
+                "Compose:_Get_Execution_Info": {
+                  "runAfter": {
+                    "Scope:_Bug_11688": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "99a37e14-5a21-4a68-a0d7-fb274cb20259"
+                  },
+                  "type": "Compose",
+                  "inputs": "@workflow()"
                 }
               },
               "runAfter": {
@@ -377,6 +442,7 @@
               "else": {
                 "actions": {
                   "Terminate": {
+                    "runAfter": {},
                     "metadata": {
                       "operationMetadataId": "0f73e5f4-fbbe-4df1-b6e5-78e773326341"
                     },
@@ -400,7 +466,7 @@
             }
           },
           "runAfter": {
-            "Initialize_variable_-_Recipient_Array": [
+            "Initialize_variable:_Application_Id_(Bug_11688)": [
               "Succeeded"
             ]
           },
@@ -412,6 +478,7 @@
         "Scope:_Catch": {
           "actions": {
             "Run_a_Child_Flow": {
+              "runAfter": {},
               "metadata": {
                 "operationMetadataId": "72b81c8b-398c-4ba5-8686-c4c9620f4bce"
               },
@@ -531,11 +598,30 @@
               }
             ]
           }
+        },
+        "Initialize_variable:_Application_Id_(Bug_11688)": {
+          "runAfter": {
+            "Initialize_variable_-_Recipient_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f4634d66-0991-4a7c-b0fd-21a0286e3683"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Application Id",
+                "type": "string"
+              }
+            ]
+          }
         }
       },
       "outputs": {}
     },
-    "templateName": null
+    "templateName": ""
   },
   "schemaVersion": "1.0.0.0"
 }

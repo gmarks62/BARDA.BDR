@@ -41,7 +41,11 @@ function CopyConsolidatedReviewsToFinal(executionContext) {
     }
 }
 function CopyField(fromField, toField){
-    let rel = formContext.getAttribute(fromField).getValue();
-    formContext.getAttribute(toField).setValue(rel);  
+	if(formContext.getAttribute(fromField) !== null)
+	{
+		let rel = formContext.getAttribute(fromField).getValue();
+		if (formContext.getAttribute(toField) !== null)
+			formContext.getAttribute(toField).setValue(rel);  
+	}
 }
 
