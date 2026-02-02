@@ -16,12 +16,12 @@ function addFilters(dropdownId, gridId, columnFilter)
     if (removeSubTypes[gridId] == true) {
 
       if ($("#" + gridId).find(".disassociate-link").length > 0) {
-        addOverlay();
+        addOverlay(gridId);
         $("#" + gridId).find(".disassociate-link").click()
       }
       else {
         removeSubTypes[gridId] = false;
-        removeOverlay();
+        removeOverlay(gridId);
       }
     }
 
