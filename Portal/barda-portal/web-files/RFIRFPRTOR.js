@@ -551,6 +551,8 @@ $('fieldset:visible legend').hide();
     if (currentStage == summaryTabIndex) {
         UpdateFedOppStatus();
         $("#WebResource_NewSubmissionOptions").parents('fieldset').hide();
+        //Don't allow editing of the title on the summary page.
+        $("#avtex_name").prop('readonly', true);
 
         $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
         //  setSolicitationCloseDate();
