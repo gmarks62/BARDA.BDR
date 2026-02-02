@@ -507,6 +507,7 @@ function loading() {
     if (currentStage == "4") {
 
         setTitleHiddenField("avtex_name", $("#avtex_name").val());
+        $("#avtex_name").change(titleOnChange);
         setRequiredFieldsTab4();
         if($("#avtex_opportunitytype option:selected").text() == "RFP")
         {
