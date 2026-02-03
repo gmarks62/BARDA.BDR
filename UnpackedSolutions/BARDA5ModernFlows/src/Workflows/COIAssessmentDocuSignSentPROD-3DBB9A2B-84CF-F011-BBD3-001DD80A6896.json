@@ -1,0 +1,399 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_docusign-1": {
+        "api": {
+          "name": "shared_docusign"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "bdr_BDRDocusignProdConnection"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "DocuSign Sent Connect Name (avtex_DocuSignSentConnectName)": {
+          "defaultValue": "BARDA BDR Sent Dev",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_DocuSignSentConnectName",
+            "description": "The connect name setup with DocuSign for the envelope-sent event"
+          }
+        },
+        "BDR: Environment URL - Dynamics (avtex_EnvironmentURL)": {
+          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_EnvironmentURL",
+            "description": "The Dynamics Environment URL for BARDA Digital Resources"
+          }
+        }
+      },
+      "triggers": {
+        "When_an_envelope_status_changes_(Connect)_(V3)": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "body/name": "@parameters('DocuSign Sent Connect Name (avtex_DocuSignSentConnectName)')",
+              "body/envelopeEvents": "envelope-sent",
+              "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+              "operationId": "CreateHookEnvelopeV3",
+              "connectionName": "shared_docusign-1"
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@equals(triggerOutputs()?['body/data/envelopeSummary/customFields']['Environment ID'], parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)'))"
+            }
+          ],
+          "metadata": {
+            "operationMetadataId": "b5cfdfa2-5166-466e-8028-b1fa7943c425"
+          }
+        }
+      },
+      "actions": {
+        "Custom_Field_Breakdown": {
+          "type": "Compose",
+          "inputs": "@split(triggerOutputs()?['body/data/envelopeSummary/customFields']['Custom Field'],',')",
+          "runAfter": {
+            "Compose": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "44bd3082-d2bf-47be-8252-7ab188497e93"
+          }
+        },
+        "Initialize_variable:_COI_Id": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "COI Id",
+                "type": "string",
+                "value": "@{outputs('Custom_Field_Breakdown')[1]}"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Is_External_Review": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5ab77a16-a1ec-4a6a-854c-934f17bc4236"
+          }
+        },
+        "Initialize_variable:_Is_External_Review": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Is External Review",
+                "type": "boolean",
+                "value": "@bool(outputs('Custom_Field_Breakdown')[0])"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Contact_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "26899028-446f-4c0b-870d-289238ca0530"
+          }
+        },
+        "Initialize_variable:_Contact_Id": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Contact Id",
+                "type": "string",
+                "value": "@{outputs('Custom_Field_Breakdown')[3]}"
+              }
+            ]
+          },
+          "runAfter": {
+            "Custom_Field_Breakdown": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8ce06d4d-20ac-49a2-a22d-a9fe85868e67"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Is_this_an_external_contact": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@variables('Is External Review')",
+                  "@true"
+                ]
+              },
+              "actions": {
+                "Mark_the_email_as_complete_straight_away": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "emails",
+                      "recordId": "@outputs('Make_a_new_Email_Record_for_this_COI_Timeline')?['body/activityid']",
+                      "item/statecode": 1
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "runAfter": {
+                    "Make_a_new_Email_Record_for_this_COI_Timeline": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b011f83a-598d-4e9f-ac2f-e6e8c3127030"
+                  }
+                },
+                "Get_the_BDR_Logo_Record": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_bardalogos",
+                      "$filter": "avtex_name eq 'BARDA Digital Resources Logo'"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "0495fcbd-2104-472a-ae53-85b9beb35f94"
+                  }
+                },
+                "Make_a_new_Email_Record_for_this_COI_Timeline": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "emails",
+                      "item/activitypointer_activity_parties": [
+                        {
+                          "participationtypemask": 2,
+                          "partyid@odata.bind": "contacts/@{variables('Contact Id')}"
+                        }
+                      ],
+                      "item/description": "<div role=\"presentation\" style=\"width:100%;direction:ltr;display:flex;justify-content:center;\">\n  <div style=\"flex:0 0 640px;max-width:640px;\">\n    <div role=\"presentation\" style=\"mso-table-lspace:0pt;mso-table-rspace:0pt;border-collapse:collapse;background-color:#ffffff;max-width:640px;\">\n\n      <div>\n        <div style=\"padding:10px 24px;\">\n          <img src=\"@{variables('Image Source')}\"/>\n        </div>\n      </div>\n\n      <div>\n        <div style=\"padding:0px 24px 0px 24px;\">\n          <div role=\"presentation\" style=\"width:100%;background-color:#B5D7A8;color:#000000;\">\n\n            <div>\n              <div style=\"padding:28px 36px 36px 36px;border-radius:2px;background-color:#B5D7A8;color:#000000;font-size:16px;font-family:Helvetica,Arial,Sans Serif;width:100%;text-align:center;\" align=\"center\">\n\n                <img width=\"75\" height=\"75\" src=\"https://docucdn-a.akamaihd.net/olive/images/2.76.0/email/iconSignWhite.png\" style=\"width:75px;height:75px;\" alt=\"\" />\n\n                <div role=\"presentation\" style=\"width:100%;\">\n                  <div>\n                    <div style=\"padding-top:24px;font-size:16px;font-family:Helvetica,Arial,Sans Serif;border:none;text-align:center;color:#000000\" align=\"center\">\n                      You have been sent a document to review and sign.\n                    </div>\n                  </div>\n                </div>\n                <div role=\"presentation\" style=\"width:100%;\">\n                  <div>\n                    <div align=\"center\" style=\"padding-top:30px;\">\n                      <div>\n                        <div>\n                          <div align=\"center\" style=\"font-size:15px;color:#000000;background-color:#D0DFE2;font-family:Helvetica,Arial,Sans Serif;font-weight:bold;text-align:center;text-decoration:none;border-radius:2px;display:block;\">\n                            <a href=\"\" style=\"font-size:15px;color:#000000;background-color:#D0DFE2;font-family:Helvetica,Arial,Sans Serif;font-weight:bold;text-align:center;text-decoration:none;border-radius:2px;display:inline-block;\">\n                              <span style=\"padding:0px 24px;line-height:44px;\">REVIEW AND SIGN BARDA DOCUMENT</span>\n                            </a>\n                          </div>\n                        </div>\n                      </div>\n                    </div>\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n        </div>\n      </div>\n<!--\n      <div style=\"display:none;\">\n        <div style=\"padding:0px 24px 24px 24px;color:#000000;font-size:16px;font-family:Helvetica,Arial,Sans Serif;background-color:white;\">\n          <div role=\"presentation\">\n            <div style=\"display:flex;flex-direction:row;\">\n              <div style=\"padding-bottom:20px;\">\n                <div style=\"font-family:Helvetica,Arial,Sans Serif;font-weight:bold;line-height:18px;font-size:15px;color:#333333;\"></div>\n                <div style=\"font-family:Helvetica,Arial,Sans Serif;line-height:18px;font-size:15px;color:#666666;\"></div>\n              </div>\n            </div>\n          </div>\n\n          <span style=\"font-size:15px;color:#333333;font-family:Helvetica,Arial,Sans Serif;line-height:20px;\">\n          </span>\n          <br />\n        </div>\n      </div>\n-->\n      <!-- custom email here -->\n      <div>\n        <div style=\"padding:0px 24px 12px 24px;background-color:#ffffff;font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">\n          <b>This is an automated notification from the BARDA Digital Resources (BDR) system and replies to this inbox are not monitored.</b>\n        </div>\n      </div>\n\n      <div>\n        <div style=\"padding:0px 24px 12px 24px;background-color:#ffffff;font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">@{triggerOutputs()?['body/data/envelopeSummary/recipients/signers']?[0]?['name']},</div>\n      </div>\n\n      <div>\n        <div style=\"padding:0px 24px 12px 24px;background-color:#ffffff;font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">\n          You have been assigned as the @{triggerOutputs()?['body/data/envelopeSummary/customFields/AssignmentType']} for the BARDA @{triggerOutputs()?['body/data/envelopeSummary/customFields/SubmissionType']} submission listed below.  To access the assigned submission, you are first required to review and attest to any Conflict of Interest (COI) using the <b>\"Review Document\"</b> link above. Once you have you have submitted the COI form, you will receive an email providing instructions on how to access BARDAs External Reviewer Portal to complete your review. \n        </div>\n      </div>\n\n      <div>\n        <div style=\"padding:0px 24px 12px 24px;background-color:#ffffff;font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">\n          If you have questions regarding this assignment, reach out to the Assigner:\n          <a href=\"mailto:@{triggerOutputs()?['body/data/envelopeSummary/customFields/AssignerEmail']}\">@{triggerOutputs()?['body/data/envelopeSummary/customFields/AssignerName']}</a>\n        </div>\n      </div>\n\n      <div>\n        <div style=\"padding:0px 24px 12px 24px;background-color:#ffffff;font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">\n          @{triggerOutputs()?['body/data/envelopeSummary/emailBlurb']}\n        </div>\n      </div>\n\n      <div>\n        <div style=\"padding:0px 24px 22px 24px;background-color:#ffffff;font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">\n\n          <div>\n            <div style=\"font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">Thank you,</div>\n            <div style=\"font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\"><b>BARDA Digital Resources Team</b></div>\n            <div style=\"font-family:Helvetica,Arial,Sans Serif;font-size:14px;color:#666666;\">\n              For assistance with the BARDA Digital Resources External Reviewer Portal or the enclosed DocuSign COI form, please contact <a href=\"mailto:BDR_Admin_Inbox@hhs.gov\">BDR_Admin_Inbox@hhs.gov</a>\n            </div>\n          </div>\n\n        </div>\n      </div>\n\n      <!-- footer -->\n      <div>\n        <div style=\"padding:0px 24px 12px 24px;background-color:#ffffff;font-family:Helvetica,Arial,Sans Serif;font-size:11px;color:#666666;\">\n          <div style=\"display:flex;flex-direction:row;align-items:center;\">\n            <div style=\"padding:2px 5px 0 0;\">Powered by&nbsp;</div>\n            @{variables('Powered By Image')}\n          </div>\n        </div>\n      </div>\n\n      <div>\n        <div style=\"padding:30px 24px 45px 24px;background-color:#EAEAEA;\">\n\n          <p style=\"margin-bottom:1em;font-family:Helvetica,Arial,Sans Serif;font-size:13px;color:#666666;line-height:18px;\">\n            <b>Do Not Share This Email</b><br />\n            This email contains a secure link to Docusign. Please do not share this email, link, or access code with others.\n          </p>\n\n          <p style=\"margin-bottom:1em;font-family:Helvetica,Arial,Sans Serif;font-size:13px;color:#666666;line-height:18px;\">\n            <b>Alternate Signing Method</b><br />\n            Visit Docusign.com and enter: N/A \n          </p>\n\n          <p style=\"margin-bottom:1em;font-family:Helvetica,Arial,Sans Serif;font-size:13px;color:#666666;line-height:18px;\">\n            <b>About Docusign</b><br />\n            Sign documents electronically in minutes. . It's safe, secure, and legally binding. Whether you're in an office, at home, on-the-go -- or even across the globe -- Docusign provides a professional trusted solution for Digital Transaction Management™. \n          </p>\n\n          <p style=\"margin-bottom:1em;font-family:Helvetica,Arial,Sans Serif;font-size:13px;color:#666666;line-height:18px;\">\n                <b aria-level=\"3\" role=\"heading\">Questions about the Document?</b><br />\n                If you need to modify the document or have questions about the details in the document, please reach out to the sender by emailing them directly.<br /><br />\n               <b aria-level=\"3\" role=\"heading\">Stop receiving this email</b><br />\n                <a href=\"https://www.docusign.net\" style=\"color:#2463d1;\">Report this email</a> or read more about\n                <a href=\"https://support.docusign.com/en/guides/Declining-to-sign-DocuSign-Signer-Guide\" style=\"color:#2463d1;\">Declining to sign</a> and\n                <a href=\"https://support.docusign.com/en/articles/How-do-I-manage-my-email-notifications\" style=\"color:#2463d1;\">Managing notifications</a>.<br /><br />\n                If you have trouble signing, visit\n                \"<a href=\"https://support.docusign.com/s/articles/How-do-I-sign-a-DocuSign-document-Basic-Signing?language=en_US&amp;utm_campaign=GBL_XX_DBU_UPS_2211_SignNotificationEmailFooter&amp;utm_medium=product&amp;utm_source=postsend\" style=\"color:#2463d1;\">How to Sign a Document</a>\"\n                on our <a href=\"https://support.docusign.com/\" style=\"color:#2463d1;\">Docusign Support Center</a>, or become part of the\n                <a href=\"https://community.docusign.com/new-member-guide-142?utm_campaign=GBL_US_PRD_AWA_2405_CommunityCTA&amp;utm_medium=email&amp;utm_source=postsend\" style=\"color:#2463d1;\">Docusign Community</a> to access tips and guidance from peers.<br /><br />\n              </p>\t\n          <p style=\"margin-bottom:1em;font-family:Helvetica,Arial,Sans Serif;font-size:13px;color:#666666;line-height:18px;\">\n            <a href=\"https://www.docusign.com/features-and-benefits/mobile\" style=\"color:#2463d1;\">\n              @{variables('Link Logo Image')}\n              Download the Docusign App\n            </a>\n          </p>\n          <p style=\"margin-bottom:1em;font-family:Helvetica,Arial,Sans Serif;font-size:10px;color:#666666;line-height:14px;\">\n            This message was sent to you by BARDA via DocuSign...\n          </p>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>",
+                      "item/regardingobjectid_av_coiassessment_email@odata.bind": "av_coiassessments/@{variables('COI Id')}",
+                      "item/subject": "@triggerOutputs()?['body/data/envelopeSummary']['emailSubject']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "runAfter": {
+                    "Did_we_find_the_logo": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "62ec532c-b604-4b73-ad52-49b345edde9b"
+                  }
+                },
+                "Did_we_find_the_logo": {
+                  "type": "If",
+                  "expression": {
+                    "greater": [
+                      "@length(outputs('Get_the_BDR_Logo_Record')?['body/value'])",
+                      0
+                    ]
+                  },
+                  "actions": {
+                    "Set_variable:_Image_Source": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Image Source",
+                        "value": "@{outputs('Get_the_BDR_Logo_Record')?['body/value'][0]?['avtex_bardalogobase64']}"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "beb3f5e2-1be3-4bd8-8390-0fbbc24a6d8d"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Get_the_BDR_Logo_Record": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3348511d-0d45-4b6c-8fb8-36ed20febbc1"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "metadata": {
+                "operationMetadataId": "fbc643ab-e723-490a-b10f-06d5c9599a7a"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Link_Logo_Image": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4b19cc0d-df88-4592-810a-a883528854fd"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "DocuSign"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "990579be-5d8a-416f-9f10-56214b27dd1a"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
+          }
+        },
+        "Compose": {
+          "type": "Compose",
+          "inputs": "@triggerOutputs()?['body']",
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b8c60684-eb39-4d7e-a794-2b120c30c4b8"
+          }
+        },
+        "Initialize_variable:_Powered_By_Image": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Powered By Image",
+                "type": "string",
+                "value": "<img src='data:image/png;base64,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' height=\"19\" width=\"57\" alt=\"Docusign\" style=\"border:none;\"/>"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Image_Source": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1762f83a-c377-4ab8-b4f2-89d4d807bb37"
+          }
+        },
+        "Initialize_variable:_Link_Logo_Image": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Link Logo Image",
+                "type": "string",
+                "value": "<img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAVCAYAAABLy77vAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAGlSURBVDhPrZS/TsJQFMa/S6EFxRhslESDizK4EJgY5E3cTNzYTFycGNBF38HHcPANnJgZDI4EogSBttBez20vpWhb8M+XfOnN6e3v3HPOTVm32+X4ByXk88+KPBEzTeSaTSj9PmDbMhoQY7DzeRjVKoxabQWo0YAyGISDhBJUUCoFW9dXlEZZY+U4ACVUer0YUIogCr0WWYMOg1vWAjQ1GMwRgyFtUkUjc4YPyyRbrodkFxQC83t0fboDayI2cZc+wxjPb1VM+AsYFHDOQYXgrFDAbakECnilSfmgi71dNyAkQBahHnEEG69eMKDLYhF35bIHEkCSX5qYS9AODGgRLbxvt3HVasEJlBm+cw09dDoYzXtG+jUorShy5enXoKW50aWMAYkpGXL9XQ5MZMQ9U1VwLaKbYg4MKWRxgjT2kcHhklVylh1jnNNhVCp4r9cX4z8PjH8uGxOCUkO/5BNl6QccN09DpHXVjcX2KEn5VWyTt5askZNsEyyryZ0rQOKo4u6GmdO5+JQWUrGgOMkL7csHaRsix3oS+5QkkQIfRP7YfibgE+/OoCRQDPnPAAAAAElFTkSuQmCC' width=\"18\" height=\"18\"/>"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Powered_By_Image": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2b72cc76-5901-4175-89cb-e40ca1b024b0"
+          }
+        },
+        "Initialize_variable:_Image_Source": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Image Source",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_COI_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6021f573-20cc-4eab-8cf5-f56408190a94"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
