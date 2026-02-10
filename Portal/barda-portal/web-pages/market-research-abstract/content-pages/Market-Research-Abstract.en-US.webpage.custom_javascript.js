@@ -1,8 +1,5 @@
 $(document).ready(function () {
 
-    if($("#avtex_organization_select").length == 0)
-       return;
-
     $("#avtex_technicalproposalhasfile").closest('tr').hide();
 
     // Select the target node.
