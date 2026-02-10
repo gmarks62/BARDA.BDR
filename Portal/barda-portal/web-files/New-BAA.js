@@ -48,7 +48,7 @@ $(document).ready(function () {
       <div class="text">
         <span>If you are not associated with any organizations yet, you can add an organization</span>
       </div>
-      <a class="btn btn-info find-organization" onclick=\"window.open('../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\" href="#">Add Organization</a>
+      <a class="btn btn-info find-organization" onclick=\"window.open('../../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\" href="#">Add Organization</a>
       <br><br>
     </div>
   </div>
