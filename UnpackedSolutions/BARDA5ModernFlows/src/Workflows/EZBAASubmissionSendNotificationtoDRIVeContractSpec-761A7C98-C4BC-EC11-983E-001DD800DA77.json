@@ -9,6 +9,15 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
+      },
+      "shared_commondataserviceforapps-1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -351,12 +360,12 @@
                       "type": "SetVariable",
                       "inputs": {
                         "name": "AbstractAssignment Link",
-                        "value": "https://@{uriHost(outputs('Get_a_row_by_ID:_Area_of_Interest')?['body/@odata.id'])}/main.aspx?newWindow=true&pageType=entityrecord&etn=avtex_abstractassignment&id=@{items('Apply_to_each:_Set_the_Abstract_Assignment_Hyperlink')?['activityid']}"
+                        "value": "https://@{uriHost(outputs('Get_a_row_by_ID:_Area_of_Interest')?['body/@odata.id'])}/main.aspx?appid=@{variables('Application Id')}&newWindow=true&pageType=entityrecord&etn=avtex_abstractassignment&id=@{items('Apply_to_each:_Set_the_Abstract_Assignment_Hyperlink')?['activityid']}"
                       }
                     }
                   },
                   "runAfter": {
-                    "List_Rows:_Abstract_Assignment_for_the_Submission": [
+                    "Set_variable:_Submission_URL_(Bug_11774)": [
                       "Succeeded"
                     ]
                   },
@@ -446,6 +455,78 @@
                     },
                     "authentication": "@parameters('$authentication')"
                   }
+                },
+                "Scope:_Bug_11774": {
+                  "actions": {
+                    "List_rows:_Model_Driven_Apps": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "51ca2033-61ad-45e8-89d4-06322392710b"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps-1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "appmodules",
+                          "$filter": "name eq 'BARDA Digital Resources'"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Apply_to_each_App_Module_Found": {
+                      "foreach": "@outputs('List_rows:_Model_Driven_Apps')?['body/value']",
+                      "actions": {
+                        "Set_variable:_Application_Id": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "f87d0d56-5bdc-47e7-87e7-8516acf58247"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Application Id",
+                            "value": "@items('Apply_to_each_App_Module_Found')?['appmoduleid']"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows:_Model_Driven_Apps": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "0e5d394c-9497-4f94-9c43-30fabea811fd"
+                      },
+                      "type": "Foreach"
+                    }
+                  },
+                  "runAfter": {
+                    "List_Rows:_Abstract_Assignment_for_the_Submission": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "50f33dbb-a62a-4a4a-88bc-bf6b341e81df"
+                  },
+                  "type": "Scope"
+                },
+                "Set_variable:_Submission_URL_(Bug_11774)": {
+                  "runAfter": {
+                    "Scope:_Bug_11774": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "69cdb879-992d-45fa-be86-3e8f6d9b11e7"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "SubmissionURL",
+                    "value": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}main.aspx?appid=@{variables('Application Id')}&pagetype=entityrecord&etn=av_submission&id=@{triggerOutputs()?['body/av_submissionid']}"
+                  }
                 }
               },
               "runAfter": {},
@@ -487,7 +568,7 @@
             }
           },
           "runAfter": {
-            "Initialize_variable:_SubmissionURL": [
+            "Initialize_variable:_Application_Id_(Bug_11774)": [
               "Succeeded"
             ]
           },
@@ -540,6 +621,25 @@
             "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
           },
           "type": "Scope"
+        },
+        "Initialize_variable:_Application_Id_(Bug_11774)": {
+          "runAfter": {
+            "Initialize_variable:_SubmissionURL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f4634d66-0991-4a7c-b0fd-21a0286e3683"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Application Id",
+                "type": "string"
+              }
+            ]
+          }
         }
       }
     },
