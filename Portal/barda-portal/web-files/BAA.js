@@ -38,6 +38,8 @@ $(document).ready(function () {
             window.location.replace("https://" + window.location.hostname + "/ez-baa");//rec="+'{{request.params.rec}}');
         }
         pageTitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
+
+        refreshDocumentLocation(recParamVar);
     }
     else if ($("#avtex_proposaltype").val() == "857220004") {
         pageTitle = 'Market Research Abstract : ' + $("#avtex_name").val();
@@ -613,6 +615,8 @@ function loading() {
 
     if (currentStage == summaryTabIndex) {
         $("#WebResource_NewSubmissionOptions").parents('fieldset').hide();
+        //Don't allow editing of the title on the summary page.
+        $("#avtex_name").prop('readonly', true);
 
         $('#avtex_technicalpoc').parents('.input-group').after("<a href='#' id='new_poc_link' target='popup' onclick=\"window.open('../../new-technical-poc','popup','width=600,height=480'); return false;\">Add Technical POC</a>");
         //  setSolicitationCloseDate();
