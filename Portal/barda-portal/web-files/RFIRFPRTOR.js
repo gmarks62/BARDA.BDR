@@ -1848,8 +1848,7 @@ function titleOnChange() {
                 title: $("#avtex_name").val()
               };
 
-            //For now we are not changing the SharePoint folder.  For the next deployment, this should be updated!
-            //callSharePointUpdateFlow(SharPointUpdateFlowUrl, dataRequest)
+            callSharePointUpdateFlow(SharPointUpdateFlowUrl, dataRequest)
             setTitleHiddenField("avtex_name", $("#avtex_name").val());
         }
     }
