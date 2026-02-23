@@ -140,10 +140,7 @@ namespace SubmissionAssignment
                                         CreateBAATechnicalReview(parentSubmission, entity.GetAttributeValue<EntityReference>("av_assignedtouserid").Id, reviewerName, service, tracer);
                                     }
                                     break;
-
                                 case "Technical Review Observer":
-                                    // traverse tech proposals and if COI cleared, create connection
-                                    // Technical Review Observer added for 1161
                                     ConnectPrivateDocuments(parentSubmission.Id, entity.GetAttributeValue<EntityReference>("av_assignedtouserid"), "TECH", service, tracer);
                                     break;
                                 case "Sub-Cost Reviewer":
