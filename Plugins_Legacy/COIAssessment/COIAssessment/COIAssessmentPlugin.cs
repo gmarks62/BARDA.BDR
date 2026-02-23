@@ -509,9 +509,17 @@ namespace COIAssessment
                                     // cost reviewers should have access as per #824, pbc,sseb, ssa #1614//  "Technical Review Observer" for #1702
                                     // 6373 added 3rd line for missing roles
                                     filterTEPReviewer.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
-                                "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", 
-                                "Contracting Officer", "Contracting Branch Chief", "Program Officer", "Contract Specialist", "SME"}); // 11153 remove--> "Technical Review Observer"
-                                    var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service);
+                                    "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA", 
+                                    "Contracting Officer", "Contracting Branch Chief", "Program Officer", "Contract Specialist", "SME"}); // 11153 remove--> "Technical Review Observer"
+                                    //
+                                    FilterExpression filterForConnections = new FilterExpression();
+                                    filterForConnections.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                    filterForConnections.AddCondition("av_name", ConditionOperator.In, new string[] { "TEP Reviewer", "TEP Chair", "Cost Reviewer",
+                                    "Sub-Cost Reviewer", "Program Branch Chief/Designee", "SSEB", "SSA",
+                                    "Contracting Officer", "Contracting Branch Chief", "Program Officer", "Contract Specialist", "SME", "Technical Review Observer"}); // 11787 Make sure "Technical Review Observer" has access only
+                                    //
+                                    var tepReviewerId = FetchMultipleRecords("av_assignmenttype", filterTEPReviewer, new ColumnSet(false), service); // recordset for BAA Tech Review document creation
+                                    var rolesForTechDocConnection = FetchMultipleRecords("av_assignmenttype", filterForConnections, new ColumnSet(false), service);
                                     //
                                     if (tepReviewerId.Count() > 0)
                                     {
@@ -544,40 +552,44 @@ namespace COIAssessment
                                                 CreateBAATechnicalReview(submissionEntity, user.Id, reviewerName, service, tracer);
                                             }
                                             // END TEP REVIEW creation
-                                            // loop thru Technical Proposals to create connection if it doesn't exist
-                                            FilterExpression filterTechProposal = new FilterExpression();
-                                            filterTechProposal.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
-                                            filterTechProposal.AddCondition("statecode", ConditionOperator.Equal, 0);
-                                            var technicalProposals = FetchMultipleRecords("avtex_technicaldocument", filterTechProposal, new ColumnSet(false), service);
-                                            tracer.Trace("About to create TEP Connections");
-                                            foreach (var singleProposal in technicalProposals)
+                                          
+                                        }
+                                    }
+                                    if (rolesForTechDocConnection.Count() > 0)
+                                    {
+                                        // loop thru Technical Proposals to create connection if it doesn't exist
+                                        FilterExpression filterTechProposal = new FilterExpression();
+                                        filterTechProposal.AddCondition("avtex_submissionid", ConditionOperator.Equal, parentSubmission.Id);
+                                        filterTechProposal.AddCondition("statecode", ConditionOperator.Equal, 0);
+                                        var technicalProposals = FetchMultipleRecords("avtex_technicaldocument", filterTechProposal, new ColumnSet(false), service);
+                                        tracer.Trace("About to create TEP Connections");
+                                        foreach (var singleProposal in technicalProposals)
+                                        {
+                                            // first check if the connection already exist
+                                            var alreadyConnected = false;
+                                            FilterExpression filterConnection = new FilterExpression();
+                                            filterConnection.AddCondition("record1id", ConditionOperator.Equal, singleProposal.Id);
+                                            filterConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
+                                            if (reviewerConnectionRole != null)
                                             {
-                                                // first check if the connection already exist
-                                                var alreadyConnected = false;
-                                                FilterExpression filterConnection = new FilterExpression();
-                                                filterConnection.AddCondition("record1id", ConditionOperator.Equal, singleProposal.Id);
-                                                filterConnection.AddCondition("record2id", ConditionOperator.Equal, user.Id);
+                                                filterConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
+                                            }
+                                            var oldConnection = FetchMultipleRecords("connection", filterConnection, new ColumnSet(false), service).FirstOrDefault();
+                                            if (oldConnection != null)
+                                            {
+                                                alreadyConnected = true;
+                                            }
+                                            if (!alreadyConnected)
+                                            //
+                                            {
+                                                Entity newConnection = new Entity("connection");
+                                                newConnection["record1id"] = new EntityReference() { LogicalName = singleProposal.LogicalName, Id = singleProposal.Id };
+                                                newConnection["record2id"] = user;
                                                 if (reviewerConnectionRole != null)
                                                 {
-                                                    filterConnection.AddCondition("record2roleid", ConditionOperator.Equal, reviewerConnectionRole.Id);
+                                                    newConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
                                                 }
-                                                var oldConnection = FetchMultipleRecords("connection", filterConnection, new ColumnSet(false), service).FirstOrDefault();
-                                                if (oldConnection != null)
-                                                {
-                                                    alreadyConnected = true;
-                                                }
-                                                if (!alreadyConnected)
-                                                //
-                                                {
-                                                    Entity newConnection = new Entity("connection");
-                                                    newConnection["record1id"] = new EntityReference() { LogicalName = singleProposal.LogicalName, Id = singleProposal.Id };
-                                                    newConnection["record2id"] = user;
-                                                    if (reviewerConnectionRole != null)
-                                                    {
-                                                        newConnection["record2roleid"] = new EntityReference() { LogicalName = reviewerConnectionRole.LogicalName, Id = reviewerConnectionRole.Id };
-                                                    }
-                                                    service.Create(newConnection);
-                                                }
+                                                service.Create(newConnection);
                                             }
                                         }
                                     }
