@@ -17,8 +17,7 @@ $("#avtex_federalfundingtypeid_name").parents('td').hide();
         success: function (data, textStatus, xhr) {
             if (data != null) {
                 if (data.value.length > 0) {
-                   $(".form-custom-actions")[0].innerHTML = "<div class='btn-default btn'>You have already been associated with this organization</div>";
-                    $(".form-custom-actions")[1].innerHTML = "<div class='btn-default btn'>You have already been associated with this organization</div>"
+                   $(".form-custom-actions")[0].innerHTML = "<div class='btn-default btn'>You have already been associated with this organization</div>"
                 }
             }
         },
