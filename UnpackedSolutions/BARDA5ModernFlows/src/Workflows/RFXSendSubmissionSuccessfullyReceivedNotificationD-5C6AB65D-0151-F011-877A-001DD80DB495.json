@@ -1,0 +1,374 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)": {
+          "defaultValue": "4439ab35-5e46-ec11-8c62-001dd80299e8",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BDRQueueGUID",
+            "description": "The GUID for the BARDA Digital Resource Queue"
+          }
+        },
+        "BDR Portal: Portal URL (avtex_PortalURL)": {
+          "defaultValue": "https://bardasprintdev.powerappsportals.us/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_PortalURL",
+            "description": "Base Portal URL for this environment for use in Flows and Workflows"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_RFX_submission_is_created": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "av_submission",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/name": "5c6ab65d-0151-f011-877a-001dd80db495"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "conditions": [],
+          "metadata": {
+            "operationMetadataId": "e61158ff-2c69-4b1e-a573-505a0dac26de"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_Submission_Type_Template": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_submissiontypes",
+                  "recordId": "@triggerOutputs()?['body/_av_submissiontypeid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "42361c37-f8d6-46c5-829d-9e1141637b3d"
+              }
+            },
+            "Switch": {
+              "type": "Switch",
+              "expression": "@outputs('Get_Submission_Type_Template')?['body/av_name']",
+              "default": {
+                "actions": {
+                  "Terminate_1": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Cancelled"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "589756d8-91a2-4c7f-a0ce-cdd35aadedf2"
+                    }
+                  }
+                }
+              },
+              "cases": {
+                "RFP": {
+                  "actions": {
+                    "Set_variable_-_Notification_Payload_-_RFP": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Notification Payload",
+                        "value": "{\n\"[[Submitter Name]]\":\"@{outputs('Get_Submitter_Contact_RFP')?['body/fullname']}\",\n\"[[RFP Name]]\":\"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission ID]]\":\"@{triggerOutputs()?['body/avtex_submissionid']}\",\n\"[[Portal Url]]\": \"@{parameters('BDR Portal: Portal URL (avtex_PortalURL)')}\",\n\"[[Portal Submission]]\":\"@{triggerOutputs()?['body/_avtex_portalsubmission_value']}\"\n}\n"
+                      },
+                      "runAfter": {
+                        "Get_Submitter_Contact_RFP": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+                      }
+                    },
+                    "Run_a_Child_Flow_-_Send_RFP_Notification": {
+                      "type": "Workflow",
+                      "inputs": {
+                        "host": {
+                          "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                        },
+                        "body": {
+                          "text_1": "@variables('Notification Payload')",
+                          "text_2": "/contacts/@{outputs('Get_Submitter_Contact_RFP')?['body/contactid']}",
+                          "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                          "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                          "text": "NC-10219",
+                          "text_11": "av_submissions(@{triggerOutputs()?['body/av_submissionid']})"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable_-_Notification_Payload_-_RFP": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
+                      }
+                    },
+                    "Get_Submitter_Contact_RFP": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "contacts",
+                          "recordId": "@triggerOutputs()?['body/_avtex_submittedbycontactid_value']",
+                          "$select": "fullname,contactid"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b16d9445-9516-4ca0-afac-ea5685360d1e"
+                      }
+                    }
+                  },
+                  "case": "RFP"
+                },
+                "RFI": {
+                  "actions": {
+                    "Set_variable_-_Notification_Payload_-_RFI": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Notification Payload",
+                        "value": "{\n\"[[Submitter Name]]\":\"@{outputs('Get_Submitter_Contact_RFI')?['body/fullname']}\",\n\"[[RFI Name]]\":\"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission ID]]\":\"@{triggerOutputs()?['body/avtex_submissionid']}\",\n\"[[Portal Url]]\": \"@{parameters('BDR Portal: Portal URL (avtex_PortalURL)')}\",\n\"[[Portal Submission]]\":\"@{triggerOutputs()?['body/_avtex_portalsubmission_value']}\"\n}\n"
+                      },
+                      "runAfter": {
+                        "Get_Submitter_Contact_RFI": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+                      }
+                    },
+                    "Run_a_Child_Flow_-_Send_RFI_Notification": {
+                      "type": "Workflow",
+                      "inputs": {
+                        "host": {
+                          "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                        },
+                        "body": {
+                          "text_1": "@variables('Notification Payload')",
+                          "text_2": "/contacts/@{outputs('Get_Submitter_Contact_RFI')?['body/contactid']}",
+                          "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                          "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                          "text": "NC-10221",
+                          "text_11": "av_submissions(@{triggerOutputs()?['body/av_submissionid']})"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable_-_Notification_Payload_-_RFI": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
+                      }
+                    },
+                    "Get_Submitter_Contact_RFI": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "contacts",
+                          "recordId": "@triggerOutputs()?['body/_avtex_submittedbycontactid_value']",
+                          "$select": "fullname,contactid"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b16d9445-9516-4ca0-afac-ea5685360d1e"
+                      }
+                    }
+                  },
+                  "case": "RFI"
+                },
+                "RTOR": {
+                  "actions": {
+                    "Set_variable_-_Notification_Payload_-_RTOR": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Notification Payload",
+                        "value": "{\n\"[[Submitter Name]]\":\"@{outputs('Get_Submitter_Contact_RTOR')?['body/fullname']}\",\n\"[[RTOR Name]]\":\"@{triggerOutputs()?['body/av_name']}\",\n\"[[Submission ID]]\":\"@{triggerOutputs()?['body/avtex_submissionid']}\",\n\"[[Portal Url]]\": \"@{parameters('BDR Portal: Portal URL (avtex_PortalURL)')}\",\n\"[[Portal Submission]]\":\"@{triggerOutputs()?['body/_avtex_portalsubmission_value']}\"\n}\n"
+                      },
+                      "runAfter": {
+                        "Get_Submitter_Contact_RTOR": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "68cfb4e7-b8dc-46e0-8076-5b395d4b51e1"
+                      }
+                    },
+                    "Run_a_Child_Flow_-_Send_RTOR_Notification": {
+                      "type": "Workflow",
+                      "inputs": {
+                        "host": {
+                          "workflowReferenceName": "366a9ac3-6619-f011-998a-001dd80bcb40"
+                        },
+                        "body": {
+                          "text_1": "@variables('Notification Payload')",
+                          "text_2": "/contacts/@{outputs('Get_Submitter_Contact_RTOR')?['body/contactid']}",
+                          "text_3": "/queues/@{parameters('BDR: Queue GUID - BARDA Digital Resources (avtex_BDRQueueGUID)')}",
+                          "text_4": "@workflow()?['tags']?['xrmWorkflowId']",
+                          "text": "NC-10220",
+                          "text_11": "av_submissions(@{triggerOutputs()?['body/av_submissionid']})"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable_-_Notification_Payload_-_RTOR": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "c4df3882-44af-4ad6-91e6-11467a0557a4"
+                      }
+                    },
+                    "Get_Submitter_Contact_RTOR": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "contacts",
+                          "recordId": "@triggerOutputs()?['body/_avtex_submittedbycontactid_value']",
+                          "$select": "fullname,contactid"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "GetItem",
+                          "connectionName": "shared_commondataserviceforapps"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b16d9445-9516-4ca0-afac-ea5685360d1e"
+                      }
+                    }
+                  },
+                  "case": "RTOR"
+                }
+              },
+              "runAfter": {
+                "Get_Submission_Type_Template": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "43d8bfbd-fcb7-41a7-916d-c63a27958664"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Notification_Payload": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e8d68a31-ff35-441e-ac98-c2d7b91e2365"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow_-_Catch_Block": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              }
+            },
+            "Run_a_Child_Flow_-_Catch_Block": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "RFP"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
+          }
+        },
+        "Initialize_variable_-_Notification_Payload": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Notification Payload",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b7b9d8c3-549a-4360-84a4-8ae148695c1d"
+          }
+        }
+      },
+      "description": "Sends email to submitter notifying them that their RFP/RFI/RTOR submission has been successfully submitted with a link back to their submission"
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

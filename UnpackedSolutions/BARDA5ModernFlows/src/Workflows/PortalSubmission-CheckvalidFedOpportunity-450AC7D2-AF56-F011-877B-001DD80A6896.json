@@ -1,0 +1,281 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "390292ca-a68d-41ba-9e99-42fc73a9b84f"
+          },
+          "type": "Request",
+          "kind": "PowerPages",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "FedOpportunityRequestNumber",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "OpportunityType",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text",
+                "text_1"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "actions": {
+            "Get_Fed_Opportunity_By_Name": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2cbcbdd6-c9c5-41da-85a5-eb7a64cb04ba"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_opportunitytypes",
+                  "$filter": "avtex_opportunitytype eq '@{triggerBody()['text_1']}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Get_Fed_Opportunity_by_Request_Number": {
+              "runAfter": {
+                "Get_Fed_Opportunity_By_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "13e25b38-08d4-4628-828c-7621cd0abc83"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "avtex_federalopportunities",
+                  "$filter": "(avtex_opportunityopenedon eq null or avtex_opportunityopenedon le @{utcNow()}) and (avtex_opportunityclosedon eq null or avtex_opportunityclosedon ge @{utcNow()}) and avtex_requestnumber eq '@{triggerBody()['text']}' and _avtex_opportunitytypeid_value eq '@{outputs('Get_Fed_Opportunity_By_Name')?['body/value'][0]?['avtex_opportunitytypeid']}'",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Check_if_Request_Number_exists": {
+              "actions": {
+                "Return_value(s)_to_Power_Pages": {
+                  "runAfter": {
+                    "Fed_Opp_ID": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c6a48571-ba81-43f4-b646-21dd66403ef4"
+                  },
+                  "type": "Response",
+                  "kind": "PowerPages",
+                  "inputs": {
+                    "statusCode": 200,
+                    "body": {
+                      "requestnumberexists": "Yes",
+                      "fedoppid": "@{outputs('Fed_Opp_ID')}"
+                    },
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "requestnumberexists": {
+                          "title": "RequestNumberExists",
+                          "x-ms-dynamically-added": true,
+                          "type": "boolean"
+                        },
+                        "fedoppid": {
+                          "title": "FedOppID",
+                          "x-ms-dynamically-added": true,
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "Fed_Opp_ID": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "f0dc2906-1415-46ff-8835-e9c8d22f42f1"
+                  },
+                  "type": "Compose",
+                  "inputs": "@outputs('Get_Fed_Opportunity_by_Request_Number')?['body/value'][0]?['avtex_federalopportunityid']"
+                }
+              },
+              "runAfter": {
+                "Get_Fed_Opportunity_by_Request_Number": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Return_value(s)_to_Power_Pages_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "9b03bf62-5f2f-4357-8305-d3aee7a47708"
+                    },
+                    "type": "Response",
+                    "kind": "PowerPages",
+                    "inputs": {
+                      "statusCode": 200,
+                      "body": {
+                        "requestnumberexists": "No",
+                        "fedoppid": "null"
+                      },
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "requestnumberexists": {
+                            "title": "RequestNumberExists",
+                            "x-ms-dynamically-added": true,
+                            "type": "boolean"
+                          },
+                          "fedoppid": {
+                            "title": "FedOppID",
+                            "x-ms-dynamically-added": true,
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "greater": [
+                  "@length(outputs('Get_Fed_Opportunity_by_Request_Number')?['body/value'])",
+                  0
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "beff3e71-d52e-4b1e-ac24-33e09821d59f"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "e6cd2852-3952-44e4-afaf-0f5f175db139"
+          },
+          "type": "Scope"
+        },
+        "Catch": {
+          "actions": {
+            "Run_a_Child_Flow": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "RFP"
+                }
+              }
+            },
+            "Return_value(s)_to_Power_Pages_3": {
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9b03bf62-5f2f-4357-8305-d3aee7a47708"
+              },
+              "type": "Response",
+              "kind": "PowerPages",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "requestnumberexists": "No",
+                  "fedoppid": "null"
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestnumberexists": {
+                      "title": "RequestNumberExists",
+                      "x-ms-dynamically-added": true,
+                      "type": "boolean"
+                    },
+                    "fedoppid": {
+                      "title": "FedOppID",
+                      "x-ms-dynamically-added": true,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3a570bc4-8ecf-4473-9a33-2c648459c960"
+          },
+          "type": "Scope"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,1801 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-2": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_wordonlinebusiness-1": {
+        "api": {
+          "name": "shared_wordonlinebusiness"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedwordonlinebusiness_5bbce"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_docusigndemo-1": {
+        "api": {
+          "name": "shared_docusigndemo"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_shareddocusigndemo_7d3b6"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_docusign": {
+        "api": {
+          "name": "shared_docusign"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "bdr_BDRDocusignProdConnection"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "BDR: Environment URL - Dynamics (avtex_EnvironmentURL)": {
+          "defaultValue": "https://sprintdev.crm9.dynamics.com/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_EnvironmentURL",
+            "description": "The Dynamics Environment URL for BARDA Digital Resources"
+          }
+        },
+        "DocuSign Word Template File Path (avtex_DocuSignWordTemplateFilePath)": {
+          "defaultValue": "/Dynamics/DocuSign/Conflict of Interest DocuSign Template Overall.docx",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_DocuSignWordTemplateFilePath",
+            "description": "The File path in Teams where the base Word Template for the BDR DocuSign is located"
+          }
+        },
+        "BDR: Data Sharepoint Site (avtex_BARDADataSharepointSite)": {
+          "defaultValue": "https://hhsgov.sharepoint.com/sites/BARDAdata",
+          "type": "String",
+          "metadata": {
+            "schemaName": "avtex_BARDADataSharepointSite",
+            "description": "used for the document location in the word template flow"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "triggerAuthenticationType": "All",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "COI_Id": {
+                  "type": "string"
+                },
+                "User_Id": {
+                  "type": "string"
+                }
+              }
+            },
+            "method": "POST"
+          },
+          "metadata": {
+            "operationMetadataId": "045acd82-2fb5-4031-b34d-bd03c90ba19d"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable:_Folder_Name": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Folder Name",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Is_DEMO": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8497b037-14df-4816-96eb-84d1ac87d3f6"
+          }
+        },
+        "Initialize_variable:_File_Name": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "File Name",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Folder_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9e7bc344-b68e-4567-baad-f3e32880441f"
+          }
+        },
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Get_a_row_by_ID:_User": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerBody()?['User_Id']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Set_variable:_Is_External_User": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "981a5795-83a3-4ef6-bc7a-ebd33dca248f"
+              }
+            },
+            "Populate_a_Microsoft_Word_template": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "source": "@parameters('BDR: Data Sharepoint Site (avtex_BARDADataSharepointSite)')",
+                  "drive": "b!oblyPNQZxUCHuGzKgdiBG1Fj9gWImb5MlubhbaLkOlZ9hqxON53uTaVdAxghDrcc",
+                  "file": "@parameters('DocuSign Word Template File Path (avtex_DocuSignWordTemplateFilePath)')",
+                  "dynamicFileSchema/224959433": "@outputs('Get_a_row_by_ID:_Organization')?['body/name']",
+                  "dynamicFileSchema/322706936": "@variables('Key Personnel')",
+                  "dynamicFileSchema/861869804": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/av_name']",
+                  "dynamicFileSchema/1339898126": "@formatDateTime(utcNow(),'MM/dd/yyyy')\r\n",
+                  "dynamicFileSchema/1431858798": "@variables('Involved Organizations')",
+                  "dynamicFileSchema/1820998679": "@outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_wordonlinebusiness",
+                  "operationId": "CreateFileItem",
+                  "connectionName": "shared_wordonlinebusiness-1"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Organization": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "01FSOH3SUCYLBCR3BFHNGK3WGDHLWA6ORA": "/Dynamics/Conflict of Interest DocuSign Template.docx",
+                "operationMetadataId": "83ad9aac-f05a-441a-8fbe-0272b87ea78a",
+                "01FSOH3SWDDZ6BV5OJBZGJ2KFNEDAZENLT": "/Dynamics/Conflict of Interest DocuSign Template Overall.docx"
+              }
+            },
+            "List_rows:_Key_Personnel": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_keypersonnelcois",
+                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID:_COI_Assessment')?['body/av_coiassessmentid']} and avtex_type eq 2",
+                  "$expand": "avtex_KeyPersonnel($select=avtex_organization)"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_User": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2e0082a6-1e9d-41ac-80ba-448bb63b166c"
+              }
+            },
+            "Do_we_have_any_related_Key_Personnel_records": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_Key_Personnel')?['body/value'])",
+                  "@true"
+                ]
+              },
+              "actions": {
+                "Append_to_array_variable:_Blank_Key_Personnel": {
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "Key Personnel",
+                    "value": {
+                      "Full Name": "",
+                      "Organization Name": "",
+                      "Created On": ""
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "e8872886-50a9-44d1-8ac2-c7009bc91324"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Apply_to_each_Key_Personnel_found": {
+                    "type": "Foreach",
+                    "foreach": "@outputs('List_rows:_Key_Personnel')?['body/value']",
+                    "actions": {
+                      "Append_to_array_variable:_Key_Personnel": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "Key Personnel",
+                          "value": {
+                            "Full Name": "@{items('Apply_to_each_Key_Personnel_found')?['_avtex_keypersonnel_value@OData.Community.Display.V1.FormattedValue']}",
+                            "Organization Name": "@{items('Apply_to_each_Key_Personnel_found')?['avtex_KeyPersonnel']?['avtex_organization']}",
+                            "Created On": "@{formatDateTime(items('Apply_to_each_Key_Personnel_found')?['createdon'],'MM/dd/yyyy')}"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "568ef9d3-cf32-4e01-b521-741db97dba47"
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "0c3515e5-b348-4c18-a8d7-3444a1ef9bdb"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Key_Personnel": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "20ad0b14-3deb-4267-b888-be710367096c"
+              }
+            },
+            "List_rows:_Involved_Organizations": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "avtex_keypersonnelcois",
+                  "$filter": "_avtex_coiassessment_value eq @{outputs('Get_a_row_by_ID:_COI_Assessment')?['body/av_coiassessmentid']} and avtex_type eq 1",
+                  "$expand": "avtex_KeyPersonnel($select=avtex_organization)"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Do_we_have_any_related_Key_Personnel_records": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2e0082a6-1e9d-41ac-80ba-448bb63b166c"
+              }
+            },
+            "Do_we_have_any_related_Involved_Organizations": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@empty(outputs('List_rows:_Involved_Organizations')?['body/value'])",
+                  "@true"
+                ]
+              },
+              "actions": {
+                "Append_to_array_variable:_Blank_Involved_Organization": {
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "Involved Organizations",
+                    "value": {
+                      "Involved Organization Name": "",
+                      "Organization Created On": ""
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "e53bb491-dec4-40b1-ad8f-4b5d40be4d00"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Apply_to_each_Involved_Organization_found": {
+                    "type": "Foreach",
+                    "foreach": "@outputs('List_rows:_Involved_Organizations')?['body/value']",
+                    "actions": {
+                      "Append_to_array_variable:_Involved_Organizations": {
+                        "type": "AppendToArrayVariable",
+                        "inputs": {
+                          "name": "Involved Organizations",
+                          "value": {
+                            "Involved Organization Name": "@{items('Apply_to_each_Involved_Organization_found')?['_avtex_keypersonnel_value@OData.Community.Display.V1.FormattedValue']}",
+                            "Organization Created On": "@{formatDateTime(items('Apply_to_each_Involved_Organization_found')?['createdon'],'MM/dd/yyyy')}"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "c565d2d0-dd43-4b7a-bb7f-4efd4dde1240"
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "97ff90b2-4a27-4829-ace2-b35140ab841c"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows:_Involved_Organizations": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "98200bf4-3b46-4906-aa47-4ca7a356ccee"
+              }
+            },
+            "Set_variable:_Folder_Name": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Folder Name",
+                "value": "@{concat(outputs('Get_a_row_by_ID:_Submission')?['body/av_name'],'_',toUpper(replace(outputs('Get_a_row_by_ID:_Submission')?['body/av_submissionid'],'-','')))\r\n}"
+              },
+              "runAfter": {
+                "Populate_a_Microsoft_Word_template": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9990d6fd-64e5-4c9a-8469-377269560e61"
+              }
+            },
+            "Set_variable:_File_Name": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "File Name",
+                "value": "@{replace(replace(variables('Raw File Name'),',',''),'.','-')}"
+              },
+              "runAfter": {
+                "Set_variable:_Raw_File_Name_Adjusted": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7754b93d-c368-45a4-a5e3-e7f518e77119"
+              }
+            },
+            "Response": {
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "result": "@{variables('Embedded Signing URL')}"
+                }
+              },
+              "runAfter": {
+                "Update_a_row:_Set_Signed_to_True": [
+                  "Succeeded"
+                ]
+              },
+              "operationOptions": "Asynchronous",
+              "metadata": {
+                "operationMetadataId": "b2b2ebe3-3780-44e5-94c5-954608cb333e"
+              }
+            },
+            "Get_a_row_by_ID:_Submission": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_submissions",
+                  "recordId": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/_av_submissionid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Do_we_have_any_related_Involved_Organizations": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "fb95bdff-56dd-4b29-9aa5-889acdb0ac67"
+              }
+            },
+            "Get_a_row_by_ID:_Organization": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "accounts",
+                  "recordId": "@outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "761627e9-ac3e-4ae4-a5b5-3cfc625c66df"
+              }
+            },
+            "Set_variable:_Raw_File_Name": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Raw File Name",
+                "value": "@{concat(\noutputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid'], \n' - ', \noutputs('Get_a_row_by_ID:_COI_Assessment')?['body/av_name'], \n'_COI Assessment_',\nVariables('Timestamp'))\n}"
+              },
+              "runAfter": {
+                "Set_variable:_Folder_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "00d0874e-bd0c-45fe-9261-9b9e4a9bead9"
+              }
+            },
+            "Is_DocuSign_DEMO": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@variables('Is DEMO')",
+                  "@true"
+                ]
+              },
+              "actions": {
+                "Is_the_Envelope_ID_on_the_COI_Assessment_Blank": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@empty(outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid'])",
+                      "@true"
+                    ]
+                  },
+                  "actions": {
+                    "Create_envelope": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailSubject": "@variables('Email Subject')",
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "emailBody": "@variables('Email Content Body')",
+                          "accountCustomFields/Custom Field [Custom Field Text]": "@{variables('Is External User')},@{triggerBody()?['COI_Id']},@{variables('Timestamp')},@{triggerBody()?['User_Id']}",
+                          "accountCustomFields/Environment ID [Custom Field Text]": "@parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')",
+                          "accountCustomFields/CompletedEmailSubject [Custom Field Text]": "@variables('Email Subject')",
+                          "accountCustomFields/InternalUser [Custom Field Text]": "Yes",
+                          "accountCustomFields/EmailHeaderAuxiliary [Custom Field Text]": "system"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "CreateBlankEnvelope",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "3e7f199b-3837-4362-ac36-14e3780650a7"
+                      }
+                    },
+                    "Add_recipient_to_an_envelope_(V2)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "envelopeId": "@outputs('Create_envelope')?['body/envelopeId']",
+                          "recipientType": "signers",
+                          "clientUserId": "21",
+                          "emailNotificationSubject": "COI Assessment for @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}",
+                          "emailNotificationBody": "@variables('Email Content Body')",
+                          "additionalRecipientParams/name": "@outputs('Get_a_row_by_ID:_User')?['body/fullname']",
+                          "additionalRecipientParams/email": "@outputs('Get_a_row_by_ID:_User')?['body/internalemailaddress']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "AddRecipientToEnvelopeV2",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Create_envelope": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "ad871b93-bae4-4278-b88e-05b606d642e4"
+                      }
+                    },
+                    "Add_documents_to_an_envelope": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "envelopeId": "@outputs('Create_envelope')?['body/envelopeId']",
+                          "body/documents": [
+                            {
+                              "documentBase64": "@base64(outputs('Populate_a_Microsoft_Word_template')?['body'])",
+                              "fileExtension": "docx",
+                              "name": "@{variables('File Name')}.pdf",
+                              "assignTabsToRecipientId": "@outputs('Add_recipient_to_an_envelope_(V2)')?['body/recipientId']"
+                            }
+                          ]
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "AddDocumentsToEnvelope",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Add_recipient_to_an_envelope_(V2)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "c7f24231-ca01-45fb-9369-271843af8a41"
+                      }
+                    },
+                    "Add_signature_tab_for_a_recipient_on_envelope": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "envelopeId": "@outputs('Create_envelope')?['body/envelopeId']",
+                          "recipientId": "@outputs('Add_recipient_to_an_envelope_(V2)')?['body/recipientId']",
+                          "tabType": "signHereTabs",
+                          "tabDetails/tabs": [
+                            {
+                              "anchorString": "/signatory/",
+                              "optional": "false",
+                              "tabLabel": "Sign Here Please"
+                            }
+                          ]
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "AddRecipientTabs",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Add_documents_to_an_envelope": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d79d6e3d-d3f3-4e3e-be2a-f7fb0b2a817d"
+                      }
+                    },
+                    "Add_dropdown_tab_for_a_recipient_on_envelope": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "envelopeId": "@outputs('Create_envelope')?['body/envelopeId']",
+                          "recipientId": "@outputs('Add_recipient_to_an_envelope_(V2)')?['body/recipientId']",
+                          "tabType": "listTabs",
+                          "tabDetails/tabs": [
+                            {
+                              "anchorString": "/reviewerstatusdropdown/",
+                              "tabLabel": "reviewStatus",
+                              "fontSize": "Size11",
+                              "font": "Calibri",
+                              "listItems": [
+                                {
+                                  "selected": "false",
+                                  "text": "No COI",
+                                  "value": "1"
+                                },
+                                {
+                                  "selected": "false",
+                                  "text": "Potential COI",
+                                  "value": "2"
+                                }
+                              ],
+                              "locked": "false",
+                              "required": "true",
+                              "tooltip": "A reviewer status must be selected"
+                            }
+                          ]
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "AddRecipientTabs",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Add_signature_tab_for_a_recipient_on_envelope": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "82d76664-f9fd-48dd-9d5e-8e9d5f469590"
+                      }
+                    },
+                    "Add_text_tabs_for_a_recipient_on_envelope": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "envelopeId": "@outputs('Create_envelope')?['body/envelopeId']",
+                          "recipientId": "@outputs('Add_recipient_to_an_envelope_(V2)')?['body/recipientId']",
+                          "tabType": "textTabs",
+                          "tabDetails/tabs": [
+                            {
+                              "anchorString": "/notes/",
+                              "required": "false",
+                              "locked": "false",
+                              "validationMessage": "Notes / Comments are required",
+                              "tabLabel": "Select a COI",
+                              "conditionalParentValue": null,
+                              "conditionalParentLabel": "reviewStatus",
+                              "fontSize": "Size11",
+                              "font": "Calibri",
+                              "width": "550",
+                              "height": "100"
+                            },
+                            {
+                              "anchorString": "/notes/",
+                              "required": "false",
+                              "locked": "false",
+                              "validationMessage": "Notes / Comments are required",
+                              "tabLabel": "No COI Text",
+                              "conditionalParentValue": "No COI",
+                              "conditionalParentLabel": "reviewStatus",
+                              "fontSize": "Size11",
+                              "font": "Calibri",
+                              "width": "550",
+                              "height": "100",
+                              "maxLength": "2000"
+                            },
+                            {
+                              "anchorString": "/notes/",
+                              "required": "true",
+                              "locked": "false",
+                              "validationMessage": "Notes / Comments are required",
+                              "tabLabel": "Potential COI Text",
+                              "conditionalParentValue": "Potential COI",
+                              "conditionalParentLabel": "reviewStatus",
+                              "fontSize": "Size11",
+                              "font": "Calibri",
+                              "width": "550",
+                              "height": "100",
+                              "maxLength": "2000"
+                            }
+                          ]
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "AddRecipientTabs",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Add_dropdown_tab_for_a_recipient_on_envelope": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "3ddd8908-612d-4a66-9cf7-5defeb199229"
+                      }
+                    },
+                    "Send_envelope": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "envelopeId": "@outputs('Create_envelope')?['body/envelopeId']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "SendDraftEnvelope",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Add_text_tabs_for_a_recipient_on_envelope": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "57c5ae97-9ac8-4ef9-8d84-3c9f98a81381"
+                      }
+                    },
+                    "Generate_Embedded_Signing_URL": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                          "envelopeId": "@outputs('Create_envelope')?['body/envelopeId']",
+                          "signerName": "@outputs('Get_a_row_by_ID:_User')?['body/fullname']",
+                          "signerEmail": "@outputs('Get_a_row_by_ID:_User')?['body/internalemailaddress']",
+                          "authenticationMethod": "None",
+                          "returnUrl": "Add a different URL",
+                          "clientUserId": "21",
+                          "additionalURL/returnURL": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}WebResources/bdr_dslanding"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                          "operationId": "GenerateEmbeddedSigningURL",
+                          "connectionName": "shared_docusigndemo-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Send_envelope": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "75b6fe96-96bb-4783-8505-adce3969f3e0"
+                      }
+                    },
+                    "Set_variable:_Embedded_Signing_URL_(DEMO)": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Embedded Signing URL",
+                        "value": "@outputs('Generate_Embedded_Signing_URL')?['body/url']"
+                      },
+                      "runAfter": {
+                        "Generate_Embedded_Signing_URL": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "f84c1280-b08c-4aeb-af76-34247b8ab27c"
+                      }
+                    },
+                    "Update_a_row:_COI_Assessment": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "av_coiassessments",
+                          "recordId": "@triggerBody()?['COI_Id']",
+                          "item/avtex_docusignenvelopeid": "@outputs('Create_envelope')?['body/envelopeId']",
+                          "item/avtex_docusignrecipientid": "@outputs('Add_recipient_to_an_envelope_(V2)')?['body/recipientId']",
+                          "item/avtex_docusignsigningurl": "@variables('Embedded Signing URL')"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "connectionName": "shared_commondataserviceforapps-2"
+                        }
+                      },
+                      "runAfter": {
+                        "Set_variable:_Embedded_Signing_URL_(DEMO)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "0ffa0cee-aa47-4f60-8c1b-1f61a42ba824"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Resend_the_envelope": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "envelopeId": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid']"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                            "operationId": "ResendEnvelope",
+                            "connectionName": "shared_docusigndemo-1"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "685bcea9-e4db-4351-8805-e596c40fa0e5"
+                        }
+                      },
+                      "Generate_Embedded_Signing_URL_(V2)": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "abc3dcd3-7458-4167-b5ce-ae2768ca1198",
+                            "envelopeId": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid']",
+                            "isInPersonSigner": "No",
+                            "authenticationMethod": "None",
+                            "returnUrl": "Add a different URL",
+                            "additionalURL/userName": "@outputs('Get_a_row_by_ID:_User')?['body/fullname']",
+                            "additionalURL/email": "@outputs('Get_a_row_by_ID:_User')?['body/internalemailaddress']",
+                            "additionalURL/clientUserId": "21",
+                            "additionalURL/returnURL": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}WebResources/bdr_dslanding"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusigndemo",
+                            "operationId": "GenerateEmbeddedSigningURLV2",
+                            "connectionName": "shared_docusigndemo-1"
+                          }
+                        },
+                        "runAfter": {
+                          "Resend_the_envelope": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "ec9c394a-21fb-48a5-bd35-a8798c873d47"
+                        }
+                      },
+                      "Set_variable:_Embedded_Signing_URL_(DEMO)_on_Resend": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Embedded Signing URL",
+                          "value": "@outputs('Generate_Embedded_Signing_URL_(V2)')?['body/url']"
+                        },
+                        "runAfter": {
+                          "Generate_Embedded_Signing_URL_(V2)": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "f84c1280-b08c-4aeb-af76-34247b8ab27c"
+                        }
+                      },
+                      "Update_a_row:_COI_Assessment_on_Resend": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "av_coiassessments",
+                            "recordId": "@triggerBody()?['COI_Id']",
+                            "item/avtex_docusignenvelopeid": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid']",
+                            "item/avtex_docusignrecipientid": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignrecipientid']",
+                            "item/avtex_docusignsigningurl": "@variables('Embedded Signing URL')"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "UpdateOnlyRecord",
+                            "connectionName": "shared_commondataserviceforapps-2"
+                          }
+                        },
+                        "runAfter": {
+                          "Set_variable:_Embedded_Signing_URL_(DEMO)_on_Resend": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "0ffa0cee-aa47-4f60-8c1b-1f61a42ba824"
+                        }
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "f211add9-26d9-4811-a5d1-c0e056b60539"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Is_the_Envelope_ID_on_the_COI_Assessment_Blank_Prod": {
+                    "type": "If",
+                    "expression": {
+                      "equals": [
+                        "@empty(outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid'])",
+                        "@true"
+                      ]
+                    },
+                    "actions": {
+                      "Create_envelope_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "emailSubject": "@variables('Email Subject')",
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "emailBody": "@variables('Email Content Body')",
+                            "accountCustomFields/CompletedEmailSubject [Custom Field Text]": "@variables('Email Subject')",
+                            "accountCustomFields/Custom Field [Custom Field Text]": "@{variables('Is External User')},@{triggerBody()?['COI_Id']},@{variables('Timestamp')},@{triggerBody()?['User_Id']}",
+                            "accountCustomFields/Environment ID [Custom Field Text]": "@parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')",
+                            "accountCustomFields/InternalUser [Custom Field Text]": "Yes",
+                            "accountCustomFields/EmailHeaderAuxiliary [Custom Field Text]": "system"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "CreateBlankEnvelope",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "b6fdd843-38bf-4701-9df9-e3f559477435"
+                        }
+                      },
+                      "Add_recipient_to_an_envelope_(V2)_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "envelopeId": "@outputs('Create_envelope_PROD')?['body/envelopeId']",
+                            "recipientType": "signers",
+                            "clientUserId": "21",
+                            "emailNotificationSubject": "COI Assessment for @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}",
+                            "emailNotificationBody": "@variables('Email Content Body')",
+                            "additionalRecipientParams/name": "@outputs('Get_a_row_by_ID:_User')?['body/fullname']",
+                            "additionalRecipientParams/email": "@outputs('Get_a_row_by_ID:_User')?['body/internalemailaddress']"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "AddRecipientToEnvelopeV2",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "runAfter": {
+                          "Create_envelope_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "8ad978a3-9172-49a9-8dca-fb9df0389aa0"
+                        }
+                      },
+                      "Add_documents_to_an_envelope_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "envelopeId": "@outputs('Create_envelope_PROD')?['body/envelopeId']",
+                            "body/documents": [
+                              {
+                                "documentBase64": "@base64(outputs('Populate_a_Microsoft_Word_template')?['body'])",
+                                "fileExtension": "docx",
+                                "name": "@{variables('File Name')}.pdf",
+                                "assignTabsToRecipientId": "@outputs('Add_recipient_to_an_envelope_(V2)_PROD')?['body/recipientId']"
+                              }
+                            ]
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "AddDocumentsToEnvelope",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "runAfter": {
+                          "Add_recipient_to_an_envelope_(V2)_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "55c70540-5fb4-4911-b5a5-2cc4838d04f3"
+                        }
+                      },
+                      "Add_signature_tab_for_a_recipient_on_an_envelope_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "envelopeId": "@outputs('Create_envelope_PROD')?['body/envelopeId']",
+                            "recipientId": "@outputs('Add_recipient_to_an_envelope_(V2)_PROD')?['body/recipientId']",
+                            "tabType": "signHereTabs",
+                            "tabDetails/tabs": [
+                              {
+                                "anchorString": "/signatory/",
+                                "optional": "false",
+                                "tabLabel": "Sign Here Please"
+                              }
+                            ]
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "AddRecipientTabs",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "runAfter": {
+                          "Add_documents_to_an_envelope_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "8e9f6790-0d77-4247-8f92-1ab7e2a1a9cc"
+                        }
+                      },
+                      "Add_dropdown_tab_for_a_recipient_on_an_envelope_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "envelopeId": "@outputs('Create_envelope_PROD')?['body/envelopeId']",
+                            "recipientId": "@outputs('Add_recipient_to_an_envelope_(V2)_PROD')?['body/recipientId']",
+                            "tabType": "listTabs",
+                            "tabDetails/tabs": [
+                              {
+                                "anchorString": "/reviewerstatusdropdown/",
+                                "tabLabel": "reviewStatus",
+                                "fontSize": "Size11",
+                                "font": "Calibri",
+                                "listItems": [
+                                  {
+                                    "selected": "false",
+                                    "text": "No COI",
+                                    "value": "1"
+                                  },
+                                  {
+                                    "selected": "false",
+                                    "text": "Potential COI",
+                                    "value": "2"
+                                  }
+                                ],
+                                "locked": "false",
+                                "required": "true",
+                                "tooltip": "A reviewer status must be selected"
+                              }
+                            ]
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "AddRecipientTabs",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "runAfter": {
+                          "Add_signature_tab_for_a_recipient_on_an_envelope_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "80cd4174-eaab-424a-8756-da77c3c86980"
+                        }
+                      },
+                      "Add_text_tabs_for_a_recipient_on_an_envelope_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "envelopeId": "@outputs('Create_envelope_PROD')?['body/envelopeId']",
+                            "recipientId": "@outputs('Add_recipient_to_an_envelope_(V2)_PROD')?['body/recipientId']",
+                            "tabType": "textTabs",
+                            "tabDetails/tabs": [
+                              {
+                                "anchorString": "/notes/",
+                                "required": "false",
+                                "locked": "false",
+                                "validationMessage": "Notes / Comments are required",
+                                "tabLabel": "Select a COI",
+                                "conditionalParentValue": null,
+                                "conditionalParentLabel": "reviewStatus",
+                                "fontSize": "Size11",
+                                "font": "Calibri",
+                                "width": "550",
+                                "height": "100"
+                              },
+                              {
+                                "anchorString": "/notes/",
+                                "required": "false",
+                                "locked": "false",
+                                "validationMessage": "Notes / Comments are required",
+                                "tabLabel": "No COI Text",
+                                "conditionalParentValue": "No COI",
+                                "conditionalParentLabel": "reviewStatus",
+                                "fontSize": "Size11",
+                                "font": "Calibri",
+                                "width": "550",
+                                "height": "100",
+                                "maxLength": "2000"
+                              },
+                              {
+                                "anchorString": "/notes/",
+                                "required": "true",
+                                "locked": "false",
+                                "validationMessage": "Notes / Comments are required",
+                                "tabLabel": "Potential COI Text",
+                                "conditionalParentValue": "Potential COI",
+                                "conditionalParentLabel": "reviewStatus",
+                                "fontSize": "Size11",
+                                "font": "Calibri",
+                                "width": "550",
+                                "height": "100",
+                                "maxLength": "2000"
+                              }
+                            ]
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "AddRecipientTabs",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "runAfter": {
+                          "Add_dropdown_tab_for_a_recipient_on_an_envelope_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "61756664-67ed-4ca4-ab23-af1eed661f37"
+                        }
+                      },
+                      "Send_envelope_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "envelopeId": "@outputs('Create_envelope_PROD')?['body/envelopeId']"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "SendDraftEnvelope",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "runAfter": {
+                          "Add_text_tabs_for_a_recipient_on_an_envelope_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "229d7c8e-421f-4ee2-b144-4da8df97a14f"
+                        }
+                      },
+                      "Generate_Embedded_Signing_URL_(V2)_PROD": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                            "envelopeId": "@outputs('Create_envelope_PROD')?['body/envelopeId']",
+                            "isInPersonSigner": "No",
+                            "authenticationMethod": "None",
+                            "returnUrl": "Add a different URL",
+                            "additionalURL/userName": "@outputs('Get_a_row_by_ID:_User')?['body/fullname']",
+                            "additionalURL/email": "@outputs('Get_a_row_by_ID:_User')?['body/internalemailaddress']",
+                            "additionalURL/clientUserId": "21",
+                            "additionalURL/returnURL": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}WebResources/bdr_dslanding"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                            "operationId": "GenerateEmbeddedSigningURLV2",
+                            "connectionName": "shared_docusign"
+                          }
+                        },
+                        "runAfter": {
+                          "Send_envelope_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "fad8740b-8256-4f47-8b69-a78e3df964a5"
+                        }
+                      },
+                      "Set_variable:_Embedded_Signing_URL_PROD": {
+                        "type": "SetVariable",
+                        "inputs": {
+                          "name": "Embedded Signing URL",
+                          "value": "@outputs('Generate_Embedded_Signing_URL_(V2)_PROD')?['body/url']"
+                        },
+                        "runAfter": {
+                          "Generate_Embedded_Signing_URL_(V2)_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "be7133af-2cf6-47f4-acdc-736d10ed4eb1"
+                        }
+                      },
+                      "Update_a_row:_COI_Assessment_Prod": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "av_coiassessments",
+                            "recordId": "@triggerBody()?['COI_Id']",
+                            "item/avtex_docusignenvelopeid": "@outputs('Create_envelope_PROD')?['body/envelopeId']",
+                            "item/avtex_docusignrecipientid": "@outputs('Add_recipient_to_an_envelope_(V2)_PROD')?['body/recipientId']",
+                            "item/avtex_docusignsigningurl": "@variables('Embedded Signing URL')"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "UpdateOnlyRecord",
+                            "connectionName": "shared_commondataserviceforapps-2"
+                          }
+                        },
+                        "runAfter": {
+                          "Set_variable:_Embedded_Signing_URL_PROD": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "42580956-149f-400e-9f78-95bff3a9395e"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {
+                        "Resend_the_envelope_Prod": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "envelopeId": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                              "operationId": "ResendEnvelope",
+                              "connectionName": "shared_docusign"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "8013de24-055d-492b-a4b4-299e6b439947"
+                          }
+                        },
+                        "Generate_Embedded_Signing_URL_(V2)_Prod_Resent": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "accountId": "d5deed03-e05b-4e7c-ab89-92c96f66c230",
+                              "envelopeId": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid']",
+                              "isInPersonSigner": "No",
+                              "authenticationMethod": "None",
+                              "returnUrl": "Add a different URL",
+                              "additionalURL/userName": "@outputs('Get_a_row_by_ID:_User')?['body/fullname']",
+                              "additionalURL/email": "@outputs('Get_a_row_by_ID:_User')?['body/internalemailaddress']",
+                              "additionalURL/clientUserId": "21",
+                              "additionalURL/returnURL": "@{parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)')}WebResources/bdr_dslanding"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_docusign",
+                              "operationId": "GenerateEmbeddedSigningURLV2",
+                              "connectionName": "shared_docusign"
+                            }
+                          },
+                          "runAfter": {
+                            "Resend_the_envelope_Prod": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "9e5cf577-ac09-47e7-bdfb-d9f92203bc66"
+                          }
+                        },
+                        "Set_variable:_Embedded_Signing_URL_PROD_on_Resend": {
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "Embedded Signing URL",
+                            "value": "@outputs('Generate_Embedded_Signing_URL_(V2)_Prod_Resent')?['body/url']"
+                          },
+                          "runAfter": {
+                            "Generate_Embedded_Signing_URL_(V2)_Prod_Resent": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "be7133af-2cf6-47f4-acdc-736d10ed4eb1"
+                          }
+                        },
+                        "Update_a_row:_COI_Assessment_Prod_on_Resend": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "av_coiassessments",
+                              "recordId": "@triggerBody()?['COI_Id']",
+                              "item/avtex_docusignenvelopeid": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignenvelopeid']",
+                              "item/avtex_docusignrecipientid": "@outputs('Get_a_row_by_ID:_COI_Assessment')?['body/avtex_docusignrecipientid']",
+                              "item/avtex_docusignsigningurl": "@variables('Embedded Signing URL')"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "connectionName": "shared_commondataserviceforapps-2"
+                            }
+                          },
+                          "runAfter": {
+                            "Set_variable:_Embedded_Signing_URL_PROD_on_Resend": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "42580956-149f-400e-9f78-95bff3a9395e"
+                          }
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "b58c6d48-7d50-4041-9cd0-73decb6332fd"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable:_Email_Subject": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "370e049b-16c5-4daa-ac98-55e84e9f6501"
+              }
+            },
+            "Set_variable:_Is_External_User": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Is External User",
+                "value": "@not(empty(outputs('Get_a_row_by_ID:_COI_Assessment')?['body/_av_contactid_value']))"
+              },
+              "runAfter": {
+                "Get_a_row_by_ID:_COI_Assessment": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "15c3da15-d150-4897-9ebc-2f707869255d"
+              }
+            },
+            "Update_a_row:_Set_Signed_to_True": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_coiassessments",
+                  "recordId": "@triggerBody()?['COI_Id']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Is_DocuSign_DEMO": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c4a0a638-28ee-4ce0-b943-6a96af537ced"
+              }
+            },
+            "Is_this_an_RFx_Submission": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "RFP"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']",
+                      "RTOR"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Set_variable:_Email_Content_Body_for_RFx": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Email Content Body",
+                    "value": "<u>Submission Details</u>:<ul style=\"margin-top: 0;\">\n<li style=\"margin: 0;\"><b>Submission Title</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}<li style=\"margin: 0;\"><b>Submission ID</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}<li style=\"margin: 0;\"><b>Organization</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Federal Opportunity</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_federalopportunityid_value@OData.Community.Display.V1.FormattedValue']} <li style=\"margin: 0;\"><b>Submission Type</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\n</ul>"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "61965ae8-f9e7-4574-a40b-8ca6bf3b65d8"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Set_variable:_Email_Content_Body_for_Non_RFx": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "Email Content Body",
+                      "value": "<u>Submission Details</u>:<ul style=\"margin-top: 0;\">\n<li style=\"margin: 0;\"><b>Submission Title</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/av_name']}<li style=\"margin: 0;\"><b>Submission ID</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/avtex_submissionid']}<li style=\"margin: 0;\"><b>Organization</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_organizationid_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Area of Interest</b>:  @{outputs('Get_a_row_by_ID:_Submission')?['body/_avtex_areaofinterest_value@OData.Community.Display.V1.FormattedValue']}<li style=\"margin: 0;\"><b>Submission Type</b>: @{outputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue']}\n</ul>"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "9c66a0e5-2949-4bc4-8ac3-7d5808df38f7"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable:_File_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "269c52f2-06b5-4cde-bbd9-840356a81a44"
+              }
+            },
+            "Set_variable:_Is_DEMO": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Is DEMO",
+                "value": "@not(equals(parameters('BDR: Environment URL - Dynamics (avtex_EnvironmentURL)'),'https://barda.crm9.dynamics.com/'))"
+              },
+              "metadata": {
+                "operationMetadataId": "e3a1c50f-e281-43f4-ac8e-1faf4ada847c"
+              }
+            },
+            "Get_a_row_by_ID:_COI_Assessment": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "av_coiassessments",
+                  "recordId": "@triggerBody()?['COI_Id']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "connectionName": "shared_commondataserviceforapps-2"
+                }
+              },
+              "runAfter": {
+                "Set_variable:_Is_DEMO": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e72d041a-292d-4439-9dd0-a8fa4e7bb43e"
+              }
+            },
+            "Set_variable:_Raw_File_Name_Adjusted": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Raw File Name",
+                "value": "@variables('temp')"
+              },
+              "runAfter": {
+                "Set_variable:_temp": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0b5ddbd7-f064-4bce-b2b8-28ae84984c25"
+              }
+            },
+            "Set_variable:_temp": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "temp",
+                "value": "@{replace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(\r\nreplace(variables('Raw File Name'),'(',''),')',''),\r\n'!',''),\r\n'@',''),\r\n'\"',''),\r\n'#',''),\r\n'%',''),\r\n'*',''),\r\n':',''),\r\n';',''),\r\n'?',''),\r\n'<',''),\r\n'>',''),\r\n'/',''),\r\n'\\\\',''),\r\n'|',''),\r\n'$',''),\r\n'+',''),\r\n'[',''),\r\n']',''),\r\n'''',''),\r\n'=',''),\r\n'&',''),\r\n'^',''),\r\n'~',''),\r\n'{',''),\r\n'}',''),\r\n'`','')}"
+              },
+              "runAfter": {
+                "Set_variable:_Raw_File_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8f85e4a7-ff2b-410a-933d-3b9c64e3b9d9"
+              }
+            },
+            "Email_Subject_Temp": {
+              "type": "Compose",
+              "inputs": "@concat('COI Assessment for BARDA ', \r\n\toutputs('Get_a_row_by_ID:_Submission')?['body/_av_submissiontypeid_value@OData.Community.Display.V1.FormattedValue'],\r\n\t' Submission: ',\r\n\toutputs('Get_a_row_by_ID:_Submission')?['body/av_name'])",
+              "runAfter": {
+                "Is_this_an_RFx_Submission": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a7014786-2835-41ee-aca8-e56214ff6515"
+              }
+            },
+            "Set_variable:_Email_Subject": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Email Subject",
+                "value": "@{if (greaterOrEquals(length(outputs('Email_Subject_Temp')),100), substring(outputs('Email_Subject_Temp'),0,100), outputs('Email_Subject_Temp'))}"
+              },
+              "runAfter": {
+                "Email_Subject_Temp": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "e46d1ec8-d417-4660-9782-bf4983c12fd4"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable:_Embedded_Signing_URL": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1a84cb2e-cb86-4492-88a0-7aa2c5fbe6bd"
+          }
+        },
+        "Initialize_variable:_Key_Personnel": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Key Personnel",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_File_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e27a713b-606b-415c-8fc1-8e0ac262e0a4"
+          }
+        },
+        "Initialize_variable:_Involved_Organizations": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Involved Organizations",
+                "type": "array"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Key_Personnel": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cc1c243f-fa4e-4ada-888e-9a3d08b7b363"
+          }
+        },
+        "Initialize_variable:_Timestamp": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Timestamp",
+                "type": "string",
+                "value": "@{formatDateTime(utcNow(),'MMddyyyy')}"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Involved_Organizations": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "91c5436c-e46b-45ab-a3ed-e801e7dbdabf"
+          }
+        },
+        "Initialize_variable:_characters": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "characters",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_temp": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b9c3a43b-293f-4fda-9130-f20c138ce173"
+          }
+        },
+        "Initialize_variable:_Raw_File_Name": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Raw File Name",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Timestamp": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c096e630-5645-40d2-bffe-3ff0a4004087"
+          }
+        },
+        "Initialize_variable:_temp": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "temp",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Raw_File_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d47116fd-180b-43ae-b0a5-0db592f7501f"
+          }
+        },
+        "Initialize_variable:_Is_DEMO": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Is DEMO",
+                "type": "boolean",
+                "value": "@true"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "ae5a5223-fa07-4449-bd9c-6dafcbca14c5"
+          }
+        },
+        "Initialize_variable:_Is_External_User": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Is External User",
+                "type": "boolean",
+                "value": "@false"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_characters": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3a8f8d4e-4ba1-471a-8f72-b4e92492610f"
+          }
+        },
+        "Initialize_variable:_Error_Message": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Error Message",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Is_External_User": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "edc4d5e3-7837-4d06-90b9-0a1f67f4db5a"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "DocuSign"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Response_2": {
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 301,
+                "body": "@string(result('Try'))"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "operationOptions": "Asynchronous",
+              "metadata": {
+                "operationMetadataId": "759a207d-a97a-4bb4-a715-9979ae6c5b7d"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
+          }
+        },
+        "Initialize_variable:_Email_Content_Body": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Email Content Body",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Error_Message": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "175a497c-1690-422c-ae42-826b66079f14"
+          }
+        },
+        "Initialize_variable:_Embedded_Signing_URL": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Embedded Signing URL",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Email_Subject": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "03269f95-2770-41ff-a8e9-79f5cc2af1c1"
+          }
+        },
+        "Initialize_variable:_Email_Subject": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Email Subject",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable:_Email_Content_Body": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "75896491-1cff-4908-a845-b262635a2ba3"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
