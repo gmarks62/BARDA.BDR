@@ -1,0 +1,64 @@
+pool:
+  vmImage: 'windows-latest'
+trigger: none
+steps:
+- checkout: self
+  persistCredentials: true
+- task: PowerPlatformToolInstaller@2
+  inputs:
+    DefaultVersion: true
+- powershell: |
+   
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+    git fetch
+    git checkout -f "EXRV-Staging"
+  displayName: 'Checkout EXRV-Staging'
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'Staging'
+    DownloadPath: 'Portal'
+    WebsiteId: 'c87ca4ab-bc73-4f11-8dfd-f704f012df91'
+    Overwrite: true
+    ModelVersion: 2
+    
+  displayName: 'Download portal code for EXRV Staging'
+- powershell: |
+    git add .
+    git commit -m "Downloaded latest from branch"
+    git push
+  displayName: 'Push updated code to EXRV-Staging'
+- powershell: |
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+    git checkout -f "EXRV-Staging"
+  displayName: 'Checkout EXRV-Staging'
+- task: PowerPlatformUploadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'Hotfix'
+    UploadPath: 'Portal/external-reviewer-portal'
+    DeploymentProfile: 'hotfix'
+    ModelVersion: 2
+  displayName: 'Upload portal code to EXRV Hotfix'
+- powershell: |
+    git config --global user.email "$Build.RequestedForEmail"
+    git config --global user.name "$Build.QueuedBy"
+    git fetch
+    git checkout -f "EXRV-Hotfix"
+  displayName: 'Checkout EXRV-Hotfix'
+- task: PowerPlatformDownloadPaportal@2
+  inputs:
+    authenticationType: 'PowerPlatformSPN'
+    PowerPlatformSPN: 'Hotfix'
+    DownloadPath: 'Portal'
+    WebsiteId: 'c87ca4ab-bc73-4f11-8dfd-f704f012df91'
+    Overwrite: true
+    ModelVersion: 2
+  displayName: 'Download portal code for EXRV Hotfix'
+- powershell: |
+    git add .
+    git commit -m "Downloaded latest and update branch"
+    git push
+  displayName: 'Push updated code to EXRV-Hotfix'
