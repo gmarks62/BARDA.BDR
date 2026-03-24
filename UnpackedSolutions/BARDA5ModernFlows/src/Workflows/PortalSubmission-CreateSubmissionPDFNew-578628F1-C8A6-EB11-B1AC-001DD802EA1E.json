@@ -2,22 +2,22 @@
   "properties": {
     "connectionReferences": {
       "shared_webcontents_1": {
-        "api": {
-          "name": "shared_webcontents"
-        },
+        "runtimeSource": "embedded",
         "connection": {
           "connectionReferenceLogicalName": "avtex_sharedwebcontents_e43ef"
         },
-        "runtimeSource": "embedded"
+        "api": {
+          "name": "shared_webcontents"
+        }
       },
       "shared_commondataserviceforapps_1": {
-        "api": {
-          "name": "shared_commondataserviceforapps"
-        },
+        "runtimeSource": "embedded",
         "connection": {
           "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
         },
-        "runtimeSource": "embedded"
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -43,6 +43,9 @@
       },
       "triggers": {
         "manual": {
+          "metadata": {
+            "operationMetadataId": "8000cbb4-3a29-4d2d-908d-76959e4bfc5a"
+          },
           "type": "Request",
           "kind": "Http",
           "inputs": {
@@ -61,14 +64,19 @@
                 }
               }
             }
-          },
-          "metadata": {
-            "operationMetadataId": "8000cbb4-3a29-4d2d-908d-76959e4bfc5a"
           }
         }
       },
       "actions": {
         "Response_Successfull": {
+          "runAfter": {
+            "Try": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "021347d6-897a-4ae5-85bb-57d6dd3fde5b"
+          },
           "type": "Response",
           "kind": "Http",
           "inputs": {
@@ -77,26 +85,9 @@
               "message": "PDF has been generated succesfully.",
               "recordid": "@{outputs('Create_a_new_record')?['body/annotationid']}"
             }
-          },
-          "runAfter": {
-            "Try": [
-              "Succeeded"
-            ]
-          },
-          "metadata": {
-            "operationMetadataId": "021347d6-897a-4ae5-85bb-57d6dd3fde5b"
           }
         },
         "Response_Failure": {
-          "type": "Response",
-          "kind": "Http",
-          "inputs": {
-            "statusCode": 200,
-            "body": {
-              "message": "There was an error generating PDF.",
-              "recordid": ""
-            }
-          },
           "runAfter": {
             "Try": [
               "Failed",
@@ -106,12 +97,23 @@
           },
           "metadata": {
             "operationMetadataId": "00493ce2-4a5c-4a8f-b0be-9c2726815836"
+          },
+          "type": "Response",
+          "kind": "Http",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "message": "There was an error generating PDF.",
+              "recordid": ""
+            }
           }
         },
         "Try": {
-          "type": "Scope",
           "actions": {
             "Fetch_Old_Notes": {
+              "metadata": {
+                "operationMetadataId": "de06715a-6eee-4fa3-bb49-b45732da6161"
+              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -123,16 +125,15 @@
                   "operationId": "ListRecords",
                   "connectionName": "shared_commondataserviceforapps_1"
                 }
-              },
-              "metadata": {
-                "operationMetadataId": "de06715a-6eee-4fa3-bb49-b45732da6161"
               }
             },
             "Delete_Old_Notes": {
-              "type": "Foreach",
               "foreach": "@outputs('Fetch_Old_Notes')?['body/value']",
               "actions": {
                 "Delete_a_row": {
+                  "metadata": {
+                    "operationMetadataId": "23cdc646-d24a-48b6-baf2-c11af81bd43e"
+                  },
                   "type": "OpenApiConnection",
                   "inputs": {
                     "parameters": {
@@ -144,52 +145,58 @@
                       "operationId": "DeleteRecord",
                       "connectionName": "shared_commondataserviceforapps_1"
                     }
-                  },
-                  "metadata": {
-                    "operationMetadataId": "23cdc646-d24a-48b6-baf2-c11af81bd43e"
                   }
                 }
               },
               "runAfter": {
                 "Fetch_Old_Notes": [
-                  "SUCCEEDED"
+                  "Succeeded"
                 ]
               },
               "metadata": {
                 "operationMetadataId": "b485f805-b89a-43f6-820a-4c3896ea9017"
-              }
+              },
+              "type": "Foreach"
             },
             "GetDomain": {
-              "type": "ParseJson",
-              "inputs": {
-                "content": "@body('Fetch_Old_Notes')",
-                "schema": {}
-              },
               "runAfter": {
                 "Delete_Old_Notes": [
-                  "SUCCEEDED"
+                  "Succeeded"
                 ]
               },
               "metadata": {
                 "operationMetadataId": "0afc8ea9-bb3f-467d-9164-155466f7a8e7"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Fetch_Old_Notes')",
+                "schema": {}
               }
             },
             "Set_variable:_ExportAPIUrl": {
-              "type": "SetVariable",
-              "inputs": {
-                "name": "ExportAPIUrl",
-                "value": "@{concat('https://', uriHost(body('GetDomain')?['@odata.context']),'/api/data/v9.1/ExportPdfDocument')}"
-              },
               "runAfter": {
                 "GetDomain": [
-                  "SUCCEEDED"
+                  "Succeeded"
                 ]
               },
               "metadata": {
                 "operationMetadataId": "2ae69d5d-2c0b-432c-8f72-ed8503c48ce6"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "ExportAPIUrl",
+                "value": "@{concat('https://', uriHost(body('GetDomain')?['@odata.context']),'/api/data/v9.1/ExportPdfDocument')}"
               }
             },
             "Compose": {
+              "runAfter": {
+                "Set_variable:_ExportAPIUrl": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4a7c0f1e-0a06-43e1-b6be-fe4e1ec36314"
+              },
               "type": "Compose",
               "inputs": {
                 "EntityTypeCode": "@{parameters('Portal Submission: Entity Type Code (avtex_EntityTypeCode)')}",
@@ -198,17 +205,17 @@
                   "@@odata.type": "Microsoft.Dynamics.CRM.documenttemplate",
                   "documenttemplateid": "@{triggerBody()?['templateid']}"
                 }
-              },
-              "runAfter": {
-                "Set_variable:_ExportAPIUrl": [
-                  "SUCCEEDED"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "4a7c0f1e-0a06-43e1-b6be-fe4e1ec36314"
               }
             },
             "Invoke_an_HTTP_request": {
+              "runAfter": {
+                "Compose": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1f304bea-4242-4ff2-82bc-b4f5a964115a"
+              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -221,17 +228,17 @@
                   "operationId": "InvokeHttp",
                   "connectionName": "shared_webcontents_1"
                 }
-              },
-              "runAfter": {
-                "Compose": [
-                  "SUCCEEDED"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "1f304bea-4242-4ff2-82bc-b4f5a964115a"
               }
             },
             "Parse_JSON": {
+              "runAfter": {
+                "Invoke_an_HTTP_request": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0c0b0d71-22c6-480d-bd88-7aa401abf198"
+              },
               "type": "ParseJson",
               "inputs": {
                 "content": "@outputs('Invoke_an_HTTP_request')?['body']",
@@ -246,17 +253,17 @@
                     }
                   }
                 }
-              },
-              "runAfter": {
-                "Invoke_an_HTTP_request": [
-                  "SUCCEEDED"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "0c0b0d71-22c6-480d-bd88-7aa401abf198"
               }
             },
             "Create_a_new_record": {
+              "runAfter": {
+                "Parse_JSON": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "84f5b2aa-c6d7-4a1d-ab2c-29a1786f92cd"
+              },
               "type": "OpenApiConnection",
               "inputs": {
                 "parameters": {
@@ -272,27 +279,24 @@
                   "operationId": "CreateRecord",
                   "connectionName": "shared_commondataserviceforapps_1"
                 }
-              },
-              "runAfter": {
-                "Parse_JSON": [
-                  "SUCCEEDED"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "84f5b2aa-c6d7-4a1d-ab2c-29a1786f92cd"
               }
             }
           },
           "runAfter": {
             "Initialize_variable:_ExportAPIUrl": [
-              "SUCCEEDED"
+              "Succeeded"
             ]
           },
           "metadata": {
             "operationMetadataId": "8d598ee4-35ee-4b5a-9a9d-3f43a90777c4"
-          }
+          },
+          "type": "Scope"
         },
         "Initialize_variable:_ExportAPIUrl": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b7c3bcc7-46e3-4c20-bb6f-718260de5b84"
+          },
           "type": "InitializeVariable",
           "inputs": {
             "variables": [
@@ -301,16 +305,14 @@
                 "type": "string"
               }
             ]
-          },
-          "runAfter": {},
-          "metadata": {
-            "operationMetadataId": "b7c3bcc7-46e3-4c20-bb6f-718260de5b84"
           }
         },
         "Catch": {
-          "type": "Scope",
           "actions": {
             "Run_a_Child_Flow": {
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -321,16 +323,9 @@
                   "text": "@string(workflow())",
                   "text_4": "Portal Submission"
                 }
-              },
-              "metadata": {
-                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             },
             "Terminate": {
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
-              },
               "runAfter": {
                 "Run_a_Child_Flow": [
                   "Succeeded"
@@ -338,17 +333,22 @@
               },
               "metadata": {
                 "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
               }
             }
           },
           "runAfter": {
             "Response_Failure": [
-              "SUCCEEDED"
+              "Succeeded"
             ]
           },
           "metadata": {
             "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
-          }
+          },
+          "type": "Scope"
         }
       }
     },

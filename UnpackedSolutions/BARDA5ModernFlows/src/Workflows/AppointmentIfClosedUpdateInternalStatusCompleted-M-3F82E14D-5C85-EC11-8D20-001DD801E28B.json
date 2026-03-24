@@ -1,0 +1,236 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_BDRDataverseConnector"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_an_Appointment_is_modified": {
+          "type": "OpenApiConnectionWebhook",
+          "description": "When the Appointment is Completed",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "appointment",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "statuscode",
+              "subscriptionRequest/filterexpression": "statuscode eq 3"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps_1"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "47fc3923-7bae-482a-8032-163bae055300"
+          }
+        }
+      },
+      "actions": {
+        "Try": {
+          "type": "Scope",
+          "actions": {
+            "Condition:_Is_this_a_TechWatch_Meeting": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@triggerOutputs()?['body/_regardingobjectid_value@Microsoft.Dynamics.CRM.lookuplogicalname']",
+                      "avtex_techwatchsubmission"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Get_a_row_by_ID:_Regarding_TechWatch_Meeting_Request_Submission": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "avtex_techwatchsubmissions",
+                      "recordId": "@triggerOutputs()?['body/_regardingobjectid_value']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "GetItem",
+                      "connectionName": "shared_commondataserviceforapps_1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "386997ee-9a46-4c6a-9021-a469256e05cf"
+                  }
+                },
+                "Condition:_Are_There_No_Rows_Returned": {
+                  "type": "If",
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@length(body('List_rows:_Appointments')?['value'])",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Update_a_TechWatch_row_-_Set_Closed_-_Meeting_Held": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "avtex_techwatchsubmissions",
+                          "recordId": "@outputs('Get_a_row_by_ID:_Regarding_TechWatch_Meeting_Request_Submission')?['body/avtex_techwatchsubmissionid']",
+                          "item/avtex_techwatchinternalstatus": 9
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord",
+                          "connectionName": "shared_commondataserviceforapps_1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "929a7e94-685e-42a7-84d0-9f4a97fdf49b"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Cancelled:_More_Meetings": {
+                        "type": "Terminate",
+                        "inputs": {
+                          "runStatus": "Cancelled"
+                        },
+                        "metadata": {
+                          "operationMetadataId": "ea21b51e-8378-4e3d-8eb3-8f130f701c89"
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows:_Appointments": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "fda7b4d7-94ca-45c3-b017-0eee865efa8f"
+                  }
+                },
+                "List_rows:_Appointments": {
+                  "type": "OpenApiConnection",
+                  "description": "List Rows looks for other Appointments that are still Open/Scheduled",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "appointments",
+                      "$select": "statecode, subject, _regardingobjectid_value",
+                      "$filter": "(statecode eq 0 or statecode eq 3) and _regardingobjectid_value eq @{outputs('Get_a_row_by_ID:_Regarding_TechWatch_Meeting_Request_Submission')?['body/avtex_techwatchsubmissionid']}"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps_1"
+                    }
+                  },
+                  "runAfter": {
+                    "Get_a_row_by_ID:_Regarding_TechWatch_Meeting_Request_Submission": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3db065af-2f83-4e02-93d3-af23143a28e8"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Terminate_as_Cancelled": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Cancelled"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "bfa08dc9-c259-4071-9468-90f3b592f254"
+                    }
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "d9bff49c-909f-464e-8a4d-f54b9b2e1370"
+              }
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "d02618f4-519c-4447-b147-975095c1dcdb"
+          }
+        },
+        "Catch": {
+          "type": "Scope",
+          "actions": {
+            "Run_a_Child_Flow": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "bd9da77f-800a-f011-bae2-001dd80db495"
+                },
+                "body": {
+                  "text_1": "@string(result('Try'))",
+                  "text": "@string(workflow())",
+                  "text_4": "TechWatch Error"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              }
+            },
+            "Terminate_from_Catch": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
+              },
+              "runAfter": {
+                "Run_a_Child_Flow": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "12a17d2b-0ca2-4c0a-870d-0be14917dfa7"
+              }
+            }
+          },
+          "runAfter": {
+            "Try": [
+              "TimedOut",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "84387258-537f-46c3-a87b-bc434b12ffd2"
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
