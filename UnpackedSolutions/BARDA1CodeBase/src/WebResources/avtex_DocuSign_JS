@@ -1,51 +1,47 @@
-/*
-function onLoad(executionContext)
+///////////////////////////////////////////////////////////////////////////////////////////////////
+function onFormLoad(executionContext)
 {
 	debugger;
-	var formContext = executionContext.getFormContext();
-	showHideBanner(formContext);
+	setBanner(executionContext);
 }
 
-function onChangeDocumentSigned(executionContext)
+///////////////////////////////////////////////////////////////////////////////////////////////////
+function onFormSave(executionContext)
 {
 	debugger;
-	var formContext = executionContext.getFormContext();
-	showHideBanner(formContext);
+	setBanner(executionContext);	
 }
 
-function showHideBanner(formContext)
+///////////////////////////////////////////////////////////////////////////////////////////////////
+function setBanner(executionContext)
 {
-	//check if signed = true but not signed date or COI status
-	//avtex_coiassessmentdocumentsigned
-	//avtex_datesigned
-	//av_status
-	
-	if(formContext.getAttribute('avtex_coiassessmentdocumentsigned') !== null)
+	var formContext = executionContext.getFormContext();
+
+	//857220000 (Waiting for Feedback)
+	//avtex_overallstatus
+
+	if(formContext.getAttribute("avtex_overallstatus") !== null && formContext.getAttribute("avtex_overallstatus").getValue() !== null)
 	{
-		if (formContext.getAttribute('avtex_coiassessmentdocumentsigned').getValue() === true)
+		var overallStatus = formContext.getAttribute("avtex_overallstatus").getValue();
+		var stateCodeValue = formContext.getAttribute("statecode").getValue();
+		
+		if(overallStatus === 857220000 && stateCodeValue === 0)
 		{
-			if(formContext.getAttribute('avtex_datesigned') === null)
-			{
-				formContext.ui.setFormNotification("This COI Assessment has been signed but is awaiting response from DocuSign to set status", "INFO", "001");
-			}
-			else
-			{
-				if (formContext.getAttribute('avtex_datesigned').getValue() === null)
-				{
-					formContext.ui.setFormNotification("This COI Assessment has been signed but is awaiting response from DocuSign to set status", "INFO", "001");
-				}
-				else
-					formContext.ui.clearFormNotification("001");				
-			}
+			formContext.ui.setFormNotification("Please select the Sign Document button on the command bar to complete the COI assessment process.", "WARNING", "coiIncomplete");
 		}
 		else
-			formContext.ui.clearFormNotification("001");
+		{
+			formContext.ui.clearFormNotification("coiIncomplete");
+		}
 	}
 	else
-		formContext.ui.clearFormNotification("001");
+	{
+		formContext.ui.clearFormNotification("coiIncomplete");
+	}
+	formContext.data.refresh();
 }
-*/
 
+///////////////////////////////////////////////////////////////////////////////////////////////////
 function onCommand(formContext)
 {
 	debugger;
@@ -91,48 +87,14 @@ function onCommand(formContext)
 	if (ownerId.includes('{'))
 		ownerId = ownerId.substring(1, ownerId.length - 1);
 		
-	//var data = JSON.stringify({
-	//	"COI_Id": conflictOfInterestId,			
-	//	"User_Id":userId
-	//});		
-	
 	Xrm.Utility.showProgressIndicator("Preparing record for DocuSign, please wait");
 	
 	var url = getDocuSignFlowURL('avtex_DocuSignFlowHTTPGenerateDocuSignURL');
 	
 	getDocuSignUrlFromFlow(url, {"COI_Id": conflictOfInterestId,"User_Id":ownerId}, coiName, formContext);
-
-	/*
-	var req = new XMLHttpRequest();
-	req.open("POST", url, true);
-	req.setRequestHeader("Content-Type", "application/json");
-	req.onreadystatechange = function () {
-		if (this.readyState === 4) {	
-			req.onreadystatechange = null;
-			if (this.status === 200) {
-				console.log(this.response);
-				var docuSignSigningURL = formContext.getAttribute('avtex_docusignsigningurl');
-				docuSignSigningURL.setValue(this.response);	
-				Xrm.Utility.closeProgressIndicator();			
-		
-				var windowOptions = { height: 1000, width: 1200 };
-				Xrm.Navigation.openWebResource("avtex_DocuSign_Signing_Page", 
-												windowOptions, 
-											this.response);
-				
-				formContext.data.entity.save();
-														
-			} else {
-				console.log(this.responseText);
-				Xrm.Navigation.openAlertDialog("DocuSign Process Failed or does not apply: Contact Administrator with any further questions\n\n" + this.responseText);
-				Xrm.Utility.closeProgressIndicator();
-			}
-		}
-	};
-	req.send(data);	
-	*/
 }
 
+///////////////////////////////////////////////////////////////////////////////////////////////////
 async function getDocuSignUrlFromFlow(flowUrl, body, coiName, formContext, submissionId) {
     const response = await fetch(flowUrl, {
         method: 'POST',
@@ -146,25 +108,6 @@ async function getDocuSignUrlFromFlow(flowUrl, body, coiName, formContext, submi
 	{
 		Xrm.Navigation.openAlertDialog("DocuSign Process Failed or does not apply\nContact Administrator with any further questions or try again a little later\n\nError details: " + response.statusText);
 		Xrm.Utility.closeProgressIndicator();
-		/*
-		var record = 
-		{
-			"rrpv_flowname":"COI Assessment: Generate DocuSign Doc",
-			"rrpv_name":"DocuSign: Flow failure",
-			"rrpv_message":this.response
-		}
-
-		Xrm.WebApi.createRecord("rrpv_errorlogs", data).then(
-			function success(result) {
-				console.log("Event Log created with ID: " + result.id);
-				// perform operations on record creation
-			},
-			function (error) {
-				console.log(error.message);
-				// handle error conditions
-			}
-		);
-		*/
 		return response.statusText;
 	}
 	else
@@ -199,13 +142,7 @@ async function getDocuSignUrlFromFlow(flowUrl, body, coiName, formContext, submi
 				webresourceName: "avtex_DocuSign_Signing_Page",
 				data: flowStatus
 			};
-			/*
-			var pageInput = {
-				pageType: "webresource",
-				webresourceName: "avtex_DocuSignRedirect",
-				data: flowStatus
-			};
-			*/
+
 			var navigationOptions = {
 				target: 2, // Use 2 to open as a dialog
 				position: 1, // 1 to center the dialog
@@ -217,6 +154,16 @@ async function getDocuSignUrlFromFlow(flowUrl, body, coiName, formContext, submi
 			// Call navigateTo to open the web resource as a modal dialog
 			Xrm.Navigation.navigateTo(pageInput, navigationOptions)
 				.then(function (result) {
+				
+					//formContext.ui.setFormNotification(
+					//		"If you've completed your Signing process, this banner will go away once the once the overall status is not in 'Waiting for Feedback'.  If you have not", 
+					//		"INFO", 
+					//		"coiIncomplete"
+					//	);	
+
+					//formContext.ui.clearFormNotification("my_unique_banner");
+					//formContext.ui.setFormNotification("New Text", "ERROR", "my_unique_banner");
+					
 					//alert("Success: " + result);
 					// Handle dialog closure and results here
 					console.log("Dialog closed with result:", result);			
@@ -234,7 +181,7 @@ async function getDocuSignUrlFromFlow(flowUrl, body, coiName, formContext, submi
 	}
 }
 
-
+///////////////////////////////////////////////////////////////////////////////////////////////////
 function getDocuSignFlowURL(schemaName)
 {
 	var envVariableValue = "";
