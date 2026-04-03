@@ -1,7 +1,7 @@
 
 
 $(document).ready(function () {
-    var currentStep = 1; //$('#avtex_currentstep').val();
+    var currentStep = $('#avtex_currentstep').val();
     var pagetitle ='BAA Full Proposal : ' + $("#avtex_name").val();    
     
 

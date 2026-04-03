@@ -46,7 +46,7 @@ $(document).ready(function () {
     
 
     $("li.active").text(pagetitle);
-    $("input[type='button'][value='Submit']").hide();
+    $("#UpdateButton").hide();
 
     if (currentStep == "1") {
         hideshowsteps(1);

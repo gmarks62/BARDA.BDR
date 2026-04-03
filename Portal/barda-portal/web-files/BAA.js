@@ -38,6 +38,8 @@ $(document).ready(function () {
             window.location.replace("https://" + window.location.hostname + "/ez-baa");//rec="+'{{request.params.rec}}');
         }
         pageTitle = 'EZ-BAA Abstract : ' + $("#avtex_name").val();
+
+        refreshDocumentLocation(recParamVar);
     }
     else if ($("#avtex_proposaltype").val() == "857220004") {
         pageTitle = 'Market Research Abstract : ' + $("#avtex_name").val();
