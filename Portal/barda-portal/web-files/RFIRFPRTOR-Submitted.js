@@ -35,7 +35,10 @@ $(document).ready(function () {
         $('table[data-name="document_templates"]').after(docTitle);
         $('fieldset:visible legend').hide();
     }
-    
+
+    //Hide and disable overwrite option when uploading
+    $("input[name='overwrite']").attr("checked", false);
+    $("input[name='overwrite']").closest(".form-group").hide();
 
     $("li.active").text(pageTitle);
 
@@ -55,6 +58,8 @@ $(document).ready(function () {
     $("#avtex_referralsource").hide();
 
     conditionalShowHides();
+
+    
 
 
 });
