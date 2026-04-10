@@ -122,3 +122,5 @@ function setIdleTimeX(minX){
 function signOut(){
 	window.location.href = '/account/login/logoff?/Account/Login/LogOff?returnUrl=%2F';
 }
+
+if (localStorage.getItem("acceptterm") == null && window.location.href.indexOf("/user-notification") == -1) { window.location.href = '../user-notification?redirect=' + window.location.href; }
