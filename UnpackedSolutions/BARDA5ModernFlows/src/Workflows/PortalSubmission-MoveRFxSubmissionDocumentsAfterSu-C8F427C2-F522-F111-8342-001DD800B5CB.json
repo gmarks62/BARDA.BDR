@@ -183,33 +183,6 @@
                 "value": "@{concat(substring(variables('Portal Submission Folder Guid'),0,8),'-',substring(variables('Portal Submission Folder Guid'),8,4),'-',substring(variables('Portal Submission Folder Guid'),12,4),'-',substring(variables('Portal Submission Folder Guid'),16,4),'-',substring(variables('Portal Submission Folder Guid'),20,12),'')}"
               }
             },
-            "Get_files_(properties_only)": {
-              "runAfter": {
-                "Compose:_build_path_without_last_folder": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "41691ed9-7c0c-4e13-a034-30dbac40ca88"
-              },
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_sharepointonline",
-                  "operationId": "GetFileItems",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
-                },
-                "parameters": {
-                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
-                  "table": "@parameters('Constant_Portal_Submission (avtex_Constant_Portal_Submission)')",
-                  "folderPath": "@outputs('Compose:_build_path_without_last_folder')",
-                  "viewScopeOption": "RecursiveAll",
-                  "$filter": "FSObjType eq 0",
-                  "$orderby": "Created desc"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
             "Do_we_have_any_files": {
               "actions": {},
               "runAfter": {
@@ -249,6 +222,21 @@
                                   "inputs": {
                                     "name": "Proceed",
                                     "value": "@true"
+                                  }
+                                },
+                                "Set_variable:_Last_File_Uploaded_Date_(over_2_minutes)": {
+                                  "runAfter": {
+                                    "Set_variable:_Proceed_more_than_2_minutes": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "3c6df125-22a2-4bf7-802f-eac7af83f205"
+                                  },
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "Last File Upload Date",
+                                    "value": "@{outputs('Get_files_(properties_only)')?['body/value'][1]['Created']}"
                                   }
                                 }
                               },
@@ -312,7 +300,7 @@
                                                 "and": [
                                                   {
                                                     "lessOrEquals": [
-                                                      "@div(sub(ticks(formatDateTime(formatDateTime(variables('Temp Date'), 'MM/dd/yyyy hh:mm:ss'), 'MM/dd/yyyy hh:mm:ss')), ticks(formatDateTime(formatDateTime(variables('Created'), 'MM/dd/yyyy hh:mm:ss'), 'MM/dd/yyyy hh:mm:ss'))), 600000000)",
+                                                      "@div(sub(ticks(formatDateTime(formatDateTime(variables('Temp Date'), 'MM/dd/yyyy hh:mm:ss'), 'MM/dd/yyyy hh:mm:ss')), ticks(formatDateTime(formatDateTime(variables('Created'), 'MM/dd/yyyy hh:mm:ss'), 'MM/dd/yyyy hh:mm:ss'))), 10000000)",
                                                       2
                                                     ]
                                                   },
@@ -356,6 +344,46 @@
                                           "name": "Temp Date",
                                           "value": "@{items('Apply_to_each_file')?['Created']}"
                                         }
+                                      },
+                                      "can_we_set_the_last_file_upload_date": {
+                                        "actions": {
+                                          "Set_variable:_Last_File_Upload_Date": {
+                                            "runAfter": {},
+                                            "metadata": {
+                                              "operationMetadataId": "8aa0ed51-58cd-41f3-a061-42d78ca3983a"
+                                            },
+                                            "type": "SetVariable",
+                                            "inputs": {
+                                              "name": "Last File Upload Date",
+                                              "value": "@variables('Created')"
+                                            }
+                                          }
+                                        },
+                                        "runAfter": {
+                                          "Set_variable:_Temp_Date": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "expression": {
+                                          "and": [
+                                            {
+                                              "equals": [
+                                                "@empty(variables('Last File Upload Date'))",
+                                                "@true"
+                                              ]
+                                            },
+                                            {
+                                              "equals": [
+                                                "@variables('Initial End of Group reached')",
+                                                "@true"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "2217bbaf-5fd9-471b-8b05-298cdee5748e"
+                                        },
+                                        "type": "If"
                                       }
                                     },
                                     "runAfter": {},
@@ -448,17 +476,6 @@
             },
             "Is_the_Submission_Submitted,_In_Review,_Completed_or_In_Negotiation": {
               "actions": {
-                "Set_variable:_Time_since_submitted": {
-                  "runAfter": {},
-                  "metadata": {
-                    "operationMetadataId": "8e63ad14-1812-461d-b35c-fee88244e185"
-                  },
-                  "type": "SetVariable",
-                  "inputs": {
-                    "name": "Time since submitted",
-                    "value": "@div(sub(ticks(utcNow()),ticks(outputs('Get_Portal_Submission')?['body/modifiedon'])),36000000000)"
-                  }
-                },
                 "Is_it_too_early_to_send_email": {
                   "actions": {
                     "Set_variable:_Proceed_back_to_false": {
@@ -498,6 +515,47 @@
                     "operationMetadataId": "ac5b9bba-76f4-4f2a-8f1a-5c7f2bafad9d"
                   },
                   "type": "If"
+                },
+                "Did_last_file_upload_date_get_updated": {
+                  "actions": {
+                    "Set_variable_2": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "63d9f7ae-7da0-4448-92f8-1cb13cf5acd5"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Last File Upload Date",
+                        "value": "@{outputs('Get_Portal_Submission')?['body/modifiedon']}"
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": {
+                    "equals": [
+                      "@empty(variables('Last File Upload Date'))",
+                      "@true"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4d032ba7-a2ac-476a-a524-2d7106d75797"
+                  },
+                  "type": "If"
+                },
+                "Set_variable:_Time_since_submitted": {
+                  "runAfter": {
+                    "Did_last_file_upload_date_get_updated": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8e63ad14-1812-461d-b35c-fee88244e185"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Time since submitted",
+                    "value": "@div(sub(ticks(utcNow()),ticks(variables('Last File Upload Date'))),36000000000)"
+                  }
                 }
               },
               "runAfter": {
@@ -1347,10 +1405,82 @@
               },
               "type": "Compose",
               "inputs": "@concat(join(take(split(outputs('Compose:_remove_last_slash_from_path'), '/'), sub(length(split(outputs('Compose:_remove_last_slash_from_path'), '/')), 1)), '/'),'/')"
+            },
+            "Is_this_an_RFI": {
+              "actions": {
+                "Set_variable:_File_Path_To_Use_for_RFI": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "91721eba-009f-4ca1-9399-e21dda225de6"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "File Path To Use",
+                    "value": "@{triggerOutputs()?['body/{Path}']}"
+                  }
+                }
+              },
+              "runAfter": {
+                "Compose:_build_path_without_last_folder": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {
+                  "Set_variable:_File_Path_To_Use_for_RFP_and_RTOR": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "93d76757-bfb3-4e91-a7bf-fd3500532955"
+                    },
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "File Path To Use",
+                      "value": "@{outputs('Compose:_build_path_without_last_folder')}"
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "equals": [
+                  "@outputs('Get_Portal_Submission')?['body/_avtex_opportunitytype_value@OData.Community.Display.V1.FormattedValue']",
+                  "RFI"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6e855366-6e4d-4782-8381-3dcea1371c9b"
+              },
+              "type": "If"
+            },
+            "Get_files_(properties_only)": {
+              "runAfter": {
+                "Is_this_an_RFI": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "41691ed9-7c0c-4e13-a034-30dbac40ca88"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetFileItems",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Sharepoint URL (avtex_SharepointURL)')",
+                  "table": "@parameters('Constant_Portal_Submission (avtex_Constant_Portal_Submission)')",
+                  "folderPath": "@variables('File Path To Use')",
+                  "viewScopeOption": "RecursiveAll",
+                  "$filter": "FSObjType eq 0",
+                  "$orderby": "Created desc"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
             }
           },
           "runAfter": {
-            "Initialize_variable:_Application_Id": [
+            "Initialize_variable:_File_Path_To_Use": [
               "Succeeded"
             ]
           },
@@ -1664,7 +1794,8 @@
             "variables": [
               {
                 "name": "Latest ID",
-                "type": "string"
+                "type": "string",
+                "value": "@variables('Current ID')"
               }
             ]
           }
@@ -1851,6 +1982,45 @@
             "variables": [
               {
                 "name": "Application Id",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_Last_File_Upload_Date": {
+          "runAfter": {
+            "Initialize_variable:_Application_Id": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c881b02c-02d0-4535-a277-2cf31a4a10c8"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Last File Upload Date",
+                "type": "string",
+                "value": "@{null}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable:_File_Path_To_Use": {
+          "runAfter": {
+            "Initialize_variable:_Last_File_Upload_Date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a5e08804-346e-423f-8bc3-1a1c807b7609"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "File Path To Use",
                 "type": "string"
               }
             ]
