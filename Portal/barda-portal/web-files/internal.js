@@ -122,3 +122,4 @@ function setIdleTimeX(minX){
 function signOut(){
 	window.location.href = '/account/login/logoff?/Account/Login/LogOff?returnUrl=%2F';
 }
+
