@@ -38,17 +38,18 @@ $(document).ready(function () {
     else if(window.location.pathname.replaceAll("/", "") == "new-abstract")
         sType = "EZ-BAA";
 
+    var temp = "";
     const htmlContent = `
 <div class="row submission-options" style="margin-right: 0px; font-family: inherit;">
   <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
     <div class="box-part text-center">
       <div class="title">
-        <h4 style="font-weight:bold">Find an Organization</h4>
+        <h4 style="font-weight:bold">Add an Organization</h4>
       </div>
       <div class="text">
-        <span>If you are not associated with any organizations yet, you can add an organization</span>
+        <span>If you are not associated to any organizations yet, you can click the Add an Organization button to add your Organization</span>
       </div>
-      <a class="btn btn-info find-organization" onclick=\"window.open('../../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\" href="#">Add Organization</a>
+      <a class="btn btn-info find-organization" onclick=\"window.open('../new-org?type=about&rtype=Submitter&stype=` + sType + `','popup','width=1600,height=1480'); return false;\" href="#">Add Organization</a>
       <br><br>
     </div>
   </div>
