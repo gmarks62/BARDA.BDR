@@ -947,6 +947,7 @@ function loading() {
         techwatch_setFieldsOnChange();
         techwatch_SetProprietaryOnChange();
         setRequiredFieldsTab5();
+        $("#avtex_isrrpvorbiomap_label").html(`Does your meeting request relate to an <a target="_blank" style="text-decoration:underline" href="https://www.rrpv.org/">RRPV</a> or <a target="_blank" style="text-decoration:underline" href="https://www.biomap-consortium.org/">BioMaP Consortium</a> RPP?`)
     }
 
     if (currentStage == "6" || currentStage == summaryTabIndex) {
