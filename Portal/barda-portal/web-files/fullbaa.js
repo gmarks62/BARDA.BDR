@@ -1813,7 +1813,7 @@ function onProductTypeOnChange() {
 }
 
 function containCharacters(name) {
-    var pattern = /[~"#%&\*:<>\?\/\\{|}!$^']/
+    var pattern = /[.~"#%&\*:<>\?\/\\{|}!$^'\]\[+=]/
     if (name.match(pattern)) {
         return true;
     }
@@ -1830,7 +1830,7 @@ function titleOnChange() {
             $("#titleError").show();
         }
         else {
-            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ '</span>");
+            $("#avtex_name").before("<span id='titleError' class='fieldError'>Applicant cannot use the following special characters when inputting this field value: ~ \" # % & * : < > ? / \ { | } ! $ ^ + ='</span>");
         }
     }
     else {
@@ -1840,7 +1840,7 @@ function titleOnChange() {
     }
 
     //Call Flow to update related sharepoint folder
-    if($("#avtex_name").val() != $("#previousProjectTitle").val())
+    if($("#avtex_name").val().trim() != $("#previousProjectTitle").val().trim())
     {
         var dataRequest = {
             portalsubmissionid: recParamVar,
