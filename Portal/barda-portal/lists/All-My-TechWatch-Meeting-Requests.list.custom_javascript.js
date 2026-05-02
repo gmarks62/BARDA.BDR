@@ -10,6 +10,9 @@ $(document).ready(function () {
             }
             
             //If Submitted, change the url to the submitted page
+            var guid = $(this)[0].dataset.id;
+            $($(this).find("a.details-link")[0]).attr('href', $($(this).find("a.details-link")[0]).attr('href') + "&rec=" + guid);
+            
             if(status != 1)
             {
                 $($(this).find("a.details-link")[0]).attr('href', $($(this).find("a.details-link")[0]).attr('href').replace('Edit', 'submitted'));
@@ -18,4 +21,4 @@ $(document).ready(function () {
         });
 
     });
-});  
+});
