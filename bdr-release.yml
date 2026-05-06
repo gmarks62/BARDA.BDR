@@ -16,38 +16,47 @@ parameters:
       - BARDA9DuplicateDetectionRules
       - BARDA10SLAs
       - BARDA12AppSettings
-    displayName: Solution Names
+
+  - name: runReleaseUnitValidation
+    displayName: Run release-unit validation
+    type: boolean
+    default: true
+
   - name: overwriteCustomizations
     type: boolean
     default: false
-    displayName: Overwrite Customizations?
+    displayName: Overwrite Customizations
+
   - name: stageAndUpgrade
     type: boolean
-    default: true
-    displayName: Stage and Upgrade?
+    default: false
+    displayName: Stage and Upgrade
 
 resources:
   repositories:
     - repository: templates
       type: git
       name: BARDA.ALM
-      ref: refs/heads/CheckerRefactor
+      ref: refs/heads/main
 
   pipelines:
     - pipeline: buildci
-      source: BARDA Build
+      source: BARDA-Build
       trigger: none
 
 stages:
-- template: templates/stages/validate-release-unit-stage.yml@templates
+- template: templates/stages/prepare-release-unit-stage.yml@templates
   parameters:
     releaseSolutionNames: ${{ parameters.solutionNames }}
+
+- template: templates/stages/validate-release-unit-stage.yml@templates
+  parameters:
+    runReleaseUnitValidation: ${{ parameters.runReleaseUnitValidation }}
     checkerSPN: SprintDeploy
     checkerRuleSet: '$(RuleSet)'
 
 - template: templates/stages/deploy-test-stage.yml@templates
   parameters:
-    dependsOn: ValidateReleaseUnit
     artifactName: ReleaseUnit
     powerPlatformSPN: BARDASprintTest
     solutionNames: ${{ parameters.solutionNames }}
@@ -56,7 +65,6 @@ stages:
 
 - template: templates/stages/deploy-staging-stage.yml@templates
   parameters:
-    dependsOn: Deploy_Test
     artifactName: ReleaseUnit
     powerPlatformSPN: BARDAStaging
     solutionNames: ${{ parameters.solutionNames }}
@@ -65,7 +73,6 @@ stages:
 
 - template: templates/stages/deploy-prod-stage.yml@templates
   parameters:
-    dependsOn: Deploy_Staging
     artifactName: ReleaseUnit
     powerPlatformSPN: BARDAProd
     solutionNames: ${{ parameters.solutionNames }}
