@@ -1,9 +1,7 @@
-resources:
-  repositories:
-    - repository: templates
-      type: git
-      name: BARDA.ALM
-      ref: refs/heads/main
+name: BDR-Release_$(Date:MM-dd-yyyy).$(Rev:r)
+
+trigger: none
+pr: none
 
 parameters:
   - name: solutionNames
@@ -22,22 +20,64 @@ parameters:
       - BARDA12AppSettings
     displayName: Solution Names
 
+  - name: runReleaseUnitValidation
+    displayName: Run Release-Unit Validation
+    type: boolean
+    default: true
+
   - name: overwriteCustomizations
     type: boolean
     default: false
-    displayName: Overwrite Customizations?
+    displayName: Overwrite Customizations
 
   - name: stageAndUpgrade
     type: boolean
     default: true
-    displayName: Stage and Upgrade?
+    displayName: Stage and Upgrade
 
-extends:
-  template: templates/stages/release-stage.yml@templates
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: BARDA.ALM
+      ref: refs/heads/main
+
+  pipelines:
+    - pipeline: buildci
+      source: BARDA Build
+      trigger: none
+
+stages:
+- template: templates/stages/prepare-release-unit-stage.yml@templates
   parameters:
+    releaseSolutionNames: ${{ parameters.solutionNames }}
+
+- template: templates/stages/deploy-test-stage.yml@templates
+  parameters:
+    artifactName: ReleaseUnit
+    powerPlatformSPN: BARDASprintTest
     solutionNames: ${{ parameters.solutionNames }}
     overwriteCustomizations: ${{ parameters.overwriteCustomizations }}
     stageAndUpgrade: ${{ parameters.stageAndUpgrade }}
-    testSPN: BARDASprintTest
-    stagingSPN: BARDAStaging
-    prodSPN: BARDAProd
+
+- template: templates/stages/validate-release-unit-stage.yml@templates
+  parameters:
+    runReleaseUnitValidation: ${{ parameters.runReleaseUnitValidation }}
+    checkerSPN: BARDASprintTest
+    checkerRuleSet: '$(RuleSet)'
+
+- template: templates/stages/deploy-staging-stage.yml@templates
+  parameters:
+    artifactName: ReleaseUnit
+    powerPlatformSPN: BARDAStaging
+    solutionNames: ${{ parameters.solutionNames }}
+    overwriteCustomizations: ${{ parameters.overwriteCustomizations }}
+    stageAndUpgrade: ${{ parameters.stageAndUpgrade }}
+
+- template: templates/stages/deploy-prod-stage.yml@templates
+  parameters:
+    artifactName: ReleaseUnit
+    powerPlatformSPN: BARDAProd
+    solutionNames: ${{ parameters.solutionNames }}
+    overwriteCustomizations: ${{ parameters.overwriteCustomizations }}
+    stageAndUpgrade: ${{ parameters.stageAndUpgrade }}
