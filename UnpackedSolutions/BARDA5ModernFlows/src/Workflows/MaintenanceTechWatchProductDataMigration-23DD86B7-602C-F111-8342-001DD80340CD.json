@@ -216,7 +216,7 @@
             }
           },
           "runAfter": {
-            "Initialize_variable_-_Empty_Array": [
+            "Initialize_variable_-_Current_Page": [
               "Succeeded"
             ]
           },
@@ -405,18 +405,11 @@
                 },
                 "parameters": {
                   "entityName": "avtex_techwatchsubmissions",
-                  "$select": "_avtex_productofferingid_value,avtex_techwatchsubmissionid",
-                  "$filter": "_avtex_productofferingid_value ne null",
-                  "$orderby": "avtex_submissiondate desc"
+                  "fetchXml": "@replace(variables('FetchXml'),'[[Current Page]]',string(variables('Current Page')))"
                 },
                 "authentication": {
                   "type": "Raw",
                   "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
-              },
-              "runtimeConfiguration": {
-                "paginationPolicy": {
-                  "minimumItemCount": 5000
                 }
               }
             },
@@ -581,6 +574,263 @@
                   "repetitions": 50
                 }
               }
+            },
+            "Set_variable_-_Paging_Cookie": {
+              "runAfter": {
+                "Apply_to_each_4": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ca141007-ae84-4c95-848d-d3a1bdcc723a"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Paging Cookie",
+                "value": "@{if(empty(body('List_rows_-_TechWatch_Meeting_Request_Submissions_II')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']),variables('Empty String'),decodeUriComponent(body('List_rows_-_TechWatch_Meeting_Request_Submissions_II')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']))}"
+              }
+            },
+            "Condition_7": {
+              "actions": {
+                "Do_until": {
+                  "actions": {
+                    "Parse_JSON_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)": {
+                      "runAfter": {
+                        "Set_variable_-_paging_cookie_post_5000": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8a7b6a40-5d02-4f59-9fb0-86ab55ed2bf4"
+                      },
+                      "type": "ParseJson",
+                      "inputs": {
+                        "content": "@outputs('List_rows_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)')?['body/value']",
+                        "schema": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "@@odata.etag": {
+                                "type": "string"
+                              },
+                              "avtex_techwatchsubmissionid": {
+                                "type": "string"
+                              },
+                              "_avtex_productofferingid_value@OData.Community.Display.V1.FormattedValue": {
+                                "type": "string"
+                              },
+                              "_avtex_productofferingid_value@Microsoft.Dynamics.CRM.associatednavigationproperty": {
+                                "type": "string"
+                              },
+                              "_avtex_productofferingid_value@Microsoft.Dynamics.CRM.lookuplogicalname": {
+                                "type": "string"
+                              },
+                              "_avtex_productofferingid_value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@@odata.etag",
+                              "avtex_techwatchsubmissionid",
+                              "_avtex_productofferingid_value@Microsoft.Dynamics.CRM.associatednavigationproperty",
+                              "_avtex_productofferingid_value@Microsoft.Dynamics.CRM.lookuplogicalname",
+                              "_avtex_productofferingid_value"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "Apply_to_each_11": {
+                      "foreach": "@body('Parse_JSON_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)')",
+                      "actions": {
+                        "Filter_array": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "6bec7cf7-2b38-40e9-8c3a-40b8d166bd27"
+                          },
+                          "type": "Query",
+                          "inputs": {
+                            "from": "@variables('TechWatch_Submission_Product_Type_Subtype_Name')",
+                            "where": "@and(contains(item()?['avtex_techwatchofferingid'], items('Apply_to_each_11')['_avtex_productofferingid_value']),not(empty(item()?['avtex_productsubtypeid'])))"
+                          }
+                        },
+                        "Apply_to_each_12": {
+                          "foreach": "@body('Filter_array')",
+                          "actions": {
+                            "List_rows_-_TechWatch_Product_SubTypes_(post_5000)": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "70e092a5-3303-42ff-8bc3-c635d5e21211"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "operationId": "ListRecords",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "bdr_techwatchproductsubtypes",
+                                  "$filter": "_bdr_techwatchmeetingrequestsubmis_value eq '@{items('Apply_to_each_11')?['avtex_techwatchsubmissionid']}' and _bdr_productsubtypeid_value eq '@{items('Apply_to_each_12')?['avtex_productsubtypeid']}'"
+                                },
+                                "authentication": {
+                                  "type": "Raw",
+                                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                                }
+                              }
+                            },
+                            "Condition_8": {
+                              "actions": {
+                                "Add_a_new_row_-_TechWatch_Product_Sub-Types_2": {
+                                  "runAfter": {},
+                                  "metadata": {
+                                    "operationMetadataId": "6bfb1d80-b216-47d2-bef3-b21f47592bd2"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_commondataserviceforapps",
+                                      "operationId": "CreateRecord",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                    },
+                                    "parameters": {
+                                      "entityName": "bdr_techwatchproductsubtypes",
+                                      "item/bdr_name": "@items('Apply_to_each_12')?['name']",
+                                      "item/bdr_ProductSubTypeId@odata.bind": "avtex_productsubtypes(@{items('Apply_to_each_12')?['avtex_productsubtypeid']})",
+                                      "item/bdr_TechWatchProductTypeId@odata.bind": "avtex_producttypes(@{items('Apply_to_each_12')?['avtex_producttypeid']})",
+                                      "item/bdr_TechWatchMeetingRequestSubmis@odata.bind": "avtex_techwatchsubmissions(@{items('Apply_to_each_11')?['avtex_techwatchsubmissionid']})"
+                                    },
+                                    "authentication": {
+                                      "type": "Raw",
+                                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                                    }
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "List_rows_-_TechWatch_Product_SubTypes_(post_5000)": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "expression": {
+                                "equals": [
+                                  "@length(outputs('List_rows_-_TechWatch_Product_SubTypes_(post_5000)')?['body/value'])",
+                                  0
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "f840cedd-7b4c-4087-b1ba-ea41f2bb32b9"
+                              },
+                              "type": "If"
+                            }
+                          },
+                          "runAfter": {
+                            "Filter_array": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "92bdd733-2616-4505-94b2-23b884e339d5"
+                          },
+                          "type": "Foreach"
+                        }
+                      },
+                      "runAfter": {
+                        "Parse_JSON_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "f09920bc-50c8-4269-bb53-75c5399bf908"
+                      },
+                      "type": "Foreach"
+                    },
+                    "Increment_variable_-_Current_Page": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "50b110c8-60c2-4482-8f02-91feb96cf780"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Current Page",
+                        "value": 1
+                      }
+                    },
+                    "List_rows_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)": {
+                      "runAfter": {
+                        "Increment_variable_-_Current_Page": [
+                          "Succeeded"
+                        ]
+                      },
+                      "limit": {
+                        "timeout": "P1D"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "da03d86c-ac98-4d1f-9688-f9a7f5923f94"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_techwatchsubmissions",
+                          "fetchXml": "@replace(variables('FetchXml'),'[[Current Page]]',string(variables('Current Page')))"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
+                    },
+                    "Set_variable_-_paging_cookie_post_5000": {
+                      "runAfter": {
+                        "List_rows_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "2d3bdfc0-8726-4c9d-90b4-9c6f15ad917f"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Paging Cookie",
+                        "value": "@{if(empty(body('List_rows_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']),variables('Empty String'),decodeUriComponent(body('List_rows_-_TechWatch_Meeting_Request_Submissions_II_(post_5000)')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']))}"
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": "@equals(variables('Paging Cookie'), variables('Empty String'))",
+                  "limit": {
+                    "count": 60,
+                    "timeout": "PT1H"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "55dda178-ff8f-4898-8fd9-60a5a9faa43c"
+                  },
+                  "type": "Until"
+                }
+              },
+              "runAfter": {
+                "Set_variable_-_Paging_Cookie": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@variables('Paging Cookie')",
+                    "@variables('Empty String')"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "eef5811b-dbf1-46de-a7d1-c5e15b1ebab1"
+              },
+              "type": "If"
             }
           },
           "runAfter": {
@@ -1300,6 +1550,84 @@
             "operationMetadataId": "62a8886a-f9e1-4c73-939a-d8495faab8dd"
           },
           "type": "Scope"
+        },
+        "Initialize_variable:_Paging_Cookie": {
+          "runAfter": {
+            "Initialize_variable_-_Empty_Array": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "10ce6fd9-5e54-4601-ac64-37d09422aa14"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Paging Cookie",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_FetchXml": {
+          "runAfter": {
+            "Initialize_variable:_Paging_Cookie": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1a39e458-2614-4373-879f-3aa77eb4a03d"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FetchXml",
+                "type": "string",
+                "value": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\" count=\"5000\" page=\"[[Current Page]]\" >\n  <entity name=\"avtex_techwatchsubmission\">\n    <attribute name=\"avtex_techwatchsubmissionid\" />\n    <attribute name=\"avtex_productofferingid\" />\n    <filter type=\"and\">\n      <condition attribute=\"avtex_productofferingid\" operator=\"not-null\" />\n    </filter>\n  </entity>\n</fetch>"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Empty_String": {
+          "runAfter": {
+            "Initialize_variable_-_FetchXml": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f2470e72-8ee4-4a2f-9a31-bf58fa7c0c96"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Empty String",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Current_Page": {
+          "runAfter": {
+            "Initialize_variable_-_Empty_String": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "32db7977-cd59-4545-9910-6223bd60ef26"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Current Page",
+                "type": "integer",
+                "value": 1
+              }
+            ]
+          }
         }
       }
     },
