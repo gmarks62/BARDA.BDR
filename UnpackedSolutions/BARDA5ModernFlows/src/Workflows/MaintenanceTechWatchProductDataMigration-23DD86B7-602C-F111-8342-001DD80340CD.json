@@ -79,9 +79,6 @@
           "actions": {
             "List_rows_-_Deprecated_TechWatch_Products": {
               "runAfter": {},
-              "limit": {
-                "timeout": "P1D"
-              },
               "metadata": {
                 "operationMetadataId": "4a1b4e83-e08d-4513-a914-001672e4b69b"
               },
@@ -94,17 +91,11 @@
                 },
                 "parameters": {
                   "entityName": "avtex_techwatchofferings",
-                  "$select": "avtex_name,avtex_nonproprietaryname,_avtex_producttypeid_value,avtex_producturl,_avtex_technologyreadinesslevelid_value,avtex_techwatchproductdescription,_avtex_threatareagroupid_value,avtex_techwatchofferingid",
-                  "$filter": "statecode eq 0"
+                  "fetchXml": "@replace(variables('FetchXml TechWatch Products'),'[[Current Page]]',variables('Current Page'))"
                 },
                 "authentication": {
                   "type": "Raw",
                   "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
-                }
-              },
-              "runtimeConfiguration": {
-                "paginationPolicy": {
-                  "minimumItemCount": 5000
                 }
               }
             },
@@ -213,6 +204,234 @@
                   "repetitions": 50
                 }
               }
+            },
+            "Set_variable_-_Current_Page_-_Reinit_for_next_scope": {
+              "runAfter": {
+                "Condition_9": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "9ab92388-1ef8-4708-8e2d-d5009adbc511"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Current Page",
+                "value": 1
+              }
+            },
+            "Set_Paging_Cookie_": {
+              "runAfter": {
+                "Apply_to_each": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "58a1b3b2-4164-4599-a945-a7163c194abf"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Paging Cookie",
+                "value": "@{if(empty(body('List_rows_-_Deprecated_TechWatch_Products')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']),variables('Empty String'),decodeUriComponent(body('List_rows_-_Deprecated_TechWatch_Products')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']))}"
+              }
+            },
+            "Set_variable_-_Paging_Cookie_-_Reinit_for_next_scope": {
+              "runAfter": {
+                "Set_variable_-_Current_Page_-_Reinit_for_next_scope": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2601d44c-18c9-4b63-913b-21b5e07fc72a"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Paging Cookie",
+                "value": "@variables('Empty String')"
+              }
+            },
+            "Condition_9": {
+              "actions": {
+                "Do_until_2": {
+                  "actions": {
+                    "Increment_variable_-_Page_Var": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "bb898e8c-6a06-4f48-882f-77a9e7c19c5a"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Current Page",
+                        "value": 1
+                      }
+                    },
+                    "List_rows_-_Deprecated_TechWatch_Products_2": {
+                      "runAfter": {
+                        "Increment_variable_-_Page_Var": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "4a1b4e83-e08d-4513-a914-001672e4b69b"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "avtex_techwatchofferings",
+                          "fetchXml": "@replace(variables('FetchXml TechWatch Products'), '[[Current Page]]', variables('Current Page'))"
+                        },
+                        "authentication": {
+                          "type": "Raw",
+                          "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                        }
+                      }
+                    },
+                    "Parse_JSON_-_Deprecated_TechWatch_Products_2": {
+                      "runAfter": {
+                        "Set_variable_-_Cookie": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "50c9578f-65f7-440c-b1f2-c850e29a08ac"
+                      },
+                      "type": "ParseJson",
+                      "inputs": {
+                        "content": "@outputs('List_rows_-_Deprecated_TechWatch_Products_2')?['body/value']",
+                        "schema": {}
+                      }
+                    },
+                    "Set_variable_-_Cookie": {
+                      "runAfter": {
+                        "List_rows_-_Deprecated_TechWatch_Products_2": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "0470c1b8-7369-4a79-b835-8f8910216004"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Paging Cookie",
+                        "value": "@{if(empty(body('List_rows_-_Deprecated_TechWatch_Products_2')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']),variables('Empty String'),decodeUriComponent(body('List_rows_-_Deprecated_TechWatch_Products_2')?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']))}"
+                      }
+                    },
+                    "Apply_to_each_13": {
+                      "foreach": "@body('Parse_JSON_-_Deprecated_TechWatch_Products_2')",
+                      "actions": {
+                        "List_rows_-_TechWatch_Meeting_Request_Submissions_2": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "5f48c9ac-5eac-477d-b98c-eb25f04e24f1"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "ListRecords",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "avtex_techwatchsubmissions",
+                              "$select": "avtex_techwatchsubmissionid",
+                              "$filter": "_avtex_productofferingid_value eq '@{items('Apply_to_each_13')?['avtex_techwatchofferingid']}'",
+                              "$orderby": "avtex_submissiondate desc"
+                            },
+                            "authentication": {
+                              "type": "Raw",
+                              "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                            }
+                          }
+                        },
+                        "Apply_to_each_14": {
+                          "foreach": "@outputs('List_rows_-_TechWatch_Meeting_Request_Submissions_2')?['body/value']",
+                          "actions": {
+                            "Update_a_row_-_TechWatch_Meeting_Request_Submissions_2": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "df7a5740-6e69-4ab0-bba1-42035e2b9ad0"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "operationId": "UpdateOnlyRecord",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "avtex_techwatchsubmissions",
+                                  "recordId": "@items('Apply_to_each_14')?['avtex_techwatchsubmissionid']",
+                                  "item/bdr_twproduct_productname": "@items('Apply_to_each_13')?['avtex_name']",
+                                  "item/bdr_TechWatchProductTypeId@odata.bind": "@if(not(empty(items('Apply_to_each_13')?['_avtex_producttypeid_value'])), concat('avtex_mainproducttypes(', items('Apply_to_each_13')?['_avtex_producttypeid_value'], ')'), null)",
+                                  "item/bdr_TechnologyReadinessLevelId@odata.bind": "@if(not(empty(items('Apply_to_each_13')?['_avtex_technologyreadinesslevelid_value'])), concat('avtex_technologyreadinesslevels(', items('Apply_to_each_13')?['_avtex_technologyreadinesslevelid_value'], ')'), null)",
+                                  "item/bdr_twproduct_productdescription": "@items('Apply_to_each_13')?['avtex_techwatchproductdescription']",
+                                  "item/bdr_ThreatAreaGroupId@odata.bind": "@if(not(empty(items('Apply_to_each_13')?['_avtex_threatareagroupid_value'])), concat('avtex_threatareagroups(', items('Apply_to_each_13')?['_avtex_threatareagroupid_value'], ')'), null)",
+                                  "item/bdr_twproduct_nonproprietaryname": "@items('Apply_to_each_13')?['avtex_nonproprietaryname']",
+                                  "item/bdr_twproduct_producturl": "@items('Apply_to_each_13')?['avtex_producturl']"
+                                },
+                                "authentication": {
+                                  "type": "Raw",
+                                  "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                                }
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "List_rows_-_TechWatch_Meeting_Request_Submissions_2": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "1c210b29-1a69-4010-9b86-f9688adfbaec"
+                          },
+                          "type": "Foreach"
+                        }
+                      },
+                      "runAfter": {
+                        "Parse_JSON_-_Deprecated_TechWatch_Products_2": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "46f906a6-b675-47cf-8c50-c44bea7cf53e"
+                      },
+                      "type": "Foreach"
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": "@equals(variables('Paging Cookie'), variables('Empty String'))",
+                  "limit": {
+                    "count": 60,
+                    "timeout": "PT1H"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2c342fc1-a1ab-4050-b730-fe1ab21961dc"
+                  },
+                  "type": "Until"
+                }
+              },
+              "runAfter": {
+                "Set_Paging_Cookie_": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@variables('Paging Cookie')",
+                    "@variables('Empty String')"
+                  ]
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "4cca9973-d0f8-4e58-a1b8-e38c740a9195"
+              },
+              "type": "If"
             }
           },
           "runAfter": {
@@ -1592,7 +1811,7 @@
         },
         "Initialize_variable_-_Empty_String": {
           "runAfter": {
-            "Initialize_variable_-_FetchXml": [
+            "Initialize_variable_-_FetchXml_TechWatch_Products": [
               "Succeeded"
             ]
           },
@@ -1625,6 +1844,26 @@
                 "name": "Current Page",
                 "type": "integer",
                 "value": 1
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_FetchXml_TechWatch_Products": {
+          "runAfter": {
+            "Initialize_variable_-_FetchXml": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4e29e452-3d34-4607-bab5-16a4c2da5b5f"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FetchXml TechWatch Products",
+                "type": "string",
+                "value": "<fetch version=\"1.0\" output-format=\"xml-platform\" mapping=\"logical\" distinct=\"false\" count=\"5000\" page=\"[[Current Page]]\">\n  <entity name=\"avtex_techwatchoffering\">\n    <attribute name=\"avtex_techwatchofferingid\" />\n    <attribute name=\"avtex_name\" />\n    <attribute name=\"avtex_nonproprietaryname\" />\n    <attribute name=\"avtex_producttypeid\" />\n    <attribute name=\"avtex_producturl\" />\n    <attribute name=\"avtex_technologyreadinesslevelid\" />\n    <attribute name=\"avtex_techwatchproductdescription\" />\n    <attribute name=\"avtex_threatareagroupid\" />\n    <filter type=\"and\">\n      <condition attribute=\"statecode\" operator=\"eq\" value=\"0\" />\n    </filter>\n  </entity>\n</fetch>"
               }
             ]
           }
