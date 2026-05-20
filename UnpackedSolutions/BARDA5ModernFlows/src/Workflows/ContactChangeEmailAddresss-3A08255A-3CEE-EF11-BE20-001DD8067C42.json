@@ -1,6 +1,16 @@
 {
   "properties": {
-    "connectionReferences": {},
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "avtex_sharedcommondataserviceforapps_8cc07"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
@@ -19,14 +29,6 @@
           "metadata": {
             "schemaName": "avtex_GraphAPIClientID",
             "description": "Graph API Client ID"
-          }
-        },
-        "B2C: GraphAPI-Secret (avtex_GraphAPISecret)": {
-          "defaultValue": "tMd8Q~eroudFYPYxZMZG~wrLWPaFCLqB7shZNbMr",
-          "type": "String",
-          "metadata": {
-            "schemaName": "avtex_GraphAPISecret",
-            "description": "API Secret"
           }
         },
         "B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)": {
@@ -55,6 +57,9 @@
       },
       "triggers": {
         "manual": {
+          "metadata": {
+            "operationMetadataId": "3d82d516-097a-4c4b-a96e-5024159f0b7f"
+          },
           "type": "Request",
           "kind": "Http",
           "inputs": {
@@ -70,39 +75,48 @@
                 }
               }
             }
-          },
-          "metadata": {
-            "operationMetadataId": "3d82d516-097a-4c4b-a96e-5024159f0b7f"
           }
         }
       },
       "actions": {
         "Try": {
-          "type": "Scope",
           "actions": {
             "Try_to_get_user_by_email": {
+              "runAfter": {
+                "UnBound_Action:__Get_Graph_API_Secret": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d72bae7f-7faa-4b86-8a8b-da0f3a9fd19d"
+              },
               "type": "Http",
               "inputs": {
                 "uri": "https://graph.microsoft.com/v1.0//users?$select=identities,id&$filter=identities/any(x:x/issuerAssignedId%20eq%20'@{triggerBody()?['oldEmailAddress']}'%20and%20x/issuer%20eq%20'@{parameters('B2C: GraphAPI-B2C-URL (avtex_GraphAPIB2CURL)')}')",
                 "method": "GET",
                 "headers": {
-                  "Authorization": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')",
+                  "Authorization": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}",
                   "Content-Type": "application/json"
                 },
                 "authentication": {
                   "type": "ActiveDirectoryOAuth",
                   "authority": "https://login.microsoftonline.com",
-                  "tenant": "@parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')",
-                  "audience": "@parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
-                  "clientId": "@parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')",
-                  "secret": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')"
+                  "tenant": "@{parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')}",
+                  "audience": "@{parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')}",
+                  "clientId": "@{parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')}",
+                  "secret": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}"
                 }
-              },
-              "metadata": {
-                "operationMetadataId": "d72bae7f-7faa-4b86-8a8b-da0f3a9fd19d"
               }
             },
             "Parse_user_result": {
+              "runAfter": {
+                "Try_to_get_user_by_email": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "8e5eb80f-d888-4bce-b76b-4d3d3387917c"
+              },
               "type": "ParseJson",
               "inputs": {
                 "content": "@body('Try_to_get_user_by_email')",
@@ -149,32 +163,20 @@
                     }
                   }
                 }
-              },
-              "runAfter": {
-                "Try_to_get_user_by_email": [
-                  "Succeeded"
-                ]
-              },
-              "metadata": {
-                "operationMetadataId": "8e5eb80f-d888-4bce-b76b-4d3d3387917c"
               }
             },
             "Ensure_user_found": {
-              "type": "If",
-              "expression": {
-                "greater": [
-                  "@length(body('Parse_user_result')?['value'])",
-                  0
-                ]
-              },
               "actions": {
                 "Update_user_email_address": {
+                  "metadata": {
+                    "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
+                  },
                   "type": "Http",
                   "inputs": {
                     "uri": "https://graph.microsoft.com/v1.0/users/@{body('Parse_user_result')?['value'][0]['id']}",
                     "method": "PATCH",
                     "headers": {
-                      "Authorization": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')",
+                      "Authorization": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}",
                       "Content-Type": "application/json"
                     },
                     "body": {
@@ -189,34 +191,14 @@
                     "authentication": {
                       "type": "ActiveDirectoryOAuth",
                       "authority": "https://login.microsoftonline.com",
-                      "tenant": "@parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')",
-                      "audience": "@parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
-                      "clientId": "@parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')",
-                      "secret": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')"
+                      "tenant": "@{parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')}",
+                      "audience": "@{parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')}",
+                      "clientId": "@{parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')}",
+                      "secret": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}"
                     }
-                  },
-                  "metadata": {
-                    "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
                   }
                 },
                 "Get_email_methods": {
-                  "type": "Http",
-                  "inputs": {
-                    "uri": "https://graph.microsoft.com/v1.0/users/@{body('Parse_user_result')?['value'][0]['id']}/authentication/emailMethods",
-                    "method": "GET",
-                    "headers": {
-                      "Authorization": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')",
-                      "Content-Type": "application/json"
-                    },
-                    "authentication": {
-                      "type": "ActiveDirectoryOAuth",
-                      "authority": "https://login.microsoftonline.com",
-                      "tenant": "@parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')",
-                      "audience": "@parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
-                      "clientId": "@parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')",
-                      "secret": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')"
-                    }
-                  },
                   "runAfter": {
                     "Update_user_email_address": [
                       "Succeeded"
@@ -224,9 +206,34 @@
                   },
                   "metadata": {
                     "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
+                  },
+                  "type": "Http",
+                  "inputs": {
+                    "uri": "https://graph.microsoft.com/v1.0/users/@{body('Parse_user_result')?['value'][0]['id']}/authentication/emailMethods",
+                    "method": "GET",
+                    "headers": {
+                      "Authorization": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}",
+                      "Content-Type": "application/json"
+                    },
+                    "authentication": {
+                      "type": "ActiveDirectoryOAuth",
+                      "authority": "https://login.microsoftonline.com",
+                      "tenant": "@{parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')}",
+                      "audience": "@{parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')}",
+                      "clientId": "@{parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')}",
+                      "secret": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}"
+                    }
                   }
                 },
                 "Parse_email_methods": {
+                  "runAfter": {
+                    "Get_email_methods": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "54d7b942-227a-4dbd-8c7e-4cdc8b9a22f3"
+                  },
                   "type": "ParseJson",
                   "inputs": {
                     "content": "@body('Get_email_methods')",
@@ -256,27 +263,21 @@
                         }
                       }
                     }
-                  },
-                  "runAfter": {
-                    "Get_email_methods": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "54d7b942-227a-4dbd-8c7e-4cdc8b9a22f3"
                   }
                 },
                 "Apply_to_each": {
-                  "type": "Foreach",
                   "foreach": "@body('Parse_email_methods')?['value']",
                   "actions": {
                     "Update_user_email_method": {
+                      "metadata": {
+                        "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
+                      },
                       "type": "Http",
                       "inputs": {
                         "uri": "https://graph.microsoft.com/v1.0/users/@{body('Parse_user_result')?['value'][0]['id']}/authentication/emailMethods/@{items('Apply_to_each')?['id']}",
                         "method": "PATCH",
                         "headers": {
-                          "Authorization": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')",
+                          "Authorization": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}",
                           "Content-Type": "application/json"
                         },
                         "body": {
@@ -285,14 +286,11 @@
                         "authentication": {
                           "type": "ActiveDirectoryOAuth",
                           "authority": "https://login.microsoftonline.com",
-                          "tenant": "@parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')",
-                          "audience": "@parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
-                          "clientId": "@parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')",
-                          "secret": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')"
+                          "tenant": "@{parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')}",
+                          "audience": "@{parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')}",
+                          "clientId": "@{parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')}",
+                          "secret": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}"
                         }
-                      },
-                      "metadata": {
-                        "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
                       }
                     }
                   },
@@ -303,15 +301,24 @@
                   },
                   "metadata": {
                     "operationMetadataId": "a2315a28-7864-4729-8af0-501294a9f1d7"
-                  }
+                  },
+                  "type": "Foreach"
                 },
                 "Ensure_B2C_user": {
+                  "runAfter": {
+                    "Apply_to_each": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
+                  },
                   "type": "Http",
                   "inputs": {
                     "uri": "https://graph.microsoft.com/v1.0/users/@{body('Parse_user_result')?['value'][0]['id']}",
                     "method": "PATCH",
                     "headers": {
-                      "Authorization": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')",
+                      "Authorization": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}",
                       "Content-Type": "application/json"
                     },
                     "body": {
@@ -320,48 +327,64 @@
                     "authentication": {
                       "type": "ActiveDirectoryOAuth",
                       "authority": "https://login.microsoftonline.com",
-                      "tenant": "@parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')",
-                      "audience": "@parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')",
-                      "clientId": "@parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')",
-                      "secret": "@parameters('B2C: GraphAPI-Secret (avtex_GraphAPISecret)')"
+                      "tenant": "@{parameters('B2C: GraphAPI-TenantID (avtex_GraphAPITenantID)')}",
+                      "audience": "@{parameters('B2C: GraphAPI-AuthAudience (avtex_GraphAPIAuthAudience)')}",
+                      "clientId": "@{parameters('B2C: GraphAPI-ClientID (avtex_GraphAPIClientID)')}",
+                      "secret": "@{outputs('UnBound_Action:__Get_Graph_API_Secret')?['body/EnvironmentVariableSecretValue']}"
                     }
-                  },
-                  "runAfter": {
-                    "Apply_to_each": [
-                      "Succeeded"
-                    ]
-                  },
-                  "metadata": {
-                    "operationMetadataId": "5778cac9-0610-4ab0-8557-cc7c7a4a6144"
                   }
                 }
-              },
-              "else": {
-                "actions": {}
               },
               "runAfter": {
                 "Parse_user_result": [
                   "Succeeded"
                 ]
               },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "greater": [
+                  "@length(body('Parse_user_result')?['value'])",
+                  0
+                ]
+              },
               "metadata": {
                 "operationMetadataId": "91d30d05-889f-4531-bb1a-9f6b3d0b4223"
+              },
+              "type": "If"
+            },
+            "UnBound_Action:__Get_Graph_API_Secret": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "actionName": "RetrieveEnvironmentVariableSecretValue",
+                  "item/EnvironmentVariableName": "bdr_GraphAPISecret"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "outputs"
+                  ]
+                }
               }
             }
           },
           "runAfter": {},
           "metadata": {
             "operationMetadataId": "1902054f-4b4d-49bc-9bf9-df1ddba05b9c"
-          }
+          },
+          "type": "Scope"
         },
         "Catch": {
-          "type": "Scope",
           "actions": {
             "Terminate": {
-              "type": "Terminate",
-              "inputs": {
-                "runStatus": "Failed"
-              },
               "runAfter": {
                 "Run_a_Child_Flow_-_Catch_Block": [
                   "Succeeded"
@@ -369,9 +392,16 @@
               },
               "metadata": {
                 "operationMetadataId": "2f8c7405-1e52-4563-ae1c-08d25d8c0676"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed"
               }
             },
             "Run_a_Child_Flow_-_Catch_Block": {
+              "metadata": {
+                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
+              },
               "type": "Workflow",
               "inputs": {
                 "host": {
@@ -382,21 +412,19 @@
                   "text": "@string(workflow())",
                   "text_4": "Azure B2C"
                 }
-              },
-              "metadata": {
-                "operationMetadataId": "522aee3c-48f4-492f-a642-7240e4fcaf18"
               }
             }
           },
           "runAfter": {
             "Try": [
-              "TIMEDOUT",
-              "FAILED"
+              "TimedOut",
+              "Failed"
             ]
           },
           "metadata": {
             "operationMetadataId": "c7eccda9-1680-4ff4-82e3-f31ecfcd3bcf"
-          }
+          },
+          "type": "Scope"
         }
       }
     },
