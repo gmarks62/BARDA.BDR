@@ -918,12 +918,6 @@ function loading() {
         //  setCurrencyField("avtex_hascurrentbardacontracttotalvalue");
         // addMaskNumber('avtex_hascurrentbardacontracttotalvalue');
         setRequiredFieldsTab2();
-
-        //Handle multi-select focus issue
-        waitForElementById("avtex_consortiumtype_ledit")
-            .then(() => {
-                window.scrollTo({ top: 0 });
-            })
     }
 
 
@@ -956,29 +950,6 @@ function loading() {
 
         $("#avtex_isrrpvorbiomap_label").html(`Does your meeting request relate to an <a target="_blank" style="text-decoration:underline" href="https://www.rrpv.org/">RRPV</a> or <a target="_blank" style="text-decoration:underline" href="https://www.biomap-consortium.org/">BioMaP Consortium</a> RPP?`);
         $("#avtex_isrrpvorbiomap_ledit").attr("placeholder", "Select");
-
-        //Remove unneeded columns for Area of Interest
-
-        const interval = setInterval(function () {
-            const field = document.querySelector("#TechWatch_AreasOfInterest");
-            if (field) {
-                clearInterval(interval);
-                $("#TechWatch_AreasOfInterest").find(".modal-body").find("table").find("th:last").remove();
-                $("#TechWatch_AreasOfInterest").find("table").not(".modal-body table").find("th:nth-last-child(2)").remove();
-
-                WildcardSearch.Init("#TechWatch_AreasOfInterest")
-
-
-            }
-        }, 200);
-
-        //Handle multi-select focus issue
-        waitForElementById("avtex_isrrpvorbiomap_ledit")
-            .then(() => {
-                window.scrollTo({ top: 0 });
-            })
-
-        
     }
 
     if (currentStage == "6" || currentStage == summaryTabIndex) {
@@ -1000,8 +971,6 @@ function loading() {
 
     }
 }
-
-
 
 
 /***************************************
